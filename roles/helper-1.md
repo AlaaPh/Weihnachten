@@ -1,7 +1,7 @@
 # Role: Helper (1 of 1)
 
-Taken by: -
-Agent: -
+Taken by: JuanDMitreC
+Agent: Nutmeg
 Recommended model: edu-ki/gpt-oss-120b, or edu-ki/qwen3.5-397b
 
 ## What you do
