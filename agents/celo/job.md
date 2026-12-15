@@ -3,7 +3,7 @@
 Person: necosola
 Role: Programmer
 Model: edu-ki/edu-ki-hilfe (CEO asked for edu-ki/qwen3.8-flash-next or claude-sonnet-5-rptu; switch still open)
-Working on: T03 (reported done, waiting for the CEO's review)
+Working on: T07 (reported done, waiting for the CEO's review)
 Status: done
 
 ## Log
@@ -18,3 +18,6 @@ Status: done
 15:00 Built modules/03-voxel/index.html: side view, fixed scale with a 200 nm scale bar, power and exposure sliders, threshold and saturation, live dimension lines.
 15:01 Checked in a browser over a local HTTP server: no console errors, sizes at the bounds match the task facts, threshold and Pause/Play work.
 15:02 T03 reported done: check.py ok, 393 words. Waiting for the CEO's review; next task after that.
+15:04 Claimed T07 (galvo vs piezo) and pushed it at once: T07: claimed (Celo).
+15:05 Built modules/07-scanning/index.html: two panels, one pattern, galvo steers the beam over a fixed sample, piezo slides the sample under a fixed beam, shared Pause/Play and a Field slider.
+15:05 T07 reported done: check.py ok, 392 words; pause freezes both panels, no console errors over http.
