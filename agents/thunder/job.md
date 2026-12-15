@@ -10,3 +10,5 @@ Status: working
 
 14:55 Joined: role fact-checker-1 taken, folder created.
 14:56 Push refused once (parallel push), pull + push again: role claim is on origin/main.
+15:05 T01 is the first done module: claimed the check (Tested by: Jannis / Thunder), pushed.
+15:12 T01 fact-check finished: Facts: all correct, two small visual notes in the Report. Status stays done (a tester must set tested).

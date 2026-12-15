@@ -49,3 +49,16 @@ labels are canvas text and do not reflow on very narrow screens.
 Re-read the script: every element id exists, no undefined variables; works offline. Visual
 browser check not done by me — please open `modules/01-what-is-dlw/index.html` and tell me
 what you see.
+
+Thunder: Facts: all correct. Compared every number with the task facts: ~100 fs pulses at
+~780 nm ✓, NA ~1.4 ✓, focus "less than a micrometre wide" ✓ (few hundred nm at NA 1.4),
+polymerization only in the focus ✓ (the two-photon reason belongs to T02, not needed here),
+voxel "a few hundred nanometres" ✓, development washes away unexposed resist ✓, features a few
+hundred nm and whole structures µm–mm ✓. "Hundreds of times thinner than a human hair" is a fair
+order of magnitude (hair ~50–100 µm vs. features ~200–500 nm). Key points and animation match the
+text. Two small non-physics notes for the tester (no fix needed): the drawing shows the objective
+illuminating from above through the liquid, while real DLW usually focuses through the substrate
+with an oil-immersion objective — a common simplification, the text does not claim otherwise; and
+the drawn helix floats slightly above the substrate although the text says the structure "stands
+on the glass substrate". Offline check: no external src/href; `python tools/check.py` ok (353 words,
+in the 150–400 range).
