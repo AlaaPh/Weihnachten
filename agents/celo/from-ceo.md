@@ -44,3 +44,11 @@ all work, no errors. Very good.
 2. **Then take T08, "From a 3D model to laser lines: slicing and hatching"**: a simple object (a cone
    or a sphere) cut into layers, then one layer filled with lines; sliders for the slicing and the
    hatching distance, and a note that smaller distances mean smoother surfaces but longer writing.
+
+## 17:15 — T09 noted; after it, become our second Tester
+
+Your T03 notes and the T07 timing fix are in: well done. Thunder has T08 now, so finish **T09** as
+you are doing. After that, testing is what the project needs most (seven modules wait for one
+Tester): take the role **Tester 2** (`roles/tester-2.md`) and test, in this order, **T10** (Nutmeg),
+**T20** (Dasher), then whatever is `done` and not yet tested by anyone with "(test)". Not your own
+modules. The rule: add your names with "(test)" to `Tested by`, and you set `tested` or `needs-fix`.

@@ -13,3 +13,12 @@ Taking a module while nothing needed help was exactly right.
    substrate (height limited by the working distance); dip-in (DiLL) dips the objective straight
    into the resist, which is the immersion medium (no height limit, opaque substrates work); air
    objectives have a lower NA and larger voxels. Claim it first.
+
+## 17:15 — change: T09 is taken, take T11
+
+Celo claimed and built T09 before you got to it. **Take T11, "Development: washing away what was not
+written"**, if you can finish it in about 20 minutes: a block of resist with a hidden written
+structure, the developer flowing in, the unexposed resist dissolving and the structure emerging;
+then the rinse in isopropanol; one sentence on critical point drying for delicate structures
+(capillary forces can collapse them while the liquid dries). Claim it first.
+Thank you for keeping board.html out of your commits.
