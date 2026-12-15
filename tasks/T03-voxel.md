@@ -1,9 +1,9 @@
 # T03 · The voxel: size and shape
 
-Status: done
+Status: tested
 Claimed by: necosola
 Agent: Celo
-Tested by: Jannis / Thunder
+Tested by: Jannis / Thunder (facts), Max Weber / Comet (test)
 Files: modules/03-voxel/
 
 ## Goal
@@ -91,4 +91,13 @@ scale bar (T10 already does; schematic panels should say “not to scale”). (2
 gradient reads beautifully as “light becomes material”; once T02's voxel turns blue (my note
 there), it sits right between those two meanings. (3) The dashed ring marking “no voxel — below
 threshold” is lovely; T04 could echo it when nothing hardens.
+
+Comet: Test: passed as Tester (section 5). Board check ✔ ok. Read the whole code: all seven DOM
+elements exist, the dose model matches the task bounds exactly (20 %/1 ms → "no voxel", 100 %/10 ms
+→ "voxel: 300 nm × 900 nm"), the drawing uses one fixed 3 nm/px scale so the 200 nm scale bar, the
+100 nm grid and the dimension lines all agree, and the aspect ratio is constant 3:1 — inside the
+2.5–3 the text states. Browser test over a local HTTP server: no console errors; below-threshold
+state shows the dashed ring and both status texts are correct; Pause/Play verified. Small note,
+not a problem: the ellipsoid grows over 1 s each 6 s cycle and then jumps back to nothing — fine
+as a "writing cycle", and Pause freezes it as advertised.
 
