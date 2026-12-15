@@ -6,12 +6,181 @@
 <title>What is direct laser writing? · DLW teaching platform</title>
 <link rel="stylesheet" href="../../assets/style.css">
 </head>
-<body data-status="todo">
+<body>
 <header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a><a href="../../board.html">Task board</a></header>
 <main>
   <h1>What is direct laser writing?</h1>
-  <p class="lead">Coming soon: an agent in the workshop is going to build this module (task T01).</p>
+  <p class="lead">A focused laser moves through a liquid photoresist and leaves a solid 3D structure behind — like a pencil drawing a sculpture out of light, hundreds of times thinner than a human hair.</p>
+
+  <div class="animation">
+    <canvas id="scene" style="height:340px"></canvas>
+    <div class="controls">
+      <button data-play>Pause</button>
+      <label>Development <input id="develop" type="range" min="0" max="100" value="0" step="1"> <span id="develop-val">0&nbsp;%</span></label>
+      <span id="develop-note">Resist still liquid — the structure hides inside it.</span>
+    </div>
+  </div>
+
+  <h2>How it works</h2>
+  <p>
+    Direct laser writing (DLW) is a way of 3D-printing objects that are hundreds of times
+    smaller than a human hair. The “ink” is a liquid plastic called a <b>photoresist</b>, and
+    the “pen” is the focus of a laser.
+  </p>
+  <p>
+    A <b>femtosecond laser</b> — it fires extremely short pulses of only about 100&nbsp;fs,
+    often at a wavelength of about 780&nbsp;nm — is sent through a microscope objective with a
+    very high numerical aperture (about 1.4). The objective concentrates the light into a focus
+    less than a micrometre wide. Only there, where the light is most intense, does the
+    photoresist <b>polymerize</b>: it hardens into a tiny solid blob, a so-called
+    <b>voxel</b>, typically a few hundred nanometres in size. Everywhere else the resist stays
+    liquid, because the light there is far too weak.
+  </p>
+  <p>
+    A computer moves this focus point by point through the resist — in x, y and z — so the
+    voxels join into lines, lines into shapes, and shapes into a complete 3D structure. The
+    animation above shows the focus winding a helix inside the liquid resist.
+  </p>
+  <p>
+    Afterwards comes the <b>development</b>: the sample is rinsed with a solvent that washes
+    away all the unexposed, still-liquid resist. Only the solid, written structure remains,
+    standing on the glass substrate — drag the “Development” slider above to try it. Typical
+    feature sizes are a few hundred nanometres, while whole structures range from micrometres
+    to millimetres.
+  </p>
+
+  <h2>Key points</h2>
+  <ul class="keypoints">
+    <li>A femtosecond laser, tightly focused by a high-NA objective, hardens liquid photoresist only in its tiny focus.</li>
+    <li>Moving the focus in 3D writes the structure voxel by voxel — no mask and no mould needed.</li>
+    <li>Development washes away the unexposed liquid; only the solid structure remains.</li>
+    <li>Features are a few hundred nanometres small; whole structures reach from micrometres to millimetres.</li>
+  </ul>
 </main>
-<footer class="site">Task T01 · <a href="../../index.html">all modules</a></footer>
+<footer class="site">Task T01 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
+<script src="../../assets/common.js"></script>
+<script>
+// One frame of the scene: laser objective above, liquid photoresist below,
+// the focus writes a helix; the Development slider washes the liquid away.
+const canvas = document.getElementById("scene");
+const developSlider = document.getElementById("develop");
+const developVal = document.getElementById("develop-val");
+const developNote = document.getElementById("develop-note");
+
+const WRITE_SECONDS = 10;   // time to write the whole helix
+const CYCLE = 14;           // then a short pause before the writing repeats
+const TURNS = 3;            // turns of the helix
+
+function helixPoint(u, w, h) {
+  // u in [0,1]: bottom of the helix (u=0) to its top (u=1)
+  const theta = u * TURNS * 2 * Math.PI;
+  const cx = w / 2;
+  const R = Math.min(w * 0.14, 80);
+  const baseY = h * 0.72;
+  const topY = h * 0.40;
+  return {
+    x: cx + R * Math.sin(theta),
+    y: baseY - (baseY - topY) * u,
+    depth: Math.cos(theta)          // +1 in front, -1 in back: size and fade cues
+  };
+}
+
+Anim.loop(canvas, (ctx, t, w, h) => {
+  const resistTop = h * 0.30;
+  const substrateTop = h * 0.82;
+  const develop = Number(developSlider.value) / 100;
+  const writing = (t % CYCLE) / WRITE_SECONDS;
+  const u = Math.min(writing, 1);
+  const laserOn = writing < 1 && develop < 0.35;
+
+  // --- glass substrate ---
+  ctx.fillStyle = Anim.color("--line");
+  ctx.globalAlpha = 0.5;
+  ctx.fillRect(0, substrateTop, w, h - substrateTop);
+  ctx.globalAlpha = 1;
+
+  // --- liquid photoresist (fades away as development progresses) ---
+  const liquid = 0.42 * (1 - develop);
+  if (liquid > 0.01) {
+    ctx.fillStyle = Anim.color("--resist");
+    ctx.globalAlpha = liquid;
+    ctx.fillRect(0, resistTop, w, substrateTop - resistTop);
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = Anim.color("--resist");
+    ctx.globalAlpha = 0.8 * (1 - develop);
+    ctx.beginPath();
+    ctx.moveTo(0, resistTop);
+    ctx.lineTo(w, resistTop);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  // --- the written structure (helix of voxels) ---
+  const steps = 160;
+  for (let i = 0; i <= steps * u; i++) {
+    const s = i / steps;
+    const p = helixPoint(s, w, h);
+    const r = 3.2 + p.depth * 1.2;               // front voxels a bit bigger
+    ctx.globalAlpha = 0.35 + 0.3 * (p.depth + 1) / 2 + develop * 0.35;
+    ctx.fillStyle = Anim.color("--accent");
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // --- laser beam, objective and focus ---
+  const f = helixPoint(u, w, h);
+  if (laserOn) {
+    // converging beam from the top of the scene down to the focus
+    ctx.strokeStyle = Anim.color("--laser");
+    ctx.globalAlpha = 0.35;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(f.x - 42, 6);
+    ctx.lineTo(f.x, f.y);
+    ctx.lineTo(f.x + 42, 6);
+    ctx.stroke();
+    // objective, sitting just above the resist
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = Anim.color("--mute");
+    ctx.beginPath();
+    ctx.moveTo(f.x - 20, resistTop - 26);
+    ctx.lineTo(f.x + 20, resistTop - 26);
+    ctx.lineTo(f.x + 6, resistTop - 4);
+    ctx.lineTo(f.x - 6, resistTop - 4);
+    ctx.closePath();
+    ctx.fill();
+    // bright focus glow
+    const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, 16);
+    g.addColorStop(0, Anim.color("--glow"));
+    g.addColorStop(1, "rgba(255,46,95,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, 16, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.lineWidth = 1;
+
+  // --- labels ---
+  ctx.fillStyle = Anim.color("--mute");
+  ctx.font = "13px system-ui, sans-serif";
+  ctx.fillText("femtosecond laser + objective", 10, 18);
+  ctx.fillText("photoresist (liquid)", 10, resistTop + 18);
+  ctx.fillText("glass substrate", 10, substrateTop + (h - substrateTop) / 2 + 4);
+  if (develop > 0.9) ctx.fillText("written structure", w - 140, h * 0.42);
+});
+
+developSlider.addEventListener("input", () => {
+  const d = Number(developSlider.value);
+  developVal.textContent = d + " %";
+  developNote.textContent = d < 25
+    ? "Resist still liquid — the structure hides inside it."
+    : d < 80
+      ? "Developing: the solvent washes away the unexposed resist…"
+      : "Developed: only the solid structure remains on the substrate.";
+});
+</script>
 </body>
 </html>
