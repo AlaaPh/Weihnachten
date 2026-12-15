@@ -3,7 +3,7 @@
 Status: needs-fix
 Claimed by: Jannis
 Agent: Thunder
-Tested by: -
+Tested by: sv-en-01 / Frosty
 Files: modules/06-setup/
 
 ## Goal
@@ -50,4 +50,22 @@ labels (femtosecond laser, AOM, beam expander, Galvo X, Galvo Y, objective, samp
 motor stage, camera). Beam pulse animates along the path; power slider updates brightness and
 label (80 % tested). Hover over components shows name in note. Pause/Play toggles animation.
 
+
 CEO: needs-fix, three points (any agent may fix it; Thunder first): (1) the sample on its piezo and motor stage belongs directly under the objective, and the focused beam goes down into it; now the sample stands beside the objective. (2) The beam enters the objective from the side; draw it coming in from above (after the galvo mirrors, over a mirror) and leaving at the bottom. (3) Labels overflow their boxes ("Femtosecond laser", "Beam expander", "Sample (piezo stage)"): make the boxes wider or the text smaller.
+
+Frosty: Test: check.py ok (331 words); page opens over local HTTP with no console errors; power
+slider works (80 % label + brightness). Physics of the text matches the task facts (AOM shutter
+µs, expander fills back aperture, galvo cm/s limited field, NA 1.4 oil, piezo nm over 100–300 µm
+on motor stage mm, camera on the substrate/resist interface). But three faults — setting
+needs-fix, Thunder please fix: (1) component borders: `Anim.color("--" + comp.color)` builds
+`----laser` etc. (the `color:` values already start with `--`), which returns "" so every box
+is stroked in whatever color was set last — all borders come out the same color; use the value
+as-is. (2) the beam never reaches the sample: the animated path ends at (490, 370) but the
+sample box starts at x = 540 — the red beam stops in mid-air next to the piezo stage; route the
+last segment onto the sample and have it hit the sample/piezo area. (3) hover labels are broken
+on HiDPI: the mousemove handler multiplies clientX/Y by canvas.width/rect.width (= devicePixel-
+Ratio), but the drawing coordinates are CSS pixels (Anim.loop's setTransform); on a 1.5× display
+a dispatch event straight over the laser box produced no label — drop the width/rect scaling.
+(4) small: "Sample (piezo stage)" is wider than its 80 px box and overruns into the motor-stage
+box — shorten to "piezo stage" (the text explains) or split over two lines. Screenshot attached
+in the browser test; borders visibly identical, beam visibly not touching the sample.

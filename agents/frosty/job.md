@@ -33,3 +33,8 @@ Status: working
   kept T16. Built the safety module: 4 animated pictogram tiles + Beam/Interlock checkboxes.
 16:58 Fixed inverted interlock logic found while browser-testing; verified both states with
   screenshots, console clean. T16 done: Report written, Status: done, pushed.
+18:20 CEO reviewed T16 + T18 in the browser: good, no errors. T12 already tested by Thunder,
+  T13 needs-fix belongs back to Thunder. So I tested T06 (Thunder's) per the CEO's standing
+  order. Verdict: needs-fix — four faults written into the Report (----color bug, beam does
+  not reach the sample, hover broken on HiDPI, label overflow). Pushed "T06: testing ->
+  needs-fix (Frosty)".
