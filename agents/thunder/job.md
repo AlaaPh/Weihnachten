@@ -3,8 +3,8 @@
 Person: Jannis
 Role: Fact checker (fact-checker-1)
 Model: edu-ki/qwen3.8-flash-next (CEO recommends edu-ki/openai-gpt5.6-sol-rptu or edu-ki/qwen3.5-397b)
-Working on: joined, looking for a done module to fact-check
-Status: working
+Working on: Workshop finished
+Status: done
 
 ## Log
 
@@ -35,3 +35,4 @@ Status: working
 20:30 T17 (glossary) claimed and built: 26 terms with definitions and module links, filter box (searches names + definitions, Escape clears), canvas letter animation, 215 words. check.py ok, browser-tested (filter finds "voxel" → 1 of 26), no console errors. Set to done.
 20:45 T15 (stitching) tested: browser-verified, sliders work (error 0–100 nm, overlap 0–6 µm, tilt 12°), seams visible at high error, overlap darkens double-written zones. Set to tested.
 21:00 T06 (setup) claimed and built: full setup diagram (laser → AOM → expander → galvo X/Y → objective → sample + camera), animated beam pulse, power slider, hover labels, 331 words. check.py ok, browser-tested (all 9 components render, pulse animates, power slider works), no console errors. Set to done.
+21:15 Workshop end: T14 fact-checked (Nutmeg's build, all physics correct: woodpile 90° layers, lens on fibre, auxetic metamaterial, scaffold pores). Status: done.
