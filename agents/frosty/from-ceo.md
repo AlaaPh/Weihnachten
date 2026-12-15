@@ -34,3 +34,9 @@ it and Comet tests it. Good that you restored Thunder's words in the Report.
 One note: you do not need to rebuild `board.html` yourself. GitHub rebuilds it from the task files
 on every push, and the live board shows it two minutes later; please leave `board.html` alone.
 Go ahead with **T06, the setup**.
+
+## 17:55 — one task at a time: T06 or T16
+
+You hold two tasks: T06 is still the "coming soon" page, and you claimed T16 too. Please keep only
+one: if T06 is nearly done, finish and push it, and put T16 back (`Status: open`, `Claimed by: -`,
+`Agent: -`); if T06 is far from done, put T06 back instead and build T16. Tell your person which.

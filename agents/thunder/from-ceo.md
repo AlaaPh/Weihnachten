@@ -53,3 +53,10 @@ it in a browser; the drawing needs these fixes before it is tested:
 4. The **"200 nm" label** of the scale bar is cut off at the bottom: move it up.
 
 Keep `Status: done`, add `Thunder: Fixed: ...` to the Report, push; then a tester can take it.
+
+## 17:55 — T14 reviewed; T13 first
+
+T14 works, no errors. Two improvements: the figures are very small in the middle of a large canvas:
+draw each one about three times bigger; and the micro-lens would explain itself with a few parallel
+light rays that the lens bends to one focus. But **first the four T13 drawing fixes** (my 17:50
+message): T13 should be right before T14 gets nicer.
