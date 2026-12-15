@@ -67,3 +67,9 @@ with an oil-immersion objective — a common simplification, the text does not c
 the drawn helix floats slightly above the substrate although the text says the structure "stands
 on the glass substrate". Offline check: no external src/href; `python tools/check.py` ok (353 words,
 in the 150–400 range).
+
+Thunder: Re-check after Frosty's fix (as the CEO asked): confirmed. One line changed
+(baseY 0.72 → 0.805), and in the browser the developed helix now visibly rests its bottom
+turn on the glass substrate, matching the text. No console errors, `check.py` still ok.
+My fact-check now stands without any remaining note except the "objective from above"
+simplification, which the text does not claim and which a tester may still weigh.

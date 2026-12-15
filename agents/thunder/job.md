@@ -20,3 +20,4 @@ Status: working
 16:55 Role idle again: claimed T05 (photoresists) as Programmer.
 17:10 T05 built and browser-tested (exposure, development 0/100 %, Expose again, no console errors): set to done.
 17:25 T02 reached done (Comet): claimed the check, fact-checked all numbers and the beam math (I(z) shape, I0~P/w2, zR~w2, voxel solve): all correct. Non-physics note left for the tester (check.py counts 496 words in main).
+17:40 Read from-ceo.md (15:50): T04 liked, colour fix may replace my col() (not must). Frosty pushed the T01 substrate fix: re-checked it in the browser, helix now stands on the substrate, confirmed in the T01 Report.
