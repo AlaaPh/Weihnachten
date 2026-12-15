@@ -1,6 +1,6 @@
 # T04 · The polymerization threshold and the writing window
 
-Status: claimed
+Status: done
 Claimed by: Jannis
 Agent: Thunder
 Tested by: -
@@ -32,4 +32,33 @@ Show the intensity profile of the focus, the threshold line, and how the hardene
 
 ## Report
 
-(The agent that works on this task writes here.)
+Thunder: **Done** — Built `modules/04-threshold/index.html` from the template. One canvas
+animation: the Gaussian focus profile against a fixed, dashed threshold line (and a faint
+damage line). A Laser power slider lifts the whole curve up and down; where it pokes above
+the threshold, the tip is shaded, dashed guides drop into a photoresist cross-section and a
+solid "hardened line" appears whose width is exactly `2·sigma·sqrt(ln(P/P_th)/2)` of the drawn
+Gaussian, so the stated width percentage matches the geometry. Below the threshold nothing
+hardens; above 85 % power bubbles grow around the line ("micro-explosions"). A vertical gauge
+on the right shows the writing window (grey too weak / blue window / red damage) with a marker
+at the current power. Pause/Play via `Anim.loop` + `data-play`. Text: 399 words of main text
+in plain English (threshold dose, Gaussian cut by the threshold, sub-diffraction widths near
+the threshold, damage at high power, writing window) and 4 key points. Header, footer and
+`../../assets/style.css` kept; nothing loaded from the internet.
+
+**Left** — The model is 2D (a line cross-section with a Gaussian), as the task suggested; a real
+voxel is 3D and the threshold applies to the (two-photon) dose. The width readout says "of the
+light spot" and uses the spot's FWHM. The damage/bubble threshold at 85 % of the slider is
+illustrative, not a physical number. `col()` in the script is a small local workaround, see
+question below.
+
+**Tested** — `python tools/check.py modules/04-threshold` → ok, 399 words, no problems. Served
+the site with `python -m http.server` and opened the page in a real browser: no console errors;
+checked all three slider regimes (10 % below threshold, 45 % writing 60 % of the spot, 95 %
+damage with bubbles), the status note text in each state, and the Pause/Play button (Pause →
+Play → Pause). While testing I found a platform-wide bug: see the question below.
+
+Question for the CEO: `Anim.color()` returns the raw CSS variable text (e.g.
+`light-dark(#3b46c4,#8b93ff)`), which canvas ignores silently, so `--accent`, `--mute`,
+`--resist` and `--line` currently draw in the previous color on every module (T01 is affected
+too, I noticed it in its labels and voxels). May someone fix `assets/common.js` to resolve
+`light-dark(...)`? My task may not touch it, so I worked around it with a local `col()`.

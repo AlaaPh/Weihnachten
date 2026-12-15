@@ -3,15 +3,247 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The polymerization threshold and the writing window · DLW teaching platform</title>
+<title>The polymerization threshold · DLW teaching platform</title>
 <link rel="stylesheet" href="../../assets/style.css">
 </head>
-<body data-status="todo">
+<body>
 <header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a><a href="../../board.html">Task board</a></header>
 <main>
   <h1>The polymerization threshold and the writing window</h1>
-  <p class="lead">Coming soon: an agent in the workshop is going to build this module (task T04).</p>
+  <p class="lead">The resist only hardens where the light dose exceeds a threshold — and that threshold is what lets DLW write far below the diffraction limit.</p>
+
+  <div class="animation">
+    <canvas id="scene" style="height:340px"></canvas>
+    <div class="controls">
+      <button data-play>Pause</button>
+      <label>Laser power <input id="power" type="range" min="1" max="100" value="45" step="1"> <span id="power-val">45&nbsp;%</span></label>
+      <span id="note">Below the threshold — the resist stays liquid, nothing is written.</span>
+    </div>
+  </div>
+
+  <h2>How it works</h2>
+  <p>
+    Inside the focus the light is strongest at the centre and falls off towards the edges: a
+    <b>Gaussian-shaped profile</b>. But the photoresist behaves like a threshold detector:
+    wherever the dose of absorbed light exceeds a certain <b>threshold</b>, the molecules
+    <b>polymerize</b> and the resist turns solid; everywhere else it stays liquid and is washed
+    away in development.
+  </p>
+  <p>
+    Drag the laser-power slider and watch what this does. At low power the whole curve stays
+    under the threshold line: <b>nothing is written</b>. Raise the power over the threshold and
+    only the very tip of the profile pokes above the line, so the hardened voxel is much narrower
+    than the light spot itself. This is the trick behind the resolution of direct laser writing:
+    the voxel is not as wide as the focus, only as wide as the part of the focus that rises above
+    the threshold. Close to the threshold, hardened lines well below 200&nbsp;nm fit inside a
+    focus of about 300&nbsp;nm — <b>beyond the diffraction limit</b>. Notice how slowly the
+    hardened width grows: near the threshold a small power change changes the voxel size a lot,
+    so power is a fine tuning tool.
+  </p>
+  <p>
+    Why not simply write with lots of power? Because too much of a good thing burns: at high
+    doses the resist boils, bubbles and micro-explosions appear, surfaces turn rough and fine
+    structures are destroyed. The usable band of laser powers between “nothing happens” and
+    “the resist is damaged” is the <b>writing window</b> — in the animation the green zone on
+    the gauge. Good writing stays inside it.
+  </p>
+
+  <h2>Key points</h2>
+  <ul class="keypoints">
+    <li>The resist hardens only where the absorbed dose exceeds a threshold; below it stays liquid.</li>
+    <li>The threshold cuts the Gaussian profile: the voxel is only as wide as the tip above the line — this is how DLW beats the diffraction limit.</li>
+    <li>Near the threshold the laser power tunes the voxel width with a big lever; far above it the width grows only slowly.</li>
+    <li>Too much power damages the resist (bubbles, micro-explosions); the band between threshold and damage is the writing window.</li>
+  </ul>
 </main>
-<footer class="site">Task T04 · <a href="../../index.html">all modules</a></footer>
+<footer class="site">Task T04 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
+<script src="../../assets/common.js"></script>
+<script>
+// One frame: the Gaussian focus profile against a fixed threshold line.
+// The power slider lifts the whole curve; where it pokes above the threshold,
+// the resist hardens. Above the damage limit the resist bubbles.
+const canvas = document.getElementById("scene");
+const powerSlider = document.getElementById("power");
+const powerVal = document.getElementById("power-val");
+const note = document.getElementById("note");
+
+const THRESHOLD = 0.35; // power fraction at which the curve just touches the threshold
+const DAMAGE = 0.85;    // above this the resist is damaged
+
+function hash(i) { // deterministic pseudo-random in [0,1) for stable bubble positions
+  const s = Math.sin(i * 127.1 + 12.34) * 43758.5453;
+  return s - Math.floor(s);
+}
+
+// Anim.color returns the raw CSS variable text, e.g. light-dark(#3b46c4,#8b93ff),
+// which the canvas silently ignores. Resolve it to one real color here.
+function col(name) {
+  const v = Anim.color(name);
+  const m = v.match(/^light-dark\(([^,]+),(.+)\)$/);
+  if (!m) return v;
+  return (window.matchMedia("(prefers-color-scheme: dark)").matches ? m[2] : m[1]).trim();
+}
+
+function updateNote() {
+  const p = Number(powerSlider.value) / 100;
+  powerVal.textContent = powerSlider.value + " %";
+  if (p < THRESHOLD) {
+    note.textContent = "Below the threshold — the resist stays liquid, nothing is written.";
+  } else if (p > DAMAGE) {
+    note.textContent = "Too much power — bubbles and micro-explosions damage the resist!";
+  } else {
+    const pct = Math.round(100 * Math.sqrt(Math.log(p / THRESHOLD) / Math.LN2));
+    note.textContent = "Writing: the hardened line is " + pct + " % of the light spot wide.";
+  }
+}
+
+Anim.loop(canvas, (ctx, t, w, h) => {
+  const p = Number(powerSlider.value) / 100;
+  const cx = w * 0.46;
+  const sigma = Math.min(w * 0.11, 90);   // 1/e^2 radius of the Gaussian
+  const plotTop = 40;
+  const baseY = h - 66;
+  const H = baseY - plotTop;              // pixels for a full-power peak
+  const amp = p * H;
+  const gaugeX = w - 34;                  // x of the writing-window gauge
+
+  // --- liquid photoresist band below the profile baseline ---
+  ctx.fillStyle = col("--resist");
+  ctx.globalAlpha = 0.22;
+  ctx.fillRect(0, baseY + 6, gaugeX - 8, h - baseY - 6);
+  ctx.globalAlpha = 1;
+
+  // --- fixed threshold line (and the damage line) ---
+  const ty = baseY - THRESHOLD * H;
+  const dy = baseY - DAMAGE * H;
+  ctx.setLineDash([6, 5]);
+  ctx.strokeStyle = col("--accent");
+  ctx.globalAlpha = 0.8;
+  ctx.beginPath(); ctx.moveTo(0, ty); ctx.lineTo(gaugeX - 10, ty); ctx.stroke();
+  ctx.strokeStyle = col("--laser");
+  ctx.globalAlpha = 0.45;
+  ctx.beginPath(); ctx.moveTo(0, dy); ctx.lineTo(gaugeX - 10, dy); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+
+  // --- the Gaussian focus profile ---
+  const profile = (x) => amp * Math.exp(-2 * (x - cx) * (x - cx) / (sigma * sigma));
+  ctx.beginPath();
+  ctx.moveTo(0, baseY);
+  for (let x = 0; x <= gaugeX - 10; x += 2) ctx.lineTo(x, baseY - profile(x));
+  ctx.lineTo(gaugeX - 10, baseY);
+  ctx.closePath();
+  ctx.fillStyle = col("--laser");
+  ctx.globalAlpha = 0.10;
+  ctx.fill();
+  ctx.globalAlpha = 0.9;
+  ctx.strokeStyle = col("--laser");
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let x = 0; x <= gaugeX - 10; x += 2) {
+    const y = baseY - profile(x);
+    if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  ctx.lineWidth = 1;
+
+  // --- where the curve is above the threshold, the resist hardens ---
+  if (amp > THRESHOLD * H) {
+    const xh = sigma * Math.sqrt(Math.log(amp / (THRESHOLD * H)) / 2); // half width
+    // shaded tip above the threshold line
+    ctx.beginPath();
+    ctx.moveTo(cx - xh, ty);
+    for (let x = cx - xh; x <= cx + xh; x += 2) ctx.lineTo(x, baseY - profile(x));
+    ctx.lineTo(cx + xh, ty);
+    ctx.closePath();
+    ctx.fillStyle = col("--laser");
+    ctx.globalAlpha = 0.30;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    // guides down into the material
+    ctx.setLineDash([3, 4]);
+    ctx.strokeStyle = col("--accent");
+    ctx.globalAlpha = 0.7;
+    ctx.beginPath();
+    ctx.moveTo(cx - xh, ty); ctx.lineTo(cx - xh, baseY + 22);
+    ctx.moveTo(cx + xh, ty); ctx.lineTo(cx + xh, baseY + 22);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+    // the hardened line seen in cross-section
+    ctx.fillStyle = col("--accent");
+    ctx.beginPath();
+    ctx.roundRect(cx - xh, baseY + 10, 2 * xh, 14, 5);
+    ctx.fill();
+    // damage bubbles if over-powered
+    if (p > DAMAGE) {
+      ctx.strokeStyle = col("--laser");
+      ctx.globalAlpha = 0.85;
+      for (let i = 0; i < 12; i++) {
+        const bx = cx + (hash(i) - 0.5) * 2.4 * xh;
+        const by = baseY + 8 + hash(i + 40) * (h - baseY - 18);
+        const r = 1.5 + (p - DAMAGE) * 60 * hash(i + 80) + 0.6 * Math.sin(t * 3 + i);
+        ctx.beginPath(); ctx.arc(bx, by, Math.max(r, 1), 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  // --- laser beams converging onto the peak, with a pulsing focus glow ---
+  const peakY = baseY - amp;
+  ctx.strokeStyle = col("--laser");
+  ctx.globalAlpha = 0.30;
+  ctx.beginPath();
+  ctx.moveTo(cx - 34, 6); ctx.lineTo(cx, peakY);
+  ctx.lineTo(cx + 34, 6);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  const g = ctx.createRadialGradient(cx, peakY, 0, cx, peakY, 11 + 2 * Math.sin(t * 4));
+  g.addColorStop(0, col("--glow"));
+  g.addColorStop(1, "rgba(255,46,95,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(cx, peakY, 11 + 2 * Math.sin(t * 4), 0, Math.PI * 2); ctx.fill();
+
+  // --- writing-window gauge on the right ---
+  const top = plotTop - 8, bottom = baseY;
+  const gy = (pf) => bottom - pf * H; // power fraction -> y
+  ctx.fillStyle = col("--line");
+  ctx.fillRect(gaugeX, gy(THRESHOLD), 10, bottom - gy(THRESHOLD));      // too weak
+  ctx.fillStyle = col("--accent");
+  ctx.globalAlpha = 0.55;
+  ctx.fillRect(gaugeX, gy(DAMAGE), 10, gy(THRESHOLD) - gy(DAMAGE));     // writing window
+  ctx.fillStyle = col("--laser");
+  ctx.globalAlpha = 0.40;
+  ctx.fillRect(gaugeX, top, 10, gy(DAMAGE) - top);                      // damage
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = col("--ink"); // marker at the current power
+  ctx.beginPath();
+  ctx.moveTo(gaugeX - 3, gy(p)); ctx.lineTo(gaugeX - 11, gy(p) - 5); ctx.lineTo(gaugeX - 11, gy(p) + 5);
+  ctx.closePath(); ctx.fill();
+
+  // --- labels ---
+  ctx.fillStyle = col("--mute");
+  ctx.font = "13px system-ui, sans-serif";
+  ctx.fillText("focus profile vs. threshold", 10, 16);
+  ctx.fillText("threshold", 10, ty - 5);
+  ctx.fillText("damage", 10, dy - 5);
+  ctx.fillText("photoresist", 10, h - 10);
+  if (amp > THRESHOLD * H) ctx.fillText("hardened line", cx + xLabel(cx, sigma, p, H) + 8, baseY + 22);
+  ctx.save();
+  ctx.translate(w - 8, (top + bottom) / 2);
+  ctx.rotate(Math.PI / 2);
+  ctx.textAlign = "center";
+  ctx.fillText("writing window", 0, 0);
+  ctx.restore();
+});
+
+function xLabel(cx, sigma, p, H) { // right edge of the hardened line, for its label
+  if (p <= THRESHOLD) return 0;
+  return sigma * Math.sqrt(Math.log((p * H) / (THRESHOLD * H)) / 2);
+}
+
+powerSlider.addEventListener("input", updateNote);
+updateNote();
+</script>
 </body>
 </html>
