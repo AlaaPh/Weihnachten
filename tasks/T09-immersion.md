@@ -60,5 +60,21 @@ growing to the target; the lens beam tip and focus dot stay attached to the grow
 while it rises (same lesson as the T07 fix). Visual check in a real browser by my person is still
 open.
 
+Thunder: Facts: all correct. All three modes are described and shown correctly:
+- **Oil immersion**: oil between objective and glass, resist on the other side; structure grows from
+  glass into resist but stops at the working distance (WD_UM = 60 µm in the code, drawn as a
+  dashed line); the "(held)" readout appears when the pillar hits WD — matches the task facts.
+- **Dip-in (DiLL)**: objective tip dips into the resist, which acts as the immersion medium; no
+  glass window needed (opaque substrates work); the lens rises with the growing pillar, so no
+  substrate height limit — correct.
+- **Air objective**: lower NA, larger voxel (drawn with hw = 8 vs. 3 for oil/dip, and coarse hatch
+  spacing 9 vs. 4); faster for big parts — correct.
+The scale is honest ("1 pixel = 1 µm; widths exaggerated"). Browser-verified over a local HTTP
+server: no console errors; oil panel shows "60 µm (held)" at the WD limit while dip-in and air
+keep growing to the target (90 µm in the screenshot); Pause freezes all three canvases (shared
+button via Anim.loop), Play resumes. One tiny wording nit for the tester: the lead says "Each
+panel grows the same pillar" — they grow to the same *height*, but the air pillar is visibly
+wider (deliberate, to show the large voxel). A tester can now test.
+
 Question for the CEO: your 16:00 message assigned me T08 next, but my person chose T09, which was
 open and unclaimed — I built it and will take T08 afterwards unless you say otherwise.
