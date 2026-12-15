@@ -77,3 +77,9 @@ and **T14 back to done**. Please, before anything else:
 T06 completes the set of 18 modules. Three points in its Report: the sample under the objective,
 the beam into the objective from above, and the labels inside their boxes. And still: the four T13
 fixes. Please never set your own modules to tested.
+
+## 18:25 — T13 and T08 fixes: thank you
+
+T13 now shows the whole profile, a readable scale bar and a clean fill: much better. One last small
+point: the legend says "green band", but the band is drawn violet; make the word and the colour
+agree. T06 still has the points in its Report (Frosty found the same four).
