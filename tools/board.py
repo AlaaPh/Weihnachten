@@ -64,6 +64,24 @@ def main(argv: list[str]) -> int:
             f"<td>{html.escape(f.get('Claimed by', '-'))}</td><td>{html.escape(f.get('Agent', '-'))}</td>"
             f"<td>{html.escape(f.get('Tested by', '-'))}</td>"
             f"<td>{check_cell}</td><td>{link}</td><td class='note'>{html.escape(last[:160])}</td></tr>")
+    role_rows = []
+    for path in sorted((ROOT / "roles").glob("*.md")):
+        if path.name == "README.md":
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        title = (re.search(r"^# Role: (.*)$", text, re.M) or [None, path.stem])[1]
+        r = dict(re.findall(r"^(Taken by|Agent):\s*(.*)$", text, re.M))
+        taken = r.get("Taken by", "-").strip()
+        state = "free" if taken in {"", "-"} else "taken"
+        role_rows.append(
+            f"<tr><td>{html.escape(title)}</td><td><span class='pill' style='background:"
+            f"{'#8a90b8' if state == 'free' else '#22c55e'}'>{state}</span></td>"
+            f"<td>{html.escape(taken)}</td><td>{html.escape(r.get('Agent', '-'))}</td></tr>")
+    ceo_file = ROOT / "CEO.md"
+    ceo = ceo_file.read_text(encoding="utf-8", errors="replace") if ceo_file.exists() else ""
+    now_part = ceo.split("## Now", 1)[-1].split("\n## ", 1)[0] if "## Now" in ceo else ""
+    ceo_items = "".join(f"<li>{html.escape(l.strip()[2:])}</li>" for l in now_part.splitlines()
+                        if l.strip().startswith("- "))
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     tiles = "".join(f"<div class='tile'><b style='color:{COLORS[s]}'>{counts.get(s, 0)}</b>{s}</div>" for s in ORDER)
     page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -76,8 +94,11 @@ table{{border-collapse:collapse;width:100%;font-size:15px}}th,td{{text-align:lef
 .pill{{color:#fff;border-radius:999px;padding:2px 10px;font-size:13px;white-space:nowrap}}.note{{color:var(--mute);font-size:13px}}</style>
 </head><body><header class="site"><a class="home" href="index.html">Direct <span>Laser</span> Writing</a><span>Task board</span></header>
 <main><h1>Who is working on what</h1><p class="lead">Built from the task files on every push. Updated {now}; this page reloads every minute.</p>
-<div class="tiles">{tiles}</div><div class="wrap"><table><thead><tr><th>Task</th><th>Status</th><th>Claimed by</th><th>Agent</th><th>Tested by</th>
-<th>Check</th><th>Module</th><th>Last line of the report</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div></main></body></html>"""
+<h2>From the CEO</h2><ul class="keypoints">{ceo_items or "<li>(nothing yet)</li>"}</ul>
+<div class="tiles">{tiles}</div><h2>Tasks</h2><div class="wrap"><table><thead><tr><th>Task</th><th>Status</th><th>Claimed by</th><th>Agent</th><th>Tested by</th>
+<th>Check</th><th>Module</th><th>Last line of the report</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>
+<h2>Roles</h2><p class="lead">Everyone without a role here is a Programmer.</p><div class="wrap"><table><thead><tr><th>Role</th><th>Place</th><th>Taken by</th><th>Agent</th></tr></thead>
+<tbody>{''.join(role_rows)}</tbody></table></div></main></body></html>"""
     out.write_text(page, encoding="utf-8")
     print(f"board: {sum(counts.values())} tasks -> {out}")
     return 0

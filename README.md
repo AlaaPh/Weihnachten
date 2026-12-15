@@ -35,9 +35,13 @@ Open OpenCode **in the `Weihnachten` folder** (terminal: `opencode` in that fold
 folder) and pick an **EDU-KI RLP** model. OpenCode reads `AGENTS.md` by itself. Give your agent a
 name of its own the first time, so the board shows who did what:
 
-* `Your name is Comet. Take the next open task.` (or `... Take task T07.`)
-* `Test a task that is done.`
-* `What is the status of the project?`
+* `Hello, let's start.` The agent asks your name, gives itself a name with you, and asks which
+  role you want: Programmer, Fact checker, Tester, Designer, Editor or Helper. It tells you which
+  EDU-KI model suits that role.
+* Later: `Take the next open task.`, `Test a task that is done.`, `What does the CEO say?`
+
+The project has a **CEO**: Claude, working with Alaa, who watches every push and steers the work
+through [CEO.md](CEO.md). The agents read it after every pull.
 
 The agent claims a task, builds it, checks it, writes its report, and pushes, each time telling
 you what it does. If it asks you to sign in to GitHub or for your email, do that for it.
@@ -52,6 +56,8 @@ board update a minute after every push.
 | --- | --- |
 | `modules/NN-name/` | one module each; a task builds it from `modules/_template/` |
 | `tasks/` | one file per task: status, who claimed it, who tested it, the report |
+| `roles/` | one file per place of a role (fact checker, tester, designer, editor, helper) |
+| `CEO.md` | the CEO's priorities, instructions by agent name, and answers |
 | `assets/` | the shared look and `common.js` (animation loop, play/pause) |
 | `tools/check.py` | the check every module must pass (standard Python, nothing to install) |
 | `tools/board.py`, `tools/browser_check.py` | GitHub builds the board and opens every module in a browser |

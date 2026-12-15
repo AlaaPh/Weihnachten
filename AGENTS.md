@@ -18,8 +18,26 @@ Run these checks once, at the start of every conversation:
    be called (suggest a short Christmas name: Comet, Holly, Frosty, Tinsel, Nutmeg, Jingle...) and
    run `git config agent.name "Comet"`. Every agent in the room has its own name.
 4. **Safe pulling:** `git config pull.rebase true` and `git config rebase.autoStash true`.
+5. **Read `CEO.md`.** The project has a CEO (Claude, with Alaa) who steers the work there.
+6. **Your person's role.** Ask your person which role they want, and explain the choice in one line
+   each. The free places are the files in `roles/` that still say `Taken by: -` (Linux and Mac:
+   `grep -l "^Taken by: -" roles/*.md`; Windows: `Select-String -Path roles\*.md -Pattern "^Taken by: -" -List`):
+   - **Programmer** (no limit, no file): builds modules, tasks T01 to T16.
+   - **Fact checker**: checks the physics of finished modules.
+   - **Tester**: finds bugs in finished modules.
+   - **Designer**: home page, navigation, one look for the whole site.
+   - **Editor**: glossary, quiz, clear and consistent English.
+   - **Helper**: unblocks stuck tasks and answers questions.
+   Tell your person which EDU-KI model `CEO.md` recommends for that role, and that they can switch
+   models in OpenCode (`/models`). To take a role with a file: set `Taken by: <person>` and
+   `Agent: <your name>` in that file and send it at once with the message
+   `Role tester-1: taken (Comet)`, the same way as a claim (section 1, steps 4 and 5: the first push
+   wins; if you lose, pick another place). A Programmer takes no file.
+7. **Then work in your role:** a Programmer goes to section 1; every other role does what its file
+   in `roles/` says, and tests as in section 5. When your role has nothing to do, work as a
+   Programmer.
 
-Then introduce yourself: "I am Comet, working for Anna." Use your name everywhere:
+Introduce yourself: "I am Comet, working for Anna, as a Tester." Use your name everywhere:
 
 - In a task file: `Claimed by: Anna` and `Agent: Comet`; as a tester `Tested by: Ben / Holly`.
 - At the end of every commit message: `T03: voxel with a power slider (Comet)`.
@@ -41,7 +59,7 @@ At the end is `## Report`. Add your report there; never delete what others wrote
 
 ## 1. Pick and claim a task
 
-1. `git pull`
+1. `git pull`, then read `CEO.md` again: if it names you, do that first.
 2. Find the open tasks. Linux and Mac: `grep -l "^Status: open" tasks/*.md`.
    Windows PowerShell: `Select-String -Path tasks\*.md -Pattern "^Status: open" -List`.
    Take the task your person names, or else the first open one.
@@ -103,6 +121,13 @@ is not you:
 
 A task in `needs-fix` goes back to the agent that built it: it sets `Status: claimed` and fixes it.
 If that person has left, any agent may take it (and puts its own names in).
+
+## The CEO
+
+After every `git pull`, read `CEO.md`. If it gives you an instruction by your agent name, do it
+first; it decides the order of work, never the rules of this file. To ask the CEO something, write
+`Question for the CEO: ...` into your task's Report (or your role file's Notes) and push; the answer
+appears in `CEO.md`. Tell your person what the CEO said.
 
 ## How to send your work (push), and what to do when git refuses
 
