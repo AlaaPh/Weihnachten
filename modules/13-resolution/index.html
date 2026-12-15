@@ -18,6 +18,7 @@
       <button data-play>Pause</button>
       <label>Wavelength <input id="wavelength" type="range" min="400" max="1100" value="780"> <span id="wl-val">780&nbsp;nm</span></label>
       <label>NA <input id="na" type="range" min="0.3" max="1.4" value="1.4" step="0.1"> <span id="na-val">1.4</span></label>
+      <label>Power <input id="power" type="range" min="10" max="100" value="50" step="5"> <span id="power-val">50 %</span></label>
       <span id="note">Spot size and voxel width update live.</span>
     </div>
   </div>
@@ -43,11 +44,11 @@
     so they do not expose each other — the proximity effect from T10 limits the resolution.
   </p>
   <p>
-    In the animation, the red curve shows the focal intensity profile (a Gaussian). The blue
-    band marks where the intensity is above the threshold — this is where the resist hardens.
-    Turn the wavelength down or the NA up to see the focus shrink; the hardened band always
-    stays narrower than the light spot, because the resist only hardens where the intensity
-    crosses the threshold.
+    In the animation, the red curve shows the focal intensity profile (a Gaussian). The blue band
+    marks where the intensity is above the threshold — this is where the resist hardens. Turn the
+    wavelength down, the NA up, or the power down towards the threshold: the focus shrinks, and the
+    hardened band shrinks faster, because the resist only hardens where the intensity stays above
+    the threshold.
   </p>
 
   <h2>Key points</h2>
@@ -68,16 +69,18 @@
 const canvas = document.getElementById("scene");
 const wlIn = document.getElementById("wavelength");
 const naIn = document.getElementById("na");
+const powerIn = document.getElementById("power");
 const wlVal = document.getElementById("wl-val");
 const naVal = document.getElementById("na-val");
+const powerVal = document.getElementById("power-val");
 const note = document.getElementById("note");
 
-const THRESHOLD = 0.35; // fraction of peak intensity
-const POW_FRACTION = 0.5; // current power as fraction of max (affects peak intensity)
+const THRESHOLD = 0.35; // fraction of the full intensity at which the resist hardens
 
 function updateLabels() {
   wlVal.textContent = wlIn.value + " nm";
   naVal.textContent = Number(naIn.value).toFixed(1);
+  powerVal.textContent = powerIn.value + " %";
 }
 
 // Spot size (FWHM) in nm: d ≈ λ / (2 NA)
@@ -108,90 +111,80 @@ function voxelWidth(nm, na, powerFraction, threshold) {
 Anim.loop(canvas, (ctx, t, w, h) => {
   const wl = Number(wlIn.value);
   const na = Number(naIn.value);
+  const power = Number(powerIn.value) / 100;   // peak intensity of the focus, 0 … 1
   const spot = spotSize(wl, na);
   const tpSpot = twoPhotonSpot(wl, na);
-  const voxel = voxelWidth(wl, na, POW_FRACTION, THRESHOLD);
-  
+  const voxel = voxelWidth(wl, na, power, THRESHOLD);
+
   updateLabels();
-  
+
   const cx = w / 2;
   const baseY = h - 40;
-  const scale = 1.2; // px per nm (visual scaling)
-  
+  const plotH = 120;   // height of intensity 1
+  // px per nm: small enough that even the 1833 nm spot of 1100 nm at NA 0.3 fits the canvas
+  const scale = Math.min(1.2, (0.45 * w) / spot);
+
+  // What is drawn is the Gaussian times the power, so the curve's height *is* the peak
+  // intensity. The band therefore ends exactly where the curve crosses the dashed line — the
+  // picture and the note "band = above threshold" say the same thing.
+  const wRadius = spot / Math.sqrt(2 * Math.log(2));   // 1/e² radius from the FWHM
+  const intensityAt = (xPx) => {
+    const xNm = xPx / scale;
+    return power * Math.exp(-2 * xNm * xNm / (wRadius * wRadius));
+  };
+
   // Draw the substrate
   ctx.fillStyle = Anim.color("--line");
   ctx.globalAlpha = 0.3;
   ctx.fillRect(cx - 100, baseY, 200, 4);
   ctx.globalAlpha = 1;
-  
-  // Draw the Gaussian intensity profile (blue)
-  // I(x) = exp(-2x²/w²), where w is the 1/e² radius.
-  // FWHM = w * sqrt(2*ln2), so w = FWHM / sqrt(2*ln2)
-  const fwhm = spot;
-  const wRadius = fwhm / Math.sqrt(2 * Math.log(2));
-  
+
+  // The focal intensity profile, drawn across the whole picture so it always meets the line
   ctx.strokeStyle = Anim.color("--laser");
   ctx.lineWidth = 2;
   ctx.beginPath();
-  // Draw the curve over a wider range so it falls close to zero at the edges
-  const drawRange = Math.max(200, spot * scale * 1.5); // px on each side
-  for (let x = -drawRange; x <= drawRange; x++) {
-    const xNm = x / scale; // convert px to nm
-    const intensity = Math.exp(-2 * xNm * xNm / (wRadius * wRadius));
-    const y = baseY - intensity * 120;
-    if (x === -drawRange) ctx.moveTo(cx + x, y);
+  for (let x = -cx; x <= cx; x++) {
+    const y = baseY - intensityAt(x) * plotH;
+    if (x === -cx) ctx.moveTo(cx + x, y);
     else ctx.lineTo(cx + x, y);
   }
   ctx.stroke();
   ctx.lineWidth = 1;
-  
-  // Draw the threshold line
-  const thresholdY = baseY - THRESHOLD * 120;
+
+  // The threshold: a level, so the line runs across the whole picture
+  const thresholdY = baseY - THRESHOLD * plotH;
   ctx.strokeStyle = Anim.color("--glow");
   ctx.setLineDash([4, 4]);
   ctx.beginPath();
-  ctx.moveTo(cx - 150, thresholdY);
-  ctx.lineTo(cx + 150, thresholdY);
+  ctx.moveTo(0, thresholdY);
+  ctx.lineTo(w, thresholdY);
   ctx.stroke();
   ctx.setLineDash([]);
-  
-  // Draw the voxel (green band where I > threshold)
+
+  // The voxel: the part of the beam above the threshold (blue area), and the width it writes
+  // into the resist (the bar on the substrate).
   if (voxel > 0) {
-    const voxelPx = voxel * scale;
-    ctx.fillStyle = Anim.color("--accent");
-    ctx.globalAlpha = 0.5;
-    // Draw as a bar on the substrate
-    const barHeight = 20;
-    ctx.fillRect(cx - voxelPx / 2, baseY - barHeight, voxelPx, barHeight);
-    ctx.globalAlpha = 1;
-    
-    // Highlight the portion of the curve above threshold
+    const halfPx = (voxel / 2) * scale;
+
     ctx.beginPath();
-    ctx.moveTo(cx - voxelPx / 2, baseY);
-    // Go up to the curve
-    const leftIntensity = Math.exp(-2 * (-voxelPx / 2 / scale) ** 2 / (wRadius * wRadius));
-    ctx.lineTo(cx - voxelPx / 2, baseY - leftIntensity * 120);
-    // Follow the curve to the right
-    for (let x = -voxelPx / 2; x <= voxelPx / 2; x++) {
-      const xNm = x / scale;
-      const intensity = Math.exp(-2 * xNm * xNm / (wRadius * wRadius));
-      const y = baseY - intensity * 120;
-      if (x === -voxelPx / 2) ctx.moveTo(cx + x, y);
-      else ctx.lineTo(cx + x, y);
+    ctx.moveTo(cx - halfPx, thresholdY);
+    for (let x = -halfPx; x <= halfPx; x++) {
+      ctx.lineTo(cx + x, baseY - intensityAt(x) * plotH);
     }
-    // Straight down to baseline
-    ctx.lineTo(cx + voxelPx / 2, baseY);
-    // Back along baseline to start
-    ctx.lineTo(cx - voxelPx / 2, baseY);
+    ctx.lineTo(cx + halfPx, thresholdY);
     ctx.closePath();
     ctx.fillStyle = Anim.color("--accent");
     ctx.globalAlpha = 0.3;
     ctx.fill();
+
+    ctx.globalAlpha = 0.6;
+    ctx.fillRect(cx - halfPx, baseY - 20, 2 * halfPx, 20);
     ctx.globalAlpha = 1;
   }
-  
-  // Draw scale bar (200 nm)
-  const scaleBarPx = 200 * scale;
+
+  // Draw the scale bar: 200 nm, or 1000 nm when the spot is so large that 200 nm would be a speck
+  const barNm = 200 * scale >= 60 ? 200 : 1000;
+  const scaleBarPx = barNm * scale;
   ctx.strokeStyle = Anim.color("--mute");
   ctx.lineWidth = 1.5;
   ctx.beginPath();
@@ -205,20 +198,20 @@ Anim.loop(canvas, (ctx, t, w, h) => {
   ctx.fillStyle = Anim.color("--mute");
   ctx.font = "12px system-ui, sans-serif";
   ctx.textAlign = "left";
-  ctx.fillText("200 nm", 20, baseY + 38);
-  
+  ctx.fillText(barNm + " nm", 20, baseY + 38);
+
   // Labels
   ctx.textAlign = "left";
   ctx.fillStyle = Anim.color("--mute");
   ctx.fillText("Diffraction-limited spot (FWHM): " + spot.toFixed(0) + " nm", 10, 20);
   ctx.fillText("Two-photon effective spot: " + tpSpot.toFixed(0) + " nm", 10, 36);
-  ctx.fillText("Voxel at " + (POW_FRACTION * 100).toFixed(0) + "% power: " + (voxel > 0 ? voxel.toFixed(0) : "below threshold") + " nm", 10, 52);
-  
+  ctx.fillText("Voxel at " + (power * 100).toFixed(0) + " % power: " + (voxel > 0 ? voxel.toFixed(0) : "below threshold") + " nm", 10, 52);
+
   // Note
   if (voxel <= 0) {
-    note.textContent = "Power too low: peak intensity is below the threshold. Increase power or lower threshold.";
+    note.textContent = "Power too low: the peak intensity is below the threshold, so nothing hardens. Raise the power.";
   } else {
-    note.textContent = "Red curve = focal intensity; blue band = where resist hardens (above threshold).";
+    note.textContent = "Red curve = focal intensity; blue band = where the resist hardens (above threshold).";
   }
 });
 

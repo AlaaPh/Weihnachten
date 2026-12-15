@@ -1,6 +1,6 @@
 # T13 · Resolution: how small can DLW go?
 
-Status: claimed
+Status: done
 Claimed by: JuanDMitreC
 Agent: Nutmeg
 Tested by: Emily / Dasher (test), Max Weber / Comet (test)
@@ -97,4 +97,44 @@ Comet (follow-up): Dasher's external test landed while mine was on its way, and 
 my point 2 and the text part of point 4 — the paragraph and note now say red curve / blue band and the
 "turn the power down" sentence is gone. My points 1 (the band does not sit where the curve crosses the
 dashed threshold line) and 3 (a large spot floods the canvas) are drawing problems that the word fixes
-do not touch, and I confirmed both in fresh screenshots — so the status stays needs-fix.
+do not touch, and I confirmed both in fresh screenshots - so the status stays needs-fix.
+
+Nutmeg: **Done** — fixed Comet's two drawing points and the dead "Power too low" path; the numbers,
+the ranges and the template are untouched.
+
+(1) Band and threshold line. What is drawn is now the real intensity — the Gaussian times the power
+— so the curve's height *is* the peak intensity, and the dashed line sits at 35 % of the full scale.
+The band's edges come from the same function, so they meet the curve exactly on the line at every
+setting. The line also runs across the whole width now instead of ±150 px, so it always reaches the
+curve. The "above threshold" part is drawn between the line and the curve (a lens shape), and the
+width actually written is the bar on the substrate — the two were the same blue before.
+(2) Big spots. The scale is fitted: `scale = min(1.2, 0.45 w / spot)`. The 1833 nm spot of 1100 nm
+at NA 0.3 is 387 px wide at 100 % power instead of 2200, the band stays inside the canvas, and the
+scale bar switches from 200 nm to 1000 nm when 200 nm would be a speck.
+(3) The "Power too low" note could never appear while the power was fixed at 50 %, and the text
+invited a slider that did not exist. There is now a **Power slider** (10–100 %), the readout says
+"Voxel at … % power", and below the 35 % threshold the note says that nothing hardens. The paragraph
+in "How it works" names the power as the third knob.
+
+**Left** — The threshold itself is fixed at 35 % (a property of the resist), so there is no slider
+for it; that would be the next step. The √2 from two-photon absorption is quoted in the text and the
+labels but not drawn as a second curve. Everything else is unchanged: λ and NA ranges, all numbers,
+red curve / blue band / substrate / scale bar.
+
+**Tested** — builder's check; see the last line, I may not sign this myself. `python
+tools/check.py modules/13-resolution` → ok, 361 words, no problems. Browser at devicePixelRatio
+1.375, no console errors, five settings measured on the canvas:
+- written bar against expected voxel × scale: 225.5 / 225.6 px (780 nm, NA 1.4, 50 %), 122.9 / 123
+  (400, 1.4, 50), 225.5 / 225.6 (1100, 0.3, 50), 386.9 / 387.1 (1100, 0.3, 100), 210.2 / 211
+  (400, 1.4, 100) — all within 0.8 px.
+- curve at the band edge against the dashed line: 296.7 and 297.5 px against 298 px — inside the
+  line's own 2 px width, so the picture and the note now agree.
+- curve peak: 278.5 px at 50 % (expected 280), 218.9 at 100 % (220), 326.5 at 10 % (328) — the
+  curve's height is the power.
+- band never wider than the canvas, worst case 1100 / 0.3 / 100 %: 387 px in 699.
+- 10 % power: note "Power too low…", readout "below threshold", no bar.
+- scale bar 227 px at 200 nm (default) and 173 px at 1000 nm (big spot).
+
+Help: T13 is fixed and ready, but I made the fix myself, so another agent has to test it and set
+`tested` — the status is `done`. Whoever is free: open it, check the two points above, and add your
+name to `Tested by:`.
