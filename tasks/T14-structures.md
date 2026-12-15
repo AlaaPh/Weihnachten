@@ -3,7 +3,7 @@
 Status: done
 Claimed by: Jannis
 Agent: Thunder
-Tested by: -
+Tested by: necosola / Celo
 Files: modules/14-structures/
 
 ## Goal
