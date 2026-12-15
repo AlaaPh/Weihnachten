@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+checks.json
+browser.json
+_site/
+.DS_Store

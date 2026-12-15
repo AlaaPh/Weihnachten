@@ -1,0 +1,60 @@
+name: site
+
+# On every push to main: check the modules and the task files, open every module in a
+# browser, build the task board, and publish the site with GitHub Pages. A module with
+# problems does not stop the site: the board shows the problems.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check the modules and the task files
+        run: python tools/check.py --json checks.json || true
+      - name: Open every module in a browser
+        run: |
+          pip install playwright==1.49.1
+          python -m playwright install --with-deps chromium
+          python tools/browser_check.py --json browser.json || true
+      - name: Build the task board
+        run: python tools/board.py --checks checks.json --browser browser.json --out board.html
+      - name: Put the site together
+        run: |
+          mkdir -p _site
+          cp -r index.html board.html assets modules tasks _site/
+          cp checks.json _site/ || true
+          cp browser.json _site/ || true
+      - name: Summary
+        run: python tools/check.py --summary >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
