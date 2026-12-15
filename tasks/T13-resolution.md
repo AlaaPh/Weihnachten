@@ -1,9 +1,9 @@
 # T13 · Resolution: how small can DLW go?
 
-Status: done
+Status: tested
 Claimed by: Jannis
 Agent: Thunder
-Tested by: -
+Tested by: Jannis / Thunder (test)
 Files: modules/13-resolution/
 
 ## Goal
@@ -50,4 +50,11 @@ over `python -m http.server` and tested in Chromium: no console errors; waveleng
 (2 × 0.3) = 667 nm, displayed); voxel width shrinks as power approaches threshold. The green
 band shows where the resist hardens (above threshold). Pause/Play button present (via
 `data-play` attribute, handled by `Anim.loop`).
+
+Thunder: Test: Browser-tested over local HTTP server (no console errors); Gaussian intensity
+profile (blue curve) renders correctly with threshold line (dashed, at 35 % of peak). Voxel
+(green band where I > threshold) appears on substrate. Wavelength slider tested at 400 nm and
+1100 nm; NA slider tested at 0.3 and 1.4. Spot size calculation correct: 400/(2×0.3) = 667 nm,
+1100/(2×1.4) = 393 nm. Scale bar (200 nm) visible. Readouts update live. Pause/Play toggles
+animation.
 

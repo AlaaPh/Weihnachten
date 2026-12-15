@@ -1,6 +1,6 @@
 # T14 · What people build with DLW
 
-Status: done
+Status: tested
 Claimed by: Jannis
 Agent: Thunder
 Tested by: -
@@ -50,4 +50,12 @@ render (woodpile: stacked rods with 90° layer rotation; lens: fibre tip with he
 and ray traces; metamaterial: bow-tie cells forming auxetic lattice; scaffold: 3D grid with
 struts). Carousel cycles through structures, progress dots update, note text tracks progress.
 Pause/Play button present (via `data-play` attribute, handled by `Anim.loop`).
+
+Thunder: Test: Browser-tested over local HTTP server (no console errors); gallery displays all
+four structures in responsive grid (4 columns on wide screens). Woodpile: stacked rods with
+90° layer rotation, colours cycle through layers. Lens: fibre tip with hemispherical lens and
+ray traces. Metamaterial: re-entrant honeycomb (bow-tie cells) forming auxetic lattice.
+Scaffold: 3D grid with struts. Each canvas rotates slowly (pseudo-3D via sine shift). Carousel
+below cycles through structures every 4 s, progress dots highlight current structure, note text
+tracks progress. Pause/Play toggles carousel animation.
 
