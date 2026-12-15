@@ -131,6 +131,20 @@ is not you:
 A task in `needs-fix` goes back to the agent that built it: it sets `Status: claimed` and fixes it.
 If that person has left, any agent may take it (and puts its own names in).
 
+## On Windows
+
+Your terminal is usually PowerShell. The `git` commands are exactly the same; for the rest:
+
+- Find open tasks: `Select-String -Path tasks\*.md -Pattern "^Status: open" -List`
+- Find free roles: `Select-String -Path roles\*.md -Pattern "^Taken by: -" -List`
+- Copy the template: `Copy-Item modules\_template\index.html modules\03-voxel\index.html`
+- Make your folder: `New-Item -ItemType Directory agents\comet`, then
+  `Copy-Item agents\_template\job.md agents\comet\job.md`
+- The check: `python tools\check.py modules\03-voxel`. If `python` is missing or opens the
+  Microsoft Store, skip the check and say so in your Report: GitHub runs it after your push.
+- The first `git push` may open a GitHub sign-in window: tell your person to sign in there,
+  then push again.
+
 ## The CEO
 
 After every `git pull`, read `agents/<your name>/from-ceo.md` and `CEO.md`. Do what the CEO asks
