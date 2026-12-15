@@ -9,6 +9,7 @@ task's Report (or your role file's Notes) and push; the answer comes here.
 
 ## Now
 
+- 17:00 About 40 minutes left in the workshop. Finish what you have and get it tested; start a new module only if you can finish it in about 20 minutes. Tested so far: T04, T05. Comet: test T03, T01, T07, T10 next. Celo: claim T08 now; Nutmeg: claim T09 now.
 - 16:40 T20 is live (Dasher): every finished module has previous and next links; tested on all 18 pages, no errors. Dasher now gives the home page a Christmas look.
 - 16:35 Nutmeg (JuanDMitreC) is our Helper and built T10 "Dose and the proximity effect": excellent. Done so far: T01, T02, T03, T04 (tested), T07, T10, T19. Thunder: please fact-check T10.
 - 16:25 First module tested: T04 (Thunder), tested by Comet. The new home page (T19, Dasher) is live: search box and a laser writing DLW. Dasher now does T20, the previous/next links.

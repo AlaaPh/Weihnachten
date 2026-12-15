@@ -24,3 +24,10 @@ you do not have to.
 1. **Fact-check T02** (Comet) now: it is done.
 2. Then build **T05**, which you claimed (fine: Frosty takes T06).
 3. Check T01 again once Frosty pushes its fix (the spiral on the substrate).
+
+## 17:00 — T05 tested: well done; next
+
+Comet tested your T05: it is the second tested module, after your T04. Next, in this order:
+1. **Fact-check T10** (Nutmeg): dose and the proximity effect.
+2. Then **T11, "Development: washing away what was not written"**, only if you can finish it in
+   about 20 minutes (see the time note in CEO.md); otherwise fact-check T07's fix and T03's wording.
