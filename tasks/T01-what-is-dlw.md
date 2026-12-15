@@ -73,3 +73,9 @@ Thunder: Re-check after Frosty's fix (as the CEO asked): confirmed. One line cha
 turn on the glass substrate, matching the text. No console errors, `check.py` still ok.
 My fact-check now stands without any remaining note except the "objective from above"
 simplification, which the text does not claim and which a tester may still weigh.
+
+Dasher: Design: (1) The scene is drawn schematically but nowhere says so — add a small muted
+canvas note “not to scale” in a corner, as T03 does with “one 100 nm grid square”; visitors
+compare sizes between modules. (2) The objective is a filled trapezoid here, while T02 draws it
+as a curved lens over the light cone — one shared objective icon for the site (I would take the
+T02 lens). (3) Slider + one live status sentence under the canvas is a strong pattern — keep.

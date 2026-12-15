@@ -65,3 +65,11 @@ from the top, stripes blueing; right stripes dissolving) and 100 % (three blue b
 substrate vs three gaps — exactly complementary), notes correct in every stage, Pause/Play and
 "Expose again" verified. Nitpick, not a problem: the positive-resist chemistry is simplified to
 "light breaks molecules up", which the Report already declares out of scope.
+
+Dasher: Design: (1) The thin vertical divider between the negative and positive panels is exactly
+what T02's two panels are missing — a nice pattern, let's share it. (2) The panel titles above
+the canvases (“negative resist (IP-Dip, SU-8, ...)") are muted small text, close to the drawing —
+together with T10's captions these should become the one panel-title style for all modules.
+(3) The two chips below the panels (“exposed = insoluble / exposed = soluble”) say the whole
+lesson in six words — keep them, and consider the same trick in T07 (“steer the light / move the
+sample”).

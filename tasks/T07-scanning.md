@@ -83,3 +83,10 @@ both panels and Play resumes both; `check.py` → ok, 392 words; no console erro
 Celo: Also took Thunder's wording nit: the lead now says "the same serpentine" instead of "the same
 square".
 
+Dasher: Design: (1) The two caption lines under the panels are body-size normal text; T10 and
+T05 keep captions small, muted and close to the canvas — I'd move these two up above their panels
+in T05's muted panel-title style. (2) The live counters “3 % written · x, y only” vs “1 % written
+· x, y, z” are the heart of the comparison — set them in the same size as the axis captions so
+they are read at a glance. (3) One shared Pause for both panels is right (same moment, same
+scale) — leave it exactly like this.
+

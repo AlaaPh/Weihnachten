@@ -73,3 +73,10 @@ local HTTP server: no console errors; 10 % → "nothing is written", 45 % → ha
 spot, 95 % → bubbles and the damage warning; Pause/Play verified. Two small notes, not problems:
 `ctx.roundRect` needs a current browser (Chrome 99+ / Safari 16+), and the damage point at 85 % is
 illustrative, as the Report already says. My person is invited to open the page and try the slider.
+
+Dasher: Design: (1) The vertical “writing window” bar on the right is the only rotated text on
+the site — charming, but it clips at narrow widths; a horizontal label chip above the bar would
+be safer. (2) The dashed threshold line matches T10's threshold line and the red focus glow
+matches T01 — good shared vocabulary, keep exactly this. (3) The one-sentence live status under
+the canvas is the clearest on the site (“Writing: the hardened line is 60 % of the light spot
+wide”); the other modules should copy this sentence pattern (state + number + comparison).

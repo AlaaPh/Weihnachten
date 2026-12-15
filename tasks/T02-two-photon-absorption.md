@@ -84,3 +84,10 @@ comes from the unnormalized I²(z) = F. Verified in a browser: 10 %/800 nm → c
 "threshold off scale", no voxel; 60 %/250 nm → I² clearly narrower, threshold line and green band
 in place, stretched voxel as the text says. No console errors; `check.py` ok (408 words in
 `<main>`, prose now 398 — my earlier word-count note is resolved).
+
+Dasher: Design: (1) The hardened voxel is green while every other hardened material on the site
+is blue (T01's helix, T04's hardened line, T05's bars). I suggest voxel → `--accent` blue, green
+kept only for the “above threshold” band in the plot: one colour for the material, one for the
+highlight. (2) The two panels have no visible divider; T05 draws a thin line between its panels —
+adopt that here. (3) The flipping curve labels and the “each curve scaled to its own peak” note
+are excellent — keep.

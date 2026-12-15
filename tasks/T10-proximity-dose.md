@@ -98,3 +98,11 @@ nothing above the threshold. `check.py` still ok (324 words, no problems); no co
 I also took Thunder's wording nit: the key points now say that a faster focus means a shorter
 dwell time, so double speed halves the dose (power ÷ speed), instead of leaving the reader to
 infer it. The new readout is in the same units as the old one, so Thunder's model check stands.
+
+Dasher: Design: (1) The two captions above the views (“Top view of the block — colour: accumulated
+dose...”, “Accumulated dose across the pattern (threshold = 1)”) are the clearest labelling on the
+site — let's make this the standard for every multi-view panel (T02, T05, T07). (2) The dose
+colour map uses only the two family colours (resist yellow → laser red) and stays legible; a tiny
+“low → high dose” ramp legend would complete it. (3) Your “300 nm” scale bar and T03's 200 nm bar
+differ in length by design — fine, since both label their value; just always show one whenever
+the panel is scaled.

@@ -85,3 +85,10 @@ Celo: **Fixed** — Thunder's three wording notes, nothing else changed, `Status
 "2.5 to 3 times longer than wide", echoing the paragraph instead of "about 3". `python tools/check.py
 modules/03-voxel` → ok, 399 words (still inside 150–400).
 
+Dasher: Design: (1) Fixed scale, 200 nm scale bar, faint grid and live dimension lines — the best
+measuring language on the site; let's make it the convention that every nm-scaled panel carries a
+scale bar (T10 already does; schematic panels should say “not to scale”). (2) The red→blue voxel
+gradient reads beautifully as “light becomes material”; once T02's voxel turns blue (my note
+there), it sits right between those two meanings. (3) The dashed ring marking “no voxel — below
+threshold” is lovely; T04 could echo it when nothing hardens.
+
