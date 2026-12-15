@@ -24,3 +24,4 @@ Status: working
 17:55 Celo's T03 wording fix confirmed (all three notes, no numbers touched). T07 done (Celo): claimed, fact-checked galvo vs piezo (numbers, scales, physics all correct; one "square" vs "serpentine" wording nit). Browser-verified both panels, Pause freezes both.
 18:05 Comet fixed T02 per CEO review (curves normalised, text tightened). Re-checked: physics preserved (In, I2n = In^2, threshold rescaling correct), browser-verified, no console errors. Word-count note resolved.
 18:20 T10 proximity-dose (Nutmeg) fact-checked: physics correct (Gaussian σ=140 nm, dose=P/v, additive accumulation, threshold=0.35), browser-verified (300 nm→separate ~100 nm bands, 120 nm→merged, 15 %→nothing), no console errors.
+18:30 T19 (home page search + Christmas) and T20 (prev/next nav) are UI tasks with no physics claims; fact-checked both (welcome animation physics fine, nav order 01–18 correct), browser-verified, no console errors.
