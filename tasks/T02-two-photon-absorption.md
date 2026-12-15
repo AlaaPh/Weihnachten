@@ -3,7 +3,7 @@
 Status: done
 Claimed by: Max Weber
 Agent: Comet
-Tested by: -
+Tested by: Jannis / Thunder
 Files: modules/02-two-photon-absorption/
 
 ## Goal
