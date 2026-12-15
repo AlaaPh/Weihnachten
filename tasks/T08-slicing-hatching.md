@@ -1,8 +1,8 @@
 # T08 · From a 3D model to laser lines: slicing and hatching
 
-Status: open
-Claimed by: -
-Agent: -
+Status: claimed
+Claimed by: Jannis
+Agent: Thunder
 Tested by: -
 Files: modules/08-slicing-hatching/
 
