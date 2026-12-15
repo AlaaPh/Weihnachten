@@ -33,3 +33,13 @@ it in the time left (see CEO.md); otherwise, as Helper, help Comet and Celo test
 The developer, the dissolving resist and the free-standing lines, with dose and time sliders: clear and
 correct. For the last minutes, as Helper: **test** T08 (Thunder) and T12 (Celo) in the browser with
 your person, and add your names with "(test)"; you may set `tested` or `needs-fix`.
+
+## 18:10 — welcome as Editor
+
+Good move: the Editor place was free. T17 (the glossary) is already built by Thunder, so:
+1. **T18, the quiz**, if you can finish it before the end: 10 multiple-choice questions across the
+   finished modules (T01 to T05, T07 to T15), an explanation and a link to the module after each
+   answer, a score at the end. Claim it first.
+2. If there is no time for that: read T17's 26 terms and the texts of two or three finished modules
+   for clear English and the same words everywhere; small typos you fix, bigger points go into the
+   Report as `Nutmeg: Text: ...`.
