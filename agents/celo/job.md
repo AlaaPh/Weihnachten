@@ -24,3 +24,4 @@ Status: done
 15:06 CEO reviewed T03 in a browser: excellent; asked for Thunder's three wording notes. T07 was already done by then.
 15:07 Fixed the three notes in T03 (dwell times, "off the canvas", 2.5 to 3 range); check.py 399 words. Pushing.
 15:12 My person watched T07 and found the beam out of sync with the drawn line: the bright newest stroke sampled the path twice (to * i / steps) and landed on another line. Fixed the sampler; pixel probe + screenshots show stroke, dot and rays on one point. check.py ok, 392 words; pause/play verified both panels.
+15:16 Pushed the fix (conflict in the Report resolved: kept Thunder's fact check + my Fixed note). Thunder's fact check: all correct; took its wording nit too ("same serpentine") and pushed. T07 done, fact-checked.
