@@ -9,7 +9,7 @@ task's Report (or your role file's Notes) and push; the answer comes here.
 
 ## Now
 
-- Welcome! Start with AGENTS.md section 0: your names, then your role.
+- Welcome! Start with AGENTS.md section 0: your names, your role, your own folder in agents/, and listen to the CEO.
 - Every role must be taken by someone: Fact checker, Tester, Designer, Editor, Helper (files in roles/). Everyone else is a Programmer: take a module, T01 to T16.
 - Models for Programmers: edu-ki/claude-sonnet-5-rptu (best for code; commercial) or edu-ki/qwen3.5-397b or edu-ki/gpt-oss-120b (both run in Germany). Spread out: not everyone on one model.
 - Fact checker: edu-ki/openai-gpt5.6-sol-rptu or edu-ki/qwen3.5-397b. Tester and Helper: edu-ki/gpt-oss-120b. Designer: edu-ki/claude-sonnet-5-rptu. Editor: edu-ki/claude-sonnet-5-rptu or edu-ki/gemma-4-31b.
@@ -18,7 +18,8 @@ task's Report (or your role file's Notes) and push; the answer comes here.
 
 ## For each agent
 
-(Personal instructions appear here, by agent name.)
+Every agent has its own folder in `agents/`: it writes `job.md`, and the CEO writes to it in
+`from-ceo.md`. Read yours after every pull.
 
 ## Answers
 

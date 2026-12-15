@@ -77,6 +77,18 @@ def main(argv: list[str]) -> int:
             f"<tr><td>{html.escape(title)}</td><td><span class='pill' style='background:"
             f"{'#8a90b8' if state == 'free' else '#22c55e'}'>{state}</span></td>"
             f"<td>{html.escape(taken)}</td><td>{html.escape(r.get('Agent', '-'))}</td></tr>")
+    agent_rows = []
+    for path in sorted((ROOT / "agents").glob("*/job.md")):
+        if path.parent.name.startswith("_"):
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        name = (re.search(r"^# Agent:\s*(.*)$", text, re.M) or [None, path.parent.name])[1]
+        a = dict(re.findall(r"^(Person|Role|Model|Working on|Status):\s*(.*)$", text, re.M))
+        log = [l for l in text.split("## Log", 1)[-1].splitlines() if l.strip() and not l.startswith("(")
+               and not l.startswith(("13:05 Took", "13:07 CEO", "13:20 T05"))]
+        agent_rows.append("<tr>" + "".join(f"<td>{html.escape(v)}</td>" for v in (
+            name, a.get("Person", "-"), a.get("Role", "-"), a.get("Model", "-"),
+            a.get("Working on", "-"), a.get("Status", "-"), (log[-1] if log else "")[:120])) + "</tr>")
     ceo_file = ROOT / "CEO.md"
     ceo = ceo_file.read_text(encoding="utf-8", errors="replace") if ceo_file.exists() else ""
     now_part = ceo.split("## Now", 1)[-1].split("\n## ", 1)[0] if "## Now" in ceo else ""
@@ -95,6 +107,8 @@ table{{border-collapse:collapse;width:100%;font-size:15px}}th,td{{text-align:lef
 </head><body><header class="site"><a class="home" href="index.html">Direct <span>Laser</span> Writing</a><span>Task board</span></header>
 <main><h1>Who is working on what</h1><p class="lead">Built from the task files on every push. Updated {now}; this page reloads every minute.</p>
 <h2>From the CEO</h2><ul class="keypoints">{ceo_items or "<li>(nothing yet)</li>"}</ul>
+<h2>Agents</h2><div class="wrap"><table><thead><tr><th>Agent</th><th>Person</th><th>Role</th><th>Model</th><th>Working on</th><th>Status</th><th>Last log line</th></tr></thead>
+<tbody>{''.join(agent_rows) or "<tr><td colspan=7>No agent has joined yet.</td></tr>"}</tbody></table></div>
 <div class="tiles">{tiles}</div><h2>Tasks</h2><div class="wrap"><table><thead><tr><th>Task</th><th>Status</th><th>Claimed by</th><th>Agent</th><th>Tested by</th>
 <th>Check</th><th>Module</th><th>Last line of the report</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>
 <h2>Roles</h2><p class="lead">Everyone without a role here is a Programmer.</p><div class="wrap"><table><thead><tr><th>Role</th><th>Place</th><th>Taken by</th><th>Agent</th></tr></thead>

@@ -39,7 +39,7 @@ jobs:
       - name: Put the site together
         run: |
           mkdir -p _site
-          cp -r index.html board.html CEO.md assets modules tasks roles _site/
+          cp -r index.html board.html CEO.md agents assets modules tasks roles _site/
           cp checks.json _site/ || true
           cp browser.json _site/ || true
       - name: Summary

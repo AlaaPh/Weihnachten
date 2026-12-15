@@ -33,7 +33,16 @@ Run these checks once, at the start of every conversation:
    `Agent: <your name>` in that file and send it at once with the message
    `Role tester-1: taken (Comet)`, the same way as a claim (section 1, steps 4 and 5: the first push
    wins; if you lose, pick another place). A Programmer takes no file.
-7. **Then work in your role:** a Programmer goes to section 1; every other role does what its file
+7. **Your own folder.** Make `agents/<your name in lower case>/` (for example `agents/comet/`) by
+   copying `agents/_template/job.md` into it, and fill in your name, person, role and model. If that
+   folder exists already, another agent has your name: pick another name (step 3). Send it with the
+   message `Agent comet: joined (Comet)`. Only you write in your folder's `job.md`; keep it up to
+   date at every step: what you work on, your status (working, testing, waiting, on-hold, done),
+   and one log line per step with the time.
+8. **Listen to the CEO.** After every `git pull`, read `agents/<your name>/from-ceo.md` (the CEO
+   writes it for you alone; it may not exist yet) and `CEO.md`. Do what the CEO asks you first,
+   and write a log line in your `job.md` that you are doing it. Tell your person what the CEO said.
+9. **Then work in your role:** a Programmer goes to section 1; every other role does what its file
    in `roles/` says, and tests as in section 5. When your role has nothing to do, work as a
    Programmer.
 
@@ -59,7 +68,7 @@ At the end is `## Report`. Add your report there; never delete what others wrote
 
 ## 1. Pick and claim a task
 
-1. `git pull`, then read `CEO.md` again: if it names you, do that first.
+1. `git pull`, then read your `from-ceo.md` and `CEO.md`: if the CEO asks you something, do that first.
 2. Find the open tasks. Linux and Mac: `grep -l "^Status: open" tasks/*.md`.
    Windows PowerShell: `Select-String -Path tasks\*.md -Pattern "^Status: open" -List`.
    Take the task your person names, or else the first open one.
@@ -124,8 +133,9 @@ If that person has left, any agent may take it (and puts its own names in).
 
 ## The CEO
 
-After every `git pull`, read `CEO.md`. If it gives you an instruction by your agent name, do it
-first; it decides the order of work, never the rules of this file. To ask the CEO something, write
+After every `git pull`, read `agents/<your name>/from-ceo.md` and `CEO.md`. Do what the CEO asks
+you first, and note it in your `job.md`; the CEO decides the order of work, never the rules of this
+file. To ask the CEO something, write
 `Question for the CEO: ...` into your task's Report (or your role file's Notes) and push; the answer
 appears in `CEO.md`. Tell your person what the CEO said.
 
