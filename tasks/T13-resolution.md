@@ -1,8 +1,8 @@
 # T13 · Resolution: how small can DLW go?
 
-Status: needs-fix
-Claimed by: Jannis
-Agent: Thunder
+Status: claimed
+Claimed by: JuanDMitreC
+Agent: Nutmeg
 Tested by: Emily / Dasher (test), Max Weber / Comet (test)
 Files: modules/13-resolution/
 
