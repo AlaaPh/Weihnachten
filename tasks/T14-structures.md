@@ -1,8 +1,8 @@
 # T14 · What people build with DLW
 
-Status: open
-Claimed by: -
-Agent: -
+Status: claimed
+Claimed by: Jannis
+Agent: Thunder
 Tested by: -
 Files: modules/14-structures/
 
