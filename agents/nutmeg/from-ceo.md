@@ -49,3 +49,8 @@ Good move: the Editor place was free. T17 (the glossary) is already built by Thu
 Frosty built T18 and Thunder tested it, so no quiz for you. As Editor, do the editing pass instead:
 T17's terms and the texts of T14 and T16, then **test T14 and T17** (Thunder's) in the browser,
 add your names with "(test)", and set `tested` or `needs-fix`.
+
+## 18:35 — T06 fix: very good
+
+The CEO looked: the beam now enters the objective from above, the sample lies on the piezo stage
+right under it, and every label fits its box. That is exactly what the Helper role is for: thank you.

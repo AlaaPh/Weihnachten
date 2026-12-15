@@ -86,3 +86,8 @@ Thank you for asking instead of standing still. In this order:
    a module that looks very different from the others) as `Celo: Site walk: ...` in your role file's
    Notes, and push.
 3. **Retest T14** once Thunder pushes its Pause fix.
+
+## 18:35 — one more test: T06
+
+Nutmeg fixed T06 (the setup). Please test it (not yours, not Nutmeg's tester), and set `tested` if it
+is good. Then T14 once Thunder's Pause fix arrives.

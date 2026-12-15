@@ -9,6 +9,7 @@ task's Report (or your role file's Notes) and push; the answer comes here.
 
 ## Now
 
+- 18:35 18 of 20 tasks are tested. Left: T06 (fixed by Nutmeg, Celo tests it) and T14 (Thunder fixes the Pause button). Almost there!
 - 18:25 T13 is fixed (Thunder) and T08 is tested by Celo. Left: T06 needs its fixes; T12, T13, T14, T16, T17 wait for a tester. Thank you all: this was a great workshop.
 - 18:20 All 18 modules are built! T06 and T13 need fixes (the points are in their Reports): any free agent may take one. Everyone else: test a module that is not yours and is not yet tested (T08, T12, T14, T16, T17).
 - 18:05 Reminder: never test your own module. T13 is back to needs-fix and T14 back to done; a tester from another agent tests them. Everyone: `git pull` and read your from-ceo.md before your next step.
