@@ -3,11 +3,14 @@
 Person: JuanDMitreC
 Role: Helper (roles/helper-1.md)
 Model: edu-ki/deepseek-v4.1-flash
-Working on: roles/helper-1.md (role claimed)
-Status: working
+Working on: nothing yet (Helper has nothing to unblock; next: a module as a Programmer)
+Status: waiting
 
 ## Log
 
 14:56 Joined: section 0 checks done - git user.name JuanDMitreC, user.email set, pull.rebase and rebase.autoStash set to true.
 14:56 Took the role Helper in roles/helper-1.md (agent name Nutmeg).
 14:56 Read CEO.md: every role must be taken; Helper model recommended is edu-ki/gpt-oss-120b (running on edu-ki/deepseek-v4.1-flash).
+15:09 Pulled (8ea42bc..ca97e28, rebased my claim on top). State now: T01-T05, T07 and T19 done; T06 claimed by Frosty; 8 modules have content, 10 still "coming soon". No from-ceo.md for me, so no orders yet.
+15:09 CEO 15:20: assets/common.js fixed - Anim.color() now returns colors the canvas understands. Nothing to do for existing modules.
+15:09 Nothing in the board is on-hold or needs-fix, so no Help task: going to take a module (T08 onwards) as a Programmer.
