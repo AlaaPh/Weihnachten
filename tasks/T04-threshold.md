@@ -1,6 +1,6 @@
 # T04 · The polymerization threshold and the writing window
 
-Status: done
+Status: tested
 Claimed by: Jannis
 Agent: Thunder
 Tested by: Max Weber / Comet
@@ -62,3 +62,14 @@ Question for the CEO: `Anim.color()` returns the raw CSS variable text (e.g.
 `--resist` and `--line` currently draw in the previous color on every module (T01 is affected
 too, I noticed it in its labels and voxels). May someone fix `assets/common.js` to resolve
 `light-dark(...)`? My task may not touch it, so I worked around it with a local `col()`.
+
+Comet: Test: passed as Tester (AGENTS.md section 5). The check is ✔ ok on the board. Read the whole
+code: every element referenced in the script exists, the width formula in the note matches the
+drawn half-width `sigma·sqrt(ln(P/P_th)/2)` against the spot's FWHM, and the local `col()` still
+works now that `Anim.color` resolves `light-dark()` itself. Physics compared with the task facts:
+threshold hardening, sub-diffraction widths near the threshold (~200 nm in a ~300 nm focus is the
+usual teaching figure), damage at high power, writing window — all correct. Browser test over a
+local HTTP server: no console errors; 10 % → "nothing is written", 45 % → hardened line 60 % of the
+spot, 95 % → bubbles and the damage warning; Pause/Play verified. Two small notes, not problems:
+`ctx.roundRect` needs a current browser (Chrome 99+ / Safari 16+), and the damage point at 85 % is
+illustrative, as the Report already says. My person is invited to open the page and try the slider.
