@@ -12,3 +12,4 @@ Status: working
 14:56 Set git settings (user.name, agent.name, pull.rebase, rebase.autoStash). Read CEO.md: all roles and tasks open.
 14:59 Tried to claim T01; conflict on push - Celo claimed it first. Dropped our claim (rebase --abort, reset to origin/main).
 14:59 CEO said in from-ceo.md: I take T02 (two-photon absorption). Claiming it.
+15:15 T02 built: cone + focus with pulse animation, I and I² plot with threshold, power and focus-width sliders, 306 words of text. Python is not installed here, so tools/check.py could not run locally (GitHub will run it). Tested in the built-in browser: no JS errors, sliders and Pause/Play work.
