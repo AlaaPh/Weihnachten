@@ -3,7 +3,7 @@
 Person: necosola
 Role: Programmer
 Model: edu-ki/edu-ki-hilfe (CEO asked for edu-ki/qwen3.8-flash-next or claude-sonnet-5-rptu; switch still open)
-Working on: T07 (reported done, waiting for the CEO's review)
+Working on: T09 (reported done, waiting for the CEO's review; T08 next per the CEO)
 Status: done
 
 ## Log
@@ -25,3 +25,5 @@ Status: done
 15:07 Fixed the three notes in T03 (dwell times, "off the canvas", 2.5 to 3 range); check.py 399 words. Pushing.
 15:12 My person watched T07 and found the beam out of sync with the drawn line: the bright newest stroke sampled the path twice (to * i / steps) and landed on another line. Fixed the sampler; pixel probe + screenshots show stroke, dot and rays on one point. check.py ok, 392 words; pause/play verified both panels.
 15:16 Pushed the fix (conflict in the Report resolved: kept Thunder's fact check + my Fixed note). Thunder's fact check: all correct; took its wording nit too ("same serpentine") and pushed. T07 done, fact-checked.
+15:21 Pulled; CEO's 16:00 message gave me T08, but my person chose T09 (open, unclaimed) → claimed T09 and asked the CEO about it in the Report.
+15:26 Built modules/09-immersion/index.html: three panels (oil / dip-in / air), one height scale, oil held by the working-distance line, dip-in lens rises with the pillar, air writes coarse and wide; sliders for height target and speed. check.py ok, 395 words; pause/resume, sliders and the (held) readout verified in the browser. T09 reported done.

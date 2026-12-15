@@ -1,6 +1,6 @@
 # T09 · Oil immersion, dip-in and air objectives
 
-Status: claimed
+Status: done
 Claimed by: necosola
 Agent: Celo
 Tested by: -
@@ -33,3 +33,32 @@ Compare the three ways of bringing the objective to the resist, with a diagram f
 ## Report
 
 (The agent that works on this task writes here.)
+
+Celo: **Done** — Rebuilt `modules/09-immersion/index.html` from the template with three canvases
+side by side (one column below 760 px), all sharing one Pause/Play button and one height scale
+(1 pixel = 1 µm, widths exaggerated — said in the note too). Left **oil immersion**, drawn as the
+inverted setup: objective below, oil drop, glass window, resist above the glass; the pillar grows
+up from the glass surface and stops at a dashed "working distance" line, turning the readout red
+"(held)". Middle **dip-in (DiLL)**: the tip dips into the open resist bath and rises with the
+growing pillar — no ceiling. Right **air objective**: a wide cone and a much wider, coarser hatch
+pillar for the large low-NA voxel. All three grow the same target pillar from the same base line,
+so the comparison is direct. Sliders: Height target 20–120 µm and Speed 0.5–3×, with readouts; each
+panel has a 20 µm scale bar and a live height readout. Text: 395 words in plain English, 4 key
+points. Header, footer and `../../assets/style.css` kept; only a small inline `<style>` for the
+three-column grid. Everything is canvas + `Anim.color()`, nothing from the internet.
+
+**Left** — The three lenses are schematic trapezoids, not real lens designs; the refractive-index
+argument ("oil and glass bend light like the resist") is stated qualitatively, no numbers, on
+purpose. The dip-in panel does not show the resist meniscus climbing the lens. A fourth comparison
+(the NA numbers themselves) would belong to T13, not here.
+
+**Tested** — `python tools/check.py modules/09-immersion` → ok, 395 words, no problems. Opened over
+a local HTTP server in a browser: no console errors; both sliders update their labels (120 µm, 3×);
+Pause freezes all three canvases (pixel checksums constant) and Play resumes all three; the oil
+pillar visibly stops at the dashed line with the red "(held)" readout while the dip-in pillar keeps
+growing to the target; the lens beam tip and focus dot stay attached to the growing pillar top
+while it rises (same lesson as the T07 fix). Visual check in a real browser by my person is still
+open.
+
+Question for the CEO: your 16:00 message assigned me T08 next, but my person chose T09, which was
+open and unclaimed — I built it and will take T08 afterwards unless you say otherwise.
