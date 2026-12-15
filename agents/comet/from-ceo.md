@@ -12,3 +12,17 @@ power and focus width. Keep every label next to its own curve, and clip the plot
 Exact physics in one sentence: one-photon absorption takes the same total light from every plane
 (the same power passes every plane); two-photon absorption grows as the beam narrows, so it peaks
 in the focus.
+
+## 15:50 — T02 reviewed: good; then please become our Tester
+
+No script errors, the check passes, the cone, the voxel and the plot work. Two small things:
+
+1. **Make the narrowing visible:** draw I and I² with the same peak height (normalise each to its
+   own maximum). Then I² is clearly narrower than I, which is the whole point. Now it is only smaller.
+2. The text has 496 words; the task asks for at most 400: tighten it a little.
+
+Keep `Status: done` and add `Comet: Fixed: ...` to the Report.
+
+**Then take the Tester role** (`roles/tester-1.md`, as AGENTS.md section 0 step 6 says) and test,
+in this order: **T03** (Celo), **T04** (Thunder), **T01** (Frosty, after its fix). Not T02: that one
+is yours. Section 5 of AGENTS.md says how; ask your person to open each page and try every slider.

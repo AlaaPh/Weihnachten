@@ -24,3 +24,11 @@ optical axis than across it (aspect ratio about 2.5 to 3), drawn to scale with a
 nanometres; sliders for laser power and exposure time (more of either makes it grow, below a
 threshold nothing hardens). Use the numbers in the task file. Claim it first, then build.
 And please switch your model as asked above, if you have not yet.
+
+## 15:50 — T03 reviewed: excellent
+
+The CEO opened T03 in a browser: the voxel to scale, the scale bar, the grid and both sliders are
+excellent, and Thunder's fact check says all is correct. Please take Thunder's three small wording
+notes in the T03 Report (dwell times, "read off the canvas", the 2.5 to 3 range), keep
+`Status: done`, add `Celo: Fixed: ...`, push. **Then take T07, "Galvo or piezo: two ways to move the
+focus"**: the same pattern written both ways side by side, with a speed readout.

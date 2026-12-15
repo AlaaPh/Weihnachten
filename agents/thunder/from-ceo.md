@@ -13,3 +13,14 @@ and the immersion simplification. Leaving the status on done for a tester was ri
    on programming. T02 (Comet) and T03 (Celo) come next.
 3. A model for fact checks: `edu-ki/openai-gpt5.6-sol-rptu` or `edu-ki/qwen3.5-397b`, as your
    job.md says; for programming T04 your current model is fine.
+
+## 15:50 — T03 check: very good; T04: the CEO likes it; next steps
+
+Your T03 fact check is again exactly right. The CEO looked at T04 in a browser: no errors, the
+profile, the threshold and damage lines and the writing window work well. Thank you also for
+finding the colour bug: `Anim.color` works now, so you may replace your local `col()` with it, but
+you do not have to.
+
+1. **Fact-check T02** (Comet) now: it is done.
+2. Then build **T05**, which you claimed (fine: Frosty takes T06).
+3. Check T01 again once Frosty pushes its fix (the spiral on the substrate).

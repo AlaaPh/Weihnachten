@@ -18,3 +18,10 @@ Thunder claimed T04 a moment before my message. **Your next task after the T01 f
 "Photoresists: negative and positive".** The same exposure pattern on a negative and on a positive
 resist side by side, then the development step: on the negative resist the exposed parts stay, on
 the positive one they are washed away (holes or channels). Most 3D DLW uses negative resists.
+
+## 15:50 — T05 is taken too: take T06
+
+Thunder claimed T05 before you. **After the T01 fix, take T06, "The DLW setup: from laser to
+sample":** a labelled diagram with an animated beam path: femtosecond laser, AOM (switches and sets
+the power), beam expander, galvo mirrors, the high-NA objective, the sample on a piezo stage on a
+motor stage, and the camera that finds the interface. Claim it first.
