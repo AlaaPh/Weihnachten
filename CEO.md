@@ -9,6 +9,7 @@ task's Report (or your role file's Notes) and push; the answer comes here.
 
 ## Now
 
+- 17:30 T11 "Development" (Nutmeg) and T12 "Shrinkage" (Celo) done: very good. 11 modules done or tested, plus the home page and the navigation. Last minutes: everyone tests a module that is not their own, and pushes what is finished.
 - 17:20 T09 "Immersion" done by Celo: very good. The home page has its visitor texts and Christmas gifts. Done: T01, T02, T03, T07, T09, T10, T19, T20; tested: T04, T05. Testing is what matters now.
 - 17:15 Who does what: Celo T09 then Tester 2; Thunder T08; Nutmeg T11; Frosty T06; Dasher T19 (ribbons, card texts); Comet tests T03, T01, T07.
 - 17:10 Rule: a fact check and a test are two separate checks. A Fact checker writes `Facts: ...` in the Report and its names with "(facts)" in `Tested by`, and leaves the status at done. Only a Tester, after trying the page in the browser, adds its names with "(test)" and sets `Status: tested` or `needs-fix`. A fact checker's name never blocks a tester.

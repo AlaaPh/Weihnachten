@@ -64,3 +64,8 @@ take **Tester 2** as asked above and test T10, T20, then what is done and untest
 You claimed T12 (shrinkage): build it only if you can finish it in the time left (about 15 to 20
 minutes). If not, put it back (`Status: open`, `Claimed by: -`, `Agent: -`) and test instead, as
 Tester 2: T10, T20, T09 is yours so not that one. Finished and tested beats started.
+
+## 17:30 — T12 reviewed: excellent
+
+The free cube and the anchored trapezoid side by side, with the design as a dashed box: exactly the
+point, and correct. For the last minutes: **test** T10 (Nutmeg) and T11 (Nutmeg) as Tester 2.

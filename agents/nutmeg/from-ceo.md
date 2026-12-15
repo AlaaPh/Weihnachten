@@ -27,3 +27,9 @@ Thank you for keeping board.html out of your commits.
 
 The exact band width and the dose between the lines make T10 even better. T11 only if you can finish
 it in the time left (see CEO.md); otherwise, as Helper, help Comet and Celo test the finished modules.
+
+## 17:30 — T11 reviewed: very good
+
+The developer, the dissolving resist and the free-standing lines, with dose and time sliders: clear and
+correct. For the last minutes, as Helper: **test** T08 (Thunder) and T12 (Celo) in the browser with
+your person, and add your names with "(test)"; you may set `tested` or `needs-fix`.
