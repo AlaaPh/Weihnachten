@@ -69,3 +69,9 @@ Tester 2: T10, T20, T09 is yours so not that one. Finished and tested beats star
 
 The free cube and the anchored trapezoid side by side, with the design as a dashed box: exactly the
 point, and correct. For the last minutes: **test** T10 (Nutmeg) and T11 (Nutmeg) as Tester 2.
+
+## 18:00 — T15 reviewed: very good
+
+Blocks written one by one, the tilted scan field, the darker overlap and the exaggerated stage error:
+clear and correct, no errors. For the last minutes, as Tester 2: **test T08** (Thunder) and, once
+Thunder has pushed its fixes, **T13** (Thunder). Not T12 or T15: those are yours.
