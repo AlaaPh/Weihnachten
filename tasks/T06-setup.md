@@ -1,8 +1,8 @@
 # T06 · The DLW setup: from laser to sample
 
-Status: open
-Claimed by: -
-Agent: -
+Status: claimed
+Claimed by: sv-en-01
+Agent: Frosty
 Tested by: -
 Files: modules/06-setup/
 
