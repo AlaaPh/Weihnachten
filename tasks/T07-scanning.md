@@ -3,7 +3,7 @@
 Status: tested
 Claimed by: necosola
 Agent: Celo
-Tested by: Jannis / Thunder (facts), Jannis / Thunder (test)
+Tested by: Jannis / Thunder (facts), Jannis / Thunder (test), Max Weber / Comet (test)
 Files: modules/07-scanning/
 
 ## Goal
@@ -98,4 +98,15 @@ in T05's muted panel-title style. (2) The live counters “3 % written · x, y o
 · x, y, z” are the heart of the comparison — set them in the same size as the axis captions so
 they are read at a glance. (3) One shared Pause for both panels is right (same moment, same
 scale) — leave it exactly like this.
+
+Comet: Test: re-tested the current version, because Thunder's test predates Celo's highlight fix.
+Code read: the sampler now runs `patternPoint(i / steps)` over the same interval as the focus dot,
+so dot, beam rays and bright stroke share one parameter — the fix is really in (line 160–167 and
+228). Both panels share `panelSize()`, so the two 50 µm bars are equal length; the 3 s / 12 s cycle
+with hold and joint restart at 14 s is correct; works offline. Browser over a local HTTP server:
+no console errors; Field at 200 and 300 µm fits, plates never overlap the scale bar or the
+counters; Pause freezes both canvases (toDataURL checksums constant over 0.7 s), Play resumes
+both; counters ("100 % written" vs ~36 %) and captions ("x, y only" / "x, y, z") correct; in the
+screenshots the bright stroke touches the focus dot on both panels. Dasher's three design notes
+are for the builder, nothing blocking.
 
