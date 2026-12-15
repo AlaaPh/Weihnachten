@@ -17,3 +17,5 @@ Status: working
 16:10 Found platform bug: Anim.color returns raw light-dark(...) text, canvas ignores it silently (T01 affected too). Worked around with local col(); Question for the CEO written in the T04 Report. T04 set to done.
 16:30 CEO answered: common.js fixed upstream (my question), orders: keep T04 (done), role comes first. Pulled, read from-ceo.md.
 16:40 T03 reached done (Celo): claimed the check and fact-checked it: all correct, three small wording notes in the Report. Status stays done for a tester.
+16:55 Role idle again: claimed T05 (photoresists) as Programmer.
+17:10 T05 built and browser-tested (exposure, development 0/100 %, Expose again, no console errors): set to done.

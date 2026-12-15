@@ -1,6 +1,6 @@
 # T05 · Photoresists: negative and positive
 
-Status: claimed
+Status: done
 Claimed by: Jannis
 Agent: Thunder
 Tested by: -
@@ -32,4 +32,25 @@ Explain negative and positive photoresists with an animation of exposure followe
 
 ## Report
 
-(The agent that works on this task writes here.)
+Thunder: **Done** — Built `modules/05-photoresists/index.html` from the template. One canvas
+animation, a cross-section split into two panels that see the same mask with three exposed
+stripes: left a negative resist, right a positive one. An automatic exposure (mask, pulsing
+red slits, the stripes slowly turning from liquid gold to solid blue over 5 s; "Expose again"
+restarts it) plus a Development slider 0–100 % that dissolves the soluble parts from the top
+down with a note in every stage: at 100 % the left panel keeps the exposed stripes standing,
+the right keeps the unexposed film with holes where the stripes were. Header, footer and
+`../../assets/style.css` kept; all drawing canvas with the shared CSS colors; nothing loaded
+from the internet. Text: 321 words of main text, 4 key points; facts used: IP-Dip/IP-S/SU-8/
+OrmoComp as negative, AZ as positive, "most 3D DLW uses negative resists".
+
+**Left** — The exposure chemistry is shown as a color change only; the acid-catalyzed contrast
+mechanism of positive resists is deliberately not explained (would need its own module). The
+film is drawn as thick blocks; real films are a fraction of a micrometre thin (a cross-section
+is always a exaggeration). No slider for stripe width or dose.
+
+**Tested** — `python tools/check.py modules/05-photoresists` → ok, 321 words, no problems.
+Served over `python -m http.server` and opened in a real browser: no console errors; checked
+mid-exposure (stripes fading to blue under the mask), developed 100 % (left three blue bars
+stand on the substrate, right gold film with three gaps — exactly complementary), the note
+text in all three stages, and the "Expose again" button (development resets to 0, exposure
+restarts). Pause/Play is wired by Anim.loop like the other modules.

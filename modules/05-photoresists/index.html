@@ -6,12 +6,192 @@
 <title>Photoresists: negative and positive · DLW teaching platform</title>
 <link rel="stylesheet" href="../../assets/style.css">
 </head>
-<body data-status="todo">
+<body>
 <header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a><a href="../../board.html">Task board</a></header>
 <main>
   <h1>Photoresists: negative and positive</h1>
-  <p class="lead">Coming soon: an agent in the workshop is going to build this module (task T05).</p>
+  <p class="lead">One exposure, two opposite results: depending on the resist, the lit area either stays as solid material or dissolves away and leaves a hole.</p>
+
+  <div class="animation">
+    <canvas id="scene" style="height:360px"></canvas>
+    <div class="controls">
+      <button data-play>Pause</button>
+      <button id="again">Expose again</button>
+      <label>Development <input id="develop" type="range" min="0" max="100" value="0" step="1"> <span id="develop-val">0&nbsp;%</span></label>
+      <span id="note">Exposed, not yet in the solvent.</span>
+    </div>
+  </div>
+
+  <h2>How it works</h2>
+  <p>
+    A <b>photoresist</b> is a light-sensitive liquid. Where light hits it, its chemistry
+    changes — and after development, when the sample is rinsed with a solvent, either the
+    changed or the unchanged parts wash away. Which of the two are gone is what separates the
+    two great families of resists.
+  </p>
+  <p>
+    In a <b>negative resist</b> the exposed regions link their molecules into a network
+    (<b>polymerize</b>) and turn <b>insoluble</b>: they survive development and stay as solid
+    material, while everything unexposed rinses away. The pattern stands on the substrate like
+    the negative of what the light saw — hence the name. Examples are IP-Dip, IP-S, SU-8 and
+    OrmoComp, and nearly all 3D structures written by direct laser writing use such negative
+    resists: wherever the focus has been, material remains.
+  </p>
+  <p>
+    A <b>positive resist</b> does the opposite: light breaks its molecules up, so the exposed
+    regions become <b>soluble</b> and development rinses out holes or channels, while the
+    unexposed film stays standing. AZ resists work this way; planar microtechnology uses them
+    wherever clean holes or channels are needed in a thin film.
+  </p>
+  <p>
+    In the animation both panels see the same mask with three red stripes, shown in cross-section.
+    Drag the Development slider: on the left the exposed stripes harden and remain; on the right
+    they dissolve and leave holes in the standing film.
+  </p>
+
+  <h2>Key points</h2>
+  <ul class="keypoints">
+    <li>Exposure changes the solubility of a photoresist; development washes away one of the two states.</li>
+    <li>Negative resist: exposed = insoluble = stays (IP-Dip, IP-S, SU-8, OrmoComp).</li>
+    <li>Positive resist: exposed = soluble = washed away, leaving holes or channels (for example AZ resists).</li>
+    <li>Most 3D direct laser writing uses negative resists — where the focus was, material remains.</li>
+  </ul>
 </main>
-<footer class="site">Task T05 · <a href="../../index.html">all modules</a></footer>
+<footer class="site">Task T05 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
+<script src="../../assets/common.js"></script>
+<script>
+// Cross-section of two resists under the same mask with three exposed stripes.
+// Exposure turns the stripes "changed by light"; the Development slider rinses
+// away the soluble parts: on the left the unexposed film, on the right the stripes.
+const canvas = document.getElementById("scene");
+const developSlider = document.getElementById("develop");
+const developVal = document.getElementById("develop-val");
+const note = document.getElementById("note");
+const again = document.getElementById("again");
+
+const EXPOSE_SECONDS = 5;
+let exposeStart = 0; // t at which the current exposure began (Expose again resets it)
+
+// stripe centers in each half, as fractions of the half width
+const STRIPES = [0.28, 0.5, 0.72];
+const STRIPE_W = 0.13;
+
+again.addEventListener("click", () => {
+  developSlider.value = 0;
+  updateNote();
+  // restart the exposure on the next frame
+  again.dataset.want = "1";
+});
+
+function updateNote() {
+  const d = Number(developSlider.value);
+  developVal.textContent = d + " %";
+  note.textContent = d === 0
+    ? "Exposed, not yet in the solvent."
+    : d < 85
+      ? "Developing: the solvent rinses away everything that is soluble…"
+      : "Developed: left the exposed stripes stand, right they are gone.";
+}
+
+Anim.loop(canvas, (ctx, t, w, h) => {
+  if (again.dataset.want === "1") { delete again.dataset.want; exposeStart = t; }
+  const conv = Math.min(1, (t - exposeStart) / EXPOSE_SECONDS); // how exposed (0..1)
+  const develop = Number(developSlider.value) / 100;
+  const mid = Math.floor(w / 2);
+
+  // --- one panel: side = -1 left (negative), +1 right (positive) ---
+  function panel(x0, wp, negative) {
+    const resistTop = h * 0.34;
+    const subY = h * 0.80;
+    const th = subY - resistTop;
+    const seg = (frac) => [x0 + (frac - STRIPE_W / 2) * wp, x0 + (frac + STRIPE_W / 2) * wp];
+
+    // glass substrate
+    ctx.fillStyle = Anim.color("--line");
+    ctx.globalAlpha = 0.5;
+    ctx.fillRect(x0, subY, wp, h - subY);
+    ctx.globalAlpha = 1;
+
+    // unexposed film: on the left it dissolves while developing, on the right it stays
+    function drawFilm(xa, xb, exposedRegion) {
+      // gone: how much of this region the developer has rinsed away so far
+      const gone = negative ? (exposedRegion ? 0 : develop) : (exposedRegion ? develop : 0);
+      if (gone >= 0.995) return;
+      const top = resistTop + gone * th;
+      ctx.globalAlpha = 1 - 0.55 * gone;
+      ctx.fillStyle = Anim.color("--resist");
+      ctx.fillRect(xa, top, xb - xa, subY - top);
+      if (exposedRegion && conv > 0) {
+        // the exposed parts gradually turn from liquid gold to solid blue
+        ctx.globalAlpha = (1 - 0.55 * gone) * conv;
+        ctx.fillStyle = Anim.color("--accent");
+        ctx.fillRect(xa, top, xb - xa, subY - top);
+      }
+      ctx.globalAlpha = 1;
+    }
+    // background film first (everything except the stripes), then the stripes on top
+    let x = x0;
+    for (const s of STRIPES) {
+      const [a, b] = seg(s);
+      drawFilm(x, a, false);
+      x = b;
+    }
+    drawFilm(x, x0 + wp, false);
+    for (const s of STRIPES) {
+      const [a, b] = seg(s);
+      drawFilm(a, b, true);
+    }
+
+    // the mask with three slits and red light while exposing
+    if (conv < 1) {
+      const maskY = h * 0.12;
+      ctx.fillStyle = Anim.color("--mute");
+      ctx.globalAlpha = 0.9;
+      let cursor = x0;
+      for (const s of STRIPES) {
+        const [a, b] = seg(s);
+        ctx.fillRect(cursor, maskY, a - cursor, 8);
+        cursor = b;
+      }
+      ctx.fillRect(cursor, maskY, x0 + wp - cursor, 8);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = Anim.color("--laser");
+      ctx.globalAlpha = 0.25 + 0.15 * Math.sin(t * 6);
+      for (const s of STRIPES) {
+        const [a, b] = seg(s);
+        ctx.beginPath();
+        ctx.moveTo(a, maskY + 8); ctx.lineTo(b, maskY + 8);
+        ctx.lineTo(a + 0.3 * (b - a), subY); ctx.lineTo(b - 0.3 * (b - a), subY);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // labels
+    ctx.fillStyle = Anim.color("--mute");
+    ctx.font = "13px system-ui, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(negative ? "negative resist (IP-Dip, SU-8, …)" : "positive resist (AZ, …)", x0 + 10, 20);
+    ctx.textAlign = "center";
+    if (develop > 0.85) {
+      ctx.fillText(negative ? "the exposed stripes stay" : "the exposed stripes are gone",
+        x0 + wp / 2, h - 8);
+    } else {
+      ctx.fillText(negative ? "exposed = insoluble" : "exposed = soluble", x0 + wp / 2, h - 8);
+    }
+  }
+
+  panel(0, mid - 1, true);
+  panel(mid + 1, w - mid - 1, false);
+
+  // divider
+  ctx.strokeStyle = Anim.color("--line");
+  ctx.beginPath(); ctx.moveTo(mid, 8); ctx.lineTo(mid, h - 8); ctx.stroke();
+});
+
+developSlider.addEventListener("input", updateNote);
+updateNote();
+</script>
 </body>
 </html>
