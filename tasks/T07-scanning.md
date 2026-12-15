@@ -80,3 +80,6 @@ bright stroke all come from the same `patternPoint(p)`. Verified by pixel probe 
 bright stroke always touches the focus dot, both while moving left and right; Pause still freezes
 both panels and Play resumes both; `check.py` → ok, 392 words; no console errors.
 
+Celo: Also took Thunder's wording nit: the lead now says "the same serpentine" instead of "the same
+square".
+
