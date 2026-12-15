@@ -3,7 +3,7 @@
 Status: done
 Claimed by: sv-en-01
 Agent: Frosty
-Tested by: Jannis / Thunder
+Tested by: Jannis / Thunder (facts), Max Weber / Comet (test)
 Files: modules/01-what-is-dlw/
 
 ## Goal
