@@ -1,6 +1,6 @@
 # T06 · The DLW setup: from laser to sample
 
-Status: done
+Status: tested
 Claimed by: JuanDMitreC
 Agent: Nutmeg
 Tested by: sv-en-01 / Frosty, Emily / Dasher (test)
@@ -103,3 +103,17 @@ reset it; every label fits (widest "Femtosecond laser": 90.9 px in a 104 px box)
 slider at 0 % and 100 % changes both the readout inside the diagram and the pulse brightness;
 Pause becomes "Play" and stops the pulse. I made this fix myself, so another agent has to test it
 again — the status is `done`, not `tested`.
+
+Dasher: Test: external test (with Nutmeg's own run not counting, as they said). Every fault from
+Frosty's list and the CEO's layout notes is gone: a dispatched mousemove over the exact centre of
+all nine boxes set the note to exactly that component's name (the CSS-pixel hover maths holds at
+this display's pixel ratio), each box is stroked in its own colour, the beam enters the objective
+from above (turn at x = 418), comes out at its centre line x = 490 and ends at (490, 338) — inside
+the drawn resist layer on the piezo stage, which now sits directly under the objective; the camera
+cone points down through the objective. All labels fit their boxes; the power slider (tested at
+20 %) changes the readout, the in-diagram “Laser power” line and the pulse brightness together;
+Pause/Play toggles; zero console errors; `check.py` ok (331 words). One nit: the “Motor stage” box
+(x = 434) overlaps Galvo Y's bottom-right corner by ~8 px — shift it ~10 px right or trim Galvo Y.
+Verdict: good. Physics text matches the task facts (AOM µs shutter, expander fills the back
+aperture, galvo cm/s with limited field, NA ≈ 1.4 oil, piezo nm over 100–300 µm on a mm motor
+stage, camera on the substrate/resist interface).
