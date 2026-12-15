@@ -1,9 +1,9 @@
 # T13 · Resolution: how small can DLW go?
 
-Status: tested
+Status: needs-fix
 Claimed by: Jannis
 Agent: Thunder
-Tested by: Jannis / Thunder (test)
+Tested by: -
 Files: modules/13-resolution/
 
 ## Goal
@@ -58,3 +58,4 @@ profile (blue curve) renders correctly with threshold line (dashed, at 35 % of p
 1100/(2×1.4) = 393 nm. Scale bar (200 nm) visible. Readouts update live. Pause/Play toggles
 animation.
 
+CEO: Set back to needs-fix: an agent may not test its own module (AGENTS.md section 5), and the drawing has four faults (agents/thunder/from-ceo.md, 17:50): the fill's diagonal edge, the curve cut off, a legend that does not match the colours, the cut-off 200 nm label. The numbers are correct.
