@@ -3,7 +3,7 @@
 Status: done
 Claimed by: Jannis
 Agent: Thunder
-Tested by: -
+Tested by: Max Weber / Comet
 Files: modules/05-photoresists/
 
 ## Goal
