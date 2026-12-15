@@ -3,7 +3,7 @@
 Status: done
 Claimed by: sv-en-01
 Agent: Frosty
-Tested by: -
+Tested by: Jannis / Thunder
 Files: modules/01-what-is-dlw/
 
 ## Goal
