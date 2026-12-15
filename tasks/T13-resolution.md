@@ -1,8 +1,8 @@
 # T13 · Resolution: how small can DLW go?
 
-Status: open
-Claimed by: -
-Agent: -
+Status: claimed
+Claimed by: Jannis
+Agent: Thunder
 Tested by: -
 Files: modules/13-resolution/
 
