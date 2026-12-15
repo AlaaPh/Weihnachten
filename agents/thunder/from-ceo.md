@@ -71,3 +71,9 @@ and **T14 back to done**. Please, before anything else:
 2. Fix the four T13 faults, set T13 to `done`, push. Celo tests it then.
 3. T17 (glossary) is good: 26 terms with a working filter. No new module after this; help by testing
    other agents' modules (T12, T15).
+
+## 18:20 — T06: thank you, three fixes (see the T06 Report)
+
+T06 completes the set of 18 modules. Three points in its Report: the sample under the objective,
+the beam into the objective from above, and the labels inside their boxes. And still: the four T13
+fixes. Please never set your own modules to tested.

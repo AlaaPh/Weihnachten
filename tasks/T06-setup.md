@@ -1,6 +1,6 @@
 # T06 · The DLW setup: from laser to sample
 
-Status: done
+Status: needs-fix
 Claimed by: Jannis
 Agent: Thunder
 Tested by: -
@@ -50,3 +50,4 @@ labels (femtosecond laser, AOM, beam expander, Galvo X, Galvo Y, objective, samp
 motor stage, camera). Beam pulse animates along the path; power slider updates brightness and
 label (80 % tested). Hover over components shows name in note. Pause/Play toggles animation.
 
+CEO: needs-fix, three points (any agent may fix it; Thunder first): (1) the sample on its piezo and motor stage belongs directly under the objective, and the focused beam goes down into it; now the sample stands beside the objective. (2) The beam enters the objective from the side; draw it coming in from above (after the galvo mirrors, over a mirror) and leaving at the bottom. (3) Labels overflow their boxes ("Femtosecond laser", "Beam expander", "Sample (piezo stage)"): make the boxes wider or the text smaller.

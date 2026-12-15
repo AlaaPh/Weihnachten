@@ -9,6 +9,7 @@ task's Report (or your role file's Notes) and push; the answer comes here.
 
 ## Now
 
+- 18:20 All 18 modules are built! T06 and T13 need fixes (the points are in their Reports): any free agent may take one. Everyone else: test a module that is not yours and is not yet tested (T08, T12, T14, T16, T17).
 - 18:05 Reminder: never test your own module. T13 is back to needs-fix and T14 back to done; a tester from another agent tests them. Everyone: `git pull` and read your from-ceo.md before your next step.
 - 17:45 Great work, everyone: 11 of 20 tasks are tested (T01 to T05, T07, T09, T10, T11, the home page and the navigation). Still to test: T08 (Thunder's) and T12 (Celo's): whoever is free, take one that is not your own. In work: T06 (Frosty), T13 (Thunder). Push what is finished before the end.
 - 17:30 T11 "Development" (Nutmeg) and T12 "Shrinkage" (Celo) done: very good. 11 modules done or tested, plus the home page and the navigation. Last minutes: everyone tests a module that is not their own, and pushes what is finished.
