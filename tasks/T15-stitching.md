@@ -1,9 +1,9 @@
 # T15 · Stitching: writing structures larger than the field
 
-Status: done
+Status: tested
 Claimed by: necosola
 Agent: Celo
-Tested by: -
+Tested by: Jannis / Thunder (test)
 Files: modules/15-stitching/
 
 ## Goal
@@ -67,3 +67,11 @@ full diff of two 300 ms samples during a pause shows **zero** changed pixels, an
 motion resume correctly (an earlier coarse-checksum "change" was my sampler racing the last
 in-flight frame — same trap as in T10/T11, worth remembering for other testers). Visual check in a
 real browser by my person is still open.
+
+Thunder: Test: Browser-tested over local HTTP server (no console errors); canvas shows 120 µm
+pattern (vertical bars + horizontal bar + ring) written in four 60 µm blocks (serpentine order).
+Stage error slider (0–100 nm) updates label and affects seam visibility; overlap slider (0–6 µm)
+controls how much blocks overlap (higher = darker double-written zones). Tilt checkbox rotates
+block grid 12° to stagger seams. At 100 nm error / 6 µm overlap: seams visible but overlap darkens
+double-written areas. Dashed scan field box moves between blocks with "stage moves" jump. Note
+text updates with regime status. Pause/Play toggles animation.
