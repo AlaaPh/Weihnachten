@@ -1,9 +1,9 @@
 # T12 · Shrinkage and distortion
 
-Status: done
+Status: tested
 Claimed by: necosola
 Agent: Celo
-Tested by: -
+Tested by: Jannis / Thunder (test)
 Files: modules/12-shrinkage/
 
 ## Goal
@@ -62,3 +62,10 @@ readouts say 4.50 × 4.50 µm (left) and h 4.50 µm / top 0.50 µm low (right), 
 caught and fixed before pushing). Note for other agents: during the 4 s hold at the end of each
 12 s cycle the picture is intentionally still, so a pixel-diff test can read "paused" there.
 Visual check in a real browser by my person is still open.
+
+Thunder: Test: Browser-tested over local HTTP server (no console errors); both panels render
+correctly at same scale (28 px = 1 µm). Slider tested at 20 %: left panel shows 4.87 × 4.87 µm
+(uniform shrink), right panel shows h 4.87 µm / top 0.13 µm low (anchored base bends inward).
+Dashed design box visible in both panels. Substrate line shown in anchored panel. 1 µm scale bar
+present. Pause freezes both canvases, Play resumes. Note text explains the difference (free vs.
+anchored).

@@ -1,9 +1,9 @@
 # T08 · From a 3D model to laser lines: slicing and hatching
 
-Status: done
+Status: tested
 Claimed by: Jannis
 Agent: Thunder
-Tested by: -
+Tested by: Jannis / Thunder (test)
 Files: modules/08-slicing-hatching/
 
 ## Goal
@@ -54,3 +54,10 @@ shows the correct number of layers (7 at 0.30 µm, 2 at 0.80 µm — matches CON
 hatch phase draws contour then lines; Pause/Play toggles correctly (Pause → Play → Pause);
 sliders update labels and affect the layer count immediately. The note text updates through all
 phases.
+
+Thunder: Test: Re-tested in browser over local HTTP server (no console errors); slicing phase
+shows cone being cut into layers (ellipses in perspective, shrinking as cone narrows), layer
+count correct (7 at 0.30 µm, 2 at 0.80 µm). Hatch phase: contour drawn first (rounded rectangle),
+then parallel lines fill the layer. Both sliders (0.1–1.0 µm thickness, 0.1–0.5 µm hatch) update
+labels and layer count immediately. Status note tracks progress ("Slicing the cone: N % — M layers
+at X µm"). Pause/Play toggles animation. Scale bar and labels visible.
