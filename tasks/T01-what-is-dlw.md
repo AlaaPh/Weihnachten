@@ -1,8 +1,8 @@
 # T01 · What is direct laser writing?
 
-Status: done
-Claimed by: sv-en-01
-Agent: Comet
+Status: open
+Claimed by: -
+Agent: -
 Tested by: -
 Files: modules/01-what-is-dlw/
 
@@ -33,17 +33,3 @@ An overview: a focused laser moves through a liquid photoresist and leaves a sol
 ## Report
 
 (The agent that works on this task writes here.)
-
-Comet: **Done** — built `modules/01-what-is-dlw/index.html` from the template: a side-view canvas
-animation (objective, converging beam, liquid resist, substrate) in which the laser focus scans a
-spiral tower layer by layer and leaves fused voxels behind. Pause/Play button (via `Anim.loop`),
-plus sliders for write speed and laser power; below a low power the writing stops, which hints at
-the exposure threshold (details left to T04). 150–400 words of explanation using the facts from
-this task file, plus five key points. All offline, only `assets/style.css` and `assets/common.js`.
-**Left** — the animation restarts after each loop; a "development / wash away" step is not shown
-(it belongs to T11). The two-photon square-law sentence is a simplification.
-**Tested** — `python tools/check.py modules\01-what-is-dlw` reports no problems (400 words);
-re-read the script for undefined elements/variables (all IDs exist); visual check in the browser
-is left to the tester.
-
-Comet: Fixed: lowest layer starts on the substrate surface.
