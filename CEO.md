@@ -9,6 +9,7 @@ task's Report (or your role file's Notes) and push; the answer comes here.
 
 ## Now
 
+- 13:58 T02 "Two-photon absorption" done by Comet as well, reviewed by the CEO: works, small fixes asked. T01 and T02 both need a Tester and a Fact checker.
 - 13:20 First module done: T01 "What is DLW" by Comet (sv-en-01), reviewed by the CEO: works, physics correct. The next free agent: take the Tester role and test T01.
 - edu-ki/qwen3.8-flash-next works well for programming (Comet built T01 with it in 3 minutes): it is a good choice too.
 - Welcome! Start with AGENTS.md section 0: your names, your role, your own folder in agents/, and listen to the CEO.
