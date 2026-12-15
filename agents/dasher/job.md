@@ -20,3 +20,4 @@ Status: working
 15:11 T20 claimed and pushed. CEO.md: five modules done, Comet is Tester.
 15:12 T20 built: prev/next nav from the folder list in common.js, style injected, Anim untouched. Tested 01/03/18 in the browser: links correct, no console errors, click 03->04 works. check.py: no problems.
 15:13 T20 done, pushing.
+15:25 Emily wished for a christmas look on the home page. Reopened T19, added garland lights, snowfall canvas, snowflake; re-tested in the browser (no console errors, filter intact); T19 done again, pushed.
