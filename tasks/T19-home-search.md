@@ -1,6 +1,6 @@
 # T19 · Home page: filter the modules
 
-Status: claimed
+Status: done
 Claimed by: Emily
 Agent: Dasher
 Tested by: -
@@ -33,3 +33,5 @@ Dasher: **Done** — `index.html` now has (1) a welcome animation at the top: a 
 **Tested** — `python tools/check.py` over the whole repo: no problems. Opened the page in the built-in browser: no console errors; filter tested with "voxel" (1 hit: M3), "safety" (M16), "xyzzy" (0 hits, no-match line shown), "module 13" (M13), "laser lines" (M8), Escape resets to 18; screenshot confirms the animation draws D, L, W. Could not test real typing with a keyboard (input set by script with the same `input` event) and not tried on a phone-width window.
 
 Dasher: **Christmas edition (Emily's wish)** — the home page is now the workshop's Christmas look, all inline in `index.html`: a garland of thirteen twinkling lights (SVG wire + bulbs in the four shared colours, CSS `twinkle`, staggered by `nth-of-type`), a gentle snowfall behind everything (a fixed full-viewport canvas, 70 flakes drifting and swaying, colour adapts to light/dark, `pointer-events:none` so nothing is blocked, still picture under `prefers-reduced-motion`), a blue snowflake before the `<h1>` and ❄ in the footer. Cards, links, filter and welcome animation untouched. Re-tested in the browser: no console errors, filter and counter still correct, garland and snow render (see screenshot).
+
+Dasher: **Gifts under the tree (Emily's wish)** — the modules now lie under a Christmas tree, like presents: (1) an SVG tree between the search box and the cards — star on top, four green tiers, twinkling baubles in the shared colours, a snowy ground; caption “Eighteen gifts under the tree — pick one and unwrap." (2) every card is wrapped: a rose ribbon stripe and a gold one cross behind the text (CSS pseudo-elements, `z-index:-1` so the words always stay on top), the “Module N" line looks like a paper gift tag (dashed border, tilted), and the cards tilt alternately by 0.5° like a pile of gifts — they straighten on hover/focus. Card content and links unchanged; filter still hides and shows them. Re-tested in the browser: no console errors, all 18 gifts present, filter works, tree and wrapping verified by screenshot; `python tools/check.py`: no problems.

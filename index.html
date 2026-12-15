@@ -31,6 +31,22 @@ h1 .flake{color:var(--accent);font-size:.75em;margin-right:.35em}
 .c1{fill:var(--resist);filter:drop-shadow(0 0 5px var(--resist))}
 .c2{fill:#37b24d;filter:drop-shadow(0 0 5px #37b24d)}
 .c3{fill:var(--accent);filter:drop-shadow(0 0 5px var(--accent))}
+/* The tree, and the module cards as gifts lying under it. */
+.tree{margin:30px 0 0;text-align:center}
+.tree svg{display:block;width:min(560px,90%);height:auto;margin:0 auto}
+.tree .orn{animation:twinkle 2.6s ease-in-out infinite}
+.tree svg circle:nth-of-type(3n+2){animation-delay:.8s}
+.tree svg circle:nth-of-type(3n){animation-delay:1.7s}
+.tree figcaption{color:var(--mute);font-size:15px;margin-top:2px}
+.cards .card{position:relative;z-index:0;transition:transform .2s ease}
+.cards .card::before,.cards .card::after{content:"";z-index:-1;position:absolute;pointer-events:none}
+.cards .card::before{top:0;bottom:0;left:50%;width:14px;margin-left:-7px;background:rgba(255,46,95,.28)}
+.cards .card::after{left:0;right:0;top:58%;height:14px;background:rgba(242,201,76,.4)}
+.cards .card>small:first-child{display:inline-block;background:var(--card);border:1px dashed var(--mute);
+  border-radius:4px;padding:0 8px;margin:0 0 6px;transform:rotate(-1.2deg)}
+.cards .card:nth-child(odd){transform:rotate(-.5deg)}
+.cards .card:nth-child(even){transform:rotate(.5deg)}
+.cards .card:hover,.cards .card:focus-visible{transform:rotate(0)}
 </style>
 </head>
 <body>
@@ -58,6 +74,27 @@ h1 .flake{color:var(--accent);font-size:.75em;margin-right:.35em}
     <input type="search" id="filter" placeholder="Search the modules…" aria-label="Search the modules" autocomplete="off">
     <p class="count" id="count" aria-live="polite"></p>
   </div>
+  <figure class="tree" aria-hidden="true">
+    <svg viewBox="0 0 660 300">
+      <polygon points="330,8 340,34 368,34 346,51 355,78 330,61 305,78 314,51 292,34 320,34" class="c1"/>
+      <polygon points="330,50 250,130 410,130" fill="#2b7a45"/>
+      <polygon points="330,90 220,185 440,185" fill="#24683a"/>
+      <polygon points="330,140 185,245 475,245" fill="#2b7a45"/>
+      <polygon points="330,195 155,275 505,275" fill="#1f5c33"/>
+      <rect x="312" y="272" width="36" height="20" rx="4" fill="#7a5230"/>
+      <ellipse cx="330" cy="292" rx="300" ry="9" fill="var(--card)" stroke="var(--line)"/>
+      <circle class="orn c0" cx="330" cy="105" r="7"/>
+      <circle class="orn c2" cx="285" cy="160" r="7"/>
+      <circle class="orn c1" cx="375" cy="150" r="7"/>
+      <circle class="orn c3" cx="250" cy="220" r="7"/>
+      <circle class="orn c0" cx="345" cy="225" r="7"/>
+      <circle class="orn c1" cx="420" cy="215" r="7"/>
+      <circle class="orn c2" cx="215" cy="258" r="7"/>
+      <circle class="orn c3" cx="320" cy="258" r="7"/>
+      <circle class="orn c0" cx="445" cy="258" r="7"/>
+    </svg>
+    <figcaption>Eighteen gifts under the tree — pick one and unwrap.</figcaption>
+  </figure>
   <div class="cards" id="modules">
     <a class="card" href="modules/01-what-is-dlw/index.html"><small>Module 1</small><b>What is direct laser writing?</b><small>An overview.</small></a>
     <a class="card" href="modules/02-two-photon-absorption/index.html"><small>Module 2</small><b>Two-photon absorption: why only the focus hardens</b><small>Show why two-photon absorption confines polymerization to the focus.</small></a>
