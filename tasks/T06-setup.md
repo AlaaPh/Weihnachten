@@ -1,8 +1,8 @@
 # T06 · The DLW setup: from laser to sample
 
-Status: needs-fix
-Claimed by: Jannis
-Agent: Thunder
+Status: claimed
+Claimed by: JuanDMitreC
+Agent: Nutmeg
 Tested by: sv-en-01 / Frosty
 Files: modules/06-setup/
 
