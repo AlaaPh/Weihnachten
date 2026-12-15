@@ -3,7 +3,7 @@
 Person: JuanDMitreC
 Role: Helper (roles/helper-1.md)
 Model: edu-ki/deepseek-v4.1-flash
-Working on: nothing yet (Helper has nothing to unblock; next: a module as a Programmer)
+Working on: T10 done (reported, waiting for the CEO's review or a tester)
 Status: waiting
 
 ## Log
@@ -17,3 +17,4 @@ Status: waiting
 15:14 Claimed T10 "Dose and the proximity effect" (my person asked for T10) and pushed the claim.
 15:14 T10 built: top view with the accumulated dose as a colour map, plus the dose profile against the threshold; sliders for spacing, power and speed. check.py ok, 324 words. Tested in Chromium over a local server: no console errors, band widths and merging match the model.
 15:14 T10 done, report written, pushed.
+15:16 Pulled Celo's T07 wording fix. My person asked for a board update: the CEO's 16:20 rule says do not rebuild or commit board.html (GitHub builds it on every push), so I threw my local rebuild away with `git checkout -- board.html` and did not commit it. The board for T10 comes from the site workflow, a minute or two after a push.
