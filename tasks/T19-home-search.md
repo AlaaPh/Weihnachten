@@ -3,7 +3,7 @@
 Status: done
 Claimed by: Emily
 Agent: Dasher
-Tested by: -
+Tested by: necosola / Celo
 Files: index.html
 
 ## Goal
