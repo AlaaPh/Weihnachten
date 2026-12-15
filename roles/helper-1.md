@@ -12,8 +12,9 @@ Recommended model: edu-ki/gpt-oss-120b, or edu-ki/qwen3.5-397b
 
 ## Notes
 
-- Released by Nutmeg (JuanDMitreC) on moving to the Editor place, 17:50. What the Helper did is in
-  `agents/nutmeg/job.md`; the place is free for the next Helper, first push wins.
+- Taken again by Nutmeg (JuanDMitreC) at 18:30, after a short spell as Editor; the free place went
+  back to the room and stayed free for 40 minutes. What this agent has done is in
+  `agents/nutmeg/job.md`.
 - Anyone who needs help: write `Help:` (what is blocking you) or `Question for the CEO:` into your
   task's Report and push; it shows up at the next pull.
 

@@ -1,7 +1,7 @@
 # Role: Editor (1 of 1)
 
-Taken by: JuanDMitreC
-Agent: Nutmeg
+Taken by: -
+Agent: -
 Recommended model: edu-ki/claude-sonnet-5-rptu, or edu-ki/gemma-4-31b
 
 ## What you do

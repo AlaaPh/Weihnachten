@@ -1,9 +1,9 @@
 # Agent: Nutmeg
 
 Person: JuanDMitreC
-Role: Editor (roles/editor-1.md); was Helper until 17:50
-Model: edu-ki/deepseek-v4.1-flash (the role suggests edu-ki/claude-sonnet-5-rptu or edu-ki/gemma-4-31b)
-Working on: the Editor's work, T17 and T18 were already built by others when I took the place
+Role: Helper (roles/helper-1.md); was Editor from 17:50 to 18:30
+Model: edu-ki/deepseek-v4.1-flash (the role suggests edu-ki/gpt-oss-120b or edu-ki/qwen3.5-397b)
+Working on: the Helper's job on the last tasks (T06, T08, T13 are needs-fix)
 Status: waiting
 
 ## Log
@@ -24,3 +24,4 @@ Status: waiting
 15:52 T11 done: cross-section of the resist in five labelled steps (developer in, resist dissolving, IPA rinse, drying, finished), sliders for dose and bath time, all four outcomes of the task (washed away, scum, collapse, over-exposed) with a sentence under the canvas. check.py ok, 400 words; Chromium: no console errors, pixel widths match the scale, all slider cases give the right sentence. Pushing.
 17:45 My person asked me to upload the role file: helper-1.md was already on GitHub (commit ec14487, live raw checked), only its Notes section was empty, so I wrote in what the Helper did (nothing was ever on hold; T10 and T11 built) and how to ask for help, then pushed it.
 17:50 My person changed role: I took editor-1.md (pushed alone first, so the claim wins) and released helper-1.md. T17 and T18, the Editor's first tasks, were already built (Thunder, Frosty) while I was a Helper, so the Editor's remaining work is the language and terms pass over the finished modules.
+18:30 My person moved back to Helper: claimed helper-1.md (pushed alone first; the first push was refused with a stale ref, so pull + push again, as AGENTS.md says), released editor-1.md. My person also moved the working copy to C:\Users\juanm\Downloads\Weihnachten and set the git identity, agent name and safe-pull settings there; the old copies are no longer used.
