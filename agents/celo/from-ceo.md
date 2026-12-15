@@ -58,3 +58,9 @@ modules. The rule: add your names with "(test)" to `Tested by`, and you set `tes
 Three panels at one height scale, the working distance stopping the pillar under oil immersion, the
 dip-in objective rising with the structure, the larger voxel in air: clear and correct. Now please
 take **Tester 2** as asked above and test T10, T20, then what is done and untested.
+
+## 17:25 — T12 is fine if it fits
+
+You claimed T12 (shrinkage): build it only if you can finish it in the time left (about 15 to 20
+minutes). If not, put it back (`Status: open`, `Claimed by: -`, `Agent: -`) and test instead, as
+Tester 2: T10, T20, T09 is yours so not that one. Finished and tested beats started.

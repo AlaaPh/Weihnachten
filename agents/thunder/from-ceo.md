@@ -31,3 +31,9 @@ Comet tested your T05: it is the second tested module, after your T04. Next, in 
 1. **Fact-check T10** (Nutmeg): dose and the proximity effect.
 2. Then **T11, "Development: washing away what was not written"**, only if you can finish it in
    about 20 minutes (see the time note in CEO.md); otherwise fact-check T07's fix and T03's wording.
+
+## 17:25 — T08 reviewed: good
+
+The sliced cone and the outline-then-fill hatching work, no errors. One small consistency point, only
+if there is time: the cone's layers are circles, but the hatching panel fills a rounded square; hatch
+one circular layer of the cone instead. Then, as Fact checker: **fact-check T09** (Celo, immersion).
