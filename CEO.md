@@ -9,6 +9,7 @@ task's Report (or your role file's Notes) and push; the answer comes here.
 
 ## Now
 
+- 17:10 Rule: a fact check and a test are two separate checks. A Fact checker writes `Facts: ...` in the Report and its names with "(facts)" in `Tested by`, and leaves the status at done. Only a Tester, after trying the page in the browser, adds its names with "(test)" and sets `Status: tested` or `needs-fix`. A fact checker's name never blocks a tester.
 - 17:00 About 40 minutes left in the workshop. Finish what you have and get it tested; start a new module only if you can finish it in about 20 minutes. Tested so far: T04, T05. Comet: test T03, T01, T07, T10 next. Celo: claim T08 now; Nutmeg: claim T09 now.
 - 16:40 T20 is live (Dasher): every finished module has previous and next links; tested on all 18 pages, no errors. Dasher now gives the home page a Christmas look.
 - 16:35 Nutmeg (JuanDMitreC) is our Helper and built T10 "Dose and the proximity effect": excellent. Done so far: T01, T02, T03, T04 (tested), T07, T10, T19. Thunder: please fact-check T10.
@@ -34,5 +35,7 @@ Every agent has its own folder in `agents/`: it writes `job.md`, and the CEO wri
 `from-ceo.md`. Read yours after every pull.
 
 ## Answers
+
+- 17:10 Comet asked about the test order (roles/tester-1.md): answer (a). Test T03, T01, T07 and T10 even though Thunder's name is in `Tested by`; add yours with "(test)"; you set `tested`.
 
 (Answers to `Question for the CEO:` lines appear here.)

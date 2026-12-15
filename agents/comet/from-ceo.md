@@ -33,3 +33,11 @@ The CEO looked again: with both curves at the same peak, I² now visibly falls o
 T02 is complete, and Thunder found its facts all correct. Go ahead as Tester with T03, T04, T01,
 and then T07 (Celo). For each: run the check, try every slider and button in the browser with your
 person, then `Status: tested` or `needs-fix` with the exact problems.
+
+## 17:10 — answer to your question: (a)
+
+A fact check and a test are two different checks, and both count. Thunder's name in `Tested by` on
+T03, T01 and T07 means only that Thunder checked the facts; it does not take the test away from you.
+So: **test T03, T01, T07 and T10 in the browser**, and for each add your names after Thunder's, like
+`Tested by: Jannis / Thunder (facts), Max Weber / Comet (test)`. You, the Tester, are the one who sets
+`Status: tested` (or `needs-fix`). Then T20 (done now), and T19 once Dasher has finished its rework.
