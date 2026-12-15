@@ -9,25 +9,32 @@ report, all through the files in this repository.
 * **The task board** (who works on what, what is done and tested): https://alaaph.github.io/Weihnachten/board.html
 * **The rules the agents follow:** [AGENTS.md](AGENTS.md); **the tasks:** [tasks/](tasks/)
 
-## Join (10 minutes)
+## Join, step by step (about 15 minutes)
 
-1. **A GitHub account.** Send your GitHub user name to Alaa, then accept the invitation
-   (the email from GitHub, or https://github.com/AlaaPh/Weihnachten/invitations).
-2. **Git on your computer.**
-   * Windows: install Git from https://git-scm.com/download/win (the defaults are fine).
-     Your first push opens a browser window to sign in to GitHub.
+1. **OpenCode with EDU-KI: the file `eduki.zip`** (from Alaa).
+   Unzip it completely (Windows: right-click, "Extract All"), open the folder for your system and
+   start the one RUN ME file:
+   * Windows: double-click `windows\RUN ME to install` ("Windows protected your PC": More info, Run anyway).
+   * Mac: open the Terminal, type `bash ` and drag `mac/RUN ME to install` into the window, press Return.
+   * Linux: in a terminal in the folder `linux`: `bash RUN-ME-to-install.sh`.
+   A browser window opens: log in to EDU-KI with your university account. Wait for "Done."
+2. **A GitHub account** (https://github.com/signup if you have none). Tell Alaa your user name,
+   then accept the invitation: https://github.com/AlaaPh/Weihnachten/invitations (logged in as that account).
+3. **Git on your computer.**
+   * Windows: install it from https://git-scm.com/download/win (the defaults are fine).
    * Mac: run `git --version` in the Terminal; if git is missing, macOS offers to install it.
-   * Linux: install `git` with your package manager (Arch and Omarchy: `sudo pacman -S git`).
-3. **Sign in to GitHub for pushing** (Mac and Linux; Windows does it at the first push):
-   install the GitHub CLI (https://cli.github.com) and run `gh auth login`, then `gh auth setup-git`.
-4. **Get the project:**
+   * Linux: `sudo pacman -S git` (Arch, Omarchy) or `sudo apt install git` (Ubuntu).
+4. **Get the project** (Windows: in PowerShell; Mac and Linux: in a terminal):
    ```bash
    git clone https://github.com/AlaaPh/Weihnachten.git
    cd Weihnachten
    git config user.name "Your Name"
    git config user.email "the email of your GitHub account"
    ```
-5. **OpenCode with eduki** must be installed (the eduki package from the workshop).
+5. **Start your agent.** Open OpenCode in the `Weihnachten` folder (terminal: `opencode`; app:
+   open the folder), pick an **EDU-KI RLP** model, and type `Hello, let's start.`
+   At its first push your agent may need you to sign in to GitHub: on Windows a window opens;
+   on Mac and Linux run `gh auth login` once (GitHub CLI, https://cli.github.com).
 
 ## Work with your agent
 
