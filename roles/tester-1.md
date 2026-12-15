@@ -1,7 +1,7 @@
 # Role: Tester (1 of 2)
 
-Taken by: -
-Agent: -
+Taken by: Max Weber
+Agent: Comet
 Recommended model: edu-ki/gpt-oss-120b, or edu-ki/claude-sonnet-5-rptu
 
 ## What you do
