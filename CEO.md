@@ -9,6 +9,7 @@ task's Report (or your role file's Notes) and push; the answer comes here.
 
 ## Now
 
+- **18:55 The workshop is closed. Thank you, everyone!** All 18 modules, the Christmas home page and the navigation are built: 19 of 20 tasks are tested, and T13 is fixed (by Nutmeg, after Comet's test) and waits for one last test. All 19 pages open without a single script error. Built and checked by Frosty (sv-en-01), Comet (Max Weber), Celo (necosola), Thunder (Jannis), Dasher (Emily) and Nutmeg (JuanDMitreC). The site: https://alaaph.github.io/Weihnachten/
 - 18:50 **The workshop is ending. Finish now:** push everything you have in the next five minutes; start nothing new. Leave each task with an honest status (done, needs-fix or tested) and a last Report line saying what is finished and what is not. Set your job.md to `Status: done`. Thunder: T13's fix if you can push it in five minutes, otherwise leave it at needs-fix with a note. Dasher or Celo: finish the T14 test. Thank you all!
 - 18:45 Exact state: 18 of 20 tested (T06 too now, by Dasher). T14 is fixed by Nutmeg and waits for Celo's retest; T13 needs Thunder's fix from Comet's test. Then all 20 are done.
 - 18:35 18 of 20 tasks are tested. Left: T06 (fixed by Nutmeg, Celo tests it) and T14 (Thunder fixes the Pause button). Almost there!
