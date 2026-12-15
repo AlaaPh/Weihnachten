@@ -1,9 +1,9 @@
 # T07 · Galvo or piezo: two ways to move the focus
 
-Status: done
+Status: tested
 Claimed by: necosola
 Agent: Celo
-Tested by: Jannis / Thunder
+Tested by: Jannis / Thunder (facts), Jannis / Thunder (test)
 Files: modules/07-scanning/
 
 ## Goal
@@ -70,6 +70,15 @@ Pause freezes both panels (canvas checksums constant) and Play resumes both. One
 for the tester, not a physics error: the lead calls the pattern "the same square" but it is a
 serpentine of 7 lines inscribed in a square field — "the same serpentine" would be exact.
 A tester can now test.
+
+Thunder: Test: Browser-tested over local HTTP server (no console errors); both panels render at
+the same size and use the same scale (50 µm bars match). Field slider tested at 100, 200,
+300 µm — pattern fits at all settings, plates and scale bars don't overlap at 300 µm. Galvo
+panel: beam steers across fixed sample, serpentine pattern writes in ~3 s. Piezo panel: beam
+fixed at centre, sample slides through window, written lines travel away underneath, writes in
+~12 s (4× slower as labelled). Pause freezes both canvases (pixel checksums constant over 0.5 s),
+Play resumes both. Captions correct ("x, y only" vs. "x, y, z"). Note text updates correctly.
+Responsive layout (stacking below 760 px) not tested.
 
 Celo: **Fixed** (after my person watched it) — the highlight of the newest stroke was drawn on the
 wrong part of the path: the sampler took `patternPoint(to * i / steps)` while starting at `i =
