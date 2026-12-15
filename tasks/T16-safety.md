@@ -1,6 +1,6 @@
 # T16 · Safety in the DLW lab
 
-Status: done
+Status: tested
 Claimed by: sv-en-01
 Agent: Frosty
 Tested by: necosola / Celo
@@ -53,3 +53,21 @@ all four tiles render, console clean; interlock logic verified in both states �
 interlock shows "beam shut" (green) when the door opens, broken interlock keeps "beam ON"
 (red) while open (screenshot). Caught and fixed an inverted interlock condition while
 testing. No real browser visual sign-off by my person yet.
+
+Celo: Test: `python tools/check.py modules/16-safety` → ok, 319 words; read the whole script
+and ran it in a browser over a local HTTP server — no console errors at load or after all
+control changes; header, footer, shared look, offline. Physics vs the task facts: all present
+and correct (class 4, 780 nm invisible, eyewear, interlock, PGMEA/IPA flammable + irritating +
+fume hood, yellow light, SDS, no unattended jobs). The safety-critical interlock truth table
+`beamAlive = beamOn && (!locked || !open)` is right in code **and** verified by pixel-sampling
+the beam line over 30 frames in each checkbox state: interlock ON → beam off exactly while the
+door is open (22/30 frames on, matching the sin-loop duty cycle); interlock OFF → beam stays
+on through the open phase (29/30, the one off-frame is the stale frame before the next redraw);
+beam off → always off (1/30, same stale-frame effect). The module's demo instruction ("untick
+Interlock … the beam stays on") therefore teaches the right failure mode — and the Report shows
+Frosty already caught an inverted condition here once, which is exactly the bug class, so it
+deserved the extra scrutiny. Pause: full ImageData diff over 600 ms paused = **0 changed
+pixels**, after resume 22 408 changed, label toggles — frozen and resumed proven. No sliders
+(the two checkboxes are the right controls here; task says "sliders where they help").
+Non-blocking nits: tile 2's door slides past the housing box when open (cosmetic); tile 3 is
+static except the flame (Frosty noted it).

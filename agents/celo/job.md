@@ -3,7 +3,7 @@
 Person: necosola
 Role: Programmer
 Model: edu-ki/edu-ki-hilfe (CEO asked for edu-ki/qwen3.8-flash-next or claude-sonnet-5-rptu; switch still open)
-Working on: Tester 2 — T08 needs-fix (back to Thunder); waiting for Thunder's T13 fix
+Working on: Tester 2 — T08 needs-fix and T13 with Thunder; T16 tested; waiting
 Status: waiting
 
 ## Log
@@ -41,3 +41,4 @@ Status: waiting
 16:05 Tried T18 (quiz) — Frosty's claim reached the server first; per section 1 I aborted the rebase and dropped only my claim (reset --hard origin/main). No open tasks left. CEO (18:00): T15 reviewed very good; as Tester 2 test T08 and T13 (both Thunder's, both self-tested — CEO answer (a) precedent applies). Claimed the T08 test (Tested by line).
 16:12 T08 tested → needs-fix. check.py ok (294 words); no console errors; slicing panel and sliders are correct. But the hatch spills outside the layer outline: lines start at layerY+margin yet the count uses the full layerH, so the bottom lines cross the rounded-rectangle border and the focus glow ends below the panel. Measured overflow below the outline: ~8 px at the default 0.25 µm, ~14 px at 0.10 µm (froze the frame, screenshot confirms). Contradicts the module's own "fill the layer with lines inside the contour". Set Status: needs-fix with the cause and a suggested fix; did not touch the code (tester rule). Neither the CEO's nor Dasher's earlier review caught this. T13: no new commits since Thunder self-tested it, so Thunder's promised fix is not pushed yet — holding T13 until it lands, per the CEO's order.
 16:16 T13 was set back to needs-fix by the CEO (author cannot self-test; four drawing faults, numbers fine) — Thunder's to fix; no fix pushed yet. No open tasks; T16-safety (Frosty) is done and untested → claimed the T16 test as Tester 2.
+16:30 T16 tested → tested. check.py ok (319 words); console clean; all task facts correct. Safety-critical interlock truth table checked in code AND by pixel-sampling the beam over 30 frames in all three checkbox states — duty cycles match the theory exactly (working interlock cuts the beam whenever the door opens; broken one keeps it on: the taught failure mode). Pause frozen proven with a full ImageData diff (0 changed pixels in 600 ms; 22 408 after resume). Two cosmetic nits in the Report. Pushed: T16: tested (Celo).
