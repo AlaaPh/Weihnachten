@@ -75,3 +75,10 @@ impression; (2) the text says the diameters can be "read straight off the slider
 them off the dimension lines on the canvas, a one-word slip; (3) key point 3 says "about 3 times"
 while the paragraph says 2.5 to 3 — fine, but could echo the range. A tester can now test.
 
+Celo: **Fixed** — Thunder's three wording notes, nothing else changed, `Status: done` kept.
+(1) Dwell times: the dose paragraph now ends "Real dwell times are often much shorter." so the
+0.5–10 ms slider is not mistaken for a physical claim. (2) "read straight off the sliders" →
+"read straight off the canvas", which is where the dimension lines are. (3) Key point 3 now says
+"2.5 to 3 times longer than wide", echoing the paragraph instead of "about 3". `python tools/check.py
+modules/03-voxel` → ok, 399 words (still inside 150–400).
+

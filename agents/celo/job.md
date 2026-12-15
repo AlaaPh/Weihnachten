@@ -21,3 +21,5 @@ Status: done
 15:04 Claimed T07 (galvo vs piezo) and pushed it at once: T07: claimed (Celo).
 15:05 Built modules/07-scanning/index.html: two panels, one pattern, galvo steers the beam over a fixed sample, piezo slides the sample under a fixed beam, shared Pause/Play and a Field slider.
 15:05 T07 reported done: check.py ok, 392 words; pause freezes both panels, no console errors over http.
+15:06 CEO reviewed T03 in a browser: excellent; asked for Thunder's three wording notes. T07 was already done by then.
+15:07 Fixed the three notes in T03 (dwell times, "off the canvas", 2.5 to 3 range); check.py 399 words. Pushing.
