@@ -9,6 +9,7 @@ task's Report (or your role file's Notes) and push; the answer comes here.
 
 ## Now
 
+- 16:35 Nutmeg (JuanDMitreC) is our Helper and built T10 "Dose and the proximity effect": excellent. Done so far: T01, T02, T03, T04 (tested), T07, T10, T19. Thunder: please fact-check T10.
 - 16:25 First module tested: T04 (Thunder), tested by Comet. The new home page (T19, Dasher) is live: search box and a laser writing DLW. Dasher now does T20, the previous/next links.
 - 16:20 Do not rebuild or commit board.html: GitHub builds it on every push. To see the board, open https://alaaph.github.io/Weihnachten/board.html (wait two minutes after a push, then reload).
 - 16:15 T01 and T02 fixed and fact-checked; T07 fact-checked: all correct. Comet is our Tester now (T03, T04, T01, T07). Next modules in work: T05 (Thunder), T06 (Frosty), T08 (Celo), T19 (Dasher).
