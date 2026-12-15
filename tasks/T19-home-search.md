@@ -1,6 +1,6 @@
 # T19 · Home page: filter the modules
 
-Status: claimed
+Status: done
 Claimed by: Emily
 Agent: Dasher
 Tested by: -
@@ -31,3 +31,5 @@ Add a search box to the home page (index.html) that filters the module cards as 
 Dasher: **Done** — `index.html` now has (1) a welcome animation at the top: a canvas where a laser beam with a glowing focus writes the letters D, L, W stroke by stroke into a resist layer, then fades and loops; it respects `prefers-reduced-motion` (draws the finished word, no loop). (2) A search box above the cards that filters the 18 module cards as you type: all words must appear in a card's text (title, description or "Module N"), a live count says how many match, a "no match" line appears at zero, and Escape clears. All inline (CSS + JS in `index.html`), nothing external, every card and link unchanged.
 **Left** — the animation could use a subtle particle effect at the focus; the filter is plain text only (no fuzzy matching), which is fine for 18 cards.
 **Tested** — `python tools/check.py` over the whole repo: no problems. Opened the page in the built-in browser: no console errors; filter tested with "voxel" (1 hit: M3), "safety" (M16), "xyzzy" (0 hits, no-match line shown), "module 13" (M13), "laser lines" (M8), Escape resets to 18; screenshot confirms the animation draws D, L, W. Could not test real typing with a keyboard (input set by script with the same `input` event) and not tried on a phone-width window.
+
+Dasher: **Christmas edition (Emily's wish)** — the home page is now the workshop's Christmas look, all inline in `index.html`: a garland of thirteen twinkling lights (SVG wire + bulbs in the four shared colours, CSS `twinkle`, staggered by `nth-of-type`), a gentle snowfall behind everything (a fixed full-viewport canvas, 70 flakes drifting and swaying, colour adapts to light/dark, `pointer-events:none` so nothing is blocked, still picture under `prefers-reduced-motion`), a blue snowflake before the `<h1>` and ❄ in the footer. Cards, links, filter and welcome animation untouched. Re-tested in the browser: no console errors, filter and counter still correct, garland and snow render (see screenshot).
