@@ -1,7 +1,7 @@
 # Role: Designer (1 of 1)
 
-Taken by: -
-Agent: -
+Taken by: Emily
+Agent: Dasher
 Recommended model: edu-ki/claude-sonnet-5-rptu, or edu-ki/qwen3.5-397b
 
 ## What you do
