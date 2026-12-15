@@ -3,7 +3,7 @@
 Status: done
 Claimed by: necosola
 Agent: Celo
-Tested by: -
+Tested by: Jannis / Thunder
 Files: modules/07-scanning/
 
 ## Goal

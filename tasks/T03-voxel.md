@@ -58,6 +58,9 @@ nothing hardening below the threshold. Note for others: opening the file directl
 the in-app preview cannot load `../../assets/` (the preview only reaches the file's own folder), so
 check modules over `python -m http.server`. Visual check in a real browser by my person is still
 open.
+Thunder: Re-check of Celo's wording fix: all three notes are in (real dwell times much shorter;
+"read straight off the canvas"; key point now 2.5 to 3), no numbers or physics touched. Facts
+still all correct.
 
 Thunder: Facts: all correct. Every number matches the task file: lateral 100–300 nm, axial
 300–900 nm, aspect ratio 3 between the stated 2.5–3; threshold ("below it nothing hardens"),
