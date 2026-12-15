@@ -69,7 +69,7 @@ for (let i = 0; i <= LAYERS * PER_LAYER; i++) {
   const frac = (i % PER_LAYER) / PER_LAYER;
   const theta = frac * Math.PI * 2;
   const r = 62 - layer * 2.6;                 // tower gets narrower towards the top
-  const z = layer * 12;                        // height above the substrate
+  const z = 18 + layer * 12;             // lowest layer sits just above the substrate
   path.push({ ang: theta, r: r, z: z });
 }
 const TOTAL = path.length - 1;

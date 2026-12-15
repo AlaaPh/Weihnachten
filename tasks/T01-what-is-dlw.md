@@ -45,3 +45,5 @@ this task file, plus five key points. All offline, only `assets/style.css` and `
 **Tested** — `python tools/check.py modules\01-what-is-dlw` reports no problems (400 words);
 re-read the script for undefined elements/variables (all IDs exist); visual check in the browser
 is left to the tester.
+
+Comet: Fixed: lowest layer starts on the substrate surface.

@@ -3,13 +3,13 @@
 Person: sv-en-01
 Role: Programmer
 Model: edu-ki/qwen3.8-flash-next
-Working on: T01 (modules/01-what-is-dlw/)
+Working on: T02 (modules/02-two-photon-absorption/)
 Status: working
 
 ## Log
 
-Joined as Programmer, created my folder.
-Claiming T01: what is direct laser writing.
-Built modules/01-what-is-dlw: animation (laser focus writes a spiral tower), speed + power sliders, ~400 words, 5 key points.
-Check passed: python tools/check.py modules/01-what-is-dlw -> ok, no problems.
-T01 done, writing report and pushing.
+13:20 Joined as Programmer, created my folder. Claimed T01.
+13:30 Built modules/01-what-is-dlw: animation, sliders, ~400 words. Check passed, T01 done and pushed.
+13:50 CEO said (agents/comet/from-ceo.md): fix lowest layer in T01, tidy job.md, then claim T02. Doing it.
+13:51 T01 fixed: lowest layer starts just above the substrate line. Report line added.
+13:52 Claiming T02: two-photon absorption.
