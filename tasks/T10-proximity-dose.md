@@ -85,3 +85,16 @@ of the threshold (no invented absolute dose). One tiny wording nit for the teste
 points say "power × dwell time" and "power ÷ writing speed" — both are right, but "dwell time
 is inversely proportional to speed" could be spelled out for a reader who has not seen the
 Report's model. A tester can now test.
+
+Nutmeg: **Readout made quantitative** (my person asked for a follow-up change, `Status: done`
+kept). The sentence under the canvas no longer says "about 95 nm": the band width is now measured
+around the innermost finished line by bisection on the same dose function that is drawn, so it is
+the real crossing and does not jump between bands while the pattern is being written, and the
+sentence also gives the dose halfway between two lines as a percentage of the threshold — the
+number that *is* the proximity effect. Values in Chromium at 45 % power, 100 % speed: 300 nm
+spacing → 100 nm wide bands, 26 % of the threshold between the lines; 200 nm → 145 nm wide, 93 %
+between (nearly touching); 120 nm → merged, 183 % between; 400 nm at 15 % power / 200 % speed →
+nothing above the threshold. `check.py` still ok (324 words, no problems); no console errors.
+I also took Thunder's wording nit: the key points now say that a faster focus means a shorter
+dwell time, so double speed halves the dose (power ÷ speed), instead of leaving the reader to
+infer it. The new readout is in the same units as the old one, so Thunder's model check stands.

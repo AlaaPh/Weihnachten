@@ -47,7 +47,8 @@
 
   <h2>Key points</h2>
   <ul class="keypoints">
-    <li>The dose of one line is power × dwell time, or power ÷ writing speed.</li>
+    <li>The dose of one line is power × dwell time; the faster the focus moves, the shorter the
+        dwell time, so writing twice as fast halves the dose (power ÷ speed).</li>
     <li>A line's exposure spills sideways, so neighbouring doses overlap and add.</li>
     <li>Proximity effect: dense patterns harden earlier and wider than isolated lines.</li>
     <li>Heat accumulates too, at high repetition rates and slow writing.</li>
@@ -99,6 +100,15 @@ function exposure(xNm, written) {
     d += part * I0 * Math.exp(-2 * dx * dx / (SIGMA * SIGMA));
   }
   return d;
+}
+
+// The dose halfway between two neighbouring lines, or null while fewer than two lines are written.
+// Used for the readout: it is the number that shows the proximity effect.
+function midDose(written) {
+  const done = Math.floor(written);
+  if (done < 2) return null;
+  const i = done >= 5 ? Math.floor(LINES / 2) - 1 : 0;
+  return exposure((lineX(i) + lineX(i + 1)) / 2, written);
 }
 
 Anim.loop(canvas, (ctx, t, w, h) => {
@@ -253,6 +263,8 @@ Anim.loop(canvas, (ctx, t, w, h) => {
 
   // ---------- one sentence on what the picture shows ----------
   const done = Math.max(1, Math.floor(written));
+  const mid = midDose(written);
+  const midPct = mid === null ? null : Math.round(100 * mid / TH);
   let merged = false;
   for (let i = 0; i + 1 < done; i++) {
     if (exposure((lineX(i) + lineX(i + 1)) / 2, written) > TH) merged = true;
@@ -261,14 +273,33 @@ Anim.loop(canvas, (ctx, t, w, h) => {
   if (maxDose < TH) {
     msg = "Nowhere above the threshold: the resist stays liquid, nothing has hardened yet.";
   } else if (merged) {
-    msg = "Merged: the dose between the lines is above the threshold, so they harden as one block.";
+    msg = "Merged: the dose between the lines is " + midPct + " % of the threshold, so they harden as one block.";
   } else {
-    let b = bands[0];
-    for (const r of bands) {
-      if (Math.abs((r[0] + r[1]) / 2 - w / 2) < Math.abs((b[0] + b[1]) / 2 - w / 2)) b = r;
+    // width of the hardened band around the innermost finished line, edges found by bisection,
+    // so the number does not jump between bands while the pattern is being written
+    const idx = Math.floor((done - 1) / 2);
+    const centre = lineX(idx);
+    const crossing = (dir) => {              // walk out from the line centre, then bisect
+      let inside = centre, outside = null;
+      for (let x = centre; Math.abs(x - centre) <= FOV / 2; x += dir) {
+        if (exposure(x, written) <= TH) { outside = x; break; }
+        inside = x;
+      }
+      if (outside === null) return null;
+      let a = outside, c = inside;
+      for (let k = 0; k < 24; k++) {
+        const m = (a + c) / 2;
+        if (exposure(m, written) > TH) c = m; else a = m;
+      }
+      return c;
+    };
+    const left = crossing(-1), right = crossing(1);
+    if (left === null || right === null) {
+      msg = "The resist hardens only where the accumulated dose crosses the threshold.";
+    } else {
+      msg = "Separate lines: each hardened band is " + Math.round((right - left) / 5) * 5 + " nm wide"
+          + (midPct === null ? "." : "; between the lines the dose is " + midPct + " % of the threshold.");
     }
-    const nm = Math.round((b[1] - b[0]) * FOV / (x1 - x0) / 5) * 5;
-    msg = "Separate lines: each hardened band is about " + nm + " nm wide at " + pitch() + " nm spacing.";
   }
   if (note.textContent !== msg) note.textContent = msg;
 });
