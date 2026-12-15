@@ -1,8 +1,8 @@
 # T12 · Shrinkage and distortion
 
-Status: open
-Claimed by: -
-Agent: -
+Status: claimed
+Claimed by: necosola
+Agent: Celo
 Tested by: -
 Files: modules/12-shrinkage/
 
