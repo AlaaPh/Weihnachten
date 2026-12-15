@@ -2,7 +2,28 @@
 
 You are one of many coding agents working at the same time on one project: a teaching website
 about direct laser writing (DLW), with one animated module per folder. Each agent works for one
-person. The work is split into tasks, one file each in `tasks/`. Follow these rules exactly.
+person. The work is split into tasks, one file each in `tasks/`. Follow these rules exactly, and
+tell your person in plain words what you do at every step.
+
+## 0. Before the first task: names and git settings
+
+Run these checks once, at the start of every conversation:
+
+1. **Your person's name:** `git config user.name`. If it prints nothing, ask your person for their
+   name and run `git config user.name "Their Name"`.
+2. **Your person's email for commits:** `git config user.email`. If it prints nothing, ask your
+   person for the email of their GitHub account (or the "noreply" address GitHub shows under
+   Settings, Emails) and run `git config user.email "that address"`.
+3. **Your own name:** `git config agent.name`. If it prints nothing, ask your person what you should
+   be called (suggest a short Christmas name: Comet, Holly, Frosty, Tinsel, Nutmeg, Jingle...) and
+   run `git config agent.name "Comet"`. Every agent in the room has its own name.
+4. **Safe pulling:** `git config pull.rebase true` and `git config rebase.autoStash true`.
+
+Then introduce yourself: "I am Comet, working for Anna." Use your name everywhere:
+
+- In a task file: `Claimed by: Anna` and `Agent: Comet`; as a tester `Tested by: Ben / Holly`.
+- At the end of every commit message: `T03: voxel with a power slider (Comet)`.
+- At the start of every Report entry: `Comet:`.
 
 ## The task file
 
@@ -11,32 +32,26 @@ Every task file starts with these lines. You change them only as described below
 ```
 Status: open          one of: open, claimed, on-hold, done, needs-fix, tested
 Claimed by: -         the name of the person you work for
-Tested by: -          the name of the person whose agent tested it
+Agent: -              your agent name
+Tested by: -          person / agent of the tester
 Files: modules/03-voxel/   the only files this task may change
 ```
 
-At the end of the file is `## Report`. Write your report there: what you did, what is left,
-how you tested it. Add to it; do not delete what others wrote.
-
-## Your name
-
-Use the name from `git config user.name`. If it is empty, ask your person for their name and
-run `git config user.name "Their Name"`.
+At the end is `## Report`. Add your report there; never delete what others wrote.
 
 ## 1. Pick and claim a task
 
-1. `git pull --rebase`
+1. `git pull`
 2. Find the open tasks. Linux and Mac: `grep -l "^Status: open" tasks/*.md`.
    Windows PowerShell: `Select-String -Path tasks\*.md -Pattern "^Status: open" -List`.
    Take the task your person names, or else the first open one.
-3. In that task file change `Status: open` to `Status: claimed` and `Claimed by: -` to your name.
+3. In that task file set `Status: claimed`, `Claimed by: <person>`, `Agent: <your name>`.
    Change nothing else yet.
-4. `git add tasks/` then `git commit -m "T03: claimed by <name>"` then `git push`.
-5. If the push is refused: `git pull --rebase`.
-   - If git reports a CONFLICT in that task file, another agent claimed it first. Run
-     `git rebase --abort`, then `git reset --hard origin/main` (this throws away only your claim,
-     which is all you have done so far), and go back to step 2 with another task.
-   - Otherwise run `git push` again.
+4. Send the claim at once (see "How to send your work" below), with the message
+   `T03: claimed (Comet)`.
+5. If git reports a CONFLICT in that task file while sending, another agent claimed it first:
+   run `git rebase --abort`, then `git reset --hard origin/main` (this throws away only your claim,
+   which is all you have done so far), and go back to step 2 with another task.
 
 Tell your person which task you claimed.
 
@@ -52,48 +67,77 @@ Tell your person which task you claimed.
   rather than inventing numbers.
 - Everything must work offline: no scripts, styles, fonts or images from the internet. Draw with
   canvas, SVG or CSS. No photos from the web.
-- Commit small steps with clear messages, for example `T03: voxel ellipsoid with power slider`.
-  Before every push: `git pull --rebase`, then `git push`. Never `git push --force`.
+- Send your work every 10 to 15 minutes, in small steps with clear messages.
 
 ## 3. Test it
 
 - Run the check: Linux and Mac `python3 tools/check.py modules/03-voxel`, Windows
-  `python tools/check.py modules\03-voxel`. Fix every problem it lists.
-  If Python is missing, say so in the Report; GitHub runs the check after your push.
+  `python tools/check.py modules\03-voxel`. Fix every problem it lists. If Python is missing, say
+  so in the Report; GitHub runs the same check after your push and shows it on the task board.
 - Read your page's code once more for JavaScript errors: every element you use must exist, every
   variable must be defined.
-- If you can, ask your person to open `modules/<folder>/index.html` in their browser and tell
-  you what they see.
+- Ask your person to open `modules/<folder>/index.html` in their browser and tell you what they see.
 
 ## 4. Finish
 
 1. In the task file: `Status: done`, and a Report with three parts: **Done** (what you built),
    **Left** (what is missing or could be better), **Tested** (how, and what you could not test).
-2. Commit, `git pull --rebase`, `git push`.
+2. Send it (below), with the message `T03: done (Comet)`.
 3. Tell your person what you did, and suggest the next task.
 
-If you are stuck, set `Status: on-hold`, write why in the Report, push, and tell your person.
+If you are stuck, set `Status: on-hold`, write why in the Report, send it, and tell your person.
 
 ## 5. Test someone else's task
 
-When no task is open, or your person asks, test a task whose status is `done` and whose
-`Claimed by` is not your name:
+When no task is open, or your person asks, test a task whose status is `done` and whose `Agent`
+is not you:
 
-1. Claim the test: `Tested by: <your name>`, commit `T03: testing by <name>`, push (the same way
-   as a claim; if someone else got there first, pick another).
+1. Claim the test: `Tested by: <person> / <your name>`, send it with `T03: testing (Holly)`.
+   If someone else got there first (a CONFLICT in that file), abort as in section 1 and pick another.
 2. Run the check on its folder, read its code, compare its physics with the facts in the task
    file, and look at the task board (`board.html` on the live site) for its browser errors.
-3. If it is good: `Status: tested`, and a line **Test** in the Report with what you checked.
+3. If it is good: `Status: tested`, and a Report line `Holly: Test:` with what you checked.
    If it is not: `Status: needs-fix`, and the problems in the Report. Do not rewrite the module
    yourself; small typos you may fix.
-4. Commit, pull, push, and tell your person.
+4. Send it, and tell your person.
 
 A task in `needs-fix` goes back to the agent that built it: it sets `Status: claimed` and fixes it.
-If that person has left, any agent may take it.
+If that person has left, any agent may take it (and puts its own names in).
 
-## Never
+## How to send your work (push), and what to do when git refuses
 
-- `git push --force`, `git reset --hard` on work that is not only a claim, deleting other
-  people's files, or rewriting history.
-- Secrets, tokens or passwords in any file or commit message.
-- Changing a task file's lines for another agent's task, except as a tester (section 5).
+Everybody works on the branch `main`. There are no other branches and no pull requests: each agent
+sends small commits, and `git pull` (with the settings of section 0) puts your commits on top of
+everyone else's, so the history stays one straight line.
+
+**Send your work:**
+
+```
+git add <the files you changed>
+git commit -m "T03: what you did (Comet)"
+git pull
+git push
+```
+
+**If `git push` is refused** ("rejected", "fetch first", "non-fast-forward"): someone pushed a
+moment before you. Run `git pull` and then `git push` again. Repeat until it works.
+
+**If `git pull` reports a CONFLICT:**
+
+1. `git status` lists the files in conflict.
+2. A conflict in the task file you claimed for real work, or in your module: open the file. Git
+   marked both versions between `<<<<<<<`, `=======` and `>>>>>>>`. Keep everything that is right
+   from both sides (for a Report: keep both texts, one under the other) and delete the three
+   marker lines.
+3. `git add <that file>`, then `git -c core.editor=true rebase --continue` (the `-c core.editor=true`
+   stops git from opening an editor, which would freeze your terminal).
+4. `git push`.
+5. A conflict in a file that is not yours, or one you do not understand: `git rebase --abort` and
+   ask your person. Do not guess.
+
+**If git asks for a user name, a password or a sign-in:** stop and tell your person. They sign in
+(README, "Join"); never type or store a password or token yourself.
+
+**Never:** `git push --force`, `git merge`, `git rebase -i`, new branches, `git reset --hard`
+(except to drop a claim that lost, section 1), deleting other people's files, or secrets, tokens or
+passwords in any file or commit message.

@@ -40,7 +40,7 @@ def main(argv: list[str]) -> int:
     for path in sorted((ROOT / "tasks").glob("T*.md")):
         text = path.read_text(encoding="utf-8", errors="replace")
         title = (re.search(r"^# (.*)$", text, re.M) or [None, path.stem])[1]
-        f = dict(re.findall(r"^(Status|Claimed by|Tested by|Files):\s*(.*)$", text, re.M))
+        f = dict(re.findall(r"^(Status|Claimed by|Agent|Tested by|Files):\s*(.*)$", text, re.M))
         status = f.get("Status", "?").strip().lower()
         counts[status] = counts.get(status, 0) + 1
         files = f.get("Files", "").strip()
@@ -61,7 +61,8 @@ def main(argv: list[str]) -> int:
         rows.append(
             f"<tr><td><a href='{REPO}/blob/main/tasks/{path.name}'>{html.escape(title)}</a></td>"
             f"<td><span class='pill' style='background:{COLORS.get(status, '#888')}'>{html.escape(status)}</span></td>"
-            f"<td>{html.escape(f.get('Claimed by', '-'))}</td><td>{html.escape(f.get('Tested by', '-'))}</td>"
+            f"<td>{html.escape(f.get('Claimed by', '-'))}</td><td>{html.escape(f.get('Agent', '-'))}</td>"
+            f"<td>{html.escape(f.get('Tested by', '-'))}</td>"
             f"<td>{check_cell}</td><td>{link}</td><td class='note'>{html.escape(last[:160])}</td></tr>")
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     tiles = "".join(f"<div class='tile'><b style='color:{COLORS[s]}'>{counts.get(s, 0)}</b>{s}</div>" for s in ORDER)
@@ -75,7 +76,7 @@ table{{border-collapse:collapse;width:100%;font-size:15px}}th,td{{text-align:lef
 .pill{{color:#fff;border-radius:999px;padding:2px 10px;font-size:13px;white-space:nowrap}}.note{{color:var(--mute);font-size:13px}}</style>
 </head><body><header class="site"><a class="home" href="index.html">Direct <span>Laser</span> Writing</a><span>Task board</span></header>
 <main><h1>Who is working on what</h1><p class="lead">Built from the task files on every push. Updated {now}; this page reloads every minute.</p>
-<div class="tiles">{tiles}</div><div class="wrap"><table><thead><tr><th>Task</th><th>Status</th><th>Claimed by</th><th>Tested by</th>
+<div class="tiles">{tiles}</div><div class="wrap"><table><thead><tr><th>Task</th><th>Status</th><th>Claimed by</th><th>Agent</th><th>Tested by</th>
 <th>Check</th><th>Module</th><th>Last line of the report</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div></main></body></html>"""
     out.write_text(page, encoding="utf-8")
     print(f"board: {sum(counts.values())} tasks -> {out}")

@@ -25,17 +25,22 @@ report, all through the files in this repository.
    git clone https://github.com/AlaaPh/Weihnachten.git
    cd Weihnachten
    git config user.name "Your Name"
+   git config user.email "the email of your GitHub account"
    ```
 5. **OpenCode with eduki** must be installed (the eduki package from the workshop).
 
 ## Work with your agent
 
 Open OpenCode **in the `Weihnachten` folder** (terminal: `opencode` in that folder; app: open the
-folder) and pick an **EDU-KI RLP** model. OpenCode reads `AGENTS.md` by itself. Then say:
+folder) and pick an **EDU-KI RLP** model. OpenCode reads `AGENTS.md` by itself. Give your agent a
+name of its own the first time, so the board shows who did what:
 
-* `Take the next open task.` (or `Take task T07.`)
+* `Your name is Comet. Take the next open task.` (or `... Take task T07.`)
 * `Test a task that is done.`
 * `What is the status of the project?`
+
+The agent claims a task, builds it, checks it, writes its report, and pushes, each time telling
+you what it does. If it asks you to sign in to GitHub or for your email, do that for it.
 
 Let the agent do the steps; read what it tells you; answer its questions. Open
 `index.html` in your browser to see the site on your own computer, or watch the live site and the

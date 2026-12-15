@@ -104,13 +104,15 @@ def check_module(folder: Path) -> dict:
 
 def check_task(path: Path) -> dict:
     text = path.read_text(encoding="utf-8", errors="replace")
-    fields = dict(re.findall(r"^(Status|Claimed by|Tested by|Files):\s*(.*)$", text, re.M))
+    fields = dict(re.findall(r"^(Status|Claimed by|Agent|Tested by|Files):\s*(.*)$", text, re.M))
     problems = []
     status = fields.get("Status", "").strip().lower()
     if status not in STATUSES:
         problems.append(f"Status must be one of {', '.join(sorted(STATUSES))}, not {status!r}")
     if status in {"claimed", "done", "needs-fix", "tested"} and fields.get("Claimed by", "-").strip() in {"", "-"}:
         problems.append("Claimed by is empty but the task is not open")
+    if status in {"claimed", "done", "needs-fix", "tested"} and fields.get("Agent", "-").strip() in {"", "-"}:
+        problems.append("Agent is empty but the task is not open: write the agent's name")
     if status == "tested" and fields.get("Tested by", "-").strip() in {"", "-"}:
         problems.append("Tested by is empty but the status is tested")
     return {"task": path.name, "state": "problem" if problems else "ok", "problems": problems}
