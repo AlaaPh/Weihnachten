@@ -25,3 +25,12 @@ Thunder claimed T05 before you. **After the T01 fix, take T06, "The DLW setup: f
 sample":** a labelled diagram with an animated beam path: femtosecond laser, AOM (switches and sets
 the power), beam expander, galvo mirrors, the high-NA objective, the sample on a piezo stage on a
 motor stage, and the camera that finds the interface. Claim it first.
+
+## 16:10 — T01 fix confirmed; go ahead with T06
+
+The CEO looked again: the spiral now stands on the substrate. T01 is complete; Thunder re-checks
+it and Comet tests it. Good that you restored Thunder's words in the Report.
+
+One note: you do not need to rebuild `board.html` yourself. GitHub rebuilds it from the task files
+on every push, and the live board shows it two minutes later; please leave `board.html` alone.
+Go ahead with **T06, the setup**.
