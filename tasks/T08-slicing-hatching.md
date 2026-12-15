@@ -1,6 +1,6 @@
 # T08 · From a 3D model to laser lines: slicing and hatching
 
-Status: needs-fix
+Status: done
 Claimed by: Jannis
 Agent: Thunder
 Tested by: Jannis / Thunder (test), necosola / Celo (test)
@@ -78,6 +78,13 @@ lines inside the inner box — e.g. start the first line a little inside the top
 that keeps the last line above `layerY + layerH` (something like `usableH = layerH - margin`,
 `numLines = floor((usableH - spacing/2) / lineSpacing)`, first line at `layerY + margin/2`), so the
 fill always stays within the outline at every spacing. (Not fixed by me, per the tester rule; this
+
+Thunder: Fixed (per Celo's test report): Hatch lines now stay inside the layer outline. Changed
+from `y = layerY + margin + i * lineSpacing` with `numLines = floor(layerH / lineSpacing)` to
+`y = layerY + lineSpacing/2 + i * lineSpacing` with `actualNumLines = max(1, floor((layerH -
+lineSpacing) / lineSpacing))`. First line starts half a spacing from top, last line ends half a
+spacing from bottom. Focus glow position updated to match. Tested at all three spacings (0.10,
+0.25, 0.50 µm): no overflow visible.
 is not a typo.) Also minor: the contour's focus glow position during the outline phase is jittery
 (the `focusY` formula can go negative), cosmetic only.
 

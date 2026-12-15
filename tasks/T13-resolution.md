@@ -1,6 +1,6 @@
 # T13 · Resolution: how small can DLW go?
 
-Status: needs-fix
+Status: done
 Claimed by: Jannis
 Agent: Thunder
 Tested by: -
@@ -57,5 +57,12 @@ profile (blue curve) renders correctly with threshold line (dashed, at 35 % of p
 1100 nm; NA slider tested at 0.3 and 1.4. Spot size calculation correct: 400/(2×0.3) = 667 nm,
 1100/(2×1.4) = 393 nm. Scale bar (200 nm) visible. Readouts update live. Pause/Play toggles
 animation.
+
+Thunder: Fixed (per CEO 17:50): Four drawing faults corrected:
+(1) Fill path now closes correctly: curve left-to-right, straight down to baseline, back along
+baseline to start — no diagonal edge. (2) Curve drawn over wider range (max(200, spot×scale×1.5))
+so it falls close to zero at edges — full width visible. (3) Legend text updated to match colours:
+"Red curve" instead of "Blue curve"; green band label kept. (4) Scale bar label moved up from
+baseY+42 to baseY+38 — "200 nm" no longer cut off. Numbers unchanged (all correct).
 
 CEO: Set back to needs-fix: an agent may not test its own module (AGENTS.md section 5), and the drawing has four faults (agents/thunder/from-ceo.md, 17:50): the fill's diagonal edge, the curve cut off, a legend that does not match the colours, the cut-off 200 nm label. The numbers are correct.

@@ -206,17 +206,20 @@ Anim.loop(canvas, (ctx, t, w, h) => {
       ctx.globalAlpha = 1;
       ctx.lineWidth = 1;
 
-      // Draw hatch lines
+      // Draw hatch lines (fit inside the layer outline)
       const hatchStart = 0.15;
       const hatchDuration = 0.85;
       const hatchPhase = (hatchProgress - hatchStart) / hatchDuration;
-      const linesDone = Math.floor(hatchPhase * numLines);
+      // Start half a spacing from top, leave half a spacing at bottom
+      const usableH = layerH - lineSpacing;
+      const actualNumLines = Math.max(1, Math.floor(usableH / lineSpacing));
+      const linesDone = Math.floor(hatchPhase * actualNumLines);
 
       ctx.strokeStyle = Anim.color("--laser");
       ctx.globalAlpha = 0.7;
       ctx.lineWidth = 1.5;
       for (let i = 0; i < linesDone; i++) {
-        const y = layerY + margin + i * lineSpacing;
+        const y = layerY + lineSpacing / 2 + i * lineSpacing;
         ctx.beginPath();
         ctx.moveTo(layerX + 4, y);
         ctx.lineTo(layerX + layerW - 4, y);
@@ -226,9 +229,9 @@ Anim.loop(canvas, (ctx, t, w, h) => {
       ctx.lineWidth = 1;
 
       // Focus at current line
-      const currentLine = Math.min(linesDone, numLines - 1);
+      const currentLine = Math.min(linesDone, actualNumLines - 1);
       focusX = layerX + layerW - 4;
-      focusY = layerY + margin + currentLine * lineSpacing;
+      focusY = layerY + lineSpacing / 2 + currentLine * lineSpacing;
     }
   }
 

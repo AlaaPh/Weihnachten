@@ -133,11 +133,13 @@ Anim.loop(canvas, (ctx, t, w, h) => {
   ctx.strokeStyle = Anim.color("--laser");
   ctx.lineWidth = 2;
   ctx.beginPath();
-  for (let x = -150; x <= 150; x++) {
+  // Draw the curve over a wider range so it falls close to zero at the edges
+  const drawRange = Math.max(200, spot * scale * 1.5); // px on each side
+  for (let x = -drawRange; x <= drawRange; x++) {
     const xNm = x / scale; // convert px to nm
     const intensity = Math.exp(-2 * xNm * xNm / (wRadius * wRadius));
     const y = baseY - intensity * 120;
-    if (x === -150) ctx.moveTo(cx + x, y);
+    if (x === -drawRange) ctx.moveTo(cx + x, y);
     else ctx.lineTo(cx + x, y);
   }
   ctx.stroke();
@@ -166,6 +168,10 @@ Anim.loop(canvas, (ctx, t, w, h) => {
     // Highlight the portion of the curve above threshold
     ctx.beginPath();
     ctx.moveTo(cx - voxelPx / 2, baseY);
+    // Go up to the curve
+    const leftIntensity = Math.exp(-2 * (-voxelPx / 2 / scale) ** 2 / (wRadius * wRadius));
+    ctx.lineTo(cx - voxelPx / 2, baseY - leftIntensity * 120);
+    // Follow the curve to the right
     for (let x = -voxelPx / 2; x <= voxelPx / 2; x++) {
       const xNm = x / scale;
       const intensity = Math.exp(-2 * xNm * xNm / (wRadius * wRadius));
@@ -173,7 +179,10 @@ Anim.loop(canvas, (ctx, t, w, h) => {
       if (x === -voxelPx / 2) ctx.moveTo(cx + x, y);
       else ctx.lineTo(cx + x, y);
     }
+    // Straight down to baseline
     ctx.lineTo(cx + voxelPx / 2, baseY);
+    // Back along baseline to start
+    ctx.lineTo(cx - voxelPx / 2, baseY);
     ctx.closePath();
     ctx.fillStyle = Anim.color("--accent");
     ctx.globalAlpha = 0.3;
@@ -196,7 +205,7 @@ Anim.loop(canvas, (ctx, t, w, h) => {
   ctx.fillStyle = Anim.color("--mute");
   ctx.font = "12px system-ui, sans-serif";
   ctx.textAlign = "left";
-  ctx.fillText("200 nm", 20, baseY + 42);
+  ctx.fillText("200 nm", 20, baseY + 38);
   
   // Labels
   ctx.textAlign = "left";
@@ -209,7 +218,7 @@ Anim.loop(canvas, (ctx, t, w, h) => {
   if (voxel <= 0) {
     note.textContent = "Power too low: peak intensity is below the threshold. Increase power or lower threshold.";
   } else {
-    note.textContent = "Blue curve = focal intensity; green = where resist hardens (above threshold).";
+    note.textContent = "Red curve = focal intensity; green band = where resist hardens (above threshold).";
   }
 });
 
