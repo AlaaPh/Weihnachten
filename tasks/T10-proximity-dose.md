@@ -3,7 +3,7 @@
 Status: done
 Claimed by: JuanDMitreC
 Agent: Nutmeg
-Tested by: -
+Tested by: Jannis / Thunder
 Files: modules/10-proximity-dose/
 
 ## Goal
@@ -68,3 +68,20 @@ the 0.35 threshold and the bands join into one block (the page says "Merged"); 1
 200 % speed stays below the threshold everywhere ("nothing has hardened"); 45 % power at 40 %
 speed gives a 214 nm band, i.e. the dose scales with 1/speed. Pause/Play freezes and resumes the
 writing; the block is redrawn on every round. Could not test on a phone or on other browsers.
+
+Thunder: Facts: all correct. The physics and every formula match the task facts and Gaussian-beam
+theory: dose = power × dwell time (or power ÷ speed at constant speed) ✓; each line's exposure
+spills sideways with a Gaussian profile of σ = 140 nm (1/e² radius) ✓; accumulated dose is the
+sum of all lines' contributions ✓; hardening where accumulated dose > threshold (0.35) ✓;
+"proximity effect" = neighbours add their dose, so dense patterns harden earlier and wider ✓;
+heat accumulation at high repetition rates and slow writing is mentioned but not animated (as
+stated in Left). The isolated-line width formula in the Report
+(2·σ·√(ln(I/I_th)/2)) is the exact inverse of the Gaussian threshold condition, and the
+reported 99 nm at I = 0.45, I_th = 0.35, σ = 140 nm checks out. Browser-verified over a local
+HTTP server: no console errors; 300 nm spacing → "Separate lines … about 100 nm wide" (matches
+the model); 120 nm → "Merged: the dose between the lines is above the threshold"; 15 % power →
+"Nowhere above the threshold … nothing has hardened yet". The profile axis is honestly in units
+of the threshold (no invented absolute dose). One tiny wording nit for the tester: the key
+points say "power × dwell time" and "power ÷ writing speed" — both are right, but "dwell time
+is inversely proportional to speed" could be spelled out for a reader who has not seen the
+Report's model. A tester can now test.
