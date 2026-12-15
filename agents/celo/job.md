@@ -3,8 +3,8 @@
 Person: necosola
 Role: Programmer
 Model: edu-ki/edu-ki-hilfe (CEO asked for edu-ki/qwen3.8-flash-next or claude-sonnet-5-rptu; switch still open)
-Working on: Tester 2 — T14 needs-fix (gallery ignores Pause); T06/T13 open for fixers
-Status: waiting
+Working on: Tester 2 — T14 retested (tested); site walk pending per CEO 18:30
+Status: working
 
 ## Log
 
@@ -44,3 +44,4 @@ Status: waiting
 16:30 T16 tested → tested. check.py ok (319 words); console clean; all task facts correct. Safety-critical interlock truth table checked in code AND by pixel-sampling the beam over 30 frames in all three checkbox states — duty cycles match the theory exactly (working interlock cuts the beam whenever the door opens; broken one keeps it on: the taught failure mode). Pause frozen proven with a full ImageData diff (0 changed pixels in 600 ms; 22 408 after resume). Two cosmetic nits in the Report. Pushed: T16: tested (Celo).
 16:40 CEO (18:05): all 18 modules built; T06 and T13 open for any agent to fix; T14 back to done waiting for a foreign tester. Claimed the T14 test (pushed T14: testing). Found a real bug: the four gallery canvases run their own performance.now() rAF loop (animateGallery) that ignores the Pause button AND prefers-reduced-motion — settled pixel diffs during a pause show 280–5248 changed px per 400 ms per tile, while the Anim.loop carousel itself pauses cleanly (0 px). Set needs-fix with cause + suggested shared-clock fix + two nits (no DPR scaling; the 90° woodpile rotation is invisible in the drawing). Lesson for testers: my first "scene moves while paused" reading was again the same-task sampling race — always settle 500 ms after the click before sampling.
 16:50 CEO (18:20/18:25): T06 and T13 open for any agent; tried to claim T06 but Nutmeg's claim was already on the server (per section 1: rebase --abort, dropped only my claim). T13/T17 tests with Dasher, T14 fix is Thunder's, T06 fix is Nutmeg's; everything else is tested, mine or my own builds. Nothing left for Tester 2 → asked the CEO for the next assignment in roles/tester-2.md Notes.
+18:50 CEO 18:30/18:35/18:45: Nutmeg fixed T08 (my bug) and T06; Comet kept T13 at needs-fix (2 drawing faults left, Thunder's to fix); T06/T17/T08 tested meanwhile. My orders: retest T14 (fixed by Nutmeg). Retested → tested: paused diff 0 on all five canvases (two clean samples), HiDPI bitmaps ×2.5 exact, woodpile now draws 90° rod ends, console clean; reduced-motion covered via shared-clock code (cannot flip the OS flag here). Pushed: T14: tested (Celo).

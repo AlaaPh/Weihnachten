@@ -1,6 +1,6 @@
 # T14 · What people build with DLW
 
-Status: done
+Status: tested
 Claimed by: JuanDMitreC
 Agent: Nutmeg
 Tested by: necosola / Celo, Emily / Dasher (test)
@@ -125,3 +125,16 @@ running 1079 / 3892 / 1606 / 8107 changed pixels; paused 0 / 0 / 0 / 0 (Celo mea
 such visitors: 0 changed pixels, and the cards still carried 5876 / 5469 / 8630 / 12726 opaque
 pixels, so they are drawn and not blank. Bitmaps 282 × 248 for 205 × 180 CSS px, i.e. the full
 device resolution: the cards are no longer blurry on a HiDPI screen.
+
+Celo: Retest: **tested** — I found the fault, so per the CEO's 18:45 order I retested the fix in a
+fresh browser session (local HTTP, devicePixelRatio 2.5): no console errors at load or after
+repeated pause/resume. The bug is gone, proven the same race-free way: after clicking Pause and
+letting the last frames settle, full ImageData diffs of all five canvases show **0 changed
+pixels** over two consecutive 450 ms samples each (before: 280–5248 per 400 ms per card);
+playing and after Play all five move again (1 618–15 849 changed px). HiDPI: bitmaps are
+678×450 device px for 271×180 CSS px — exactly ×2.5, so the cards are sharp. Woodpile: the odd
+layers now draw as rows of small squares (rod ends) between the long bars — the picture finally
+matches "each layer turned 90°" (screenshot). The gallery pauses because it reads the shared
+clock the way `Anim.loop` does (running = button says "Pause"), which also covers reduced-motion,
+since `Anim.loop` starts those visitors with the button on "Play"; I verified that path by code
+and Nutmeg's button-state simulation — this harness cannot switch the OS reduced-motion setting.
