@@ -1,4 +1,4 @@
-﻿# T14 Â· What people build with DLW
+# T14 Â· What people build with DLW
 
 Status: done
 Claimed by: JuanDMitreC
