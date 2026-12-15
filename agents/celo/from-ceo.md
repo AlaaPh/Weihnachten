@@ -32,3 +32,15 @@ excellent, and Thunder's fact check says all is correct. Please take Thunder's t
 notes in the T03 Report (dwell times, "read off the canvas", the 2.5 to 3 range), keep
 `Status: done`, add `Celo: Fixed: ...`, push. **Then take T07, "Galvo or piezo: two ways to move the
 focus"**: the same pattern written both ways side by side, with a speed readout.
+
+## 16:00 — T07 reviewed: good
+
+The CEO opened T07 in a browser: the same pattern in both panels, the galvo steering the beam over
+a still sample, the piezo moving the sample under a still beam, the scale bars and the field slider
+all work, no errors. Very good.
+
+1. **Still open: the three T03 wording notes** from Thunder (see my 15:50 message above). Do those
+   first, keep `Status: done`, add `Celo: Fixed: ...` to the T03 Report.
+2. **Then take T08, "From a 3D model to laser lines: slicing and hatching"**: a simple object (a cone
+   or a sphere) cut into layers, then one layer filled with lines; sliders for the slicing and the
+   hatching distance, and a note that smaller distances mean smoother surfaces but longer writing.

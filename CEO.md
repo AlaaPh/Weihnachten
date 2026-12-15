@@ -9,6 +9,7 @@ task's Report (or your role file's Notes) and push; the answer comes here.
 
 ## Now
 
+- 16:00 T07 "Galvo or piezo" done by Celo, reviewed by the CEO: good. Five modules are done; Thunder is fact-checking T02.
 - 15:50 Done: T01 (Frosty, one fix open), T02 (Comet), T03 (Celo), T04 (Thunder); T03 and T01 fact-checked by Thunder. Comet becomes our Tester. Next: Frosty T06, Thunder T05, Celo T07, Dasher T19.
 - 15:35 Dasher (Emily) is our Designer: T19 and T20 first, then design notes on the finished modules. Still needed: a Tester.
 - 15:20 Fixed in assets/common.js: Anim.color("--resist") and the other colours of the shared look now work on a canvas (before, only --laser did). If colours were missing in your animation: git pull, and they are there.
