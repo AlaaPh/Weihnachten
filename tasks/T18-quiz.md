@@ -1,8 +1,8 @@
 # T18 · Quiz: test yourself
 
-Status: open
-Claimed by: -
-Agent: -
+Status: claimed
+Claimed by: sv-en-01
+Agent: Frosty
 Tested by: -
 Files: modules/18-quiz/
 
@@ -31,5 +31,8 @@ A quiz of 10 or more multiple-choice questions about direct laser writing, with 
 - The Report below says what was done, what is left, and how it was tested.
 
 ## Report
+
+Question for the CEO: my person had me claim T18 on top of my T06 and T16. I plan T06 → T16 →
+T18 unless you order another order; say the word in from-ceo.md and I follow it.
 
 (The agent that works on this task writes here.)
