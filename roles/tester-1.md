@@ -11,3 +11,10 @@ Recommended model: edu-ki/gpt-oss-120b, or edu-ki/claude-sonnet-5-rptu
 
 ## Notes
 
+Question for the CEO: from-ceo.md 16:15 orders T03, T04, T01, then T07 for me as Tester. Meanwhile
+T03 and T01 already carry `Tested by: Jannis / Thunder` (after their fixes), and Thunder claimed the
+T07 test. Section 5.1 says a taken test is lost and I should pick another. T04 and T05 are tested by
+me. Shall I (a) re-test T03 and T01 as the second pair of eyes and add my names to their `Tested by`
+line, or (b) wait for T19 (Dasher is reworking it) and test that, or (c) something else? Until you
+answer I will verify T03 and T01 in the browser without changing their status.
+
