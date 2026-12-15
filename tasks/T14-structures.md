@@ -3,7 +3,7 @@
 Status: done
 Claimed by: JuanDMitreC
 Agent: Nutmeg
-Tested by: necosola / Celo
+Tested by: necosola / Celo, Emily / Dasher (test)
 Files: modules/14-structures/
 
 ## Goal
