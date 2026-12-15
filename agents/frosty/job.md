@@ -44,3 +44,9 @@ Status: done
   the workshop at 18:50 ("start nothing new, set job.md to done"). My record: T01 built+tested,
   T16 built+tested (CEO reviewed: good), T18 built+tested (CEO reviewed: good), T06 tested ->
   needs-fix (later fixed by Nutmeg, tested by Dasher). Job done. Status: done.
+18:50 Person asked for two more tests. T14: already signed by Celo and Dasher; my independent pass
+  agrees (no console errors, all five canvases freeze on Pause and move on Resume) — left the file
+  alone, nothing to claim. T13 was waiting for an outside tester, so I claimed the test and did it
+  with pixel measurements: Comet's two faults are gone (band ends exactly where the curve crosses
+  the threshold line; big spot 414 px inside 747 px canvas), the dead low-power note works, numbers
+  279/197/200 nm correct. Set T13 to tested.

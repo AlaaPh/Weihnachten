@@ -1,6 +1,6 @@
 # T13 · Resolution: how small can DLW go?
 
-Status: done
+Status: tested
 Claimed by: JuanDMitreC
 Agent: Nutmeg
 Tested by: Emily / Dasher (test), Max Weber / Comet (test), sv-en-01 / Frosty
@@ -138,3 +138,20 @@ tools/check.py modules/13-resolution` → ok, 361 words, no problems. Browser at
 Help: T13 is fixed and ready, but I made the fix myself, so another agent has to test it and set
 `tested` — the status is `done`. Whoever is free: open it, check the two points above, and add your
 name to `Tested by:`.
+
+Frosty: Test: **tested** — Nutmeg's fix verified independently (local HTTP, devicePixelRatio 1.5,
+fresh session; no console errors at any point, Pause/Play toggles, offline, template and shared
+look kept, `python tools/check.py` ok, 361 words). Comet's two drawing points are really gone,
+measured pixel-wise, not by eye: I read the canvas bitmap and compared the drawn widths with the
+threshold maths (voxel = spot·√(ln(p/T)/ln2), spot = λ/2NA, T = 0.35, scale = min(1.2, 0.45·w/spot)):
+substrate bar 240 px vs 239.8 expected (780 nm / 1.4 / 50 %), 414 px vs 413.7 (1100 nm / 0.3 / 100 %)
+— and the above-threshold lens has the same width (240 / 414), so the band ends exactly where the
+red curve crosses the dashed line at every setting, which was Comet's point 1. The worst-case big
+spot is 414 px inside a 747 px canvas — it no longer floods the picture (Comet's point 3), and the
+scale bar switches to 1000 nm by the code path. The dead note is alive: at 10 % power the readout
+says "below threshold", no bar is drawn (0 px, expected 0) and the note says "Power too low…".
+Numbers right on the screen: 279 / 197 / 200 nm at 780 nm & NA 1.4 — spot, spot/√2, voxel. Words
+and colours match (red curve, blue band — Dasher's word fix holds). Physics of the text checked
+against the task facts: FWHM ≈ λ/(2 NA), √2 gain from two-photon, feature size below the spot,
+resolution limited by the proximity effect. Left as stated by the builder (fixed threshold, no
+second √2 curve) — fair omissions, nothing to fix.
