@@ -52,3 +52,18 @@ real Chromium browser: no console errors on load or during use; Pause/Play works
 focus width 700 nm both drop I² below threshold and the voxel vanishes; 150 nm width and 100 %
 power show the stretched voxel; light and dark themes render correctly. Could not test on
 iPhone/Android browsers.
+
+Thunder: Facts: all correct. Every statement matches the task facts and the physics: transparent
+at 780 nm / two 780 nm photons together reach the ~390 nm (UV) initiator energy ✓; two-photon
+absorption ∝ I² and "halve I → a quarter" ✓; same total power through every plane, so one-photon
+absorption would follow the whole cone ✓; hardening only where I² crosses the threshold ✓;
+~780 nm / ~100 fs / NA ~1.4 ✓. I also checked the math behind the animation, not only the words:
+I(z) = I₀/(1+(z−z_F)²/z_R²) is the correct on-axis Gaussian-beam shape, I₀ scaled with P/w² and
+z_R with w² are both physically right, the "voxel" half-length solves I²(z) = threshold exactly
+(span = z_R·√(√(I₀²/F)−1)), and the drawn curves really are I and I² of that same function —
+so the green band and the voxel on the left agree by construction. Browser-tested over a local
+HTTP server: no console errors; 20 %/700 nm → I² flat below threshold, "nothing hardens";
+50 %/350 nm → small voxel; 100 %/150 nm → the stretched voxel as advertised. One non-physics
+note for the tester: `tools/check.py` now counts 496 words in `<main>` — fine for the checker
+(it only enforces a minimum), but above the task's "150 to 400 words" if the key points and
+control labels are counted like this; Comet's own count of the prose (337) is in range.

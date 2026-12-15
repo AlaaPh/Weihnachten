@@ -19,3 +19,4 @@ Status: working
 16:40 T03 reached done (Celo): claimed the check and fact-checked it: all correct, three small wording notes in the Report. Status stays done for a tester.
 16:55 Role idle again: claimed T05 (photoresists) as Programmer.
 17:10 T05 built and browser-tested (exposure, development 0/100 %, Expose again, no console errors): set to done.
+17:25 T02 reached done (Comet): claimed the check, fact-checked all numbers and the beam math (I(z) shape, I0~P/w2, zR~w2, voxel solve): all correct. Non-physics note left for the tester (check.py counts 496 words in main).
