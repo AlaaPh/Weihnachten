@@ -5,12 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Direct Laser Writing · a teaching platform</title>
 <link rel="stylesheet" href="assets/style.css">
+<style>
+/* Home page only: welcome animation and the module filter. */
+.welcome{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:20px 0 4px}
+.welcome canvas{display:block;width:100%;height:auto;border-radius:8px}
+.card[hidden]{display:none}
+.search{display:flex;align-items:center;gap:12px;margin-top:24px;flex-wrap:wrap}
+.search input[type=search]{flex:1 1 260px;min-width:220px;min-height:44px;padding:8px 14px;font:inherit;font-size:17px;
+  border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.search input[type=search]:focus{outline:2px solid var(--laser);outline-offset:1px;border-color:var(--laser)}
+.search .count{color:var(--mute);font-size:15px;margin:0}
+.nomatch{color:var(--mute);margin:16px 0 0}
+</style>
 </head>
 <body>
 <header class="site"><a class="home" href="index.html">Direct <span>Laser</span> Writing</a><a href="board.html">Task board</a></header>
 <main>
   <h1>Direct laser writing, explained with animations</h1>
   <p class="lead">How a focused femtosecond laser writes 3D structures a few hundred nanometres small, one module at a time. Built together in a workshop, by people and their coding agents.</p>
+  <div class="welcome">
+    <canvas id="welcome" width="920" height="230" role="img" aria-label="Animation: a focused laser beam writes the letters DLW, one glowing stroke at a time."></canvas>
+  </div>
+  <div class="search">
+    <input type="search" id="filter" placeholder="Search the modules…" aria-label="Search the modules" autocomplete="off">
+    <p class="count" id="count" aria-live="polite"></p>
+  </div>
   <div class="cards" id="modules">
     <a class="card" href="modules/01-what-is-dlw/index.html"><small>Module 1</small><b>What is direct laser writing?</b><small>An overview.</small></a>
     <a class="card" href="modules/02-two-photon-absorption/index.html"><small>Module 2</small><b>Two-photon absorption: why only the focus hardens</b><small>Show why two-photon absorption confines polymerization to the focus.</small></a>
@@ -31,7 +50,179 @@
     <a class="card" href="modules/17-glossary/index.html"><small>Module 17</small><b>Glossary</b><small>An alphabetical glossary of the terms used across the modules, with a filter box.</small></a>
     <a class="card" href="modules/18-quiz/index.html"><small>Module 18</small><b>Quiz: test yourself</b><small>A quiz of 10 or more multiple-choice questions about direct laser writing, with an explanation after each answer.</small></a>
   </div>
+  <p class="nomatch" id="nomatch" hidden>No module matches this search. Press Escape to clear.</p>
 </main>
 <footer class="site">Made in the Weihnachten workshop · <a href="board.html">who is working on what</a></footer>
+<script>
+/* ---------- welcome: a laser focus writes the word DLW ---------- */
+(function () {
+  const cv = document.getElementById('welcome');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  const LASER = '#ff2e5f';
+
+  // Letter skeletons in a 0..1 box, as one continuous stroke each.
+  function line(a, b, n) {
+    const p = [];
+    for (let i = 0; i <= n; i++) p.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]);
+    return p;
+  }
+  function cubic(p0, c1, c2, p3, n) {
+    const p = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, u = 1 - t;
+      p.push([u * u * u * p0[0] + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t * t * t * p3[0],
+              u * u * u * p0[1] + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t * t * t * p3[1]]);
+    }
+    return p;
+  }
+  const shapes = [
+    line([0.12, 0.95], [0.12, 0.05], 20).concat(cubic([0.12, 0.05], [0.95, 0.05], [0.95, 0.95], [0.12, 0.95], 70)), // D
+    line([0.10, 0.05], [0.10, 0.95], 24).concat(line([0.10, 0.95], [0.80, 0.95], 24)),                              // L
+    line([0.02, 0.05], [0.26, 0.95], 18).concat(line([0.26, 0.95], [0.50, 0.25], 18))                               // W
+        .concat(line([0.50, 0.25], [0.74, 0.95], 18)).concat(line([0.74, 0.95], [0.98, 0.05], 18))
+  ];
+
+  // Place the three letters side by side in the middle of the canvas.
+  const LW = 160, GAP = 80, LH = 120;
+  const X0 = (W - (3 * LW + 2 * GAP)) / 2, Y0 = 46;
+  const letters = shapes.map(function (shape, li) {
+    const ox = X0 + li * (LW + GAP);
+    const pts = shape.map(function (q) { return [ox + q[0] * LW, Y0 + q[1] * LH]; });
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++)
+      cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    return { pts: pts, cum: cum, len: cum[cum.length - 1] };
+  });
+
+  // Timeline: constant pen speed, short lift between letters, hold at the end.
+  const SPEED = 340, LIFT = 0.22, HOLD = 2.0, FADE = 0.9;
+  const letterT = letters.map(function (l) { return l.len / SPEED; });
+  const writeT = letterT.reduce(function (a, b) { return a + b + LIFT; }, 0);
+  const cycleT = writeT + HOLD + FADE;
+
+  function stroke(l, upTo) { // draw l.pts along its length up to upTo px
+    ctx.beginPath();
+    ctx.moveTo(l.pts[0][0], l.pts[0][1]);
+    for (let i = 1; i < l.pts.length; i++) {
+      if (l.cum[i] >= upTo) { // interpolate the final segment
+        const f = (upTo - l.cum[i - 1]) / (l.cum[i] - l.cum[i - 1] || 1);
+        ctx.lineTo(l.pts[i - 1][0] + (l.pts[i][0] - l.pts[i - 1][0]) * f,
+                   l.pts[i - 1][1] + (l.pts[i][1] - l.pts[i - 1][1]) * f);
+        return;
+      }
+      ctx.lineTo(l.pts[i][0], l.pts[i][1]);
+    }
+    ctx.lineTo(l.pts[l.pts.length - 1][0], l.pts[l.pts.length - 1][1]);
+  }
+
+  function penAt(t) { // where the laser focus is at time t inside the writing phase
+    for (let i = 0; i < letters.length; i++) {
+      if (t <= letterT[i]) return { i: i, d: t * SPEED, pen: true };
+      t -= letterT[i] + LIFT;
+      if (t < 0) return { i: i, d: letters[i].len, pen: false }; // lifting to the next letter
+    }
+    return { i: letters.length - 1, d: letters[letters.length - 1].len, pen: false };
+  }
+
+  function drawLetters(t) {
+    ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = LASER;
+    ctx.shadowColor = LASER;
+    ctx.shadowBlur = 14;
+    let done = 0, at = penAt(Math.min(t, writeT));
+    for (let i = 0; i < letters.length; i++) {
+      const l = letters[i];
+      stroke(l, i < at.i ? l.len : (i === at.i ? at.d : 0));
+      ctx.stroke();
+      done += (i === at.i ? at.d : i < at.i ? l.len : 0);
+    }
+    ctx.shadowBlur = 0;
+    return at;
+  }
+
+  function drawPen(at) {
+    if (!at.pen) return;
+    const l = letters[at.i];
+    // find the pen point at distance at.d along l
+    let i = 1;
+    while (i < l.cum.length && l.cum[i] < at.d) i++;
+    const f = at.d >= l.len ? 1 : (at.d - l.cum[i - 1]) / (l.cum[i] - l.cum[i - 1] || 1);
+    const x = l.pts[i - 1][0] + (l.pts[i][0] - l.pts[i - 1][0]) * f;
+    const y = l.pts[i - 1][1] + (l.pts[i][1] - l.pts[i - 1][1]) * f;
+    // beam from the top of the canvas down to the focus
+    const g = ctx.createLinearGradient(0, 0, 0, y);
+    g.addColorStop(0, 'rgba(255,46,95,0)');
+    g.addColorStop(1, 'rgba(255,46,95,0.55)');
+    ctx.strokeStyle = g;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, y); ctx.stroke();
+    // the focal glow
+    const r = ctx.createRadialGradient(x, y, 0, x, y, 16);
+    r.addColorStop(0, 'rgba(255,255,255,0.95)');
+    r.addColorStop(0.25, 'rgba(255,122,154,0.7)');
+    r.addColorStop(1, 'rgba(255,46,95,0)');
+    ctx.fillStyle = r;
+    ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.fill();
+  }
+
+  function drawBase() {
+    // the resist layer the letters are written in
+    ctx.strokeStyle = 'rgba(201,162,39,0.35)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(X0 - 50, Y0 + LH + 18);
+    ctx.lineTo(X0 + 3 * LW + 2 * GAP + 50, Y0 + LH + 18);
+    ctx.stroke();
+  }
+
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function frame(now) {
+    const t = (now / 1000) % cycleT;
+    ctx.clearRect(0, 0, W, H);
+    drawBase();
+    ctx.globalAlpha = t > writeT + HOLD ? Math.max(0, 1 - (t - writeT - HOLD) / FADE) : 1;
+    const at = drawLetters(t);
+    drawPen(at);
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(frame);
+  }
+  if (reduce) {
+    drawBase();
+    drawLetters(writeT); // final state, no motion
+  } else {
+    requestAnimationFrame(frame);
+  }
+})();
+
+/* ---------- filter the module cards while the visitor types ---------- */
+(function () {
+  const input = document.getElementById('filter');
+  const cards = Array.prototype.slice.call(document.querySelectorAll('#modules .card'));
+  const count = document.getElementById('count');
+  const nomatch = document.getElementById('nomatch');
+  cards.forEach(function (c) { c.dataset.text = c.textContent.toLowerCase(); });
+
+  function apply() {
+    const words = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    cards.forEach(function (c) {
+      const hit = words.every(function (w) { return c.dataset.text.indexOf(w) >= 0; });
+      c.hidden = !hit;
+      if (hit) shown++;
+    });
+    count.textContent = words.length === 0
+      ? cards.length + ' modules'
+      : shown + (shown === 1 ? ' module matches' : ' modules match');
+    nomatch.hidden = shown !== 0;
+  }
+  input.addEventListener('input', apply);
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { input.value = ''; apply(); }
+  });
+  apply();
+})();
+</script>
 </body>
 </html>
