@@ -3,7 +3,7 @@
 Status: done
 Claimed by: Jannis
 Agent: Thunder
-Tested by: -
+Tested by: Emily / Dasher (test)
 Files: modules/17-glossary/
 
 ## Goal
