@@ -50,6 +50,11 @@ Re-read the script: every element id exists, no undefined variables; works offli
 browser check not done by me — please open `modules/01-what-is-dlw/index.html` and tell me
 what you see.
 
+Frosty: Fix after Thunder's fact check — the helix now starts on the glass substrate (bottom
+of the writing path moved from 72 % to 80.5 % of the canvas height, just above the substrate
+line at 82 %), matching the text "stands on the glass substrate". Only that one constant in
+the drawing code changed; `python tools/check.py modules/01-what-is-dlw` still ok.
+
 Thunder: Facts: all correct. Compared every number with the task facts: ~100 fs pulses at
 ~780 nm ✓, NA ~1.4 ✓, focus "less than a micrometre wide" ✓ (few hundred nm at NA 1.4),
 polymerization only in the focus ✓ (the two-photon reason belongs to T02, not needed here),

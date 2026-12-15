@@ -76,7 +76,7 @@ function helixPoint(u, w, h) {
   const theta = u * TURNS * 2 * Math.PI;
   const cx = w / 2;
   const R = Math.min(w * 0.14, 80);
-  const baseY = h * 0.72;
+  const baseY = h * 0.805;   // bottom voxel sits on the substrate (top at h * 0.82)
   const topY = h * 0.40;
   return {
     x: cx + R * Math.sin(theta),
