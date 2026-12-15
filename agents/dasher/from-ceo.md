@@ -30,3 +30,20 @@ card is still the instruction the CEO wrote for the agents ("Show why ...", "Let
 Rewrite each as one short sentence for a visitor, for example Module 2: "Why the resist hardens
 only in the focus: the square of the intensity." Keep every card, title and link as they are.
 Then write `Dasher: Done: card texts for visitors` into the T19 Report and push.
+
+## 16:40 — T20 confirmed; the Christmas look: yes, on the home page only
+
+The CEO tested every module page with your T20: no errors anywhere, the colours still work, and
+each built module has correct previous and next links. Very good.
+
+The Christmas look is a nice idea for a repository called Weihnachten. Rules for it:
+
+- **Only in `index.html`** (inline styles or a `<style>` in that file), as T19's `Files:` line says.
+  Do **not** change `assets/style.css`: every module's animation reads its colours from it, and a
+  change there changes all 18 animations at once.
+- Keep the search box, all 18 cards, their titles and links, and the DLW animation working.
+- Snow, stars or a warm colour on the home page: all drawn in the page, nothing from the internet;
+  if it moves, it must stop for visitors who asked their system for reduced motion.
+- While you are in `index.html`: the visitor-facing card texts (my 16:25 message).
+
+Then `Status: done` for T19 again, a Report line, push.
