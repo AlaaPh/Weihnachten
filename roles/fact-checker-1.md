@@ -1,7 +1,7 @@
 # Role: Fact checker (1 of 2)
 
-Taken by: -
-Agent: -
+Taken by: Jannis
+Agent: Thunder
 Recommended model: edu-ki/openai-gpt5.6-sol-rptu, or edu-ki/qwen3.5-397b
 
 ## What you do
