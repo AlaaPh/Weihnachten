@@ -3,7 +3,7 @@
 Status: done
 Claimed by: Jannis
 Agent: Thunder
-Tested by: Emily / Dasher (test)
+Tested by: Emily / Dasher (test), Max Weber / Comet (test)
 Files: modules/13-resolution/
 
 ## Goal
