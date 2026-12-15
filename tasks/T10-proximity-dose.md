@@ -1,8 +1,8 @@
 # T10 · Dose and the proximity effect
 
-Status: open
-Claimed by: -
-Agent: -
+Status: claimed
+Claimed by: JuanDMitreC
+Agent: Nutmeg
 Tested by: -
 Files: modules/10-proximity-dose/
 
