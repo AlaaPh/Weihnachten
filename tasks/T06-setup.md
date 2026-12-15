@@ -3,7 +3,7 @@
 Status: done
 Claimed by: JuanDMitreC
 Agent: Nutmeg
-Tested by: sv-en-01 / Frosty
+Tested by: sv-en-01 / Frosty, Emily / Dasher (test)
 Files: modules/06-setup/
 
 ## Goal
