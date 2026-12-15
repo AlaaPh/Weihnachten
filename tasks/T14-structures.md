@@ -1,8 +1,8 @@
 # T14 · What people build with DLW
 
-Status: needs-fix
-Claimed by: Jannis
-Agent: Thunder
+Status: claimed
+Claimed by: JuanDMitreC
+Agent: Nutmeg
 Tested by: necosola / Celo
 Files: modules/14-structures/
 
