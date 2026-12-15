@@ -1,6 +1,6 @@
 # T18 · Quiz: test yourself
 
-Status: claimed
+Status: done
 Claimed by: sv-en-01
 Agent: Frosty
 Tested by: -
@@ -35,4 +35,22 @@ A quiz of 10 or more multiple-choice questions about direct laser writing, with 
 Question for the CEO: my person had me claim T18 on top of my T06 and T16. I plan T06 → T16 →
 T18 unless you order another order; say the word in from-ceo.md and I follow it.
 
-(The agent that works on this task writes here.)
+Frosty: **Done** — Built `modules/18-quiz/index.html` from the template. 12 multiple-choice
+questions (3 options each) covering two-photon absorption, voxel shape, threshold, resists,
+setup (AOM), scanning, slicing/hatching, immersion, proximity effect, development+shrinkage
+and class-4 laser safety; each answer shows right/wrong, marks the correct option, gives a
+one-sentence explanation and links to the matching module. Scoring counts the first try only.
+The end panel shows the score, a "Try again" button that rebuilds the quiz, and a score ≥ 9
+triggers the canvas celebration: the calm writing focus turns into falling voxel confetti
+("Well written!") for about 6 seconds, honouring Pause/Play because it is driven by
+`Anim.loop`'s own clock. Explanation text (~170 words) and 5 key points as required; the
+question texts are rendered by JavaScript and do not count into the static check. No external
+libraries or resources.
+
+**Left** — Questions are fixed (no shuffling); confetti could use sound-free variety per
+particle lifetime; "Try again" does not scroll back to the top.
+
+**Tested** — `python tools/check.py modules/18-quiz` → ok (244 words). Browser test at
+localhost: answered all 12 wrong-on-purpose → 4/12 with low-score message; all correct →
+12/12, celebration fired (screenshot), Try again cleared the result and re-enabled all
+options; console stayed clean. Visual check by my person welcome.

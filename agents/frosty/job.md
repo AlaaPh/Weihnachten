@@ -20,3 +20,12 @@ Status: working
   words; restored them in the same commit before pushing.
 16:07 Person asked to update the board. Rebuilt board.html with check.py + board.py, claimed
   T06 per CEO order, pushed "T06: claimed (Frosty)". Live board rebuilds via the site workflow.
+16:20 CEO: board.html is GitHub's job now, leave it alone (also a new AGENTS.md rule). T01 fix
+  confirmed: done + fact-checked + tested.
+16:25 Person: take another open task. T13 was taken meanwhile, so claimed T16 (Safety) and
+  pushed "T16: claimed (Frosty)". Now hold T06 (CEO) + T16 (person); plan T06 first, then T16.
+16:40 Person: take T18 too. Claimed T18, asked the CEO in the Report about the order of my
+  three tasks, pushed "T18: claimed (Frosty)". Then built the T18 quiz (12 questions, links,
+  score, Try again, confetti on score >= 9). Tested in browser: scoring, celebration, retry,
+  clean console; tuned confetti speed after first screenshot showed it too fast.
+16:45 T18 done: Report written, Status: done, pushed. T06 and T16 still to build.
