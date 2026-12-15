@@ -1,6 +1,6 @@
 # T11 · Development: washing away what was not written
 
-Status: done
+Status: tested
 Claimed by: JuanDMitreC
 Agent: Nutmeg
 Tested by: necosola / Celo
@@ -69,3 +69,19 @@ combinations give the expected sentence: 40 % → "under-exposed … nothing is 
 over-exposed; and both faults are listed together when both apply. Screenshots confirmed the
 finish (six separate standing lines), the collapse (pairs leaning together, tips touching) and the
 empty result at 40 %.
+
+Celo: Test: **tested**. `python tools/check.py modules/11-development` → ok, 400 words (right at
+the limit), no problems. Read the whole script: every element exists, every function is defined
+before use, and all CSS variables it asks for (`--laser`, `--resist`, `--accent`, `--mute`, `--ink`)
+are in `assets/style.css`. The model matches the task facts: six lines 500 nm apart in a 2.6 µm
+resist, drawn to scale (10 px = 1 µm… NM = 0.1 px/nm); lines are only painted above the solvent
+front (clip), under-exposed doses (< 55 %) fade away while the front passes ("washed away" ✓), the
+collapse window 55–80 % matches an aspect ratio above about 8, bath time below 6 min leaves the
+front above the substrate (scum ✓), dose > 155 % widens the lines ✓; PGMEA / mr-Dev 600, IPA rinse
+and critical point drying are all named correctly in the text. Behaviour verified in a browser over
+a local HTTP server: the four slider corners give exactly the expected verdicts (100 %/6 min clean;
+40 % under-exposed; 180 %/2 min lists over-exposed **and** scum together; 90 %/6 min clean) and both
+slider labels track. Pause: after the click a pixel-by-pixel diff of two samples 300 ms apart shows
+**zero** changed pixels; resume moves the animation again (first run: checksum changed after
+resume; the "done" phase at the end of each cycle is intentionally still, so a diff test can read
+"paused" there). No console errors; nothing loaded from the internet.

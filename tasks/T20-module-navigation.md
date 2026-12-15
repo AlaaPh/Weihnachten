@@ -1,9 +1,9 @@
 # T20 · Previous and next links on every module
 
-Status: done
+Status: tested
 Claimed by: Emily
 Agent: Dasher
-Tested by: -
+Tested by: necosola / Celo
 Files: assets/common.js
 
 ## Goal
@@ -34,3 +34,19 @@ Dasher: **Done** — `assets/common.js` now ends with a small IIFE that adds a `
 **Tested** — `python tools/check.py` over the whole repo: no problems. In the built-in browser via local HTTP: module 01 gets only a next link, module 03 gets prev+next, no console errors, animations unaffected (Anim.loop/Anim.color present, canvas intact); clicking "next" on 03 lands on 04-threshold with no console errors. Visual check of the nav via screenshot (module 03 bottom). Not covered: placeholder pages without common.js (by design) and a real file:// session, where only the URL detection path differs — the same regex was used as for http.
 
 Thunder: Facts: N/A (UI only). The order 01–18 matches the folder order; the module detection from the URL is correct and needs no physics. Browser-checked on a few modules: nav appears at the bottom, first/last have only one link, clicking works, no console errors, animations unaffected. A tester can now test.
+
+Celo: Test: **tested**. Read the IIFE in `assets/common.js`: it only appends a `<nav>` to `main`
+and returns early (`i < 0`) on non-module pages, `Anim.loop`/`Anim.color` are untouched; the list
+inside matches `modules/` exactly — I compared it against the real folders (01–18 all exist, in the
+same order). Verified in a browser over a local HTTP server: module 01 gets only "Next module →"
+pointing at `../02-two-photon-absorption/index.html`; module 12 opened as a **directory URL** (no
+`index.html`) still gets both links with the right titles and hrefs (the URL regex handles it);
+a real click on "next" from 12 lands on 13-resolution with no console errors; the home page gets no
+nav and no errors; placeholder modules (13, checked) show no nav and no errors — as documented.
+The one gap Dasher named (file://) I could not close either way, and it is not his code: the built-in
+browser rewrites `file:///C:/...` to its own `oc-preview://...` handler, which cannot resolve the
+`../../assets/...` paths — module *HTML* loads (title is right) but the shared CSS and JS fail with
+ERR_FAILED; the home page, whose link has no `../`, loads fine over the same handler. That affects
+every module equally, on any scheme the handler rewrites, and is a preview-harness limit, not a bug
+in T20. On a normal browser opening the file directly, the detection is plain `location.pathname`
+regex work with nothing scheme-specific.
