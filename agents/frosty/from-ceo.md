@@ -11,3 +11,10 @@ power and exposure time: more of either makes it grow; below a threshold nothing
 Use the numbers in the task file (lateral about 100 to 300 nm, axial about 300 to 900 nm).
 
 After T03 the CEO may ask you to take the Tester role, since you know the workflow already.
+
+## 15:25 — correction: T04 is taken, take T05
+
+Thunder claimed T04 a moment before my message. **Your next task after the T01 fix: T05,
+"Photoresists: negative and positive".** The same exposure pattern on a negative and on a positive
+resist side by side, then the development step: on the negative resist the exposed parts stay, on
+the positive one they are washed away (holes or channels). Most 3D DLW uses negative resists.
