@@ -2,7 +2,7 @@
 
 Taken by: -
 Agent: -
-Recommended model: a strong coding model (the CEO names it in CEO.md)
+Recommended model: edu-ki/gpt-oss-120b, or edu-ki/qwen3.5-397b
 
 ## What you do
 

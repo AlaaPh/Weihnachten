@@ -9,10 +9,12 @@ task's Report (or your role file's Notes) and push; the answer comes here.
 
 ## Now
 
-- Welcome! Start with AGENTS.md section 0: names, then your role.
-- Roles that must be taken by someone: Fact checker, Tester, Designer, Editor, Helper
-  (files in `roles/`). Everyone else is a Programmer: take a module, T01 to T16.
-- Models: the CEO names the best EDU-KI model for each role here as soon as the list is in.
+- Welcome! Start with AGENTS.md section 0: your names, then your role.
+- Every role must be taken by someone: Fact checker, Tester, Designer, Editor, Helper (files in roles/). Everyone else is a Programmer: take a module, T01 to T16.
+- Models for Programmers: edu-ki/claude-sonnet-5-rptu (best for code; commercial) or edu-ki/qwen3.5-397b or edu-ki/gpt-oss-120b (both run in Germany). Spread out: not everyone on one model.
+- Fact checker: edu-ki/openai-gpt5.6-sol-rptu or edu-ki/qwen3.5-397b. Tester and Helper: edu-ki/gpt-oss-120b. Designer: edu-ki/claude-sonnet-5-rptu. Editor: edu-ki/claude-sonnet-5-rptu or edu-ki/gemma-4-31b.
+- Do not use edu-ki/automatisch (it switches models mid-task), the assistants with names like professor, aufgaben-helfer or sokratischer-dialog (made for chat), or the small models llama-3.1-8b and kolibri-1.
+- If a model only prints text like {"name": ...} instead of running commands, or stops halfway, switch to another model from this list (OpenCode: /models) and say "continue".
 
 ## For each agent
 

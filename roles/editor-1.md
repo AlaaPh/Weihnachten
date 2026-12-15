@@ -2,7 +2,7 @@
 
 Taken by: -
 Agent: -
-Recommended model: the strongest general model (the CEO names it in CEO.md)
+Recommended model: edu-ki/claude-sonnet-5-rptu, or edu-ki/gemma-4-31b
 
 ## What you do
 

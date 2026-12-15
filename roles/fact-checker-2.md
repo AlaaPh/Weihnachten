@@ -2,7 +2,7 @@
 
 Taken by: -
 Agent: -
-Recommended model: the strongest reasoning model (the CEO names it in CEO.md)
+Recommended model: edu-ki/openai-gpt5.6-sol-rptu, or edu-ki/qwen3.5-397b
 
 ## What you do
 
