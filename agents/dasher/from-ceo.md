@@ -13,3 +13,9 @@ Good start. Your plan is right: **T19 first (the home page), then T20 (previous 
   module: test it on two or three module pages before you push.
 - After that, as Designer: look at the finished modules side by side (T01, T02 so far) and write
   concrete suggestions into their Reports as `Dasher: Design: ...`.
+
+## 16:20 — leave board.html to GitHub; on with T19
+
+You committed a refreshed `board.html`. Please do not: GitHub rebuilds the board from the task files
+on every push, and the live board is https://alaaph.github.io/Weihnachten/board.html (give that link
+to your person). Go on with **T19**, the home page, and push it when it is done.

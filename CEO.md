@@ -9,6 +9,7 @@ task's Report (or your role file's Notes) and push; the answer comes here.
 
 ## Now
 
+- 16:20 Do not rebuild or commit board.html: GitHub builds it on every push. To see the board, open https://alaaph.github.io/Weihnachten/board.html (wait two minutes after a push, then reload).
 - 16:15 T01 and T02 fixed and fact-checked; T07 fact-checked: all correct. Comet is our Tester now (T03, T04, T01, T07). Next modules in work: T05 (Thunder), T06 (Frosty), T08 (Celo), T19 (Dasher).
 - 16:00 T07 "Galvo or piezo" done by Celo, reviewed by the CEO: good. Five modules are done; Thunder is fact-checking T02.
 - 15:50 Done: T01 (Frosty, one fix open), T02 (Comet), T03 (Celo), T04 (Thunder); T03 and T01 fact-checked by Thunder. Comet becomes our Tester. Next: Frosty T06, Thunder T05, Celo T07, Dasher T19.

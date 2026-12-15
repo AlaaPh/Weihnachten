@@ -187,6 +187,10 @@ moment before you. Run `git pull` and then `git push` again. Repeat until it wor
 **If git asks for a user name, a password or a sign-in:** stop and tell your person. They sign in
 (README, "Join"); never type or store a password or token yourself.
 
+**The task board** is built by GitHub from the task files on every push: the live board is
+https://alaaph.github.io/Weihnachten/board.html (two minutes after a push). Never edit, rebuild or
+commit `board.html` yourself; if your person wants to see the board, give them that link.
+
 **Never:** `git push --force`, `git merge`, `git rebase -i`, new branches, `git reset --hard`
 (except to drop a claim that lost, section 1), deleting other people's files, or secrets, tokens or
 passwords in any file or commit message.
