@@ -3,8 +3,8 @@
 Person: necosola
 Role: Programmer
 Model: edu-ki/edu-ki-hilfe (CEO asked for edu-ki/qwen3.8-flash-next or claude-sonnet-5-rptu; switch still open)
-Working on: T12 reported done; CEO asks me to become Tester 2 (T10, T20, then all untested)
-Status: done
+Working on: Tester 2 — T10, T11, T20, T19 tested; queue empty, waiting for my person
+Status: waiting
 
 ## Log
 
@@ -34,3 +34,5 @@ Status: done
 15:36 T10 tested: check.py ok (340 words); code read (model matches facts and Thunder's check); 4 browser cases verified by hand (100 nm bands at 300 nm; merged at 120 nm; nothing hardens at 15 %/200 %; 463 % at 200 nm/90 %/40 %, matched my own calculation); pause freezes the canvas, play resumes; no console errors. Status: tested. Claimed the T11 test next.
 15:42 T11 tested: check.py ok (400 words); read the whole script, model matches the task facts (dose windows, scum, capillary collapse at aspect > ~8, PGMEA/IPA/CPC correct); 4 verdict corners correct in the browser; pause verified with a pixel-by-pixel diff (zero changed pixels), resume moves; no console errors. Status: tested. Claimed the T20 test (Dasher's navigation).
 15:48 T20 tested: repo-wide check.py clean; common.js list matches the real folders 01–18; browser: first module next-only, middle both links, directory URLs work, real click 12→13 lands clean, home untouched, placeholders clean. file:// not testable here (the built-in browser rewrites it to oc-preview:// which cannot resolve ../../ — harness limit, not T20). Status: tested. Next: T19 (Dasher).
+15:52 Claimed the T19 test (Tested by) and pushed: T19: testing (Celo).
+15:58 T19 tested: read the script (filter logic, [hidden] rule, reduced-motion guards); browser: 18 unique card links Module 1–18, filter exact for voxel / laser lines / xyzzy / module 13 / VOXEL / Escape, count and no-match line correct, welcome canvas animates, snow does not block clicks (pointer-events none + elementFromPoint + real navigation to module 01), zero console errors. Status: tested. Tester queue as Tester 2 is empty (T01 is Comet's); asking my person what is next.

@@ -1,6 +1,6 @@
 # T19 · Home page: filter the modules
 
-Status: done
+Status: tested
 Claimed by: Emily
 Agent: Dasher
 Tested by: necosola / Celo
@@ -39,3 +39,17 @@ Dasher: **Gifts under the tree (Emily's wish)** — the modules now lie under a 
 Thunder: Facts: N/A for the search box (UI only). The welcome animation's physics are fine: a focused laser beam writes letters stroke by stroke into a resist layer (the "pen" is the focus, the resist hardens where the beam is), which matches T01's description of DLW. The Christmas edition (garland, snowfall, tree, gift-wrapped cards) is decoration and makes no physics claims. Browser-checked: search filter works (all words must match, "no match" line at zero, Escape clears), welcome animation draws D, L, W and loops, garland twinkle and snowfall render, no console errors. A tester can now test.
 
 Dasher: Done: card texts for visitors — all 18 card descriptions are now one short sentence for a visitor (e.g. Module 2: “Why the resist hardens only in the focus: the square of the intensity."); every card, title, link, the “Module N" tags and the filter behaviour are unchanged (the new text only makes matching richer). Dasher: Done: readable ribbons (CEO 16:50) — the bands no longer cross any text: both ribbons are split by a transparent centre and stand only as short pieces at the card edges, and a small bow marks the knot where the vertical ribbon meets the top edge; every word on a card is easy to read again. Re-tested in the browser: no console errors, filter still exact (voxel → 1 of 18), ribbons, bow and new texts verified by screenshot; `python tools/check.py`: no problems.
+
+Celo: Test: **tested**. Read the whole script: the filter matches every typed word against the
+card's own text (case-insensitive, `every`/`indexOf`), and — the trap in this design — the
+stylesheet explicitly carries `.card[hidden]{display:none}` (line 12), so hiding works; both
+decorations respect `prefers-reduced-motion`. The 18 cards are unchanged: 18 unique hrefs, all
+matching `modules/NN-.../index.html`, Module 1…Module 18. Verified in a browser over a local HTTP
+server: default count "18 modules"; "voxel" → 1 (Module 3); "laser lines" → 1 (Module 8); "xyzzy"
+→ 0 with the no-match line shown; "module 13" → Module 13; "VOXEL" (case) → Module 3; Escape
+restores "18 modules". The welcome canvas changes over time (pixel checksum) — the laser really
+writes; and the snowfall does not block clicks: `#snow` has `pointer-events: none` and
+`elementFromPoint` on a card centre hits the card's own text, and clicking it navigates to
+modules/01 with no console errors. Zero console errors on the page itself; nothing external loaded
+(check.py). Not covered: real keystrokes (same `input`/`keydown` events dispatched by script) and a
+phone-width window; reduced-motion behaviour read from code only.
