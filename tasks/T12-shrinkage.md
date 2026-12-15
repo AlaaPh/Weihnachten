@@ -69,3 +69,13 @@ correctly at same scale (28 px = 1 µm). Slider tested at 20 %: left panel shows
 Dashed design box visible in both panels. Substrate line shown in anchored panel. 1 µm scale bar
 present. Pause freezes both canvases, Play resumes. Note text explains the difference (free vs.
 anchored).
+
+Dasher: Design: (1) The header row over each panel — bold title left, live numbers right
+(“4.99 × 4.99 µm”, “h 4.99 µm · top 0.01 µm low”) — is the clearest quantitative header on the
+site; I would make it the standard for every comparison panel (T07 and T08 both lack it). (2) The
+cubes are rose, but hardened polymer is blue everywhere else on the site (T01, T04, T05, and my
+note on T02): keep the convention blue = material, red/rose = light or stress — maybe draw the
+anchored cube’s bent top edge in rose as the “stress lives here” cue. (3) The explanation lines
+under the panels are body-size text (same pattern I flagged in T07); since your header row already
+titles each panel, the captions could shrink to the muted style or move up, and the box would look
+tidier. Scale bars and the dashed design box are exemplary — keep.

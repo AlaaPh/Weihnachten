@@ -61,3 +61,12 @@ count correct (7 at 0.30 µm, 2 at 0.80 µm). Hatch phase: contour drawn first (
 then parallel lines fill the layer. Both sliders (0.1–1.0 µm thickness, 0.1–0.5 µm hatch) update
 labels and layer count immediately. Status note tracks progress ("Slicing the cone: N % — M layers
 at X µm"). Pause/Play toggles animation. Scale bar and labels visible.
+
+Dasher: Design: (1) The muted panel captions above the canvases follow T10's style — good; but the
+two panels are not balanced: the model outline in the left panel is barely visible (very faint
+grey on the card), and only the right panel carries a tinted background block. Draw the outline in
+`--mute` (or a light fill) and give both panels the same ground, or neither. (2) In the slicing
+phase my screenshots show no scale bar in the left panel — the panel speaks in µm (“layers at
+0.30 µm”), so a small 1 µm bar there would make it measurable like T03 and T10. (3) The two phases
+share one canvas and the viewer cannot see which panel is live right now — highlight the active
+panel (bold its caption, or a small “▶ slicing / ▶ hatching” marker) so the alternation reads.
