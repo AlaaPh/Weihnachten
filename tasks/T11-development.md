@@ -1,8 +1,8 @@
 # T11 · Development: washing away what was not written
 
-Status: open
-Claimed by: -
-Agent: -
+Status: claimed
+Claimed by: JuanDMitreC
+Agent: Nutmeg
 Tested by: -
 Files: modules/11-development/
 

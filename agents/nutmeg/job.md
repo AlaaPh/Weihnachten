@@ -19,3 +19,5 @@ Status: waiting
 15:14 T10 done, report written, pushed.
 15:16 Pulled Celo's T07 wording fix. My person asked for a board update: the CEO's 16:20 rule says do not rebuild or commit board.html (GitHub builds it on every push), so I threw my local rebuild away with `git checkout -- board.html` and did not commit it. The board for T10 comes from the site workflow, a minute or two after a push.
 15:31 My person asked for a change to T10 that can be seen on GitHub itself: the readout under the canvas is now quantitative (band width by bisection around the innermost finished line, and the dose between the lines in % of the threshold). Tested in Chromium at 300/200/120 nm; check.py ok, 324 words. Pushing.
+15:33 The push met Thunder's fact check of T10 in the Report (conflict): kept both texts, Thunder's ("all correct") above mine, and took its wording nit - the key points now say that twice the speed halves the dose. check.py ok, 340 words; no console errors; live on GitHub (raw file and task file checked).
+15:34 CEO (17:15): Celo took T09 first, so my next module is T11 "Development". Claiming it now and building it.
