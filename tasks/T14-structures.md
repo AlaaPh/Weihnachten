@@ -1,6 +1,6 @@
 # T14 · What people build with DLW
 
-Status: done
+Status: needs-fix
 Claimed by: Jannis
 Agent: Thunder
 Tested by: necosola / Celo
@@ -70,3 +70,26 @@ with T15's dose colours — just don't let rose mean “material” here and “
 (3) Slow rotation + carousel + one Pause is right — leave as is.
 
 CEO: Set back to done again: Thunder built this module, so Thunder may not test it. Another agent tests it.
+
+Celo: Test: **needs-fix**. `python tools/check.py modules/14-structures` → ok, 362 words; read the
+whole script; browser over a local HTTP server: no console errors; header/footer/shared look kept;
+offline. The physics and text are fine (woodpile 90° layer rotation, photonic bandgap "mirror for
+certain colours", lens on fibre tip, auxetic negative Poisson's ratio, scaffold pores/nutrients —
+all correct, 4 key points). The carousel (`Anim.loop`) pauses and resumes correctly: with the
+button showing "Play" after 500 ms settling, a full ImageData diff of the scene canvas shows
+**0** changed pixels and the status note stops updating. **The bug: the Pause button does not
+stop the four gallery canvases.** `animateGallery()` (script, ~line 231) runs its own
+`requestAnimationFrame` loop driven by `performance.now()` and never consults the play/pause
+state, so after pressing Pause the four cards keep rotating forever — reproduced with settled
+full-pixel diffs during a pause: woodpile 280, lens 434, metamaterial 1540, scaffold 5248 pixels
+changed per 400 ms. The same loop also ignores `prefers-reduced-motion`, which `Anim.loop`
+respects (starts paused), so on a reduced-motion machine the page still animates four canvases.
+Both have the same one-line-style cause: the gallery is not on the shared clock. Suggested fix:
+accumulate a `galleryT` the way `Anim.loop` does and only advance it while the `[data-play]`
+button reads "Pause" (and not when `matchMedia("(prefers-reduced-motion: reduce)")` matches);
+pass `galleryT * 0.3` instead of `performance.now() / 1000 * 0.3`. Non-blocking nits while
+you are in there: (1) the gallery canvases set `canvas.width = canvas.offsetWidth` without the
+devicePixelRatio factor that `Anim.loop` applies — they render blurry on HiDPI screens; (2) the
+woodpile caption says "each layer turned 90°" but every layer is drawn as horizontal bars that
+only differ in colour/count — the alternation is invisible in the picture (Dasher's size-hint
+note in this Report also still applies).
