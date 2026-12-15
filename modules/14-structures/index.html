@@ -92,26 +92,43 @@ function drawWoodpile(ctx, w, h, rot) {
   const cx = w / 2, cy = h / 2;
   const layers = 5;
   const rodW = 50, rodH = 8, spacing = 14;
-  
+
+  // The gallery cards are narrow: scale the whole stack down so it is never cut off
+  const k = Math.min(1, w / 340);
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(k, k);
+  ctx.translate(-cx, -cy);
+  ctx.globalAlpha = 0.8;
+
   for (let i = 0; i < layers; i++) {
     const y = cy - (layers - 1) * spacing / 2 + i * spacing;
     const isEven = i % 2 === 0;
-    const rods = isEven ? 5 : 4;
-    const offset = isEven ? 0 : rodW / 2 + spacing / 4;
-    
-    ctx.fillStyle = i % 4 === 0 ? Anim.color("--laser") : 
+    const shift = Math.sin(rot) * (i - layers / 2) * 3;
+
+    ctx.fillStyle = i % 4 === 0 ? Anim.color("--laser") :
                     i % 4 === 1 ? Anim.color("--accent") :
                     i % 4 === 2 ? Anim.color("--glow") : Anim.color("--line");
-    ctx.globalAlpha = 0.8;
-    
-    for (let j = 0; j < rods; j++) {
-      const x = cx - (rods - 1) * (rodW + spacing / 2) / 2 + j * (rodW + spacing / 2) + offset;
-      // Simple pseudo-3D: shift based on rotation
-      const shift = Math.sin(rot) * (i - layers / 2) * 3;
-      ctx.fillRect(x + shift - rodW / 2, y - rodH / 2, rodW, rodH);
+
+    if (isEven) {
+      // Even layers: the rods run left to right, so from the side they are long bars
+      const rods = 5;
+      for (let j = 0; j < rods; j++) {
+        const x = cx - (rods - 1) * (rodW + spacing / 2) / 2 + j * (rodW + spacing / 2);
+        ctx.fillRect(x + shift - rodW / 2, y - rodH / 2, rodW, rodH);
+      }
+    } else {
+      // Odd layers are turned by 90°: their rods run away from the viewer, so only the rod ends
+      // show — a row of small squares between the bars, which is what 90° looks like from the side
+      const rods = 6;
+      const end = 10;
+      for (let j = 0; j < rods; j++) {
+        const x = cx - (rods - 1) * (rodW + spacing / 2) / 2 + j * (rodW + spacing / 2);
+        ctx.fillRect(x + shift - end / 2, y - end / 2, end, end);
+      }
     }
   }
-  ctx.globalAlpha = 1;
+  ctx.restore();
 }
 
 function drawLens(ctx, w, h, rot) {
@@ -220,7 +237,10 @@ function drawScaffold(ctx, w, h, rot) {
   ctx.lineWidth = 1;
 }
 
-// Main animation loop for the gallery
+// Main animation loop for the gallery. The four cards draw with the same functions as the
+// carousel and run on the same clock: they advance only while the Pause button reads "Pause",
+// so one Pause stops all five canvases. A visitor who asked the system for reduced motion gets
+// the button reading "Play" from the start and sees still pictures, not four running canvases.
 const canvases = [
   { id: "woodpile", draw: drawWoodpile },
   { id: "lens", draw: drawLens },
@@ -228,24 +248,34 @@ const canvases = [
   { id: "scaffold", draw: drawScaffold }
 ];
 
-function animateGallery() {
-  const t = performance.now() / 1000;
-  const rot = t * 0.3; // slow rotation
-  
+const playButton = document.querySelector("[data-play]");
+let galleryT = 0, galleryLast = null;
+
+function drawGallery() {
+  const ratio = window.devicePixelRatio || 1;   // sharp cards on HiDPI screens, as in Anim.loop
   canvases.forEach(({ id, draw }) => {
     const canvas = document.getElementById(id);
     if (!canvas) return;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
+      canvas.width = Math.round(w * ratio);
+      canvas.height = Math.round(h * ratio);
+    }
     const ctx = canvas.getContext("2d");
-    const w = canvas.width = canvas.offsetWidth;
-    const h = canvas.height = canvas.offsetHeight;
-    draw(ctx, w, h, rot);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    draw(ctx, w, h, galleryT * 0.3);   // slow rotation
   });
-  
-  requestAnimationFrame(animateGallery);
 }
 
-// Start the gallery animation
-animateGallery();
+function galleryFrame(now) {
+  const running = !!playButton && playButton.textContent === "Pause";
+  if (galleryLast !== null && running) galleryT += (now - galleryLast) / 1000;
+  galleryLast = now;
+  drawGallery();
+  requestAnimationFrame(galleryFrame);
+}
 
 // Main scene: show all four structures in a rotating carousel
 const scene = document.getElementById("scene");
@@ -293,6 +323,11 @@ Anim.loop(scene, (ctx, t, w, h) => {
   
   note.textContent = `${current.name} — rotating view (${Math.round(progress * 100)} % of ${switchInterval} s)`;
 });
+
+// Start the gallery drawings. This runs after Anim.loop, so the Pause button already shows the
+// right label (paused for visitors with reduced motion), and the cards follow that button.
+drawGallery();
+requestAnimationFrame(galleryFrame);
 </script>
 </body>
 </html>
