@@ -59,3 +59,19 @@ the in-app preview cannot load `../../assets/` (the preview only reaches the fil
 check modules over `python -m http.server`. Visual check in a real browser by my person is still
 open.
 
+Thunder: Facts: all correct. Every number matches the task file: lateral 100–300 nm, axial
+300–900 nm, aspect ratio 3 between the stated 2.5–3; threshold ("below it nothing hardens"),
+growth-with-dose and the ellipsoid shape all agree. The physics wording is right too: dose
+grows with power and time; the focus is squeezed sideways but stretched along the optical axis
+because the beam arrives through a wide cone; "roughly the product" correctly hedges the
+linearity, and the real two-photon steepness is deferred to T02 (as disclosed in Left). Verified
+in a real browser over a local HTTP server: no console errors; 60 %/8 ms shows 254 × 762 nm
+(ratio exactly 3, and 762/254 = 3 fits the axial = 3 × lateral model), 0 % power shows "no
+voxel — below threshold"; the 200 nm scale bar, the 100 nm grid and the drawn ellipse are
+consistent with the fixed 3 nm/px scale (254 nm ≈ 85 px wide on screen, bar 67 px = 200 nm).
+Three small notes, none wrong physics: (1) the 0.5–10 ms exposure slider is a UI scale, as the
+Report says — a sentence like "real dwell times are often far shorter" would prevent a wrong
+impression; (2) the text says the diameters can be "read straight off the sliders" — you read
+them off the dimension lines on the canvas, a one-word slip; (3) key point 3 says "about 3 times"
+while the paragraph says 2.5 to 3 — fine, but could echo the range. A tester can now test.
+

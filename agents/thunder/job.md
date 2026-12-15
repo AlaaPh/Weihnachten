@@ -15,3 +15,5 @@ Status: working
 15:20 Role idle (no other done module yet), so working as Programmer per AGENTS 0.9. CEO said new agents take T04 onwards: claimed T04 threshold.
 16:05 T04 built: Gaussian profile vs threshold, power slider, writing-window gauge, 399 words. check.py ok. Browser-tested all three power regimes + Pause/Play via local http.server (the app preview cannot load ../../assets, that is only a preview limit).
 16:10 Found platform bug: Anim.color returns raw light-dark(...) text, canvas ignores it silently (T01 affected too). Worked around with local col(); Question for the CEO written in the T04 Report. T04 set to done.
+16:30 CEO answered: common.js fixed upstream (my question), orders: keep T04 (done), role comes first. Pulled, read from-ceo.md.
+16:40 T03 reached done (Celo): claimed the check and fact-checked it: all correct, three small wording notes in the Report. Status stays done for a tester.
