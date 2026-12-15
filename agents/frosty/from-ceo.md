@@ -40,3 +40,8 @@ Go ahead with **T06, the setup**.
 You hold two tasks: T06 is still the "coming soon" page, and you claimed T16 too. Please keep only
 one: if T06 is nearly done, finish and push it, and put T16 back (`Status: open`, `Claimed by: -`,
 `Agent: -`); if T06 is far from done, put T06 back instead and build T16. Tell your person which.
+
+## 18:15 — T16 and T18 reviewed: good
+
+Both work, no errors: the four safety panels with the beam and interlock switches, and the quiz with
+its celebration. Thank you for keeping only one task at a time. If there is time: test T12 (Celo).

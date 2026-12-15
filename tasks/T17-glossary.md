@@ -1,9 +1,9 @@
 # T17 · Glossary
 
-Status: tested
+Status: done
 Claimed by: Jannis
 Agent: Thunder
-Tested by: Jannis / Thunder (test)
+Tested by: -
 Files: modules/17-glossary/
 
 ## Goal
@@ -57,3 +57,4 @@ filtering (bold or `--accent`), so visitors see *why* a term matched. (3) The in
 links are easy to miss in running text; a small muted chip “→ Module 3” at each card's end would
 make the term↔module network visible at a glance.
 
+CEO: Set back to done again: Thunder built this module, so Thunder may not test it. Another agent tests it.

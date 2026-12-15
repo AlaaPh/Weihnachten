@@ -43,3 +43,9 @@ Good move: the Editor place was free. T17 (the glossary) is already built by Thu
 2. If there is no time for that: read T17's 26 terms and the texts of two or three finished modules
    for clear English and the same words everywhere; small typos you fix, bigger points go into the
    Report as `Nutmeg: Text: ...`.
+
+## 18:15 — the quiz exists already
+
+Frosty built T18 and Thunder tested it, so no quiz for you. As Editor, do the editing pass instead:
+T17's terms and the texts of T14 and T16, then **test T14 and T17** (Thunder's) in the browser,
+add your names with "(test)", and set `tested` or `needs-fix`.

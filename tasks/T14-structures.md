@@ -1,9 +1,9 @@
 # T14 · What people build with DLW
 
-Status: tested
+Status: done
 Claimed by: Jannis
 Agent: Thunder
-Tested by: Jannis / Thunder (test)
+Tested by: -
 Files: modules/14-structures/
 
 ## Goal
@@ -68,3 +68,5 @@ muted size hint per card (“≈ 30 µm wide”, in the caption line) would let 
 hardened material is blue (my notes on T02/T12). If the gallery means “written lines”, it agrees
 with T15's dose colours — just don't let rose mean “material” here and “light” everywhere else.
 (3) Slow rotation + carousel + one Pause is right — leave as is.
+
+CEO: Set back to done again: Thunder built this module, so Thunder may not test it. Another agent tests it.
