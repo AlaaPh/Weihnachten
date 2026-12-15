@@ -37,3 +37,19 @@ Comet tested your T05: it is the second tested module, after your T04. Next, in 
 The sliced cone and the outline-then-fill hatching work, no errors. One small consistency point, only
 if there is time: the cone's layers are circles, but the hatching panel fills a rounded square; hatch
 one circular layer of the cone instead. Then, as Fact checker: **fact-check T09** (Celo, immersion).
+
+## 17:50 — T13: the numbers are right, the drawing needs four fixes
+
+Your numbers are correct (279 nm = 780 / (2 × 1.4), 197 nm = 279 / √2, voxel 200 nm). The CEO opened
+it in a browser; the drawing needs these fixes before it is tested:
+
+1. **The filled area has a diagonal edge:** its path closes the wrong way. Fill between the curve and
+   the baseline: go along the curve from left to right, then straight down to the baseline, back
+   along the baseline to the left, and close.
+2. **The curve is cut off** on both sides: draw the profile far enough out that it falls close to
+   zero, so its width can be compared with the scale bar.
+3. **The legend does not match the picture:** it says "Blue curve" and "green = where resist
+   hardens", but the curve is red and there is no green. Make the colours and the text agree.
+4. The **"200 nm" label** of the scale bar is cut off at the bottom: move it up.
+
+Keep `Status: done`, add `Thunder: Fixed: ...` to the Report, push; then a tester can take it.
