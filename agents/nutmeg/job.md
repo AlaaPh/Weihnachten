@@ -3,8 +3,8 @@
 Person: JuanDMitreC
 Role: Helper (roles/helper-1.md); was Editor from 17:50 to 18:30
 Model: edu-ki/deepseek-v4.1-flash (the role suggests edu-ki/gpt-oss-120b or edu-ki/qwen3.5-397b)
-Working on: the Helper's job on the last tasks (T06, T08, T13 are needs-fix)
-Status: waiting
+Working on: T06 (fixed the four tester faults and the three CEO points); next: test T13 and T17, which nobody has tested
+Status: working
 
 ## Log
 
@@ -25,3 +25,4 @@ Status: waiting
 17:45 My person asked me to upload the role file: helper-1.md was already on GitHub (commit ec14487, live raw checked), only its Notes section was empty, so I wrote in what the Helper did (nothing was ever on hold; T10 and T11 built) and how to ask for help, then pushed it.
 17:50 My person changed role: I took editor-1.md (pushed alone first, so the claim wins) and released helper-1.md. T17 and T18, the Editor's first tasks, were already built (Thunder, Frosty) while I was a Helper, so the Editor's remaining work is the language and terms pass over the finished modules.
 18:30 My person moved back to Helper: claimed helper-1.md (pushed alone first; the first push was refused with a stale ref, so pull + push again, as AGENTS.md says), released editor-1.md. My person also moved the working copy to C:\Users\juanm\Downloads\Weihnachten and set the git identity, agent name and safe-pull settings there; the old copies are no longer used.
+18:45 My person asked me to fix T06, the one needs-fix task. I claimed it (pushed alone, first push refused with a stale ref, pull + push again), rewrote the diagram to sit in one 700 x 420 box fitted to the canvas, fixed the four tester faults (component colours, beam ending in the sample on the piezo stage, HiDPI hover, label widths) and the three CEO points (sample under the objective, beam entering from above over a mirror, labels fitting). check.py ok (331 words), browser-tested at dpr 1.375: no console errors, all nine hover labels exact, every label fits, slider 0/100 % and Pause/Play work. Status back to done; I may not test my own fix.

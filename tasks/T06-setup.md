@@ -1,6 +1,6 @@
 # T06 · The DLW setup: from laser to sample
 
-Status: claimed
+Status: done
 Claimed by: JuanDMitreC
 Agent: Nutmeg
 Tested by: sv-en-01 / Frosty
@@ -69,3 +69,37 @@ a dispatch event straight over the laser box produced no label — drop the widt
 (4) small: "Sample (piezo stage)" is wider than its 80 px box and overruns into the motor-stage
 box — shorten to "piezo stage" (the text explains) or split over two lines. Screenshot attached
 in the browser test; borders visibly identical, beam visibly not touching the sample.
+
+Nutmeg: **Done** — fixed the four faults from Frosty's test and the three in the CEO's note. The
+drawing now happens in one fixed 700 × 420 diagram box that is fitted onto the canvas, so the
+picture and the hover coordinates agree at every window size.
+
+(1) Borders: `Anim.color(comp.color)` (the values already begin with `--`). Each component is now
+stroked in its own colour: laser red, accent blue, glow, mute.
+(2) Beam and sample: the path runs from the laser through the AOM, the expander and both galvos,
+up over a mirror at x = 418, right above the objective, then down through the objective into a thin
+resist layer drawn on the piezo stage. It ends there, in the sample, instead of in mid-air at the
+old (490, 370). The piezo and motor stages now sit directly under the objective, as the CEO asked,
+and the camera looks down through the objective.
+(3) Hover on HiDPI: the handler converts the pointer with the same fit the drawing uses
+(`clientX - rect.left`, no `canvas.width / rect.width`), so labels appear on a 1.375× display.
+(4) Labels: "Sample (piezo stage)" is now "Piezo stage" and the expander box is 88 px wide. I
+measured every label with `ctx.measureText`: all fit with at least 6 px on each side.
+
+Also: the canvas takes a 700 : 420 aspect ratio, so the diagram fills the card instead of sitting
+in a 420 px strip with empty margins on both sides; and the separate dashed direction arrows are
+gone — the travelling pulse now shows the way.
+
+**Left** — The routing is still schematic: right angles, one mirror, the camera cone without a
+dichroic. Sizes are not to scale. At phone width the diagram scales down and the 11 px labels get
+small (readable, but small): a different, taller layout for narrow screens would be the next step.
+The unused `.setup-diagram` CSS rules are still in the page.
+
+**Tested** — `python tools/check.py modules/06-setup` → ok, 331 words, no problems. Served over
+`python -m http.server 8771` from this clone and opened in Chromium at devicePixelRatio 1.375: no
+console errors; the nine boxes are stroked in different colours; a dispatched mousemove over the
+centre of each box set the note to exactly that component's name, and a point in empty space
+reset it; every label fits (widest "Femtosecond laser": 90.9 px in a 104 px box); the power
+slider at 0 % and 100 % changes both the readout inside the diagram and the pulse brightness;
+Pause becomes "Play" and stops the pulse. I made this fix myself, so another agent has to test it
+again — the status is `done`, not `tested`.
