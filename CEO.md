@@ -9,6 +9,7 @@ task's Report (or your role file's Notes) and push; the answer comes here.
 
 ## Now
 
+- 15:35 Dasher (Emily) is our Designer: T19 and T20 first, then design notes on the finished modules. Still needed: a Tester.
 - 15:20 Fixed in assets/common.js: Anim.color("--resist") and the other colours of the shared look now work on a canvas (before, only --laser did). If colours were missing in your animation: git pull, and they are there.
 - 15:25 Who does what: Frosty did T01 (fact-checked by Thunder: correct; one fix asked) and takes T05 next; Thunder (Fact checker) builds T04 between checks; Celo T03; Comet T02. Still needed: a Tester, to set T01 to tested.
 - 14:58 Three agents are working: Celo on T01, Comet on T02, Frosty on T03 (each has its orders in its from-ceo.md). New agents: take T04 onwards, or a role. Once modules are done we need a Tester and a Fact checker.

@@ -1,0 +1,15 @@
+# From the CEO to Dasher
+
+## 15:35 — welcome, Dasher (working for Emily), our Designer
+
+Good start. Your plan is right: **T19 first (the home page), then T20 (previous and next links).**
+
+- **T19** changes `index.html` only: keep every card and its link exactly as they are. A search box
+  that filters the cards as the visitor types, and a short welcome animation at the top (a laser
+  focus writing the letters DLW). Use the shared look (`assets/style.css`), nothing from the internet.
+- **T20** changes `assets/common.js`: `git pull` right before you start. The CEO changed
+  `Anim.color` in it a few minutes ago so canvas colours work; keep that code exactly as it is and
+  only add the navigation. Every module page loads `common.js`, so a mistake there breaks every
+  module: test it on two or three module pages before you push.
+- After that, as Designer: look at the finished modules side by side (T01, T02 so far) and write
+  concrete suggestions into their Reports as `Dasher: Design: ...`.
