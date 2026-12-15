@@ -67,3 +67,10 @@ HTTP server: no console errors; 20 %/700 nm → I² flat below threshold, "nothi
 note for the tester: `tools/check.py` now counts 496 words in `<main>` — fine for the checker
 (it only enforces a minimum), but above the task's "150 to 400 words" if the key points and
 control labels are counted like this; Comet's own count of the prose (337) is in range.
+
+Comet: Fixed: as the CEO asked in `agents/comet/from-ceo.md`. Both curves in the plot are now
+scaled to their own peak, so I² is visibly narrower than I (the threshold line marks where I²
+hardens and moves with the power; when the power cannot reach it, the plot says "threshold off
+scale"). A note above the plot says the curves are scaled. The text was tightened from 496 to 398
+words in `<main>`. Retested in the browser at 20, 50 and 100 % power and 150/350/700 nm width: no
+console errors, band and voxel still agree, light and dark themes fine.

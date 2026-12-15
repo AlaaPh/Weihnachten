@@ -10,7 +10,7 @@
 <header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a><a href="../../board.html">Task board</a></header>
 <main>
   <h1>Two-photon absorption: why only the focus hardens</h1>
-  <p class="lead">Light passes through the whole cone of the beam &mdash; so why does the resist harden only in the tiny focus? Because two photons must arrive at the same moment, and only the focus is crowded enough for that.</p>
+  <p class="lead">Light passes through the whole cone of the beam &mdash; so why does the resist harden only in the focus? Two photons must arrive at the same moment, and only the focus is crowded enough.</p>
 
   <div class="animation">
     <canvas id="scene" style="height:360px"></canvas>
@@ -22,17 +22,17 @@
   </div>
 
   <h2>How it works</h2>
-  <p>A femtosecond laser (about 780&nbsp;nm wavelength, pulses of about 100&nbsp;fs) is focused by a high-NA objective (NA about 1.4) into a liquid photoresist. On the way in, the light is a wide cone; only in the focus is it squeezed to a few hundred nanometres. The resist is transparent at 780&nbsp;nm: one red photon simply does not have enough energy to trigger the photo-initiator, which needs ultraviolet light of about 390&nbsp;nm. But if two photons of 780&nbsp;nm arrive within a femtosecond of each other, their energies add up to one 390&nbsp;nm photon &mdash; and the molecule can absorb them together.</p>
-  <p>That simultaneous arrival is the whole trick. Two-photon absorption grows with the <em>square</em> of the intensity, I&sup2;. Halve the intensity and the two-photon effect drops to a quarter of what it was. Along the beam the situation is easy to compare: every plane the light passes through receives the same total power, so an ordinary one-photon absorption would happen everywhere along the cone &mdash; that is why a normal ultraviolet laser cannot write freely in 3D. The squaring behaves very differently: it turns the broad, gentle bump of the intensity I (right-hand plot) into a tall, narrow spike of I&sup2; that towers only at the focus.</p>
-  <p>The resist hardens only where enough absorption happens per unit time &mdash; above a threshold. Set the power right and the I&sup2; curve crosses the threshold only in a small volume around the focus, and that one solid spot becomes the voxel: the smallest grain of direct laser writing. Drag the power slider down and watch the I&sup2; curve drop below the threshold everywhere: nothing hardens at all, at any point of the beam. Writing is all about staying just above that threshold: too little light does nothing, and too much light at a tight focus stretches the voxel along the beam instead of leaving a fine dot. That is why power and focus width must be tuned together &mdash; try both sliders and watch the green band in the plot.</p>
+  <p>A femtosecond laser (about 780&nbsp;nm wavelength, about 100&nbsp;fs pulses) is focused by a high-NA objective (NA about 1.4) into a liquid photoresist. Only in the focus is the light squeezed to a few hundred nanometres. The resist is transparent at 780&nbsp;nm &mdash; one photon cannot trigger the photo-initiator, which needs light of about 390&nbsp;nm. But if two 780&nbsp;nm photons arrive within a femtosecond of each other, together they carry the energy of one 390&nbsp;nm photon, and the molecule can absorb it.</p>
+  <p>That simultaneous arrival is the trick: two-photon absorption grows with the <em>square</em> of the intensity, I&sup2;. Halve the intensity and the effect drops to a quarter. The light power passes every plane of the cone unchanged, so one-photon absorption would happen everywhere the light goes &mdash; that is why a normal ultraviolet laser cannot write freely in 3D. The squaring behaves differently: in the plot, where both curves are scaled to the same height, the I&sup2; curve is far narrower than the I curve and rises only near the focus.</p>
+  <p>Material hardens above a threshold of absorbed energy per unit time. With the right power the I&sup2; curve crosses that threshold only in a small volume around the focus: one solid spot, the voxel, the smallest grain of direct laser writing. Drag the power slider down and I&sup2; drops below the threshold everywhere &mdash; nothing hardens anywhere in the beam. Writing means staying just above the threshold: too little light does nothing, and too much at a tight focus stretches the voxel along the beam, so power and focus width must be tuned together.</p>
 
   <h2>Key points</h2>
   <ul class="keypoints">
-    <li>The resist is transparent at 780&nbsp;nm; only two photons together reach the energy of one 390&nbsp;nm (UV) photon.</li>
-    <li>Two-photon absorption grows with I&sup2;, so it peaks sharply in the focus and is almost zero outside it.</li>
-    <li>Every plane along the cone receives the same light power: one-photon absorption would harden the whole path, not just the focus.</li>
-    <li>Material hardens only where I&sup2; crosses the resist threshold &mdash; one voxel per focus.</li>
-    <li>Typical numbers: about 780&nbsp;nm, about 100&nbsp;fs pulses, NA about 1.4; the voxel is a few hundred nanometres long.</li>
+    <li>The resist is transparent at 780&nbsp;nm; only two photons together give the energy of one 390&nbsp;nm ultraviolet photon.</li>
+    <li>Two-photon absorption grows with I&sup2; &mdash; strong in the focus, negligible outside it.</li>
+    <li>Every plane of the cone receives the same light power, so one-photon absorption would harden the whole light path.</li>
+    <li>Above the threshold, I&sup2; hardens exactly one voxel per focus.</li>
+    <li>Typical: about 780&nbsp;nm, about 100&nbsp;fs pulses, NA about 1.4; the voxel is a few hundred nanometres long.</li>
   </ul>
 </main>
 <footer class="site">Task T02 &middot; made by an agent in the workshop &middot; <a href="../../index.html">all modules</a></footer>
@@ -132,20 +132,30 @@ Anim.loop(document.getElementById("scene"), (ctx, t, w, h) => {
   ctx.fillStyle = TEXT; ctx.textAlign = "right";
   ctx.fillText("focus", cx - env(focusY) - 12, focusY);
 
-  // --- right: the plot along z (values grow to the right, depth grows down)
+  // --- right: the plot along z (values grow to the right, depth grows down).
+  // Both curves are scaled to their own peak (CEO 15:50): then I² is clearly
+  // narrower than I, which is the whole point. The threshold line marks where
+  // the I² curve hardens; off scale when the power cannot reach it.
   const plX = 0.54 * w + 10, plW = 0.46 * w - 30;
+  const I2pk = I2(175);                                  // peak of I² (arbitrary units)
+  const In = z => I(z) / I0, I2n = z => I2(z) / I2pk;    // normalized curves, peak = 1
+  const thrN = THR / I2pk;                               // threshold on the normalized I² scale
   const toX = v => plX + v / VMAX * plW;
   ctx.save();
   ctx.beginPath(); ctx.rect(plX, 34, plW, zBot - 34); ctx.clip();   // clip plot to its own area
-  ctx.setLineDash([5, 4]); ctx.strokeStyle = TEXT;                  // threshold line
-  ctx.beginPath(); ctx.moveTo(toX(THR), 36); ctx.lineTo(toX(THR), zBot - 2); ctx.stroke();
-  ctx.setLineDash([]);
-  if (solid) {                                                      // hardened band
+  ctx.fillStyle = TEXT; ctx.textAlign = "left";
+  ctx.fillText("each curve scaled to its own peak", plX, 26);
+  if (thrN <= VMAX) {                                     // threshold line
+    ctx.setLineDash([5, 4]); ctx.strokeStyle = TEXT;
+    ctx.beginPath(); ctx.moveTo(toX(thrN), 36); ctx.lineTo(toX(thrN), zBot - 2); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  if (solid) {                                            // hardened band
     ctx.fillStyle = "rgba(46,204,113,.30)";
-    for (let z = zTop; z <= zBot; z += 2) if (I2(z) > THR) ctx.fillRect(toX(THR), z - 1, toX(I2(z)) - toX(THR), 3);
+    for (let z = zTop; z <= zBot; z += 2) if (I2n(z) > thrN) ctx.fillRect(toX(thrN), z - 1, toX(I2n(z)) - toX(thrN), 3);
   }
   const labelY = [];                            // keep the two curve labels apart
-  for (const [fn, col, isOne] of [[I, LASER, true], [I2, CURVE2, false]]) {
+  for (const [fn, col, isOne] of [[In, LASER, true], [I2n, CURVE2, false]]) {
     ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath();
     for (let z = zTop; z <= zBot; z += 2) {
       const x = Math.min(toX(fn(z)), plX + plW + 40);
@@ -167,8 +177,9 @@ Anim.loop(document.getElementById("scene"), (ctx, t, w, h) => {
   }
   ctx.restore();
   ctx.strokeStyle = AXIS; ctx.strokeRect(plX, 34, plW, zBot - 34);  // frame over the clip edge
-  ctx.fillStyle = TEXT; ctx.textAlign = "left";
-  ctx.fillText("threshold", toX(THR) + 4, zBot + 12);
+  ctx.fillStyle = TEXT;
+  if (solid) { ctx.textAlign = "left"; ctx.fillText("threshold", toX(thrN) + 4, zBot + 12); }
+  else { ctx.textAlign = "right"; ctx.fillText("threshold off scale \u2192", plX + plW, zBot + 12); }
   ctx.save(); ctx.translate(plX - 8, (34 + zBot) / 2); ctx.rotate(Math.PI / 2);
   ctx.textAlign = "center"; ctx.fillText("depth along the beam \u2192", 0, 0); ctx.restore();
 });
