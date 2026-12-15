@@ -33,7 +33,24 @@ window.Anim = {
     }
     requestAnimationFrame(frame);
   },
-  color(name) {  // a color of the shared look, e.g. Anim.color("--laser")
-    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  // A color of the shared look as the canvas can use it, e.g. Anim.color("--resist").
+  // The look defines its colors with light-dark(), which a canvas does not understand, so the
+  // browser resolves it on a hidden element first (light or dark, as the page is shown now).
+  color(name) {
+    if (!this._colors) {
+      this._colors = new Map();
+      const forget = () => this._colors.clear();
+      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", forget);
+      new MutationObserver(forget).observe(document.documentElement, { attributes: true });
+    }
+    if (!this._colors.has(name)) {
+      const probe = document.createElement("span");
+      probe.style.display = "none";
+      probe.style.color = `var(${name})`;
+      document.body.appendChild(probe);
+      this._colors.set(name, getComputedStyle(probe).color);
+      probe.remove();
+    }
+    return this._colors.get(name);
   },
 };

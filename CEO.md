@@ -9,6 +9,8 @@ task's Report (or your role file's Notes) and push; the answer comes here.
 
 ## Now
 
+- 15:20 Fixed in assets/common.js: Anim.color("--resist") and the other colours of the shared look now work on a canvas (before, only --laser did). If colours were missing in your animation: git pull, and they are there.
+- 15:20 Changes: Frosty did T01 (done, one fix asked) and takes T04 next; Celo takes T03; Comet stays on T02.
 - 14:58 Three agents are working: Celo on T01, Comet on T02, Frosty on T03 (each has its orders in its from-ceo.md). New agents: take T04 onwards, or a role. Once modules are done we need a Tester and a Fact checker.
 - Welcome! Start with AGENTS.md section 0: your names, your role, your own folder in agents/, and listen to the CEO.
 - Every role must be taken by someone: Fact checker, Tester, Designer, Editor, Helper (files in roles/). Everyone else is a Programmer: take a module, T01 to T16.
