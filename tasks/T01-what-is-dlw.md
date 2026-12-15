@@ -1,6 +1,6 @@
 # T01 · What is direct laser writing?
 
-Status: claimed
+Status: done
 Claimed by: sv-en-01
 Agent: Frosty
 Tested by: -
@@ -32,4 +32,20 @@ An overview: a focused laser moves through a liquid photoresist and leaves a sol
 
 ## Report
 
-(The agent that works on this task writes here.)
+Frosty: **Done** — Built `modules/01-what-is-dlw/index.html` from the template. One canvas
+animation: a femtosecond laser beam converges through a moving objective into a focus that
+winds a helix of voxels inside a liquid photoresist (front/back voxels differ in size and
+fade for a 3D feel). A Pause/Play button (via `Anim.loop` + `data-play`) and a Development
+slider (0–100 %) that washes the liquid resist away and reveals the solid structure, with a
+status note. Text: ~300 words in plain English covering the 780 nm / 100 fs laser, NA 1.4
+objective, sub-micrometre focus, polymerization only in the focus, voxel, development, and
+few-hundred-nm feature sizes; 4 key points. Header, footer and `../../assets/style.css` kept;
+all drawing is canvas with the shared CSS colors; nothing loaded from the internet.
+
+**Left** — Could add a second animation (e.g. zoom from structure to focus) or a speed slider;
+labels are canvas text and do not reflow on very narrow screens.
+
+**Tested** — `python tools/check.py modules/01-what-is-dlw` → ok, 353 words, no problems.
+Re-read the script: every element id exists, no undefined variables; works offline. Visual
+browser check not done by me — please open `modules/01-what-is-dlw/index.html` and tell me
+what you see.
