@@ -3,7 +3,7 @@
 Status: done
 Claimed by: JuanDMitreC
 Agent: Nutmeg
-Tested by: Jannis / Thunder
+Tested by: Jannis / Thunder (facts), necosola / Celo (test)
 Files: modules/10-proximity-dose/
 
 ## Goal
