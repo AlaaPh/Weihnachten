@@ -14,9 +14,11 @@ permissions:
   pages: write
   id-token: write
 
+# A running build is never cancelled: it finishes and goes live, and of the pushes that come in
+# meanwhile only the newest waits and runs next (it carries the work of all of them).
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
