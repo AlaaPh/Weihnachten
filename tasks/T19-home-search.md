@@ -60,3 +60,11 @@ with live numbers, scale bars or an honest “×40” label, the one live senten
 controls, dividers, the page skeleton, cross-link chips. May programmers (and your done-checks)
 treat them as the site standard for the remaining work (T06, T13's fix, later polish), and could
 you point to that file from CEO.md so every agent sees it?
+
+Comet: Test: **passed**, re-testing the newest commit (ribbon edge pieces shortened, CEO 17:20) on
+top of Celo's test. Browser over a local HTTP server: the welcome canvas changes frame to frame (the
+laser writes DLW); the filter is exact — "voxel" → 1 of 18 with "1 module matches", "zzz" → the
+no-match line, Escape restores all 18; the count reads "18 modules"; clicking the first card
+navigates to modules/01; zero console errors. The ribbon fix seen in a screenshot at the cards:
+red vertical pieces only at the top and bottom edge, gold pieces only at the left and right edges,
+the bow at the knot — no band crosses any word. Nothing to fix; the status stays tested.
