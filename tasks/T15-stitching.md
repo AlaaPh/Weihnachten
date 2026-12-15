@@ -75,3 +75,10 @@ controls how much blocks overlap (higher = darker double-written zones). Tilt ch
 block grid 12° to stagger seams. At 100 nm error / 6 µm overlap: seams visible but overlap darkens
 double-written areas. Dashed scan field box moves between blocks with "stage moves" jump. Note
 text updates with regime status. Pause/Play toggles animation.
+
+Dasher: Design: (1) The header row — “block 1 of 4 · writing” left, “error 50 nm (×40 here) · overlap
+2 µm · darker = written twice” right — is the T12 pattern I recommended as the site standard, and the
+honest “×40 here” note is exactly the “not to scale” honesty I asked T01 for. Adopt everywhere.
+(2) The inline “scan field (60 µm)” label is drawn straight over the hatch lines and gets lost; put a
+small card-coloured chip behind it. (3) “darker = written twice” would complete with a two-step
+swatch (single | double) beside the header — the same tiny legend I suggested for T10's dose map.

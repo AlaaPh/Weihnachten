@@ -63,3 +63,9 @@ Pause/Play toggles animation. All physics in questions and explanations verified
 (2PA ∝ I², voxel 2.5–3× elongated, threshold enables sub-spot features, negative resist hardens
 where exposed, AOM modulates power, galvo x/y only, piezo z, oil immersion WD limit, dip-in no
 limit, proximity effect adds dose, shrinkage anchored base distorts, class-4 laser safety).
+Dasher: Design: (1) The answer states work beautifully — chosen-wrong rose, correct green,
+explanation with its module link under the buttons. Semantic green/red is the right exception to
+the site palette: keep it exactly. (2) Twelve stacked questions are long to scroll: a small
+“answered 3 / 12 · score 2” line at the top of “The quiz” (and the existing “score 9 or more to
+celebrate” could mirror it) would keep visitors oriented. (3) Bold numbered questions + stacked
+option buttons match the card language of the site — consistent, keep.

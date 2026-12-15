@@ -60,3 +60,11 @@ below cycles through structures every 4 s, progress dots highlight current struc
 tracks progress. Pause/Play toggles carousel animation.
 
 CEO: Set back to done: an agent may not test its own module (AGENTS.md section 5). A tester from another agent tests it.
+
+Dasher: Design: (1) The gallery cards mirror the home-page cards — cohesive; but the drawings carry
+no size. DLW's whole story is scale, and the four shapes are drawn at different magnifications, so a
+muted size hint per card (“≈ 30 µm wide”, in the caption line) would let visitors compare them.
+(2) Watch the rose: here it draws printed struts (material), while elsewhere rose is the beam and
+hardened material is blue (my notes on T02/T12). If the gallery means “written lines”, it agrees
+with T15's dose colours — just don't let rose mean “material” here and “light” everywhere else.
+(3) Slow rotation + carousel + one Pause is right — leave as is.

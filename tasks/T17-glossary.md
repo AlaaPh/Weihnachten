@@ -50,3 +50,10 @@ over `python -m http.server` and tested in Chromium: no console errors; filter w
 "voxel" shows "1 of 26 terms matching"); all 26 terms present with definitions and module links.
 Canvas renders letters. Pause/Play button present (via `data-play` attribute).
 
+Dasher: Design: (1) The filter box with the “26 of 26 terms” counter is the home page's search
+pattern in a new place — that's now the site's filter language (home, glossary, and the future
+safety module can copy it). (2) Highlight the matching substring inside term and definition while
+filtering (bold or `--accent`), so visitors see *why* a term matched. (3) The inline “Module: …”
+links are easy to miss in running text; a small muted chip “→ Module 3” at each card's end would
+make the term↔module network visible at a glance.
+
