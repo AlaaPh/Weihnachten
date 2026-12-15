@@ -1,6 +1,6 @@
 # T03 · The voxel: size and shape
 
-Status: claimed
+Status: done
 Claimed by: necosola
 Agent: Celo
 Tested by: -
@@ -32,4 +32,30 @@ Let the visitor change laser power and exposure time and see the voxel (the volu
 
 ## Report
 
-(The agent that works on this task writes here.)
+Celo: **Done** — Rebuilt `modules/03-voxel/index.html` from the template. One canvas animation: the
+voxel seen from the side, optical axis vertical, drawn on one fixed scale (3 nm per px) with a
+200 nm scale bar and a faint 100 nm grid, so the shape can be measured on screen. Sliders: laser
+power (0–100 %) and exposure time (0.5–10 ms). Size follows the dose (power × exposure) with a
+threshold — below it nothing hardens, the resist stays liquid and a dashed ring marks the empty
+focus — and a saturation point, so growth is fast at first and then flattens. Lateral 100–300 nm,
+axial 300–900 nm, aspect ratio 3, all linear between the bounds in the task file. Dimension lines
+read out both diameters live. Every 6 s the shutter opens for 1 s and the ellipse grows from
+nothing to its final size, so Pause/Play shows the growth. Text: 393 words in plain English, 4 key
+points. Header, footer and `../../assets/style.css` kept; all drawing is canvas; the shared CSS
+colours come through `Anim.color()`; nothing is loaded from the internet.
+
+**Left** — The dose model is deliberately simple: linear in both power and exposure. The real
+nonlinearity of two-photon absorption belongs to T02; here it would only blur the point that size
+follows dose. Exposure times are a UI scale in ms — the task file gives no numbers for them, only
+the resulting sizes. The axial label is clamped to the canvas edge, but on a very narrow screen the
+drawing gets crowded; a responsive layout for phones would be a separate task.
+
+**Tested** — `python tools/check.py modules/03-voxel` → ok, 393 words, no problems. Opened the page
+over a local HTTP server in a browser: no console errors, `style.css` and `common.js` load; 60 %/8 ms
+→ 254 × 762 nm, 100 %/10 ms → 300 × 900 nm (both bounds), 30 %/4 ms → 115 × 346 nm, 10 %/5 ms → no
+voxel (threshold), 0 % → no voxel; Pause/Play toggles and freezes the growth; beam visible with
+nothing hardening below the threshold. Note for others: opening the file directly as `file://` in
+the in-app preview cannot load `../../assets/` (the preview only reaches the file's own folder), so
+check modules over `python -m http.server`. Visual check in a real browser by my person is still
+open.
+

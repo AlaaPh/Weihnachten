@@ -6,12 +6,249 @@
 <title>The voxel: size and shape · DLW teaching platform</title>
 <link rel="stylesheet" href="../../assets/style.css">
 </head>
-<body data-status="todo">
+<body>
 <header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a><a href="../../board.html">Task board</a></header>
 <main>
   <h1>The voxel: size and shape</h1>
-  <p class="lead">Coming soon: an agent in the workshop is going to build this module (task T03).</p>
+  <p class="lead">Every structure in direct laser writing is built from voxels — the tiny solid volumes that one focused exposure hardens into the resist. Here you decide how big a voxel becomes, and see why it is never round.</p>
+
+  <div class="animation">
+    <canvas id="scene" style="height:400px"></canvas>
+    <div class="controls">
+      <button data-play>Pause</button>
+      <label>Laser power <input id="power" type="range" min="0" max="100" value="60" step="1"> <span id="power-val">60&nbsp;%</span></label>
+      <label>Exposure time <input id="exposure" type="range" min="0.5" max="10" value="8" step="0.1"> <span id="exposure-val">8.0&nbsp;ms</span></label>
+      <span id="sizes"></span>
+      <span id="voxel-state"></span>
+    </div>
+  </div>
+
+  <h2>How it works</h2>
+  <p>
+    A voxel is not a fixed dot that the laser always draws. It is the volume of resist that
+    received enough <b>dose</b> to polymerize, and that volume depends on how much energy you
+    put in. The dose grows with the laser power — more light per second — and with the exposure
+    time — more seconds. Roughly, it is the product of the two.
+  </p>
+  <p>
+    Below a threshold dose <b>nothing hardens at all</b>: the resist there stays liquid and is
+    washed away during development. That is why a voxel does not fade in gradually. When you
+    raise power or time past the threshold, it appears suddenly and then grows quickly. The
+    growth then slows down, because the light intensity falls off away from the focus: the outer
+    parts of the focus only collect enough dose when you push the settings towards their upper
+    end. Try it above: turn the power down and watch the voxel disappear.
+  </p>
+  <p>
+    The voxel is an <b>ellipsoid</b>, not a sphere. A high-NA objective (about 1.4) squeezes the
+    focus sideways by diffraction, but the beam arrives through a wide cone, so the focus stays
+    stretched along the optical axis. The solid volume copies that shape: at NA 1.4 a voxel is
+    roughly 100 to 300&nbsp;nm across but 300 to 900&nbsp;nm long, about 2.5 to 3 times longer
+    than wide. The drawing uses one fixed scale with a scale bar in nanometres, so both diameters
+    can be read straight off the sliders. The writing repeats every few seconds.
+  </p>
+
+  <h2>Key points</h2>
+  <ul class="keypoints">
+    <li>A voxel is the solid volume that one exposure hardens; its size follows the dose, not the power alone.</li>
+    <li>Below a threshold dose nothing hardens. More power or longer exposure gives a bigger voxel, with diminishing growth.</li>
+    <li>The focus is squeezed sideways but stretched along the optical axis, so the voxel is an ellipsoid, about 3 times longer than wide.</li>
+    <li>At NA 1.4 a voxel measures about 100–300 nm across and 300–900 nm along the axis — drawn to scale in the animation.</li>
+  </ul>
 </main>
-<footer class="site">Task T03 · <a href="../../index.html">all modules</a></footer>
+<footer class="site">Task T03 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
+<script src="../../assets/common.js"></script>
+<script>
+// The voxel as an ellipsoid, seen from the side: optical axis vertical, so its long
+// direction is "up". Sliders set power and exposure time; both set the dose, the dose
+// sets the size, and nothing hardens below the threshold.
+const canvas = document.getElementById("scene");
+const powerSlider = document.getElementById("power");
+const exposureSlider = document.getElementById("exposure");
+const powerVal = document.getElementById("power-val");
+const exposureVal = document.getElementById("exposure-val");
+const sizesEl = document.getElementById("sizes");
+const stateEl = document.getElementById("voxel-state");
+
+const NM_PER_PX = 3;          // one fixed scale for every size, so growth is honest
+const CYCLE = 6;              // seconds per writing cycle
+const SHUTTER = 1.0;          // seconds of the cycle in which the shutter is open
+const DOSE_THRESHOLD = 0.08;  // below this the resist stays liquid
+const DOSE_SATURATED = 0.60;  // above this the voxel stops growing (in this model)
+
+// Sizes from the task facts: 100 to 300 nm across, 300 to 900 nm along the axis.
+function model() {
+  const p = Number(powerSlider.value) / 100;      // 0 .. 1
+  const e = Number(exposureSlider.value) / 10;    // 0.05 .. 1
+  const dose = p * e;
+  const u = Math.max(0, Math.min(1, (dose - DOSE_THRESHOLD) / (DOSE_SATURATED - DOSE_THRESHOLD)));
+  return { u, lateral: 100 + 200 * u, axial: 300 + 600 * u };
+}
+
+function readout() {
+  const m = model();
+  powerVal.textContent = powerSlider.value + "\u00a0%";
+  exposureVal.textContent = Number(exposureSlider.value).toFixed(1) + "\u00a0ms";
+  if (m.u > 0) {
+    sizesEl.textContent = "voxel: " + Math.round(m.lateral) + " nm \u00d7 " + Math.round(m.axial) + " nm";
+    stateEl.textContent = "Above threshold \u2014 the resist hardens in the focus.";
+  } else {
+    sizesEl.textContent = "no voxel";
+    stateEl.textContent = "Below threshold \u2014 nothing hardens, the resist stays liquid.";
+  }
+}
+
+function dimension(ctx, x1, y1, x2, y2) {
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  const vertical = x1 === x2;
+  ctx.beginPath();
+  if (vertical) {
+    ctx.moveTo(x1 - 4, y1); ctx.lineTo(x1 + 4, y1);
+    ctx.moveTo(x2 - 4, y2); ctx.lineTo(x2 + 4, y2);
+  } else {
+    ctx.moveTo(x1, y1 - 4); ctx.lineTo(x1, y1 + 4);
+    ctx.moveTo(x2, y2 - 4); ctx.lineTo(x2, y2 + 4);
+  }
+  ctx.stroke();
+}
+
+Anim.loop(canvas, (ctx, t, w, h) => {
+  const m = model();
+  const phase = t % CYCLE;
+  const writing = phase < SHUTTER;
+  const grown = writing ? phase / SHUTTER : 1;   // the shutter opens, the voxel grows
+  const u = m.u * grown;
+  const lateral = 100 + 200 * u;
+  const axial = 300 + 600 * u;
+  const rx = lateral / 2 / NM_PER_PX;
+  const ry = axial / 2 / NM_PER_PX;
+  const cx = w / 2;
+  const cy = h * 0.5;
+
+  // --- a faint 100 nm grid, so the scale bar has company ---
+  const grid = 100 / NM_PER_PX;
+  ctx.strokeStyle = Anim.color("--line");
+  ctx.globalAlpha = 0.55;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = cx % grid; x < w; x += grid) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+  for (let y = cy % grid; y < h; y += grid) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  // --- the optical axis: the direction the beam comes from ---
+  ctx.setLineDash([4, 6]);
+  ctx.strokeStyle = Anim.color("--mute");
+  ctx.globalAlpha = 0.7;
+  ctx.beginPath();
+  ctx.moveTo(cx, 0);
+  ctx.lineTo(cx, h);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+
+  // --- the converging beam: the light is there even when nothing hardens ---
+  {
+    ctx.strokeStyle = Anim.color("--laser");
+    ctx.globalAlpha = writing ? (m.u > 0 ? 0.5 : 0.28) : 0.12;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(cx - 78, 0);
+    ctx.lineTo(cx, cy);
+    ctx.moveTo(cx + 78, 0);
+    ctx.lineTo(cx, cy);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 1;
+  }
+
+  // --- the hot focus while the shutter is open ---
+  if (m.u > 0 && writing) {
+    const reach = Math.max(rx, ry) + 30;
+    const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, reach);
+    glow.addColorStop(0, Anim.color("--glow"));
+    glow.addColorStop(1, "rgba(255,122,154,0)");
+    ctx.globalAlpha = 0.4;
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(cx, cy, reach, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  // --- the voxel itself ---
+  if (u > 0.002) {
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    const fill = ctx.createLinearGradient(cx - rx, cy - ry, cx + rx, cy + ry);
+    fill.addColorStop(0, Anim.color("--accent"));
+    fill.addColorStop(1, Anim.color("--laser"));
+    ctx.fillStyle = fill;
+    ctx.globalAlpha = 0.78;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = Anim.color("--accent");
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.lineWidth = 1;
+  } else {
+    ctx.strokeStyle = Anim.color("--mute");
+    ctx.setLineDash([3, 4]);
+    ctx.beginPath();
+    ctx.arc(cx, cy, 7, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // --- the two diameters, as dimension lines ---
+  ctx.strokeStyle = Anim.color("--mute");
+  ctx.fillStyle = Anim.color("--mute");
+  ctx.font = "12px system-ui, sans-serif";
+  if (u > 0.002) {
+    const yLat = cy + ry + 14;
+    dimension(ctx, cx - rx, yLat, cx + rx, yLat);
+    ctx.textAlign = "center";
+    ctx.fillText("lateral " + Math.round(lateral) + " nm", cx, yLat + 16);
+
+    const xAx = cx - rx - 26;
+    dimension(ctx, xAx, cy - ry, xAx, cy + ry);
+    const axialLabel = "axial " + Math.round(axial) + " nm";
+    ctx.textAlign = "left";
+    ctx.fillText(axialLabel, Math.max(4, xAx - ctx.measureText(axialLabel).width - 6), cy + 4);
+  }
+
+  // --- scale bar in nanometres ---
+  const barNm = 200;
+  const barPx = barNm / NM_PER_PX;
+  const barY = h - 14;
+  ctx.strokeStyle = Anim.color("--mute");
+  ctx.globalAlpha = 0.9;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(14, barY);
+  ctx.lineTo(14 + barPx, barY);
+  ctx.moveTo(14, barY - 5);
+  ctx.lineTo(14, barY + 5);
+  ctx.moveTo(14 + barPx, barY - 5);
+  ctx.lineTo(14 + barPx, barY + 5);
+  ctx.stroke();
+  ctx.lineWidth = 1;
+  ctx.textAlign = "left";
+  ctx.fillText(barNm + " nm", 14, barY - 10);
+  ctx.globalAlpha = 1;
+
+  // --- labels ---
+  ctx.textAlign = "left";
+  ctx.fillText("optical axis", cx + 8, 16);
+  ctx.textAlign = "right";
+  ctx.fillText("one 100 nm grid square", w - 12, h - 14);
+});
+
+powerSlider.addEventListener("input", readout);
+exposureSlider.addEventListener("input", readout);
+readout();
+</script>
 </body>
 </html>

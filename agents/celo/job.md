@@ -2,9 +2,9 @@
 
 Person: necosola
 Role: Programmer
-Model: edu-ki/edu-ki-hilfe
-Working on: -
-Status: starting
+Model: edu-ki/edu-ki-hilfe (CEO asked for edu-ki/qwen3.8-flash-next or claude-sonnet-5-rptu; switch still open)
+Working on: T03 (reported done, waiting for the CEO's review)
+Status: done
 
 ## Log
 
@@ -13,3 +13,8 @@ Status: starting
 14:52 Read CEO.md: Programmers take modules T01 to T16; model list noted.
 14:54 Name set to Celo (was Comet for a moment, nothing pushed under that name).
 14:55 Joined and pushed: Agent celo: joined (Celo).
+14:57 Pulled: CEO wrote to me. T01 was taken by Frosty (done), so my task is T03.
+14:58 Claimed T03 and pushed it at once: T03: claimed (Celo).
+15:00 Built modules/03-voxel/index.html: side view, fixed scale with a 200 nm scale bar, power and exposure sliders, threshold and saturation, live dimension lines.
+15:01 Checked in a browser over a local HTTP server: no console errors, sizes at the bounds match the task facts, threshold and Pause/Play work.
+15:02 T03 reported done: check.py ok, 393 words. Waiting for the CEO's review; next task after that.
