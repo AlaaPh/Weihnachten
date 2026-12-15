@@ -6,12 +6,172 @@
 <title>Safety in the DLW lab · DLW teaching platform</title>
 <link rel="stylesheet" href="../../assets/style.css">
 </head>
-<body data-status="todo">
+<body>
 <header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a><a href="../../board.html">Task board</a></header>
 <main>
   <h1>Safety in the DLW lab</h1>
-  <p class="lead">Coming soon: an agent in the workshop is going to build this module (task T16).</p>
+  <p class="lead">A DLW lab combines an invisible class 4 laser with flammable chemicals. The four animated pictograms show the main hazards and the rules that keep you whole.</p>
+
+  <div class="animation">
+    <canvas id="scene" style="height:360px"></canvas>
+    <div class="controls">
+      <button data-play>Pause</button>
+      <label>Beam open <input id="beam" type="checkbox" checked></label>
+      <label>Interlock <input id="lock" type="checkbox" checked></label>
+    </div>
+  </div>
+
+  <h2>How it works</h2>
+  <p>
+    A DLW workstation hides two serious hazards behind a friendly microscope. The first is the
+    laser. Femtosecond pulses at about 780&nbsp;nm are <b>class 4</b> — the highest hazard
+    class — and the beam is infrared, so you cannot see it. Never look into the beam path,
+    wear the lab's laser safety eyewear whenever the beam is open, and make sure the
+    <b>interlock</b> actually shuts the beam down when the housing is opened. In the picture,
+    untick “Interlock” and tick “Beam open”: the beam stays on even while the housing is
+    open, which is exactly the fault that blinds people.
+  </p>
+  <p>
+    The second hazard is chemical. Developers and solvents such as PGMEA and IPA are
+    <b>flammable and irritating</b>: work with them in a fume hood, wear gloves and goggles,
+    and keep away from open flames. The liquid <b>photoresists</b> react to UV and daylight,
+    which is why the lab glows yellow; treat every resist as hazardous and follow its safety
+    data sheet. Finally, a writing job runs the laser unattended for minutes to hours: never
+    leave one running unless the lab's rules explicitly allow it, and tell someone before you
+    start. None of this is red tape — each rule stands for a real accident somewhere.
+  </p>
+
+  <h2>Key points</h2>
+  <ul class="keypoints">
+    <li>The femtosecond laser is class 4 and invisible: never look into the beam, wear laser safety eyewear.</li>
+    <li>Check that the interlock shuts the beam off before working with an open beam path.</li>
+    <li>Solvents and developers (PGMEA, IPA) are flammable and irritating: fume hood, gloves, goggles, no flames.</li>
+    <li>Photoresists are light-sensitive: yellow lab light, and read the safety data sheets.</li>
+    <li>Do not leave a writing job running unattended unless the lab's rules allow it.</li>
+  </ul>
 </main>
-<footer class="site">Task T16 · <a href="../../index.html">all modules</a></footer>
+<footer class="site">Task T16 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
+<script src="../../assets/common.js"></script>
+<script>
+// Four pictogram tiles: laser + eyewear, interlock housing, flammable solvents, yellow light.
+const beamBox = document.getElementById("beam");
+const lockBox = document.getElementById("lock");
+const RED = "#ff2e5f", OK = "#22c55e";
+
+function tile(ctx, x, y, w, h, title) {
+  ctx.strokeStyle = Anim.color("--line");
+  ctx.strokeRect(x, y, w, h);
+  ctx.fillStyle = Anim.color("--ink");
+  ctx.font = "bold 13px system-ui, sans-serif";
+  ctx.fillText(title, x + 10, y + 20);
+}
+
+Anim.loop(document.getElementById("scene"), (ctx, t, w, h) => {
+  const beamOn = beamBox.checked;
+  const locked = lockBox.checked;
+  const tw = w / 2, th = h / 2;
+
+  // --- 1: laser beam and eyewear ---
+  tile(ctx, 0, 0, tw, th, "1 · Class 4 laser: never look in");
+  const eyeY = th * 0.58;
+  ctx.fillStyle = Anim.color("--mute");
+  ctx.fillRect(14, eyeY - 10, 40, 20);                      // laser aperture
+  ctx.beginPath(); ctx.arc(tw - 40, eyeY, 12, 0, Math.PI * 2); // eye
+  ctx.strokeStyle = Anim.color("--ink"); ctx.stroke();
+  if (beamOn) {                                              // pulsing invisible beam
+    ctx.strokeStyle = RED;
+    ctx.setLineDash([10, 6]);
+    ctx.lineDashOffset = -t * 40;
+    ctx.beginPath(); ctx.moveTo(54, eyeY); ctx.lineTo(tw - 52, eyeY); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.fillStyle = beamOn ? RED : Anim.color("--mute");       // status lamp on the laser
+  ctx.beginPath(); ctx.arc(24, eyeY + 22, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = Anim.color("--mute");
+  ctx.font = "12px system-ui, sans-serif";
+  ctx.fillText(beamOn ? "BEAM ON (780 nm, invisible)" : "beam off", 34, eyeY + 26);
+  ctx.fillStyle = Anim.color("--laser");                     // safety glasses icon
+  ctx.fillRect(tw - 46, eyeY - 30, 13, 5);
+  ctx.fillRect(tw - 27, eyeY - 30, 13, 5);
+  ctx.fillText("wear eyewear", tw - 60, th - 12);
+
+  // --- 2: interlock ---
+  tile(ctx, tw, 0, tw, th, "2 · Interlock kills the beam");
+  const open = locked ? (Math.sin(t * 1.5) > 0.6) : ((t % 4) > 2); // housing opens in a loop
+  const housingX = tw + 24, housingW = tw - 120;
+  ctx.strokeStyle = Anim.color("--ink");
+  ctx.strokeRect(housingX, th * 0.3, housingW, th * 0.5);
+  ctx.fillStyle = Anim.color("--mute");
+  ctx.fillRect(housingX + housingW - 16 + (open ? 46 : 0), th * 0.3, 16, th * 0.5); // slid door
+  // a working interlock shuts the beam when the housing opens; a broken one lets it stay on
+  const beamAlive = beamOn && (!locked || !open);
+  if (beamAlive) {
+    ctx.strokeStyle = RED;
+    ctx.beginPath(); ctx.moveTo(housingX + 30, th * 0.3); ctx.lineTo(housingX + 30, th * 0.68); ctx.stroke();
+  }
+  ctx.fillStyle = beamAlive ? RED : OK;
+  ctx.font = "bold 12px system-ui, sans-serif";
+  ctx.fillText(beamAlive ? "beam ON" : "beam shut", housingX + 6, th * 0.24);
+  ctx.fillStyle = Anim.color("--mute");
+  ctx.font = "12px system-ui, sans-serif";
+  ctx.fillText(
+    "housing open: " + (open ? "yes" : "no") + "   ·   interlock: " + (locked ? "ON" : "OFF"),
+    housingX + 6, th - 12
+  );
+
+  // --- 3: flammable solvents ---
+  tile(ctx, 0, th, tw, th, "3 · Solvents: flammable");
+  const bx = 26, by = th + th * 0.34;
+  ctx.strokeStyle = Anim.color("--resist");
+  ctx.strokeRect(bx, by, 26, 46);                            // bottle
+  ctx.fillStyle = Anim.color("--resist");
+  ctx.globalAlpha = 0.6; ctx.fillRect(bx + 2, by + 20, 22, 24); ctx.globalAlpha = 1;
+  ctx.fillStyle = Anim.color("--ink");
+  ctx.font = "11px system-ui, sans-serif";
+  ctx.fillText("IPA", bx + 4, by + 36);
+  ctx.strokeRect(bx + 40, by + 8, 22, 38);                   // second bottle
+  ctx.fillText("PGMEA", bx + 36, by + 30);
+  const fl = Math.sin(t * 5) * 3;                            // little flame
+  ctx.fillStyle = "#ff9a3d";
+  ctx.beginPath();
+  ctx.moveTo(bx + 92, by + 40);
+  ctx.quadraticCurveTo(bx + 84, by + 22 + fl, bx + 92, by + 8 + fl);
+  ctx.quadraticCurveTo(bx + 100, by + 22 + fl, bx + 92, by + 40);
+  ctx.fill();
+  ctx.strokeStyle = RED; ctx.lineWidth = 3;                   // prohibition ring
+  ctx.beginPath(); ctx.arc(bx + 92, by + 24, 24, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(bx + 75, by + 7); ctx.lineTo(bx + 109, by + 41); ctx.stroke();
+  ctx.lineWidth = 1;
+  ctx.fillStyle = Anim.color("--mute");
+  ctx.fillText("fume hood · gloves · goggles", 14, th + th - 12);
+
+  // --- 4: yellow light and light-sensitive resist ---
+  tile(ctx, tw, th, tw, th, "4 · Resist hates daylight");
+  const lamp = tw + 26, ly = th + 26;
+  const day = (Math.sin(t * 0.9) + 1) / 2;                   // lab switches: white <-> yellow
+  for (let i = 0; i < 5; i++) {
+    ctx.strokeStyle = day > 0.5 ? "#e8eaf6" : "#ffd24a";
+    ctx.globalAlpha = 0.7;
+    ctx.beginPath();
+    ctx.moveTo(lamp + 8 + i * 10, ly + 8);
+    ctx.lineTo(lamp + 40 + i * 14, ly + 60);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = Anim.color("--mute");
+  ctx.fillRect(lamp, ly - 6, 54, 8);                         // lamp bar
+  const hardened = Math.max(0, (day - 0.5)) * 30;            // resist slowly cures in white light
+  ctx.strokeStyle = Anim.color("--resist");
+  ctx.strokeRect(lamp + 44, ly + 64, 30, 34);                // vial
+  ctx.fillStyle = Anim.color("--resist");
+  ctx.globalAlpha = 0.55;
+  ctx.fillRect(lamp + 46, ly + 66 + (30 - hardened), 26, hardened + 6);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = Anim.color("--mute");
+  ctx.font = "12px system-ui, sans-serif";
+  ctx.fillText(day > 0.5 ? "daylight: resist cures!" : "yellow light: resist stays liquid", tw + 14, th + th - 12);
+});
+</script>
 </body>
 </html>

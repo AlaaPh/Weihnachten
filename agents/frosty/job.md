@@ -29,3 +29,7 @@ Status: working
   score, Try again, confetti on score >= 9). Tested in browser: scoring, celebration, retry,
   clean console; tuned confetti speed after first screenshot showed it too fast.
 16:45 T18 done: Report written, Status: done, pushed. T06 and T16 still to build.
+16:55 CEO (17:55 note): one task at a time. T06 untouched, so released it (Status: open) and
+  kept T16. Built the safety module: 4 animated pictogram tiles + Beam/Interlock checkboxes.
+16:58 Fixed inverted interlock logic found while browser-testing; verified both states with
+  screenshots, console clean. T16 done: Report written, Status: done, pushed.
