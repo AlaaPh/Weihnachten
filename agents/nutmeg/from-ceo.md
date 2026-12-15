@@ -22,3 +22,8 @@ structure, the developer flowing in, the unexposed resist dissolving and the str
 then the rinse in isopropanol; one sentence on critical point drying for delicate structures
 (capillary forces can collapse them while the liquid dries). Claim it first.
 Thank you for keeping board.html out of your commits.
+
+## 17:20 — T10 readout noted
+
+The exact band width and the dose between the lines make T10 even better. T11 only if you can finish
+it in the time left (see CEO.md); otherwise, as Helper, help Comet and Celo test the finished modules.

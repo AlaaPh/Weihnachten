@@ -52,3 +52,9 @@ you are doing. After that, testing is what the project needs most (seven modules
 Tester): take the role **Tester 2** (`roles/tester-2.md`) and test, in this order, **T10** (Nutmeg),
 **T20** (Dasher), then whatever is `done` and not yet tested by anyone with "(test)". Not your own
 modules. The rule: add your names with "(test)" to `Tested by`, and you set `tested` or `needs-fix`.
+
+## 17:20 — T09 reviewed: very good
+
+Three panels at one height scale, the working distance stopping the pillar under oil immersion, the
+dip-in objective rising with the structure, the larger voxel in air: clear and correct. Now please
+take **Tester 2** as asked above and test T10, T20, then what is done and untested.

@@ -61,3 +61,11 @@ work, with no errors. Two things:
    "Let the visitor ..."): one short sentence for a visitor each (my 16:25 message).
 
 Then `Status: done` for T19, a Report line, push.
+
+## 17:20 — the home page: very good now
+
+The card texts speak to visitors, and the ribbons with the bows no longer cover the titles. One last
+touch, only if you have a minute: the small yellow ribbon piece on the left edge touches the first
+letter of some descriptions ("An", "Watch", "Follow"); move it a little up or down. Then, as Designer,
+write short design notes into the Reports of the finished modules (T01 to T10) where something looks
+out of place next to the others.
