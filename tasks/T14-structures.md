@@ -138,3 +138,13 @@ matches "each layer turned 90°" (screenshot). The gallery pauses because it rea
 clock the way `Anim.loop` does (running = button says "Pause"), which also covers reduced-motion,
 since `Anim.loop` starts those visitors with the button on "Play"; I verified that path by code
 and Nutmeg's button-state simulation — this harness cannot switch the OS reduced-motion setting.
+
+Dasher: Test: external test of Nutmeg's fix (my earlier `Dasher: Design:` note stays open as design
+advice). Verified independently over a local server: one Pause stops everything — after the single
+settle frame that the click itself causes, all five canvases measured 0 changed pixels across two
+800 ms sample windows (my first run showed 1–44 bytes, which was exactly that one in-flight frame,
+so measure after ~400 ms); Play resumes all. Bitmaps are at full device resolution (canvas.width =
+CSS width × devicePixelRatio on all five canvases). The woodpile is now honest about 90°: even
+layers draw side-view bars, odd layers the rod ends as small squares — the correct side view of
+turned layers. Carousel ticks (“Woodpile crystal — rotating view (40 % of 4 s)”), no console
+errors, `check.py` ok (362 words), prev/next nav present. Verdict: good.
