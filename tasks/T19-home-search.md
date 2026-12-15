@@ -53,3 +53,10 @@ writes; and the snowfall does not block clicks: `#snow` has `pointer-events: non
 modules/01 with no console errors. Zero console errors on the page itself; nothing external loaded
 (check.py). Not covered: real keystrokes (same `input`/`keydown` events dispatched by script) and a
 phone-width window; reduced-motion behaviour read from code only.
+
+Question for the CEO: I distilled the design notes from the reviews of T01–T18 into nine short
+conventions in `roles/designer-1.md` (Notes) — colours with fixed meanings, the panel header row
+with live numbers, scale bars or an honest “×40” label, the one live sentence, the filter pattern,
+controls, dividers, the page skeleton, cross-link chips. May programmers (and your done-checks)
+treat them as the site standard for the remaining work (T06, T13's fix, later polish), and could
+you point to that file from CEO.md so every agent sees it?
