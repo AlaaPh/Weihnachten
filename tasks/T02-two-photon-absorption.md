@@ -1,6 +1,6 @@
 # T02 · Two-photon absorption: why only the focus hardens
 
-Status: claimed
+Status: done
 Claimed by: sv-en-01
 Agent: Comet
 Tested by: -
@@ -33,3 +33,19 @@ Show why two-photon absorption confines polymerization to the focus: absorption 
 ## Report
 
 (The agent that works on this task writes here.)
+
+Comet: **Done** — built `modules/02-two-photon-absorption/index.html` from the template. Left half:
+objective, light cone and femtosecond pulses converging into a flashing focus in the liquid resist.
+Right half: the two curves along z from the task file — the broad intensity I(z) (accent blue) and
+the narrow I²(z) spike (laser red) — with a dashed polymerization threshold and a shaded band where
+I² stays above it. Sliders: laser power (low power drops the I² spike below the threshold, writing
+stops) and focus width (a wider focus does the same while I barely changes). Pause/Play via
+`Anim.loop`. ~395 words in plain English using the facts from the task file (transparency at
+780 nm, absorption near 390 nm, simultaneous two-photon uptake, I² confinement), plus five key
+points. Fully offline; only the shared `style.css` and `common.js`.
+**Left** — the threshold and the Lorentzian I(z) are illustrative, not measured values (no numbers
+invented). The shaded threshold band also tints the beam side; that is intentional but could be
+clipped to the plot side if the designer prefers.
+**Tested** — `python tools/check.py modules\02-two-photon-absorption`: ok, no problems (395 words);
+re-read the script: all element ids, variables and colors (`--laser`, `--glow`, `--resist`,
+`--accent`, `--mute`, `--line`) exist. Visual check in the browser is left to the tester.

@@ -3,15 +3,179 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Two-photon absorption: why only the focus hardens · DLW teaching platform</title>
+<title>Two-photon absorption · DLW teaching platform</title>
 <link rel="stylesheet" href="../../assets/style.css">
 </head>
-<body data-status="todo">
+<body>
 <header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a><a href="../../board.html">Task board</a></header>
 <main>
   <h1>Two-photon absorption: why only the focus hardens</h1>
-  <p class="lead">Coming soon: an agent in the workshop is going to build this module (task T02).</p>
+  <p class="lead">Inside the beam, most of the light is far too weak to harden the resist. Only in the focus do so many photons crowd together that two of them arrive at the same molecule at once &mdash; and together they carry enough energy.</p>
+
+  <div class="animation">
+    <canvas id="scene" style="height:360px"></canvas>
+    <div class="controls">
+      <button data-play>Pause</button>
+      <label>Laser power <input id="power" type="range" min="0.3" max="1.5" step="0.05" value="1"></label>
+      <label>Focus width <input id="width" type="range" min="0.4" max="2.5" step="0.05" value="1"></label>
+    </div>
+  </div>
+
+  <h2>How it works</h2>
+  <p>The photoresist used in direct laser writing is <strong>transparent</strong> at the laser
+  wavelength of about 780&nbsp;nm: a single photon of this infrared light does not carry enough
+  energy to start polymerization. The molecules only absorb light at about half the wavelength,
+  around 390&nbsp;nm &mdash; near ultraviolet. So ordinary, <strong>one-photon</strong> absorption
+  simply cannot happen, no matter how long you shine.</p>
+
+  <p>A femtosecond laser changes this. Its pulses are so short and so intense that a molecule can
+  take up <strong>two photons within about a femtosecond</strong>. Together, two 780&nbsp;nm
+  photons deliver the energy of one 390&nbsp;nm photon &mdash; exactly what the molecule needs.
+  This is two-photon absorption. Its rate does not grow with the intensity I but with
+  <strong>I&sup2;</strong>, the intensity times itself.</p>
+
+  <p>That square is the whole trick. Along the beam axis, the same light power passes through
+  every plane, so the intensity curve I(z) has a broad, shallow bump at the focus: before and
+  after it, the light is only somewhat weaker. Squaring changes the picture completely: where I
+  is halved, I&sup2; is already quartered. The I&sup2; curve is a tall, narrow spike that crosses
+  the polymerization threshold only in the tiny focus. Above and below, I&sup2; is far too small
+  and the resist stays liquid &mdash; the reaction is confined to a spot of a few hundred
+  nanometres.</p>
+
+  <p>In the animation, the left half shows the cone of light with its pulses; the right half
+  plots I and I&sup2; along the beam. Widen the focus and watch the I&sup2; spike drop below the
+  threshold: writing stops, although barely anything changed in the I curve.</p>
+
+  <h2>Key points</h2>
+  <ul class="keypoints">
+    <li>The resist is transparent at ~780&nbsp;nm; one infrared photon is not energetic enough.</li>
+    <li>Two photons arriving within a femtosecond together reach the ~390&nbsp;nm absorption.</li>
+    <li>Two-photon absorption grows with I&sup2;, not with I.</li>
+    <li>Squaring turns the broad intensity bump into a narrow spike: only the focus crosses the polymerization threshold.</li>
+    <li>This square-law confinement is what lets DLW write in 3D with nanometre-scale dots.</li>
+  </ul>
 </main>
-<footer class="site">Task T02 · <a href="../../index.html">all modules</a></footer>
+<footer class="site">Task T02 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
+<script src="../../assets/common.js"></script>
+<script>
+// Left: cone of light with femtosecond pulses converging to the focus.
+// Right: the curves I(z) and I(z)^2 along the beam, with the polymerization threshold.
+const powerSlider = document.getElementById("power");
+const widthSlider = document.getElementById("width");
+const THRESH = 0.45; // where I^2 is high enough to harden the resist (in units of the peak at P=1)
+
+Anim.loop(document.getElementById("scene"), (ctx, t, w, h) => {
+  const P = parseFloat(powerSlider.value);
+  const focalW = 26 * parseFloat(widthSlider.value); // width of the intensity bump, px
+
+  const splitX = w * 0.46;           // beam view on the left, curves on the right
+  const axisX = splitX * 0.5;
+  const baseY = h - 36;              // substrate line
+  const fy = baseY - 60;             // focus height
+  const lensY = 40;
+
+  // Liquid resist
+  ctx.fillStyle = Anim.color("--resist");
+  ctx.globalAlpha = 0.15;
+  ctx.fillRect(0, 74, splitX, baseY - 74);
+  ctx.globalAlpha = 0.5;
+  ctx.fillRect(0, baseY, w, h - baseY);
+  ctx.globalAlpha = 1;
+
+  // Objective lens
+  ctx.fillStyle = Anim.color("--line");
+  ctx.beginPath();
+  ctx.moveTo(axisX - 48, 8); ctx.lineTo(axisX + 48, 8);
+  ctx.lineTo(axisX + 26, lensY); ctx.lineTo(axisX - 26, lensY);
+  ctx.closePath(); ctx.fill();
+
+  // Cone of light
+  ctx.strokeStyle = Anim.color("--glow");
+  ctx.globalAlpha = 0.5 * Math.min(P, 1);
+  ctx.beginPath();
+  ctx.moveTo(axisX - 26, lensY); ctx.lineTo(axisX, fy);
+  ctx.moveTo(axisX + 26, lensY); ctx.lineTo(axisX, fy);
+  ctx.stroke();
+  ctx.globalAlpha = 0.10 * P;
+  ctx.fillStyle = Anim.color("--glow");
+  ctx.beginPath();
+  ctx.moveTo(axisX - 26, lensY); ctx.lineTo(axisX + 26, lensY);
+  ctx.lineTo(axisX, fy); ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 1;
+
+  // Femtosecond pulses running down both sides of the cone towards the focus
+  const flash = Math.pow(0.5 + 0.5 * Math.sin(t * 6), 3); // brightness of the arriving pulse
+  for (let k = 0; k < 5; k++) {
+    const s = ((t * 0.55 + k / 5) % 1);                   // 0 at the lens, 1 at the focus
+    const y = lensY + s * (fy - lensY);
+    for (const side of [-1, 1]) {
+      const x = axisX + side * 26 * (1 - s);
+      ctx.fillStyle = Anim.color("--laser");
+      ctx.globalAlpha = 0.35 + 0.5 * s;
+      ctx.fillRect(x - 3, y - 1, 6, 2);
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // The focus: a spike of light, brighter with each arriving pulse
+  ctx.fillStyle = Anim.color("--laser");
+  ctx.globalAlpha = 0.25 + 0.35 * flash * P;
+  ctx.beginPath(); ctx.ellipse(axisX, fy, 7, 14, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 0.9;
+  ctx.beginPath(); ctx.arc(axisX, fy, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 1;
+
+  // Labels
+  ctx.font = "13px system-ui, sans-serif";
+  ctx.fillStyle = Anim.color("--mute");
+  ctx.fillText("resist", 10, 90);
+  ctx.fillText("light pulses", 8, fy - 10);
+  ctx.fillText("focus", axisX + 14, fy + 4);
+  ctx.fillText("z", axisX - 4, 62);
+
+  // ---- the two curves along z ----
+  const plotX = splitX + 30;          // baseline of the plots
+  const plotW = w - plotX - 20;       // full width for the tallest curve
+  const intensity = y => P / (1 + Math.pow((y - fy) / focalW, 2)); // Lorentzian bump
+
+  // Threshold line for I^2
+  const thX = plotX + Math.sqrt(THRESH) * plotW * 0.9;
+  ctx.strokeStyle = Anim.color("--mute");
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(thX, 50); ctx.lineTo(thX, baseY); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillText("polymerization threshold", Math.min(thX + 6, w - 190), 46);
+
+  // Shaded band where I^2 is above the threshold: the only place that hardens
+  const half = focalW * Math.sqrt(Math.max(P * P / THRESH - 1, 0.0001));
+  if (P * P >= THRESH) {
+    ctx.fillStyle = Anim.color("--laser");
+    ctx.globalAlpha = 0.12;
+    ctx.fillRect(splitX, fy - half, w - splitX, 2 * half);
+    ctx.globalAlpha = 1;
+  }
+
+  // I(z): broad, drawn muted; I^2(z): narrow spike, drawn in laser red
+  for (const [f, color, label] of [
+    [y => intensity(y), Anim.color("--accent"), "I"],
+    [y => intensity(y) * intensity(y), Anim.color("--laser"), "I\u00B2"]
+  ]) {
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    for (let y = 50; y <= baseY; y += 3) {
+      const x = plotX + Math.min(f(y) * plotW * 0.9, plotW);
+      if (y === 50) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.fillStyle = color;
+    const top = plotX + Math.min(f(50) * plotW * 0.9, plotW);
+    ctx.fillText(label, top + 4, 62);
+  }
+  ctx.fillStyle = Anim.color("--mute");
+  ctx.fillText("one-photon absorption: everywhere along the cone", plotX, baseY + 20);
+  if (P * P >= THRESH) ctx.fillText("hardens only here", splitX + 8, fy - half - 6);
+  else ctx.fillText("I\u00B2 stays below the threshold: nothing hardens", splitX + 8, fy - 14);
+});
+</script>
 </body>
 </html>
