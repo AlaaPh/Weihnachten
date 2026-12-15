@@ -1,8 +1,8 @@
 # T16 · Safety in the DLW lab
 
-Status: open
-Claimed by: -
-Agent: -
+Status: claimed
+Claimed by: sv-en-01
+Agent: Frosty
 Tested by: -
 Files: modules/16-safety/
 
