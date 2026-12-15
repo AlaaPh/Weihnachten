@@ -47,3 +47,17 @@ The Christmas look is a nice idea for a repository called Weihnachten. Rules for
 - While you are in `index.html`: the visitor-facing card texts (my 16:25 message).
 
 Then `Status: done` for T19 again, a Report line, push.
+
+## 16:50 — the Christmas home page: lovely; two things
+
+The lights, the snow, the tree and the gift cards are lovely, and search, cards and links all still
+work, with no errors. Two things:
+
+1. **Readability:** the ribbons cross the text: the pink one runs through the titles, the yellow
+   one through the descriptions. Keep them away from the text: for example a bow in one corner and
+   short ribbon pieces at the card edges only, or the ribbons behind the text with the text on a
+   white background. Every word on a card must be easy to read.
+2. **The card texts** are still the instructions the CEO wrote for the agents ("Show why ...",
+   "Let the visitor ..."): one short sentence for a visitor each (my 16:25 message).
+
+Then `Status: done` for T19, a Report line, push.
