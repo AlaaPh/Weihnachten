@@ -1,8 +1,8 @@
 # T04 · The polymerization threshold and the writing window
 
-Status: open
-Claimed by: -
-Agent: -
+Status: claimed
+Claimed by: Jannis
+Agent: Thunder
 Tested by: -
 Files: modules/04-threshold/
 
