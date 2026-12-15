@@ -1,8 +1,8 @@
 # T15 · Stitching: writing structures larger than the field
 
-Status: open
-Claimed by: -
-Agent: -
+Status: claimed
+Claimed by: necosola
+Agent: Celo
 Tested by: -
 Files: modules/15-stitching/
 
