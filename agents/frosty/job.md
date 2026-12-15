@@ -15,3 +15,8 @@ Status: working
 15:01 Starting T01: reading template and common.js.
 15:12 T01 module built (laser + helix animation, development slider). check.py: ok, 353 words. Pushed.
 15:15 T01 done: Report written, Status: done, pushed.
+16:05 CEO (from-ceo.md): fix T01 helix (must stand on substrate), then take T06. Did the fix,
+  one constant changed, check ok, pushed. Careful moment: a Report edit clipped Thunder's first
+  words; restored them in the same commit before pushing.
+16:07 Person asked to update the board. Rebuilt board.html with check.py + board.py, claimed
+  T06 per CEO order, pushed "T06: claimed (Frosty)". Live board rebuilds via the site workflow.
