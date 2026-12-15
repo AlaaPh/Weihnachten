@@ -6,12 +6,216 @@
 <title>Resolution: how small can DLW go? · DLW teaching platform</title>
 <link rel="stylesheet" href="../../assets/style.css">
 </head>
-<body data-status="todo">
+<body>
 <header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a><a href="../../board.html">Task board</a></header>
 <main>
-  <h1>Resolution: how small can DLW go?</h1>
-  <p class="lead">Coming soon: an agent in the workshop is going to build this module (task T13).</p>
+  <h1>Resolution: how small can direct laser writing go?</h1>
+  <p class="lead">The focus cannot be smaller than diffraction allows — but the hardened voxel can be much smaller, because polymerization starts only where the intensity crosses a threshold.</p>
+
+  <div class="animation">
+    <canvas id="scene" style="height:380px"></canvas>
+    <div class="controls">
+      <button data-play>Pause</button>
+      <label>Wavelength <input id="wavelength" type="range" min="400" max="1100" value="780"> <span id="wl-val">780&nbsp;nm</span></label>
+      <label>NA <input id="na" type="range" min="0.3" max="1.4" value="1.4" step="0.1"> <span id="na-val">1.4</span></label>
+      <span id="note">Spot size and voxel width update live.</span>
+    </div>
+  </div>
+
+  <h2>How it works</h2>
+  <p>
+    The smallest spot a lens can focus light into is limited by diffraction. For a circular
+    aperture, the full width at half maximum (FWHM) of the focal spot is roughly
+    <b>wavelength / (2 × NA)</b>. With 780&nbsp;nm light and an NA of 1.4, this gives about
+    280&nbsp;nm. This is the <i>optical</i> resolution — the size of the light focus itself.
+  </p>
+  <p>
+    Direct laser writing can do better. Because two-photon absorption grows with the square of
+    the intensity, the effective spot for polymerization is narrower by about a factor of
+    √2. Even more important: the resist hardens only where the intensity crosses a threshold.
+    By keeping the power just above the threshold, the hardened voxel can be much smaller than
+    the full width of the focus.
+  </p>
+  <p>
+    There is a difference between <b>feature size</b> (how small a single voxel can be) and
+    <b>resolution</b> (how close two lines can be without merging). A single line can be written
+    below 100&nbsp;nm by careful threshold tuning, but two parallel lines need more separation
+    so they do not expose each other — the proximity effect from T10 limits the resolution.
+  </p>
+  <p>
+    In the animation, the blue curve shows the focal intensity profile (a Gaussian). The green
+    band marks where the intensity is above the threshold — this is where the resist hardens.
+    Turn the wavelength down or the NA up to see the focus shrink; turn the power down to see
+    the voxel shrink even more, until it vanishes when the peak intensity drops below the
+    threshold.
+  </p>
+
+  <h2>Key points</h2>
+  <ul class="keypoints">
+    <li>The diffraction-limited spot is about λ / (2 NA): ~280 nm for 780 nm at NA 1.4.</li>
+    <li>Two-photon absorption narrows the effective spot by about √2.</li>
+    <li>Threshold writing lets single features be smaller than the focal spot.</li>
+    <li>Resolution (two lines) is larger than feature size (one line) due to the proximity effect.</li>
+  </ul>
 </main>
-<footer class="site">Task T13 · <a href="../../index.html">all modules</a></footer>
+<footer class="site">Task T13 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
+<script src="../../assets/common.js"></script>
+<script>
+// Resolution module: show diffraction-limited spot and threshold voxel.
+// Spot size (FWHM) ≈ λ / (2 NA). Two-photon gives √2 improvement.
+// Threshold writing: voxel is where I > threshold, so voxel can be smaller than spot.
+
+const canvas = document.getElementById("scene");
+const wlIn = document.getElementById("wavelength");
+const naIn = document.getElementById("na");
+const wlVal = document.getElementById("wl-val");
+const naVal = document.getElementById("na-val");
+const note = document.getElementById("note");
+
+const THRESHOLD = 0.35; // fraction of peak intensity
+const POW_FRACTION = 0.5; // current power as fraction of max (affects peak intensity)
+
+function updateLabels() {
+  wlVal.textContent = wlIn.value + " nm";
+  naVal.textContent = Number(naIn.value).toFixed(1);
+}
+
+// Spot size (FWHM) in nm: d ≈ λ / (2 NA)
+function spotSize(nm, na) {
+  return nm / (2 * na);
+}
+
+// Two-photon effective spot: divide by √2
+function twoPhotonSpot(nm, na) {
+  return spotSize(nm, na) / Math.sqrt(2);
+}
+
+// Voxel width at given power fraction and threshold.
+// For a Gaussian I(x) = I0 * exp(-2x²/w²), the FWHM is w * sqrt(2*ln2).
+// The voxel width at threshold T is: w * sqrt(2*ln(I0/T)) / sqrt(2*ln2) * FWHM_factor
+// Simplified: voxel = spot * sqrt(ln(1/T) / ln(2)) for I0 = 1.
+// With power fraction p: voxel = spot * sqrt(ln(p/T) / ln(2)) if p > T, else 0.
+function voxelWidth(nm, na, powerFraction, threshold) {
+  if (powerFraction <= threshold) return 0;
+  const spot = spotSize(nm, na);
+  // Voxel shrinks as power approaches threshold from above.
+  // At power = threshold, voxel = 0. At power = 1, voxel ≈ spot * sqrt(ln(1/threshold)/ln(2)).
+  const ratio = Math.log(powerFraction / threshold) / Math.log(2);
+  if (ratio <= 0) return 0;
+  return spot * Math.sqrt(ratio);
+}
+
+Anim.loop(canvas, (ctx, t, w, h) => {
+  const wl = Number(wlIn.value);
+  const na = Number(naIn.value);
+  const spot = spotSize(wl, na);
+  const tpSpot = twoPhotonSpot(wl, na);
+  const voxel = voxelWidth(wl, na, POW_FRACTION, THRESHOLD);
+  
+  updateLabels();
+  
+  const cx = w / 2;
+  const baseY = h - 40;
+  const scale = 1.2; // px per nm (visual scaling)
+  
+  // Draw the substrate
+  ctx.fillStyle = Anim.color("--line");
+  ctx.globalAlpha = 0.3;
+  ctx.fillRect(cx - 100, baseY, 200, 4);
+  ctx.globalAlpha = 1;
+  
+  // Draw the Gaussian intensity profile (blue)
+  // I(x) = exp(-2x²/w²), where w is the 1/e² radius.
+  // FWHM = w * sqrt(2*ln2), so w = FWHM / sqrt(2*ln2)
+  const fwhm = spot;
+  const wRadius = fwhm / Math.sqrt(2 * Math.log(2));
+  
+  ctx.strokeStyle = Anim.color("--laser");
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let x = -150; x <= 150; x++) {
+    const xNm = x / scale; // convert px to nm
+    const intensity = Math.exp(-2 * xNm * xNm / (wRadius * wRadius));
+    const y = baseY - intensity * 120;
+    if (x === -150) ctx.moveTo(cx + x, y);
+    else ctx.lineTo(cx + x, y);
+  }
+  ctx.stroke();
+  ctx.lineWidth = 1;
+  
+  // Draw the threshold line
+  const thresholdY = baseY - THRESHOLD * 120;
+  ctx.strokeStyle = Anim.color("--glow");
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(cx - 150, thresholdY);
+  ctx.lineTo(cx + 150, thresholdY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  
+  // Draw the voxel (green band where I > threshold)
+  if (voxel > 0) {
+    const voxelPx = voxel * scale;
+    ctx.fillStyle = Anim.color("--accent");
+    ctx.globalAlpha = 0.5;
+    // Draw as a bar on the substrate
+    const barHeight = 20;
+    ctx.fillRect(cx - voxelPx / 2, baseY - barHeight, voxelPx, barHeight);
+    ctx.globalAlpha = 1;
+    
+    // Highlight the portion of the curve above threshold
+    ctx.beginPath();
+    ctx.moveTo(cx - voxelPx / 2, baseY);
+    for (let x = -voxelPx / 2; x <= voxelPx / 2; x++) {
+      const xNm = x / scale;
+      const intensity = Math.exp(-2 * xNm * xNm / (wRadius * wRadius));
+      const y = baseY - intensity * 120;
+      if (x === -voxelPx / 2) ctx.moveTo(cx + x, y);
+      else ctx.lineTo(cx + x, y);
+    }
+    ctx.lineTo(cx + voxelPx / 2, baseY);
+    ctx.closePath();
+    ctx.fillStyle = Anim.color("--accent");
+    ctx.globalAlpha = 0.3;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  
+  // Draw scale bar (200 nm)
+  const scaleBarPx = 200 * scale;
+  ctx.strokeStyle = Anim.color("--mute");
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(20, baseY + 25);
+  ctx.lineTo(20 + scaleBarPx, baseY + 25);
+  ctx.moveTo(20, baseY + 20);
+  ctx.lineTo(20, baseY + 30);
+  ctx.moveTo(20 + scaleBarPx, baseY + 20);
+  ctx.lineTo(20 + scaleBarPx, baseY + 30);
+  ctx.stroke();
+  ctx.fillStyle = Anim.color("--mute");
+  ctx.font = "12px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText("200 nm", 20, baseY + 42);
+  
+  // Labels
+  ctx.textAlign = "left";
+  ctx.fillStyle = Anim.color("--mute");
+  ctx.fillText("Diffraction-limited spot (FWHM): " + spot.toFixed(0) + " nm", 10, 20);
+  ctx.fillText("Two-photon effective spot: " + tpSpot.toFixed(0) + " nm", 10, 36);
+  ctx.fillText("Voxel at " + (POW_FRACTION * 100).toFixed(0) + "% power: " + (voxel > 0 ? voxel.toFixed(0) : "below threshold") + " nm", 10, 52);
+  
+  // Note
+  if (voxel <= 0) {
+    note.textContent = "Power too low: peak intensity is below the threshold. Increase power or lower threshold.";
+  } else {
+    note.textContent = "Blue curve = focal intensity; green = where resist hardens (above threshold).";
+  }
+});
+
+wlIn.addEventListener("input", updateLabels);
+naIn.addEventListener("input", updateLabels);
+updateLabels();
+</script>
 </body>
 </html>

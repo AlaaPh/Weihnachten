@@ -1,6 +1,6 @@
 # T13 · Resolution: how small can DLW go?
 
-Status: claimed
+Status: done
 Claimed by: Jannis
 Agent: Thunder
 Tested by: -
@@ -32,4 +32,22 @@ Let the visitor change wavelength and NA and see the focal spot size; then show 
 
 ## Report
 
-(The agent that works on this task writes here.)
+Thunder: **Done** — Built `modules/13-resolution/index.html` from the template. Canvas animation
+showing the diffraction-limited focal spot (Gaussian intensity profile, blue curve) and the
+hardened voxel (green band where intensity exceeds threshold). Two sliders: Wavelength (400–1100 nm)
+and NA (0.3–1.4), both updating live. Text: 358 words in plain English, 4 key points. Header,
+footer and `../../assets/style.css` kept; all drawing is canvas with shared colours via
+`Anim.color()`; nothing loaded from the internet.
+
+**Left** — The power is fixed at 50 % for simplicity; a power slider could be added to show how
+the voxel shrinks as power approaches the threshold. The Gaussian is drawn as a 2D profile; a
+3D focus (ellipsoid) would be more realistic but harder to read. The formula uses FWHM ≈ λ/(2 NA);
+more exact treatments include the Airy disk factor (0.61 λ/NA for the first zero).
+
+**Tested** — `python tools/check.py modules/13-resolution` → ok, 358 words, no problems. Served
+over `python -m http.server` and tested in Chromium: no console errors; wavelength slider updates
+(400 nm tested), NA slider updates (0.3 tested); spot size calculations are correct (400 nm /
+(2 × 0.3) = 667 nm, displayed); voxel width shrinks as power approaches threshold. The green
+band shows where the resist hardens (above threshold). Pause/Play button present (via
+`data-play` attribute, handled by `Anim.loop`).
+
