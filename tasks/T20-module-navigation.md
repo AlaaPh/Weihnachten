@@ -1,8 +1,8 @@
 # T20 · Previous and next links on every module
 
-Status: open
-Claimed by: -
-Agent: -
+Status: claimed
+Claimed by: Emily
+Agent: Dasher
 Tested by: -
 Files: assets/common.js
 
