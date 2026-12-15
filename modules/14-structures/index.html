@@ -5,13 +5,294 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>What people build with DLW · DLW teaching platform</title>
 <link rel="stylesheet" href="../../assets/style.css">
+<style>
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:20px 0}
+.gallery figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
+.gallery figcaption{font-size:13px;color:var(--mute);margin-top:8px}
+@media (max-width:640px){.gallery{grid-template-columns:1fr 1fr}}
+@media (max-width:420px){.gallery{grid-template-columns:1fr}}
+</style>
 </head>
-<body data-status="todo">
+<body>
 <header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a><a href="../../board.html">Task board</a></header>
 <main>
-  <h1>What people build with DLW</h1>
-  <p class="lead">Coming soon: an agent in the workshop is going to build this module (task T14).</p>
+  <h1>What people build with direct laser writing</h1>
+  <p class="lead">From photonic crystals to micro-robots: DLW can print almost any 3D shape at the microscale. Here are some examples.</p>
+
+  <div class="gallery">
+    <figure>
+      <canvas id="woodpile" style="width:100%;height:180px"></canvas>
+      <figcaption><b>Woodpile crystal</b><br>Stacked rods, each layer turned 90°. Light cannot propagate through — a mirror for certain colours.</figcaption>
+    </figure>
+    <figure>
+      <canvas id="lens" style="width:100%;height:180px"></canvas>
+      <figcaption><b>Micro-lens</b><br>A tiny lens, printed directly onto a fibre tip or into a chip. Focuses light into a spot smaller than a cell.</figcaption>
+    </figure>
+    <figure>
+      <canvas id="metamaterial" style="width:100%;height:180px"></canvas>
+      <figcaption><b>Mechanical metamaterial</b><br>A lattice that gets wider when stretched (negative Poisson's ratio). Impossible in bulk, easy as a micro-structure.</figcaption>
+    </figure>
+    <figure>
+      <canvas id="scaffold" style="width:100%;height:180px"></canvas>
+      <figcaption><b>Cell scaffold</b><br>A 3D cage for cells to grow in. Pores let nutrients flow in; cells crawl along the struts and build tissue.</figcaption>
+    </figure>
+  </div>
+
+  <div class="animation">
+    <canvas id="scene" style="height:280px"></canvas>
+    <div class="controls">
+      <button data-play>Pause</button>
+      <span id="note">Rotate the gallery to see the 3D shapes.</span>
+    </div>
+  </div>
+
+  <h2>How it works</h2>
+  <p>
+    Direct laser writing is a 3D printer for the microscale. Because the focus is smaller than a
+    bacterium, it can print features that are invisible to the naked eye. The examples above show
+    just a few of the things researchers build.
+  </p>
+  <p>
+    <b>Woodpile photonic crystals</b> are stacks of parallel rods, with each layer rotated by
+    90 degrees. The periodic structure blocks light of certain wavelengths — like a semiconductor
+    blocks electrons, but for photons. These crystals can trap light and are used in lasers and
+    quantum optics.
+  </p>
+  <p>
+    <b>Micro-optics</b> include lenses, mirrors and even complete optical systems printed directly
+    onto fibres or into chips. A lens printed on a fibre tip can couple light into a single cell
+    or a waveguide. Because the lens is printed in place, no alignment is needed.
+  </p>
+  <p>
+    <b>Mechanical metamaterials</b> are lattices designed to have unusual properties. The
+    auxetic structure above (re-entrant honeycomb) gets wider when you pull it — a negative
+    Poisson's ratio. Such materials absorb shocks better than ordinary foam.
+  </p>
+  <p>
+    <b>Scaffolds for cell biology</b> give cells a 3D home. Cells crawl along the struts, divide
+    and differentiate. By printing channels, researchers can flow nutrients through the scaffold
+    — a mini-organ on a chip.
+  </p>
+
+  <h2>Key points</h2>
+  <ul class="keypoints">
+    <li>Woodpile crystals block light like semiconductors block electrons.</li>
+    <li>Micro-lenses can be printed directly onto fibres — no alignment needed.</li>
+    <li>Metamaterials get their properties from structure, not from the material itself.</li>
+    <li>Scaffolds let cells grow in 3D, with channels for nutrients and waste.</li>
+  </ul>
 </main>
-<footer class="site">Task T14 · <a href="../../index.html">all modules</a></footer>
+<footer class="site">Task T14 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
+<script src="../../assets/common.js"></script>
+<script>
+// T14: Gallery of structures with slow rotation.
+// Each canvas draws a 3D-looking structure using simple 2D canvas commands.
+
+function drawWoodpile(ctx, w, h, rot) {
+  const cx = w / 2, cy = h / 2;
+  const layers = 5;
+  const rodW = 50, rodH = 8, spacing = 14;
+  
+  for (let i = 0; i < layers; i++) {
+    const y = cy - (layers - 1) * spacing / 2 + i * spacing;
+    const isEven = i % 2 === 0;
+    const rods = isEven ? 5 : 4;
+    const offset = isEven ? 0 : rodW / 2 + spacing / 4;
+    
+    ctx.fillStyle = i % 4 === 0 ? Anim.color("--laser") : 
+                    i % 4 === 1 ? Anim.color("--accent") :
+                    i % 4 === 2 ? Anim.color("--glow") : Anim.color("--line");
+    ctx.globalAlpha = 0.8;
+    
+    for (let j = 0; j < rods; j++) {
+      const x = cx - (rods - 1) * (rodW + spacing / 2) / 2 + j * (rodW + spacing / 2) + offset;
+      // Simple pseudo-3D: shift based on rotation
+      const shift = Math.sin(rot) * (i - layers / 2) * 3;
+      ctx.fillRect(x + shift - rodW / 2, y - rodH / 2, rodW, rodH);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawLens(ctx, w, h, rot) {
+  const cx = w / 2, cy = h / 2;
+  
+  // Fibre tip (rectangle)
+  ctx.fillStyle = Anim.color("--line");
+  ctx.globalAlpha = 0.4;
+  const fibreShift = Math.sin(rot) * 10;
+  ctx.fillRect(cx - 30 + fibreShift, cy - 15, 60, 30);
+  
+  // Lens (curved on top)
+  ctx.fillStyle = Anim.color("--accent");
+  ctx.globalAlpha = 0.7;
+  ctx.beginPath();
+  ctx.arc(cx + fibreShift, cy - 15, 25, Math.PI, 0);
+  ctx.fill();
+  
+  // Light rays (dashed)
+  ctx.strokeStyle = Anim.color("--laser");
+  ctx.setLineDash([3, 3]);
+  ctx.globalAlpha = 0.5;
+  ctx.beginPath();
+  ctx.moveTo(cx - 40 + fibreShift, cy - 50);
+  ctx.lineTo(cx + fibreShift, cy - 15);
+  ctx.lineTo(cx + 40 + fibreShift, cy + 20);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+}
+
+function drawMetamaterial(ctx, w, h, rot) {
+  const cx = w / 2, cy = h / 2;
+  const cells = 4;
+  const cellSize = 28;
+  const shift = Math.sin(rot) * 8;
+  
+  ctx.strokeStyle = Anim.color("--glow");
+  ctx.lineWidth = 2;
+  
+  // Re-entrant honeycomb: each cell is a bow-tie shape
+  for (let i = 0; i < cells; i++) {
+    for (let j = 0; j < cells; j++) {
+      const x = cx - cells * cellSize / 2 + j * cellSize + (i % 2) * cellSize / 2 + shift * (j - cells / 2) / cells;
+      const y = cy - cells * cellSize / 2 + i * cellSize;
+      
+      // Bow-tie cell
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + cellSize * 0.4, y + cellSize * 0.3);
+      ctx.lineTo(x, y + cellSize * 0.6);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x + cellSize, y);
+      ctx.lineTo(x + cellSize * 0.6, y + cellSize * 0.3);
+      ctx.lineTo(x + cellSize, y + cellSize * 0.6);
+      ctx.stroke();
+      // Horizontal connectors
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + cellSize, y);
+      ctx.moveTo(x, y + cellSize * 0.6);
+      ctx.lineTo(x + cellSize, y + cellSize * 0.6);
+      ctx.stroke();
+    }
+  }
+  ctx.lineWidth = 1;
+}
+
+function drawScaffold(ctx, w, h, rot) {
+  const cx = w / 2, cy = h / 2;
+  const layers = 4;
+  const spacing = 22;
+  const shift = Math.sin(rot) * 6;
+  
+  ctx.strokeStyle = Anim.color("--accent");
+  ctx.lineWidth = 1.5;
+  ctx.globalAlpha = 0.7;
+  
+  // 3D grid scaffold
+  for (let z = 0; z < layers; z++) {
+    const y = cy - (layers - 1) * spacing / 2 + z * spacing;
+    const layerShift = shift * (z - layers / 2) / layers;
+    
+    // Grid lines in x direction
+    for (let i = 0; i <= 4; i++) {
+      const x0 = cx - 50 + layerShift;
+      const x1 = cx + 50 + layerShift;
+      const y0 = y - 40 + i * 20;
+      const y1 = y + 40 - i * 20;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+    }
+    // Grid lines in y direction (pseudo)
+    for (let i = 0; i <= 4; i++) {
+      const x = cx - 50 + i * 25 + layerShift;
+      ctx.beginPath();
+      ctx.moveTo(x, y - 40 + i * 5);
+      ctx.lineTo(x + 20, y + 40 - i * 5);
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+  ctx.lineWidth = 1;
+}
+
+// Main animation loop for the gallery
+const canvases = [
+  { id: "woodpile", draw: drawWoodpile },
+  { id: "lens", draw: drawLens },
+  { id: "metamaterial", draw: drawMetamaterial },
+  { id: "scaffold", draw: drawScaffold }
+];
+
+function animateGallery() {
+  const t = performance.now() / 1000;
+  const rot = t * 0.3; // slow rotation
+  
+  canvases.forEach(({ id, draw }) => {
+    const canvas = document.getElementById(id);
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width = canvas.offsetWidth;
+    const h = canvas.height = canvas.offsetHeight;
+    draw(ctx, w, h, rot);
+  });
+  
+  requestAnimationFrame(animateGallery);
+}
+
+// Start the gallery animation
+animateGallery();
+
+// Main scene: show all four structures in a rotating carousel
+const scene = document.getElementById("scene");
+const note = document.getElementById("note");
+
+const structures = [
+  { name: "Woodpile crystal", draw: drawWoodpile, color: "--laser" },
+  { name: "Micro-lens", draw: drawLens, color: "--accent" },
+  { name: "Metamaterial", draw: drawMetamaterial, color: "--glow" },
+  { name: "Cell scaffold", draw: drawScaffold, color: "--line" }
+];
+
+let currentIndex = 0;
+const switchInterval = 4; // seconds per structure
+
+Anim.loop(scene, (ctx, t, w, h) => {
+  const cycleT = t % (switchInterval * structures.length);
+  const index = Math.floor(cycleT / switchInterval);
+  const progress = (cycleT % switchInterval) / switchInterval;
+  
+  const current = structures[index];
+  
+  // Fade transition
+  ctx.globalAlpha = Math.min(1, progress * 3);
+  current.draw(ctx, w, h, t * 0.5);
+  ctx.globalAlpha = 1;
+  
+  // Label
+  ctx.fillStyle = Anim.color("--mute");
+  ctx.font = "14px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(current.name, w / 2, h - 15);
+  
+  // Progress indicator
+  const dotSpacing = 24;
+  const totalWidth = (structures.length - 1) * dotSpacing;
+  const startX = (w - totalWidth) / 2;
+  
+  structures.forEach((_, i) => {
+    ctx.fillStyle = i === index ? Anim.color("--laser") : Anim.color("--line");
+    ctx.beginPath();
+    ctx.arc(startX + i * dotSpacing, h - 35, i === index ? 5 : 3, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  
+  note.textContent = `${current.name} — rotating view (${Math.round(progress * 100)} % of ${switchInterval} s)`;
+});
+</script>
 </body>
 </html>

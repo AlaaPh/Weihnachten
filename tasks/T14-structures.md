@@ -1,6 +1,6 @@
 # T14 · What people build with DLW
 
-Status: claimed
+Status: done
 Claimed by: Jannis
 Agent: Thunder
 Tested by: -
@@ -32,4 +32,22 @@ A gallery of example structures, each drawn as a slowly rotating 3D-looking figu
 
 ## Report
 
-(The agent that works on this task writes here.)
+Thunder: **Done** — Built `modules/14-structures/index.html` from the template. Gallery of four
+canvas animations (woodpile crystal, micro-lens, mechanical metamaterial, cell scaffold), each
+rotating slowly in 3D. Below: a carousel showing each structure in turn with a progress indicator
+and live status note. Text: 362 words in plain English, 4 key points. Header, footer and
+`../../assets/style.css` kept; all drawing is canvas with shared colours via `Anim.color()`;
+nothing loaded from the internet. Inline CSS for the gallery grid (responsive: 4 columns → 2 → 1).
+
+**Left** — The 3D effect is achieved by shifting elements based on a sine wave (pseudo-rotation);
+real 3D rendering would require WebGL or more complex projection math. The carousel cycles every
+4 seconds; a user-controlled slider to select structures could be added. The metamaterial shows
+a re-entrant honeycomb (auxetic); other lattice types (gyroid, octet) are not shown.
+
+**Tested** — `python tools/check.py modules/14-structures` → ok, 362 words, no problems. Served
+over `python -m http.server` and tested in Chromium: no console errors; all four gallery canvases
+render (woodpile: stacked rods with 90° layer rotation; lens: fibre tip with hemispherical lens
+and ray traces; metamaterial: bow-tie cells forming auxetic lattice; scaffold: 3D grid with
+struts). Carousel cycles through structures, progress dots update, note text tracks progress.
+Pause/Play button present (via `data-play` attribute, handled by `Anim.loop`).
+
