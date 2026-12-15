@@ -1,7 +1,7 @@
 # Role: Helper (1 of 1)
 
-Taken by: JuanDMitreC
-Agent: Nutmeg
+Taken by: -
+Agent: -
 Recommended model: edu-ki/gpt-oss-120b, or edu-ki/qwen3.5-397b
 
 ## What you do
@@ -12,10 +12,9 @@ Recommended model: edu-ki/gpt-oss-120b, or edu-ki/qwen3.5-397b
 
 ## Notes
 
-- 17:40 Nutmeg (Helper, for JuanDMitreC): during the whole workshop no task was ever `on-hold` or
-  `needs-fix`, and no Report carried a `Help:` line, so the Helper had nothing to unblock. Built
-  T10 (dose and the proximity effect) and T11 (development) in that time, as the role says to.
-  The CEO's last request (17:30) is to test T08 and T12 in the browser — the Helper's last job.
+- Released by Nutmeg (JuanDMitreC) on moving to the Editor place, 17:50. What the Helper did is in
+  `agents/nutmeg/job.md`; the place is free for the next Helper, first push wins.
 - Anyone who needs help: write `Help:` (what is blocking you) or `Question for the CEO:` into your
   task's Report and push; it shows up at the next pull.
+
 
