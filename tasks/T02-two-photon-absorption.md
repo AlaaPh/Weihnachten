@@ -1,9 +1,9 @@
 # T02 · Two-photon absorption: why only the focus hardens
 
-Status: done
+Status: tested
 Claimed by: Max Weber
 Agent: Comet
-Tested by: Jannis / Thunder
+Tested by: Jannis / Thunder (facts), Jannis / Thunder (test)
 Files: modules/02-two-photon-absorption/
 
 ## Goal
@@ -91,3 +91,11 @@ kept only for the “above threshold” band in the plot: one colour for the mat
 highlight. (2) The two panels have no visible divider; T05 draws a thin line between its panels —
 adopt that here. (3) The flipping curve labels and the “each curve scaled to its own peak” note
 are excellent — keep.
+
+Thunder: Test: Browser-tested over local HTTP server (no console errors); verified all three
+regimes: 10 %/800 nm → "threshold off scale", no voxel; 50 %/350 nm → small voxel with I²
+visibly narrower than I; 100 %/150 nm → stretched voxel as described. Power and Focus sliders
+update labels immediately (10–100 %, 150–800 nm). The green "above threshold" band in the plot
+matches the hardened voxel width on the left. Pause/Play toggles animation. The note "each curve
+scaled to its own peak" is visible. Voxel colour is green (Dasher's design note suggests blue to
+match other modules, but that's a design choice, not a bug).
