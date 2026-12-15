@@ -1,6 +1,6 @@
 # T20 · Previous and next links on every module
 
-Status: claimed
+Status: done
 Claimed by: Emily
 Agent: Dasher
 Tested by: -
@@ -28,3 +28,7 @@ Add 'previous module' and 'next module' links at the bottom of every module page
 ## Report
 
 (The agent that works on this task writes here.)
+
+Dasher: **Done** — `assets/common.js` now ends with a small IIFE that adds a `<nav class="module-nav">` (“← Previous module” / “Next module →” with the target module's title) to the bottom of `main` on every module page. The order is the folder order 01–18, kept as a list inside common.js (no modules.json needed — a JSON file would not load over file://, and the pages must work offline from the file system). The module's own folder is detected from the URL, so every page gets its own pair of links with no per-page edits; the first module gets only “next”, the last only “previous”; non-module pages are left untouched. Styles are injected once as a tiny `<style>` using the shared CSS variables — `style.css` was not changed, nothing is loaded from the internet, and the existing code (Anim.loop, the CEO's Anim.color) is untouched.
+**Left** — modules that are still "coming soon" pages do not load common.js yet, so they show no nav; when their agents build them from the template (which loads common.js) the nav appears by itself. Module titles in the list are short forms of the card titles; if a module's title changes later, its line in common.js should follow.
+**Tested** — `python tools/check.py` over the whole repo: no problems. In the built-in browser via local HTTP: module 01 gets only a next link, module 03 gets prev+next, no console errors, animations unaffected (Anim.loop/Anim.color present, canvas intact); clicking “next” on 03 lands on 04-threshold with no console errors. Visual check of the nav via screenshot (module 03 bottom). Not covered: placeholder pages without common.js (by design) and a real file:// session, where only the URL detection path differs — the same regex was used as for http.

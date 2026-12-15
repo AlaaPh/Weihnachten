@@ -54,3 +54,61 @@ window.Anim = {
     return this._colors.get(name);
   },
 };
+
+// Previous and next links at the bottom of every module page, added by this file so no module
+// has to be edited (task T20). The order is the order of the folders in modules/, 01 to 18.
+(function () {
+  const modules = [
+    ["01-what-is-dlw", "What is direct laser writing?"],
+    ["02-two-photon-absorption", "Two-photon absorption"],
+    ["03-voxel", "The voxel: size and shape"],
+    ["04-threshold", "The polymerization threshold"],
+    ["05-photoresists", "Photoresists: negative and positive"],
+    ["06-setup", "The DLW setup"],
+    ["07-scanning", "Galvo or piezo: moving the focus"],
+    ["08-slicing-hatching", "Slicing and hatching"],
+    ["09-immersion", "Oil immersion, dip-in and air objectives"],
+    ["10-proximity-dose", "Dose and the proximity effect"],
+    ["11-development", "Development"],
+    ["12-shrinkage", "Shrinkage and distortion"],
+    ["13-resolution", "Resolution: how small can DLW go?"],
+    ["14-structures", "What people build with DLW"],
+    ["15-stitching", "Stitching"],
+    ["16-safety", "Safety in the DLW lab"],
+    ["17-glossary", "Glossary"],
+    ["18-quiz", "Quiz: test yourself"],
+  ];
+  let folder = (location.pathname.replace(/index\.html$/, "").match(/modules\/([^/]+)\/?$/) || [])[1];
+  try { folder = folder && decodeURIComponent(folder); } catch (e) { /* leave it as it is */ }
+  const i = modules.findIndex(function (m) { return m[0].toLowerCase() === (folder || "").toLowerCase(); });
+  if (i < 0) return; // not a module page: change nothing
+
+  if (!document.getElementById("module-nav-style")) {
+    const css = document.createElement("style");
+    css.id = "module-nav-style";
+    css.textContent =
+      ".module-nav{display:flex;gap:14px;margin-top:36px;padding-top:16px;border-top:1px solid var(--line)}" +
+      ".module-nav a{flex:0 1 50%;text-decoration:none;color:var(--accent)}" +
+      ".module-nav a:hover{color:var(--laser)}" +
+      ".module-nav a.next{text-align:right;margin-left:auto}" +
+      ".module-nav .dir{display:block;font-size:13px;color:var(--mute)}";
+    document.head.appendChild(css);
+  }
+  function link(pos, entry) {
+    const a = document.createElement("a");
+    a.className = pos;
+    a.href = "../" + entry[0] + "/index.html";
+    const dir = document.createElement("span");
+    dir.className = "dir";
+    dir.textContent = pos === "prev" ? "← Previous module" : "Next module →";
+    a.appendChild(dir);
+    a.appendChild(document.createTextNode(entry[1]));
+    return a;
+  }
+  const nav = document.createElement("nav");
+  nav.className = "module-nav";
+  nav.setAttribute("aria-label", "More modules");
+  if (i > 0) nav.appendChild(link("prev", modules[i - 1]));
+  if (i < modules.length - 1) nav.appendChild(link("next", modules[i + 1]));
+  (document.querySelector("main") || document.body).appendChild(nav);
+})();

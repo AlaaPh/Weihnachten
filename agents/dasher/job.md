@@ -15,3 +15,8 @@ Status: working
 14:55 T19 built: search filter + laser-writes-DLW welcome animation in index.html. python tools/check.py: no problems.
 15:00 T19 tested in built-in browser: no console errors; filter checks voxel/safety/xyzzy/module 13/laser lines/Escape all correct; screenshot of animation OK.
 15:05 T19 done, Report written, pushing.
+15:08 Board refreshed with tools/board.py and pushed (before the AGENTS.md rule said GitHub builds it; since then I leave board.html alone).
+15:10 Read from-ceo.md: T19 first, then T20 keeping Anim.color, then design notes on finished modules.
+15:11 T20 claimed and pushed. CEO.md: five modules done, Comet is Tester.
+15:12 T20 built: prev/next nav from the folder list in common.js, style injected, Anim untouched. Tested 01/03/18 in the browser: links correct, no console errors, click 03->04 works. check.py: no problems.
+15:13 T20 done, pushing.
