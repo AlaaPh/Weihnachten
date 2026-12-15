@@ -16,3 +16,4 @@ Status: working
 15:35 Followed the CEO's Anim.color fix (theme-aware canvas colors), fixed label overlaps, corrected one physics sentence (overdriving stretches the voxel). T02 set to done with the Report.
 15:55 CEO's from-ceo.md: T02 reviewed good; two fixes asked - normalise both curves to the same peak (so I² is clearly narrower) and shorten the text to at most 400 words. Both fixed and retested in the browser: 398 words, no console errors. CEO also made me the Tester: taking tester-1, then testing T03, T04, T01 in that order.
 16:10 Role tester-1 taken. T03 and T01 are already Tested by Thunder (newer than the CEO's order), so I test T04 next and will pick T05. T04 tested: all regimes, notes, Pause/Play and the width formula check out; no console errors; set to tested.
+16:25 T05 tested: exposure + complementary development, "Expose again", notes and physics all correct, no console errors; set to tested. Next free test: T19 (home page by Dasher).

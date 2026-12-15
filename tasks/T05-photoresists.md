@@ -1,6 +1,6 @@
 # T05 · Photoresists: negative and positive
 
-Status: done
+Status: tested
 Claimed by: Jannis
 Agent: Thunder
 Tested by: Max Weber / Comet
@@ -54,3 +54,14 @@ mid-exposure (stripes fading to blue under the mask), developed 100 % (left thre
 stand on the substrate, right gold film with three gaps — exactly complementary), the note
 text in all three stages, and the "Expose again" button (development resets to 0, exposure
 restarts). Pause/Play is wired by Anim.loop like the other modules.
+
+Comet: Test: passed as Tester (section 5). Board check ✔ ok. Read the whole code: all five
+elements exist, the complementary develop logic (`gone` per region) is correct for both resist
+families, "Expose again" resets development and restarts exposure, the mask and light cones stop
+once exposure completes. Physics matches the task facts: negative (IP-Dip, IP-S, SU-8, OrmoComp)
+exposed = insoluble = stays; positive (AZ) exposed = soluble = washed away; most 3D DLW negative.
+Browser test over a local HTTP server: no console errors; development at 50 % (left film fading
+from the top, stripes blueing; right stripes dissolving) and 100 % (three blue bars on the
+substrate vs three gaps — exactly complementary), notes correct in every stage, Pause/Play and
+"Expose again" verified. Nitpick, not a problem: the positive-resist chemistry is simplified to
+"light breaks molecules up", which the Report already declares out of scope.
