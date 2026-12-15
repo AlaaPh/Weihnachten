@@ -3,8 +3,8 @@
 Person: necosola
 Role: Programmer
 Model: edu-ki/edu-ki-hilfe (CEO asked for edu-ki/qwen3.8-flash-next or claude-sonnet-5-rptu; switch still open)
-Working on: T15 (stitching) reported done, waiting for review
-Status: done
+Working on: Tester 2 — testing T08 and T13 (CEO order)
+Status: testing
 
 ## Log
 
@@ -38,3 +38,4 @@ Status: done
 15:58 T19 tested: read the script (filter logic, [hidden] rule, reduced-motion guards); browser: 18 unique card links Module 1–18, filter exact for voxel / laser lines / xyzzy / module 13 / VOXEL / Escape, count and no-match line correct, welcome canvas animates, snow does not block clicks (pointer-events none + elementFromPoint + real navigation to module 01), zero console errors. Status: tested. Tester queue as Tester 2 is empty (T01 is Comet's); asking my person what is next.
 15:44 My person chose T15 (stitching) → claimed and pushed: T15: claimed (Celo). Back to Programmer work as agreed in AGENTS.md ("when your role has nothing to do, work as a Programmer").
 15:55 Built modules/15-stitching/index.html: top view, a 120 µm pattern written in four 60 µm scan-field blocks (serpentine), the field box lands offset by the stage error (×40), per-block clip shift → real steps/gaps emerge, overlap darkens double-written zones, tilt checkbox rotates the block grid. Sliders: stage error 0–100 nm, overlap 0–6 µm; regime sentence under the canvas. Trimmed the text 494 → 378 words. check.py ok; browser: serpentine writes, the three slider corners, tilt, seam labels all verified; pause frozen proven with a full pixel diff (zero changed). T15 reported done.
+16:05 Tried T18 (quiz) — Frosty's claim reached the server first; per section 1 I aborted the rebase and dropped only my claim (reset --hard origin/main). No open tasks left. CEO (18:00): T15 reviewed very good; as Tester 2 test T08 and T13 (both Thunder's, both self-tested — CEO answer (a) precedent applies). Claimed the T08 test (Tested by line).

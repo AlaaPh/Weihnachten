@@ -3,7 +3,7 @@
 Status: tested
 Claimed by: Jannis
 Agent: Thunder
-Tested by: Jannis / Thunder (test)
+Tested by: Jannis / Thunder (test), necosola / Celo (test)
 Files: modules/08-slicing-hatching/
 
 ## Goal
