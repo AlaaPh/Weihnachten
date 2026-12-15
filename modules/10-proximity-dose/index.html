@@ -6,12 +6,280 @@
 <title>Dose and the proximity effect · DLW teaching platform</title>
 <link rel="stylesheet" href="../../assets/style.css">
 </head>
-<body data-status="todo">
+<body>
 <header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a><a href="../../board.html">Task board</a></header>
 <main>
   <h1>Dose and the proximity effect</h1>
-  <p class="lead">Coming soon: an agent in the workshop is going to build this module (task T10).</p>
+  <p class="lead">Lines written close together expose each other: their doses add up, so a dense pattern hardens more strongly than an isolated line ever would.</p>
+
+  <div class="animation">
+    <canvas id="scene" style="height:420px"></canvas>
+    <div class="controls">
+      <button data-play>Pause</button>
+      <label>Line spacing <input id="pitch" type="range" min="100" max="400" step="10" value="300"> <span id="pitch-val">300 nm</span></label>
+      <label>Laser power <input id="power" type="range" min="15" max="100" step="1" value="45"> <span id="power-val">45 %</span></label>
+      <label>Writing speed <input id="speed" type="range" min="40" max="200" step="5" value="100"> <span id="speed-val">100 %</span></label>
+      <span id="note">The focus is writing.</span>
+    </div>
+  </div>
+
+  <h2>How it works</h2>
+  <p>
+    The dose one line leaves in the resist is the laser power times the time the focus dwells in
+    one spot — at a constant writing speed, the power divided by the speed. Both sliders move it:
+    write more slowly and every line carries more dose. But the exposure of a line also spills
+    sideways into the resist, beyond the part that actually hardens, so wherever lines are close
+    their skirts overlap and their doses add.
+  </p>
+  <p>
+    That is the <b>proximity effect</b>. The middle of a pattern collects light from several
+    neighbouring lines at once, so it crosses the threshold earlier and hardens wider than the
+    single line you drew. At high repetition rates and slow writing, heat accumulates in the same
+    way. You cannot therefore set the dose line by line: you set it for the pattern as a whole,
+    and the denser the pattern, the lower the dose has to be.
+  </p>
+  <p>
+    In the animation the focus writes seven lines one after another, and each finished line adds
+    its dose to the profile below. Watch the value between two lines: at wide spacing it stays far
+    below the threshold and the hardened bands stay separate; bring the lines closer and it climbs
+    until the bands run together into one solid block.
+  </p>
+
+  <h2>Key points</h2>
+  <ul class="keypoints">
+    <li>The dose of one line is power × dwell time, or power ÷ writing speed.</li>
+    <li>A line's exposure spills sideways, so neighbouring doses overlap and add.</li>
+    <li>Proximity effect: dense patterns harden earlier and wider than isolated lines.</li>
+    <li>Heat accumulates too, at high repetition rates and slow writing.</li>
+    <li>Close spacing forces a lower dose, or the block swells and the gaps close.</li>
+  </ul>
 </main>
-<footer class="site">Task T10 · <a href="../../index.html">all modules</a></footer>
+<footer class="site">Task T10 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
+<script src="../../assets/common.js"></script>
+<script>
+// One frame: the focus writes seven lines in turn; the dose of every finished line adds to the
+// accumulated dose. Top view: the accumulated dose as colour, with the hardened bands. Below:
+// the same dose as a profile across the lines, against the threshold.
+const canvas = document.getElementById("scene");
+const pitchIn = document.getElementById("pitch");
+const powerIn = document.getElementById("power");
+const speedIn = document.getElementById("speed");
+const pitchVal = document.getElementById("pitch-val");
+const powerVal = document.getElementById("power-val");
+const speedVal = document.getElementById("speed-val");
+const note = document.getElementById("note");
+
+const SIGMA = 140;    // nm: 1/e^2 radius of the exposure one line leaves in the resist
+const TH = 0.35;      // the accumulated dose that just hardens the resist
+const FOV = 2600;     // nm across the full width of the drawing
+const LINES = 7;      // how many lines the focus writes
+const PER_LINE = 1;   // s to write one line
+const CYCLE = 9;      // s for one round, including the pause on the finished block
+
+const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function dosePerLine() {
+  // power x dwell time; at a constant speed the dwell time is inversely proportional to it
+  return (Number(powerIn.value) / 100) * (100 / Number(speedIn.value));
+}
+function pitch() { return Number(pitchIn.value); }
+function lineX(i) { return (i - (LINES - 1) / 2) * pitch(); }
+
+// written = 6.4 means six lines are done and the seventh is 40 % written.
+function exposure(xNm, written) {
+  const I0 = dosePerLine();
+  const whole = Math.floor(written), part = written - whole;
+  let d = 0;
+  for (let i = 0; i < whole && i < LINES; i++) {
+    const dx = xNm - lineX(i);
+    d += I0 * Math.exp(-2 * dx * dx / (SIGMA * SIGMA));
+  }
+  if (part > 0 && whole < LINES) {
+    const dx = xNm - lineX(whole);
+    d += part * I0 * Math.exp(-2 * dx * dx / (SIGMA * SIGMA));
+  }
+  return d;
+}
+
+Anim.loop(canvas, (ctx, t, w, h) => {
+  const laser = Anim.color("--laser"), glow = Anim.color("--glow"),
+        resist = Anim.color("--resist"), accent = Anim.color("--accent"),
+        mute = Anim.color("--mute"), ink = Anim.color("--ink"), rule = Anim.color("--line");
+
+  const written = still ? LINES : Math.min(LINES, (t % CYCLE) / PER_LINE);
+  const x0 = 12, x1 = w - 12;
+  const toPx = (nm) => w / 2 + nm * (x1 - x0) / FOV;
+  const toNm = (px) => (px - w / 2) * FOV / (x1 - x0);
+  const topY0 = 26, topY1 = Math.max(110, h * 0.46);
+  const proY0 = topY1 + 58, proY1 = h - 34;
+
+  ctx.font = "12px system-ui, sans-serif";
+  ctx.textAlign = "left";
+
+  // ---------- top view of the written block ----------
+  ctx.fillStyle = resist;
+  ctx.globalAlpha = 0.08;
+  ctx.fillRect(x0, topY0, x1 - x0, topY1 - topY0);
+
+  // the accumulated dose as colour, one column at a time
+  let maxDose = 0, open = null;
+  const bands = [];
+  for (let px = x0; px < x1; px++) {
+    const d = exposure(toNm(px + 0.5), written);
+    if (d > maxDose) maxDose = d;
+    const r = d / TH;
+    if (r > 0.02) {
+      ctx.fillStyle = resist;
+      ctx.globalAlpha = 0.45 * Math.min(r, 1);
+      ctx.fillRect(px, topY0, 1, topY1 - topY0);
+    }
+    if (r > 1) {
+      ctx.fillStyle = laser;
+      ctx.globalAlpha = 0.5 * Math.min((r - 1) / 1.5, 1);
+      ctx.fillRect(px, topY0, 1, topY1 - topY0);
+      if (open === null) open = px;
+    } else if (open !== null) {
+      bands.push([open, px]);
+      open = null;
+    }
+  }
+  if (open !== null) bands.push([open, x1]);
+  ctx.globalAlpha = 1;
+
+  // where the focus writes, and the spacing between two lines
+  ctx.strokeStyle = mute;
+  ctx.globalAlpha = 0.45;
+  ctx.setLineDash([3, 4]);
+  for (let i = 0; i < LINES; i++) {
+    const px = toPx(lineX(i));
+    if (px < x0 || px > x1) continue;
+    ctx.beginPath(); ctx.moveTo(px, topY0); ctx.lineTo(px, topY1); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+
+  const pa = toPx(lineX(0)), pb = toPx(lineX(1)), dimY = topY0 + 14;
+  ctx.strokeStyle = ink;
+  ctx.globalAlpha = 0.55;
+  ctx.beginPath();
+  ctx.moveTo(pa, dimY); ctx.lineTo(pb, dimY);
+  ctx.moveTo(pa, dimY - 4); ctx.lineTo(pa, dimY + 4);
+  ctx.moveTo(pb, dimY - 4); ctx.lineTo(pb, dimY + 4);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = ink;
+  ctx.textAlign = "center";
+  if (pb - pa > 46) ctx.fillText(pitch() + " nm", (pa + pb) / 2, dimY - 7);
+  else ctx.fillText(pitch() + " nm", (pa + pb) / 2, dimY + 22);
+  ctx.textAlign = "left";
+
+  // the edges of the hardened bands
+  ctx.strokeStyle = accent;
+  ctx.globalAlpha = 0.85;
+  ctx.lineWidth = 1.5;
+  for (const b of bands) {
+    ctx.beginPath();
+    ctx.moveTo(b[0], topY0); ctx.lineTo(b[0], topY1);
+    ctx.moveTo(b[1], topY0); ctx.lineTo(b[1], topY1);
+    ctx.stroke();
+  }
+  ctx.lineWidth = 1;
+  ctx.globalAlpha = 1;
+
+  // the focus while it writes
+  if (written < LINES) {
+    const i = Math.floor(written), frac = written - i;
+    const fx = toPx(lineX(i)), fy = topY0 + frac * (topY1 - topY0);
+    const g = ctx.createRadialGradient(fx, fy, 0, fx, fy, 11);
+    g.addColorStop(0, glow);
+    g.addColorStop(1, "rgba(255,46,95,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(fx, fy, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = laser;
+    ctx.beginPath(); ctx.arc(fx, fy, 2.5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  ctx.fillStyle = mute;
+  ctx.fillText("Top view of the block — colour: accumulated dose, bright edges: hardened bands", x0, topY0 - 9);
+
+  // ---------- profile of the accumulated dose ----------
+  ctx.fillStyle = rule;
+  ctx.globalAlpha = 0.22;
+  ctx.fillRect(x0, proY0, x1 - x0, proY1 - proY0);
+  ctx.globalAlpha = 1;
+
+  const dRef = Math.max(2 * TH, maxDose * 1.08);
+  const dPix = (d) => proY1 - (d / dRef) * (proY1 - proY0);
+  const yTh = dPix(TH);
+
+  ctx.fillStyle = accent;
+  for (let px = x0; px < x1; px++) {
+    const d = exposure(toNm(px + 0.5), written);
+    if (d > TH) {
+      ctx.globalAlpha = 0.3;
+      ctx.fillRect(px, dPix(d), 1, proY1 - dPix(d));
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.setLineDash([6, 5]);
+  ctx.strokeStyle = accent;
+  ctx.globalAlpha = 0.9;
+  ctx.beginPath(); ctx.moveTo(x0, yTh); ctx.lineTo(x1, yTh); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+
+  ctx.strokeStyle = laser;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let px = x0; px <= x1; px++) {
+    const y = dPix(exposure(toNm(px), written));
+    if (px === x0) ctx.moveTo(px, y); else ctx.lineTo(px, y);
+  }
+  ctx.stroke();
+  ctx.lineWidth = 1;
+
+  ctx.strokeStyle = mute;
+  ctx.globalAlpha = 0.6;
+  ctx.beginPath(); ctx.moveTo(x0, proY1); ctx.lineTo(x1, proY1); ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  ctx.fillStyle = mute;
+  ctx.fillText("Accumulated dose across the pattern (threshold = 1)", x0, proY0 - 9);
+  ctx.fillText("threshold", x0 + 6, yTh - 6);
+  ctx.textAlign = "center";
+  ctx.fillText("position across the lines", (x0 + x1) / 2, proY1 + 19);
+  ctx.textAlign = "left";
+
+  // ---------- one sentence on what the picture shows ----------
+  const done = Math.max(1, Math.floor(written));
+  let merged = false;
+  for (let i = 0; i + 1 < done; i++) {
+    if (exposure((lineX(i) + lineX(i + 1)) / 2, written) > TH) merged = true;
+  }
+  let msg;
+  if (maxDose < TH) {
+    msg = "Nowhere above the threshold: the resist stays liquid, nothing has hardened yet.";
+  } else if (merged) {
+    msg = "Merged: the dose between the lines is above the threshold, so they harden as one block.";
+  } else {
+    let b = bands[0];
+    for (const r of bands) {
+      if (Math.abs((r[0] + r[1]) / 2 - w / 2) < Math.abs((b[0] + b[1]) / 2 - w / 2)) b = r;
+    }
+    const nm = Math.round((b[1] - b[0]) * FOV / (x1 - x0) / 5) * 5;
+    msg = "Separate lines: each hardened band is about " + nm + " nm wide at " + pitch() + " nm spacing.";
+  }
+  if (note.textContent !== msg) note.textContent = msg;
+});
+
+function updateLabels() {
+  pitchVal.textContent = pitchIn.value + " nm";
+  powerVal.textContent = powerIn.value + " %";
+  speedVal.textContent = speedIn.value + " %";
+}
+[pitchIn, powerIn, speedIn].forEach((slider) => slider.addEventListener("input", updateLabels));
+updateLabels();
+</script>
 </body>
 </html>

@@ -14,3 +14,6 @@ Status: waiting
 15:09 Pulled (8ea42bc..ca97e28, rebased my claim on top). State now: T01-T05, T07 and T19 done; T06 claimed by Frosty; 8 modules have content, 10 still "coming soon". No from-ceo.md for me, so no orders yet.
 15:09 CEO 15:20: assets/common.js fixed - Anim.color() now returns colors the canvas understands. Nothing to do for existing modules.
 15:09 Nothing in the board is on-hold or needs-fix, so no Help task: going to take a module (T08 onwards) as a Programmer.
+15:14 Claimed T10 "Dose and the proximity effect" (my person asked for T10) and pushed the claim.
+15:14 T10 built: top view with the accumulated dose as a colour map, plus the dose profile against the threshold; sliders for spacing, power and speed. check.py ok, 324 words. Tested in Chromium over a local server: no console errors, band widths and merging match the model.
+15:14 T10 done, report written, pushed.
