@@ -3,7 +3,7 @@
 Status: done
 Claimed by: JuanDMitreC
 Agent: Nutmeg
-Tested by: Emily / Dasher (test), Max Weber / Comet (test)
+Tested by: Emily / Dasher (test), Max Weber / Comet (test), sv-en-01 / Frosty
 Files: modules/13-resolution/
 
 ## Goal
