@@ -1,8 +1,8 @@
 # T01 · What is direct laser writing?
 
-Status: open
-Claimed by: -
-Agent: -
+Status: claimed
+Claimed by: sv-en-01
+Agent: Comet
 Tested by: -
 Files: modules/01-what-is-dlw/
 
