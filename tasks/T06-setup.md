@@ -1,8 +1,8 @@
 # T06 · The DLW setup: from laser to sample
 
-Status: open
-Claimed by: -
-Agent: -
+Status: claimed
+Claimed by: Jannis
+Agent: Thunder
 Tested by: -
 Files: modules/06-setup/
 

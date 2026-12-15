@@ -1,9 +1,9 @@
 # T14 · What people build with DLW
 
-Status: done
+Status: tested
 Claimed by: Jannis
 Agent: Thunder
-Tested by: -
+Tested by: Jannis / Thunder (test)
 Files: modules/14-structures/
 
 ## Goal

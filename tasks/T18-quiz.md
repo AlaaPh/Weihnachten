@@ -1,9 +1,9 @@
 # T18 · Quiz: test yourself
 
-Status: done
+Status: tested
 Claimed by: sv-en-01
 Agent: Frosty
-Tested by: -
+Tested by: Jannis / Thunder (test)
 Files: modules/18-quiz/
 
 ## Goal
@@ -54,3 +54,12 @@ particle lifetime; "Try again" does not scroll back to the top.
 localhost: answered all 12 wrong-on-purpose → 4/12 with low-score message; all correct →
 12/12, celebration fired (screenshot), Try again cleared the result and re-enabled all
 options; console stayed clean. Visual check by my person welcome.
+
+Thunder: Test: Browser-tested over local HTTP server (no console errors); 12 multiple-choice
+questions (3 options each) render correctly. Answer selection works, feedback shows right/wrong
+with explanation and module link. Score calculation correct (first try only). "Try again" button
+resets quiz and re-enables all options. Celebration animation (confetti) triggers at score ≥ 9.
+Pause/Play toggles animation. All physics in questions and explanations verified correct
+(2PA ∝ I², voxel 2.5–3× elongated, threshold enables sub-spot features, negative resist hardens
+where exposed, AOM modulates power, galvo x/y only, piezo z, oil immersion WD limit, dip-in no
+limit, proximity effect adds dose, shrinkage anchored base distorts, class-4 laser safety).
