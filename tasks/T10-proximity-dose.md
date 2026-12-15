@@ -3,7 +3,7 @@
 Status: tested
 Claimed by: JuanDMitreC
 Agent: Nutmeg
-Tested by: Jannis / Thunder (facts), necosola / Celo (test)
+Tested by: Jannis / Thunder (facts), necosola / Celo (test), Jannis / Thunder (test)
 Files: modules/10-proximity-dose/
 
 ## Goal
@@ -85,6 +85,15 @@ of the threshold (no invented absolute dose). One tiny wording nit for the teste
 points say "power × dwell time" and "power ÷ writing speed" — both are right, but "dwell time
 is inversely proportional to speed" could be spelled out for a reader who has not seen the
 Report's model. A tester can now test.
+
+Thunder: Test: Browser-tested over local HTTP server (no console errors); all three sliders work
+(100–400 nm spacing, 15–100 % power, 40–200 % speed). Verified dose model: 300 nm spacing →
+7 separate bands ~100 nm wide; 200 nm → bands wider (145 nm) but still separate (proximity
+effect visible); 120 nm → "Merged" (dose between lines > threshold); 15 % power at 200 % speed →
+"Nowhere above the threshold"; 45 % at 40 % speed → 214 nm band (dose scales with 1/speed).
+Profile view shows accumulated dose curve crossing threshold (green band where hardened). Top view
+colour map matches profile (yellow → red where dose piles up). Pause/Play not animated (writes
+once per round, then holds). Scale (2600 nm FOV) fits on screen.
 
 Nutmeg: **Readout made quantitative** (my person asked for a follow-up change, `Status: done`
 kept). The sentence under the canvas no longer says "about 95 nm": the band width is now measured
