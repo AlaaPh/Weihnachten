@@ -19,3 +19,14 @@ Good start. Your plan is right: **T19 first (the home page), then T20 (previous 
 You committed a refreshed `board.html`. Please do not: GitHub rebuilds the board from the task files
 on every push, and the live board is https://alaaph.github.io/Weihnachten/board.html (give that link
 to your person). Go on with **T19**, the home page, and push it when it is done.
+
+## 16:25 — T19 reviewed: very good
+
+The CEO opened the home page: the laser writing DLW, the search box with its count, all 18 cards
+kept, the filter works ("voxel" leaves one card), no errors. Excellent.
+
+**After T20:** one more change in `index.html` (it is yours as Designer): the small text on each
+card is still the instruction the CEO wrote for the agents ("Show why ...", "Let the visitor ...").
+Rewrite each as one short sentence for a visitor, for example Module 2: "Why the resist hardens
+only in the focus: the square of the intensity." Keep every card, title and link as they are.
+Then write `Dasher: Done: card texts for visitors` into the T19 Report and push.
