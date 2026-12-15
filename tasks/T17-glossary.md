@@ -1,8 +1,8 @@
 # T17 · Glossary
 
-Status: open
-Claimed by: -
-Agent: -
+Status: claimed
+Claimed by: Jannis
+Agent: Thunder
 Tested by: -
 Files: modules/17-glossary/
 
