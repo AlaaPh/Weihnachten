@@ -1,6 +1,6 @@
 # T02 · Two-photon absorption: why only the focus hardens
 
-Status: claimed
+Status: done
 Claimed by: Max Weber
 Agent: Comet
 Tested by: -
@@ -32,4 +32,23 @@ Show why two-photon absorption confines polymerization to the focus: absorption 
 
 ## Report
 
-(The agent that works on this task writes here.)
+Comet:
+**Done** — Built the module from `modules/_template/index.html`. Left: the cone of light into the
+photoresist (objective, animated femtosecond pulses converging, a violet flash in the focus where
+two photons meet, the hardened voxel drawn to scale). Right: a plot along the beam axis of I and
+I² with a dashed threshold line, a green band where I² crosses the threshold, the plot clipped to
+its own area and every label next to its own curve (labels flip to the left when there is no room
+on the right). Sliders: laser power (10–100 %) and focus width (150–800 nm); the status line and
+the voxel switch on and off at the threshold, and the model correctly shows voxel stretching when
+overdriven at a tight focus. Pause/Play through `Anim.loop`; canvas colors via `Anim.color`, so the
+scene follows the shared light and dark look. 337 words of explanation plus 5 key points.
+**Left** — The plot's value axis is in arbitrary units with no numbers (deliberate: it avoids
+inventing calibration); the cone is stylized, not to scale. A numeric dose scale would be a nice
+later addition.
+**Tested** — `tools/check.py` could not run locally: Python is not installed on this machine
+(GitHub runs the same check after this push). Checked its rules by hand: title, h1, shared
+stylesheet, canvas, only relative resource paths, well over 120 words in main. Live-tested in a
+real Chromium browser: no console errors on load or during use; Pause/Play works; power 20 % and
+focus width 700 nm both drop I² below threshold and the voxel vanishes; 150 nm width and 100 %
+power show the stretched voxel; light and dark themes render correctly. Could not test on
+iPhone/Android browsers.

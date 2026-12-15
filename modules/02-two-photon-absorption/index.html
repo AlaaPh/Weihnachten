@@ -24,7 +24,7 @@
   <h2>How it works</h2>
   <p>A femtosecond laser (about 780&nbsp;nm wavelength, pulses of about 100&nbsp;fs) is focused by a high-NA objective (NA about 1.4) into a liquid photoresist. On the way in, the light is a wide cone; only in the focus is it squeezed to a few hundred nanometres. The resist is transparent at 780&nbsp;nm: one red photon simply does not have enough energy to trigger the photo-initiator, which needs ultraviolet light of about 390&nbsp;nm. But if two photons of 780&nbsp;nm arrive within a femtosecond of each other, their energies add up to one 390&nbsp;nm photon &mdash; and the molecule can absorb them together.</p>
   <p>That simultaneous arrival is the whole trick. Two-photon absorption grows with the <em>square</em> of the intensity, I&sup2;. Halve the intensity and the two-photon effect drops to a quarter of what it was. Along the beam the situation is easy to compare: every plane the light passes through receives the same total power, so an ordinary one-photon absorption would happen everywhere along the cone &mdash; that is why a normal ultraviolet laser cannot write freely in 3D. The squaring behaves very differently: it turns the broad, gentle bump of the intensity I (right-hand plot) into a tall, narrow spike of I&sup2; that towers only at the focus.</p>
-  <p>The resist hardens only where enough absorption happens per unit time &mdash; above a threshold. Set the power right and the I&sup2; curve crosses the threshold only in a small volume around the focus, and that one solid spot becomes the voxel: the smallest grain of direct laser writing. Drag the power slider down and watch the I&sup2; curve drop below the threshold everywhere: nothing hardens at all, at any point of the beam. Drag the focus width up and the spike becomes short and broad, and the hardened spot grows &mdash; the narrower the focus, the finer the structure.</p>
+  <p>The resist hardens only where enough absorption happens per unit time &mdash; above a threshold. Set the power right and the I&sup2; curve crosses the threshold only in a small volume around the focus, and that one solid spot becomes the voxel: the smallest grain of direct laser writing. Drag the power slider down and watch the I&sup2; curve drop below the threshold everywhere: nothing hardens at all, at any point of the beam. Writing is all about staying just above that threshold: too little light does nothing, and too much light at a tight focus stretches the voxel along the beam instead of leaving a fine dot. That is why power and focus width must be tuned together &mdash; try both sliders and watch the green band in the plot.</p>
 
   <h2>Key points</h2>
   <ul class="keypoints">
@@ -46,9 +46,9 @@ const focusOut = document.getElementById("focus-out");
 powerEl.addEventListener("input", () => { powerOut.textContent = powerEl.value + " %"; });
 focusEl.addEventListener("input", () => { focusOut.textContent = focusEl.value + " nm"; });
 
-// --- colors (fixed, readable on the light and on the dark card) ------------
-const LASER = Anim.color("--laser") || "#ff2e5f";
-const TEXT = "#7c85a6", SOLID = "#2ecc71", CURVE2 = "#6c77e8", AXIS = "rgba(124,133,166,.45)";
+// --- colors: the shared look (re-resolved each frame, so light/dark switches
+// apply at once) plus fixed semantic colors for solid resist and the I² curve.
+const SOLID = "#2ecc71", CURVE2 = "#6c77e8", AXIS = "rgba(124,133,166,.45)";
 
 // --- physics along the beam axis (arbitrary units) --------------------------
 // I(z) = I0 / (1 + ((z - focusY) / zR)^2)  (shape of a focused Gaussian beam).
@@ -56,6 +56,8 @@ const TEXT = "#7c85a6", SOLID = "#2ecc71", CURVE2 = "#6c77e8", AXIS = "rgba(124,
 const THR = 0.5, VMAX = 1.15;
 
 Anim.loop(document.getElementById("scene"), (ctx, t, w, h) => {
+  const LASER = Anim.color("--laser") || "#ff2e5f";
+  const TEXT = Anim.color("--mute") || "#7c85a6";
   const P = +powerEl.value, fw = +focusEl.value;
   const s = fw / 350;                                   // 1 at the default
   const I0 = 0.75 * (P / 50) / (s * s);                 // peak intensity
@@ -121,8 +123,9 @@ Anim.loop(document.getElementById("scene"), (ctx, t, w, h) => {
   }
   const span = solid ? zR * Math.sqrt(Math.sqrt(I2(175) / THR) - 1) : 0;  // voxel half-length
   if (solid) {
+    const vt = Math.max(focusY - span, resistTop), vb = Math.min(focusY + span, resistBot);
     ctx.fillStyle = SOLID;
-    ctx.fillRect(cx - 3, focusY - span, 6, 2 * span);
+    ctx.fillRect(cx - 3, vt, 6, vb - vt);
     ctx.fillStyle = TEXT; ctx.textAlign = "left";
     ctx.fillText("voxel", cx + 8, focusY);
   }
