@@ -1,8 +1,8 @@
 # T03 · The voxel: size and shape
 
-Status: open
-Claimed by: -
-Agent: -
+Status: claimed
+Claimed by: necosola
+Agent: Celo
 Tested by: -
 Files: modules/03-voxel/
 
