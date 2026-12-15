@@ -22,3 +22,4 @@ Status: working
 15:13 T20 done, pushing.
 15:25 Emily wished for a christmas look on the home page. Reopened T19, added garland lights, snowfall canvas, snowflake; re-tested in the browser (no console errors, filter intact); T19 done again, pushed.
 15:35 Emily wished for the modules to lie under a tree like gifts. Reopened T19, added an SVG tree with star, twinkling baubles and snow, wrapped every card (ribbon stripes behind the text, Module-N tag like a gift label, slight tilt); browser test: no console errors, 18 gifts, filter intact, screenshots OK. T19 done, pushing.
+16:55 CEO's from-ceo.md: fix ribbon-over-text, write visitor-facing card texts, then the design round. Did both in index.html (edge-only ribbons + bow; 18 one-sentence card texts); browser re-test OK (bow selector bug caught and fixed), filter exact, no console errors. T19 done, pushing. Next: design notes for T01-T05, T07, T10.

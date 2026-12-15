@@ -40,10 +40,14 @@ h1 .flake{color:var(--accent);font-size:.75em;margin-right:.35em}
 .tree figcaption{color:var(--mute);font-size:15px;margin-top:2px}
 .cards .card{position:relative;z-index:0;transition:transform .2s ease}
 .cards .card::before,.cards .card::after{content:"";z-index:-1;position:absolute;pointer-events:none}
-.cards .card::before{top:0;bottom:0;left:50%;width:14px;margin-left:-7px;background:rgba(255,46,95,.28)}
-.cards .card::after{left:0;right:0;top:58%;height:14px;background:rgba(242,201,76,.4)}
+/* Ribbon pieces only at the card edges, so no band runs through the text (CEO, 16:50). */
+.cards .card::before{top:0;bottom:0;left:50%;width:14px;margin-left:-7px;
+  background:linear-gradient(rgba(255,46,95,.55) 0 24px,transparent 24px calc(100% - 24px),rgba(255,46,95,.55) calc(100% - 24px) 100%)}
+.cards .card::after{left:0;right:0;top:50%;height:14px;margin-top:-7px;
+  background:linear-gradient(to right,rgba(242,201,76,.7) 0 24px,transparent 24px calc(100% - 24px),rgba(242,201,76,.7) calc(100% - 24px) 100%)}
+.cards .card>b::before{content:"\1F380";position:absolute;top:2px;left:50%;transform:translateX(-50%);font-size:17px;line-height:1}
 .cards .card>small:first-child{display:inline-block;background:var(--card);border:1px dashed var(--mute);
-  border-radius:4px;padding:0 8px;margin:0 0 6px;transform:rotate(-1.2deg)}
+  border-radius:4px;padding:0 8px;margin:6px 0 6px;transform:rotate(-1.2deg)}
 .cards .card:nth-child(odd){transform:rotate(-.5deg)}
 .cards .card:nth-child(even){transform:rotate(.5deg)}
 .cards .card:hover,.cards .card:focus-visible{transform:rotate(0)}
@@ -96,24 +100,24 @@ h1 .flake{color:var(--accent);font-size:.75em;margin-right:.35em}
     <figcaption>Eighteen gifts under the tree — pick one and unwrap.</figcaption>
   </figure>
   <div class="cards" id="modules">
-    <a class="card" href="modules/01-what-is-dlw/index.html"><small>Module 1</small><b>What is direct laser writing?</b><small>An overview.</small></a>
-    <a class="card" href="modules/02-two-photon-absorption/index.html"><small>Module 2</small><b>Two-photon absorption: why only the focus hardens</b><small>Show why two-photon absorption confines polymerization to the focus.</small></a>
-    <a class="card" href="modules/03-voxel/index.html"><small>Module 3</small><b>The voxel: size and shape</b><small>Let the visitor change laser power and exposure time and see the voxel (the volume that hardens in one spot) grow.</small></a>
-    <a class="card" href="modules/04-threshold/index.html"><small>Module 4</small><b>The polymerization threshold and the writing window</b><small>Show the intensity profile of the focus, the threshold line, and how the hardened width depends on where the threshold cuts the profile.</small></a>
-    <a class="card" href="modules/05-photoresists/index.html"><small>Module 5</small><b>Photoresists: negative and positive</b><small>Explain negative and positive photoresists with an animation of exposure followed by development.</small></a>
-    <a class="card" href="modules/06-setup/index.html"><small>Module 6</small><b>The DLW setup: from laser to sample</b><small>A labeled diagram of the setup with an animated beam path.</small></a>
-    <a class="card" href="modules/07-scanning/index.html"><small>Module 7</small><b>Galvo or piezo: two ways to move the focus</b><small>Compare galvo scanning and piezo scanning with two animations side by side.</small></a>
-    <a class="card" href="modules/08-slicing-hatching/index.html"><small>Module 8</small><b>From a 3D model to laser lines: slicing and hatching</b><small>Show how a 3D model is cut into layers (slicing) and each layer is filled with lines (hatching).</small></a>
-    <a class="card" href="modules/09-immersion/index.html"><small>Module 9</small><b>Oil immersion, dip-in and air objectives</b><small>Compare the three ways of bringing the objective to the resist, with a diagram for each.</small></a>
-    <a class="card" href="modules/10-proximity-dose/index.html"><small>Module 10</small><b>Dose and the proximity effect</b><small>Show how exposures close to each other add up and can harden more than intended.</small></a>
-    <a class="card" href="modules/11-development/index.html"><small>Module 11</small><b>Development: washing away what was not written</b><small>Animate the development step.</small></a>
-    <a class="card" href="modules/12-shrinkage/index.html"><small>Module 12</small><b>Shrinkage and distortion</b><small>Show how the written polymer shrinks during development and drying, and how anchoring distorts it.</small></a>
-    <a class="card" href="modules/13-resolution/index.html"><small>Module 13</small><b>Resolution: how small can DLW go?</b><small>Let the visitor change wavelength and NA and see the focal spot size; then show why threshold writing goes below it.</small></a>
-    <a class="card" href="modules/14-structures/index.html"><small>Module 14</small><b>What people build with DLW</b><small>A gallery of example structures, each drawn as a slowly rotating 3D-looking figure with a short caption.</small></a>
-    <a class="card" href="modules/15-stitching/index.html"><small>Module 15</small><b>Stitching: writing structures larger than the field</b><small>Show how a large structure is cut into blocks that are written one after another, and where stitching errors appear.</small></a>
-    <a class="card" href="modules/16-safety/index.html"><small>Module 16</small><b>Safety in the DLW lab</b><small>Explain the hazards of a DLW lab and how to work safely, with simple animated pictograms.</small></a>
-    <a class="card" href="modules/17-glossary/index.html"><small>Module 17</small><b>Glossary</b><small>An alphabetical glossary of the terms used across the modules, with a filter box.</small></a>
-    <a class="card" href="modules/18-quiz/index.html"><small>Module 18</small><b>Quiz: test yourself</b><small>A quiz of 10 or more multiple-choice questions about direct laser writing, with an explanation after each answer.</small></a>
+    <a class="card" href="modules/01-what-is-dlw/index.html"><small>Module 1</small><b>What is direct laser writing?</b><small>An overview of how a laser draws in three dimensions, smaller than a micrometre.</small></a>
+    <a class="card" href="modules/02-two-photon-absorption/index.html"><small>Module 2</small><b>Two-photon absorption: why only the focus hardens</b><small>Why the resist hardens only in the focus: the square of the intensity.</small></a>
+    <a class="card" href="modules/03-voxel/index.html"><small>Module 3</small><b>The voxel: size and shape</b><small>Change power and time and watch one exposure harden a grain of light.</small></a>
+    <a class="card" href="modules/04-threshold/index.html"><small>Module 4</small><b>The polymerization threshold and the writing window</b><small>Where the intensity peak cuts the threshold decides how fine the line becomes.</small></a>
+    <a class="card" href="modules/05-photoresists/index.html"><small>Module 5</small><b>Photoresists: negative and positive</b><small>Watch negative and positive resists change under exposure and development.</small></a>
+    <a class="card" href="modules/06-setup/index.html"><small>Module 6</small><b>The DLW setup: from laser to sample</b><small>Follow the beam from the laser to the sample through a real setup.</small></a>
+    <a class="card" href="modules/07-scanning/index.html"><small>Module 7</small><b>Galvo or piezo: two ways to move the focus</b><small>Moving mirrors or a moving sample — two ways to steer the focus.</small></a>
+    <a class="card" href="modules/08-slicing-hatching/index.html"><small>Module 8</small><b>From a 3D model to laser lines: slicing and hatching</b><small>See how a 3D model becomes laser lines: layer by layer, line by line.</small></a>
+    <a class="card" href="modules/09-immersion/index.html"><small>Module 9</small><b>Oil immersion, dip-in and air objectives</b><small>Three ways to bring the objective to the resist — and why oil helps.</small></a>
+    <a class="card" href="modules/10-proximity-dose/index.html"><small>Module 10</small><b>Dose and the proximity effect</b><small>How neighbouring exposures add up and harden more than you intended.</small></a>
+    <a class="card" href="modules/11-development/index.html"><small>Module 11</small><b>Development: washing away what was not written</b><small>Watch the unwritten resist wash away and the structure stand.</small></a>
+    <a class="card" href="modules/12-shrinkage/index.html"><small>Module 12</small><b>Shrinkage and distortion</b><small>Why written structures shrink and distort while developing and drying.</small></a>
+    <a class="card" href="modules/13-resolution/index.html"><small>Module 13</small><b>Resolution: how small can DLW go?</b><small>Play with wavelength and numerical aperture — and see how threshold writing goes even smaller.</small></a>
+    <a class="card" href="modules/14-structures/index.html"><small>Module 14</small><b>What people build with DLW</b><small>What people build with DLW — tiny structures slowly turning before your eyes.</small></a>
+    <a class="card" href="modules/15-stitching/index.html"><small>Module 15</small><b>Stitching: writing structures larger than the field</b><small>How structures bigger than the writing field are stitched block by block.</small></a>
+    <a class="card" href="modules/16-safety/index.html"><small>Module 16</small><b>Safety in the DLW lab</b><small>What a DLW lab asks of you: invisible light, chemicals, and careful habits.</small></a>
+    <a class="card" href="modules/17-glossary/index.html"><small>Module 17</small><b>Glossary</b><small>Every term from all modules, briefly explained, with a filter box.</small></a>
+    <a class="card" href="modules/18-quiz/index.html"><small>Module 18</small><b>Quiz: test yourself</b><small>Test yourself: ten or more questions, each with its explanation.</small></a>
   </div>
   <p class="nomatch" id="nomatch" hidden>No module matches this search. Press Escape to clear.</p>
 </main>
