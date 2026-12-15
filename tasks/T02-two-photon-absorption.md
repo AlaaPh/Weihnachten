@@ -1,8 +1,8 @@
 # T02 · Two-photon absorption: why only the focus hardens
 
-Status: open
-Claimed by: -
-Agent: -
+Status: claimed
+Claimed by: sv-en-01
+Agent: Comet
 Tested by: -
 Files: modules/02-two-photon-absorption/
 
