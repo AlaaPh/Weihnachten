@@ -127,32 +127,50 @@ function drawBeam(ctx, fx, fy, spread) {
   ctx.stroke();
   ctx.globalAlpha = 1;
   ctx.lineWidth = 1;
-  const glow = ctx.createRadialGradient(fx, fy, 0, fx, fy, 22);
+  // a small halo, then the exact spot as a dot: the dot is where the resist hardens
+  const glow = ctx.createRadialGradient(fx, fy, 0, fx, fy, 15);
   glow.addColorStop(0, Anim.color("--glow"));
   glow.addColorStop(1, "rgba(255,122,154,0)");
+  ctx.globalAlpha = 0.55;
   ctx.fillStyle = glow;
   ctx.beginPath();
-  ctx.arc(fx, fy, 22, 0, Math.PI * 2);
+  ctx.arc(fx, fy, 15, 0, Math.PI * 2);
   ctx.fill();
-}
-
-function drawTrail(ctx, p, F, s, ox, oy) {
-  const steps = 240;
-  const n = Math.max(1, Math.round(steps * p));
-  ctx.strokeStyle = Anim.color("--laser");
-  ctx.lineWidth = 2;
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = Anim.color("--laser");
   ctx.beginPath();
-  for (let i = 0; i <= n; i++) {
-    const q = patternPoint((p * i) / steps, F);
-    const x = ox + q.x * s;
-    const y = oy + q.y * s;
-    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-  }
+  ctx.arc(fx, fy, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = Anim.color("--glow");
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(fx, fy, 8, 0, Math.PI * 2);
   ctx.stroke();
   ctx.lineWidth = 1;
 }
 
-// The window is the part of the sample we look at; the sample may slide through it.
+function drawTrail(ctx, from, to, F, s, ox, oy, width, alpha) {
+  if (to <= from) return;
+  const steps = 260;
+  ctx.strokeStyle = Anim.color("--laser");
+  ctx.globalAlpha = alpha;
+  ctx.lineWidth = width;
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  const i0 = Math.round(steps * from);
+  const i1 = Math.round(steps * to);
+  for (let i = i0; i <= i1; i++) {
+    const q = patternPoint(i / steps, F);
+    const x = ox + q.x * s;
+    const y = oy + q.y * s;
+    if (i === i0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.lineWidth = 1;
+}
+
+// The sample, clipped to the field window: plate, all lines dim, the newest stroke bright.
 function drawSample(ctx, w, h, F, s, ox, oy, p) {
   const win = F * s;
   const wx = w / 2 - win / 2;
@@ -162,7 +180,8 @@ function drawSample(ctx, w, h, F, s, ox, oy, p) {
   ctx.rect(wx, wy, win, win);
   ctx.clip();
   drawPlate(ctx, ox, oy, F, s);
-  drawTrail(ctx, p, F, s, ox, oy);
+  drawTrail(ctx, 0, p, F, s, ox, oy, 2, 0.45);
+  drawTrail(ctx, Math.max(0, p - 0.08), p, F, s, ox, oy, 3.5, 1);
   ctx.restore();
   ctx.strokeStyle = Anim.color("--line");
   ctx.lineWidth = 1;
@@ -228,6 +247,17 @@ Anim.loop(piezoCanvas, (ctx, t, w, h) => {
   const q = patternPoint(p, F);
   const ox = cx - q.x * s;      // the sample point under the focus sits at the centre
   const oy = cy - q.y * s;
+
+  // the beam axis never moves here: only the sample does
+  ctx.setLineDash([4, 6]);
+  ctx.strokeStyle = Anim.color("--mute");
+  ctx.globalAlpha = 0.6;
+  ctx.beginPath();
+  ctx.moveTo(cx, 10);
+  ctx.lineTo(cx, h - 30);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
 
   drawSample(ctx, w, h, F, s, ox, oy, p);
   drawBeam(ctx, cx, cy, 52);

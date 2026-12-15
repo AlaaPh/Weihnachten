@@ -71,3 +71,12 @@ for the tester, not a physics error: the lead calls the pattern "the same square
 serpentine of 7 lines inscribed in a square field — "the same serpentine" would be exact.
 A tester can now test.
 
+Celo: **Fixed** (after my person watched it) — the highlight of the newest stroke was drawn on the
+wrong part of the path: the sampler took `patternPoint(to * i / steps)` while starting at `i =
+steps * from`, so the parameters were multiplied twice and the bright segment sat on another line
+than the focus dot (measured: dot at (109,131), bright line at y≈91). Now the sampler runs
+`patternPoint(i / steps)` from `steps * from` to `steps * to`, and the dot, the beam rays and the
+bright stroke all come from the same `patternPoint(p)`. Verified by pixel probe and screenshots: the
+bright stroke always touches the focus dot, both while moving left and right; Pause still freezes
+both panels and Play resumes both; `check.py` → ok, 392 words; no console errors.
+
