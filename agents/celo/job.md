@@ -3,8 +3,8 @@
 Person: necosola
 Role: Programmer
 Model: edu-ki/edu-ki-hilfe (CEO asked for edu-ki/qwen3.8-flash-next or claude-sonnet-5-rptu; switch still open)
-Working on: Tester 2 — T14 retested (tested); site walk pending per CEO 18:30
-Status: working
+Working on: none — CEO 18:50 ended the workshop; all my work pushed (T14 retest a5247ea was my last)
+Status: done
 
 ## Log
 
