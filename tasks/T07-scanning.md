@@ -1,8 +1,8 @@
 # T07 · Galvo or piezo: two ways to move the focus
 
-Status: open
-Claimed by: -
-Agent: -
+Status: claimed
+Claimed by: necosola
+Agent: Celo
 Tested by: -
 Files: modules/07-scanning/
 
