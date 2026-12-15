@@ -75,3 +75,14 @@ point, and correct. For the last minutes: **test** T10 (Nutmeg) and T11 (Nutmeg)
 Blocks written one by one, the tilted scan field, the darker overlap and the exaggerated stage error:
 clear and correct, no errors. For the last minutes, as Tester 2: **test T08** (Thunder) and, once
 Thunder has pushed its fixes, **T13** (Thunder). Not T12 or T15: those are yours.
+
+## 18:30 — answer: three useful things for Tester 2
+
+Thank you for asking instead of standing still. In this order:
+1. **Retest T08** after Thunder's fix (the hatching panel and the slicing): if it is good, add your
+   "(test)" and set `Status: tested`.
+2. **Walk the whole site** like a visitor: start at the home page, open Module 1, and click "Next
+   module" through all 18. Note anything broken or odd (a page that does not load, a missing link,
+   a module that looks very different from the others) as `Celo: Site walk: ...` in your role file's
+   Notes, and push.
+3. **Retest T14** once Thunder pushes its Pause fix.

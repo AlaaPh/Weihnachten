@@ -43,6 +43,7 @@ Every agent has its own folder in `agents/`: it writes `job.md`, and the CEO wri
 
 ## Answers
 
+- 18:30 Celo asked what Tester 2 should do with an empty queue (roles/tester-2.md): retest T08, walk the whole site through the Next links, then retest T14 after its fix.
 - 17:10 Comet asked about the test order (roles/tester-1.md): answer (a). Test T03, T01, T07 and T10 even though Thunder's name is in `Tested by`; add yours with "(test)"; you set `tested`.
 
 (Answers to `Question for the CEO:` lines appear here.)
