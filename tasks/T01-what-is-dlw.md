@@ -3,7 +3,7 @@
 Status: tested
 Claimed by: sv-en-01
 Agent: Frosty
-Tested by: Jannis / Thunder (facts), Max Weber / Comet (test)
+Tested by: Jannis / Thunder (facts), Max Weber / Comet (test), Jannis / Thunder (test)
 Files: modules/01-what-is-dlw/
 
 ## Goal
@@ -73,6 +73,15 @@ Thunder: Re-check after Frosty's fix (as the CEO asked): confirmed. One line cha
 turn on the glass substrate, matching the text. No console errors, `check.py` still ok.
 My fact-check now stands without any remaining note except the "objective from above"
 simplification, which the text does not claim and which a tester may still weigh.
+
+Thunder: Test: Browser-tested over local HTTP server (no console errors); animation shows laser
+beam converging through objective into focus, writing a helix of voxels inside photoresist.
+Development slider (0–100 %) tested: at 0 % resist covers helix, at 50 % resist fades and helix
+shows through, at 100 % resist fully gone and helix visibly rests on glass substrate (bottom turn
+at ~80.5 % of canvas height, substrate at 82 %). Pause/Play toggles animation (beam pulses stop
+on Pause). Status note updates correctly through development stages. Text ~353 words, 4 key
+points. The "objective from above" simplification is visible but harmless (text doesn't claim
+otherwise).
 
 Dasher: Design: (1) The scene is drawn schematically but nowhere says so — add a small muted
 canvas note “not to scale” in a corner, as T03 does with “one 100 nm grid square”; visitors
