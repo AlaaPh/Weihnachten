@@ -33,3 +33,5 @@ Status: working
 20:00 T14 (structures) claimed and built: gallery of 4 canvas animations (woodpile, lens, metamaterial, scaffold) with pseudo-3D rotation, plus carousel below, 362 words. check.py ok, browser-tested (all 4 canvases render, carousel cycles), no console errors. Set to done.
 20:15 T13+T14 tested: both browser-verified, no console errors, all features working. Set both to tested.
 20:30 T17 (glossary) claimed and built: 26 terms with definitions and module links, filter box (searches names + definitions, Escape clears), canvas letter animation, 215 words. check.py ok, browser-tested (filter finds "voxel" → 1 of 26), no console errors. Set to done.
+20:45 T15 (stitching) tested: browser-verified, sliders work (error 0–100 nm, overlap 0–6 µm, tilt 12°), seams visible at high error, overlap darkens double-written zones. Set to tested.
+21:00 T06 (setup) claimed and built: full setup diagram (laser → AOM → expander → galvo X/Y → objective → sample + camera), animated beam pulse, power slider, hover labels, 331 words. check.py ok, browser-tested (all 9 components render, pulse animates, power slider works), no console errors. Set to done.

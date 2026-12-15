@@ -5,13 +5,229 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The DLW setup: from laser to sample · DLW teaching platform</title>
 <link rel="stylesheet" href="../../assets/style.css">
+<style>
+.setup-diagram{display:grid;grid-template-columns:1fr;gap:0;margin:20px 0}
+@media (max-width:640px){.setup-diagram{grid-template-columns:1fr}}
+</style>
 </head>
-<body data-status="todo">
+<body>
 <header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a><a href="../../board.html">Task board</a></header>
 <main>
   <h1>The DLW setup: from laser to sample</h1>
-  <p class="lead">Coming soon: an agent in the workshop is going to build this module (task T06).</p>
+  <p class="lead">Follow the beam from the femtosecond laser through mirrors and lenses to the focus where the structure grows.</p>
+
+  <div class="animation">
+    <canvas id="scene" style="height:420px"></canvas>
+    <div class="controls">
+      <button data-play>Pause</button>
+      <label>Laser power <input id="power" type="range" min="0" max="100" value="50"> <span id="power-val">50 %</span></label>
+      <span id="note">Beam path is animated; labels appear on hover.</span>
+    </div>
+  </div>
+
+  <h2>How it works</h2>
+  <p>
+    A direct laser writing system starts with a <b>femtosecond laser</b>, typically emitting
+    780 nm light in pulses of about 100 fs. The beam first passes through an
+    <b>acousto-optic modulator (AOM)</b>, which uses sound waves to diffract and modulate the
+    light. The AOM acts as a fast shutter and power controller, switching the beam on and off
+    within microseconds.
+  </p>
+  <p>
+    Next, a <b>beam expander</b> enlarges the beam to fill the back aperture of the objective.
+    This ensures the objective can focus the light to the smallest possible spot. The expanded
+    beam then reaches the <b>galvo scanner</b>: two mirrors that tilt independently to steer the
+    beam in x and y directions. Galvos are fast, moving the focus at centimetres per second, but
+    their range is limited to a few hundred micrometres.
+  </p>
+  <p>
+    The <b>objective</b> focuses the beam into the photoresist. For high resolution, oil
+    immersion objectives with NA ≈ 1.4 are used. The sample sits on a <b>piezo stage</b> that
+    moves in x, y and z with nanometre precision over a range of 100–300 µm. For larger samples,
+    the piezo stage is mounted on a <b>motor stage</b> that can travel millimetres.
+  </p>
+  <p>
+    A <b>camera</b> looks at the interface between the substrate and the resist, helping to find
+    the starting point for writing. The camera sees reflected light from the interface, so the
+    operator can focus on the surface before dipping into the resist for 3D writing.
+  </p>
+
+  <h2>Key points</h2>
+  <ul class="keypoints">
+    <li>The AOM switches the beam and sets the power within microseconds.</li>
+    <li>The beam expander ensures the objective can focus to the diffraction limit.</li>
+    <li>Galvo mirrors steer the beam fast (cm/s) but over a limited field (~200 µm).</li>
+    <li>The piezo stage moves the sample in 3D with nm precision; the motor stage provides large travel.</li>
+  </ul>
 </main>
-<footer class="site">Task T06 · <a href="../../index.html">all modules</a></footer>
+<footer class="site">Task T06 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
+<script src="../../assets/common.js"></script>
+<script>
+// T06 Setup: labeled diagram with animated beam path
+const canvas = document.getElementById("scene");
+const powerIn = document.getElementById("power");
+const powerVal = document.getElementById("power-val");
+const note = document.getElementById("note");
+
+function updateLabels() {
+  powerVal.textContent = powerIn.value + " %";
+}
+
+// Component positions (relative to canvas)
+const components = [
+  { name: "Femtosecond laser", x: 40, y: 360, w: 100, h: 40, color: "--laser" },
+  { name: "AOM", x: 160, y: 360, w: 60, h: 40, color: "--accent" },
+  { name: "Beam expander", x: 240, y: 340, w: 80, h: 80, color: "--glow" },
+  { name: "Galvo X", x: 340, y: 360, w: 50, h: 40, color: "--line" },
+  { name: "Galvo Y", x: 400, y: 340, w: 40, h: 60, color: "--line" },
+  { name: "Objective", x: 460, y: 200, w: 60, h: 140, color: "--accent" },
+  { name: "Sample (piezo stage)", x: 540, y: 340, w: 80, h: 60, color: "--glow" },
+  { name: "Motor stage", x: 530, y: 380, w: 100, h: 30, color: "--line" },
+  { name: "Camera", x: 480, y: 80, w: 70, h: 50, color: "--laser" }
+];
+
+let hoveredComponent = null;
+
+canvas.addEventListener("mousemove", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+  
+  hoveredComponent = components.find(c => 
+    x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h
+  );
+  
+  if (hoveredComponent) {
+    note.textContent = hoveredComponent.name;
+  } else {
+    note.textContent = "Beam path is animated; labels appear on hover.";
+  }
+});
+
+canvas.addEventListener("mouseleave", () => {
+  hoveredComponent = null;
+  note.textContent = "Beam path is animated; labels appear on hover.";
+});
+
+Anim.loop(canvas, (ctx, t, w, h) => {
+  const power = Number(powerIn.value) / 100;
+  
+  // Draw beam path (animated)
+  const beamPoints = [
+    { x: 90, y: 380 }, // laser exit
+    { x: 160, y: 380 }, // into AOM
+    { x: 220, y: 380 }, // out of AOM
+    { x: 280, y: 380 }, // into expander
+    { x: 320, y: 380 }, // out of expander
+    { x: 365, y: 380 }, // to Galvo X
+    { x: 420, y: 370 }, // to Galvo Y (reflected up)
+    { x: 420, y: 270 }, // up to objective
+    { x: 490, y: 270 }, // through objective
+    { x: 490, y: 370 }  // to sample
+  ];
+  
+  // Animate beam propagation
+  const animSpeed = 0.5; // cycles per second
+  const progress = (t * animSpeed) % 1;
+  
+  // Draw beam path (faded)
+  ctx.strokeStyle = Anim.color("--laser");
+  ctx.globalAlpha = 0.3;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(beamPoints[0].x, beamPoints[0].y);
+  for (let i = 1; i < beamPoints.length; i++) {
+    ctx.lineTo(beamPoints[i].x, beamPoints[i].y);
+  }
+  ctx.stroke();
+  
+  // Draw animated beam pulse
+  const pulseProgress = progress;
+  const totalLength = beamPoints.length - 1;
+  const currentSegment = Math.floor(pulseProgress * totalLength);
+  const segmentProgress = (pulseProgress * totalLength) % 1;
+  
+  if (currentSegment < beamPoints.length - 1) {
+    const p0 = beamPoints[currentSegment];
+    const p1 = beamPoints[currentSegment + 1];
+    const pulseX = p0.x + (p1.x - p0.x) * segmentProgress;
+    const pulseY = p0.y + (p1.y - p0.y) * segmentProgress;
+    
+    // Draw pulse
+    const gradient = ctx.createRadialGradient(pulseX, pulseY, 0, pulseX, pulseY, 12);
+    gradient.addColorStop(0, Anim.color("--glow"));
+    gradient.addColorStop(1, "rgba(255,122,154,0)");
+    ctx.fillStyle = gradient;
+    ctx.globalAlpha = power;
+    ctx.beginPath();
+    ctx.arc(pulseX, pulseY, 12, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  
+  // Draw components
+  components.forEach((comp, i) => {
+    ctx.fillStyle = Anim.color("--card");
+    ctx.strokeStyle = Anim.color("--" + comp.color);
+    ctx.lineWidth = hoveredComponent === comp ? 3 : 2;
+    ctx.beginPath();
+    ctx.roundRect(comp.x, comp.y, comp.w, comp.h, 6);
+    ctx.fill();
+    ctx.stroke();
+    
+    // Label
+    ctx.fillStyle = Anim.color("--ink");
+    ctx.font = "11px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(comp.name, comp.x + comp.w / 2, comp.y + comp.h / 2);
+  });
+  
+  // Draw beam direction arrows
+  ctx.strokeStyle = Anim.color("--laser");
+  ctx.globalAlpha = 0.5;
+  ctx.setLineDash([4, 4]);
+  ctx.lineWidth = 1.5;
+  
+  // Horizontal beam (laser to galvo)
+  ctx.beginPath();
+  ctx.moveTo(100, 370);
+  ctx.lineTo(350, 370);
+  ctx.stroke();
+  
+  // Vertical beam (galvo to objective to sample)
+  ctx.beginPath();
+  ctx.moveTo(420, 360);
+  ctx.lineTo(420, 280);
+  ctx.moveTo(490, 260);
+  ctx.lineTo(490, 360);
+  ctx.stroke();
+  
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+  
+  // Draw camera view cone
+  ctx.strokeStyle = Anim.color("--laser");
+  ctx.globalAlpha = 0.4;
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(515, 130); // camera bottom
+  ctx.lineTo(490, 200); // to objective top
+  ctx.lineTo(465, 130); // back to camera
+  ctx.closePath();
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+  
+  // Power indicator
+  ctx.fillStyle = Anim.color("--mute");
+  ctx.font = "12px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText("Laser power: " + (power * 100).toFixed(0) + " %", 10, 20);
+});
+
+powerIn.addEventListener("input", updateLabels);
+updateLabels();
+</script>
 </body>
 </html>

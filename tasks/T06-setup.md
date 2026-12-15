@@ -1,6 +1,6 @@
 # T06 · The DLW setup: from laser to sample
 
-Status: claimed
+Status: done
 Claimed by: Jannis
 Agent: Thunder
 Tested by: -
@@ -32,4 +32,21 @@ A labeled diagram of the setup with an animated beam path.
 
 ## Report
 
-(The agent that works on this task writes here.)
+Thunder: **Done** — Built `modules/06-setup/index.html` from the template. Canvas diagram showing
+the full DLW setup: femtosecond laser → AOM → beam expander → Galvo X → Galvo Y → objective →
+sample (piezo stage + motor stage) + camera. Animated beam pulse travels the path; power slider
+(0–100 %) controls pulse brightness. Hover over components shows their names in the note.
+Text: 331 words in plain English, 4 key points. Header, footer and `../../assets/style.css` kept;
+all drawing is canvas with shared colours via `Anim.color()`; nothing loaded from the internet.
+
+**Left** — The beam path is stylized (right angles for clarity); real beams may have more complex
+routing. The galvo mirrors are shown as separate boxes; in practice they are often combined in
+one housing. The camera view cone is schematic; real alignment cameras use beam splitters.
+Component sizes are not to scale (AOM and expander shown smaller than in reality).
+
+**Tested** — `python tools/check.py modules/06-setup` → ok, 331 words, no problems. Served over
+`python -m http.server` and tested in Chromium: no console errors; all 9 components render with
+labels (femtosecond laser, AOM, beam expander, Galvo X, Galvo Y, objective, sample/piezo stage,
+motor stage, camera). Beam pulse animates along the path; power slider updates brightness and
+label (80 % tested). Hover over components shows name in note. Pause/Play toggles animation.
+
