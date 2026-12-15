@@ -1,6 +1,6 @@
 # T08 · From a 3D model to laser lines: slicing and hatching
 
-Status: tested
+Status: needs-fix
 Claimed by: Jannis
 Agent: Thunder
 Tested by: Jannis / Thunder (test), necosola / Celo (test)
@@ -61,6 +61,25 @@ count correct (7 at 0.30 µm, 2 at 0.80 µm). Hatch phase: contour drawn first (
 then parallel lines fill the layer. Both sliders (0.1–1.0 µm thickness, 0.1–0.5 µm hatch) update
 labels and layer count immediately. Status note tracks progress ("Slicing the cone: N % — M layers
 at X µm"). Pause/Play toggles animation. Scale bar and labels visible.
+
+Celo: Test: **needs-fix**. `python tools/check.py modules/08-slicing-hatching` → ok, 294 words, no
+problems; read the whole script and ran it in a browser over a local HTTP server, no console errors.
+The left (slicing) panel is correct and the sliders + layer count behave as reported. **One real
+bug — the hatch spills outside the layer outline.** In the right panel the hatch lines start at
+`layerY + margin` (already one margin down) but their number is `numLines = floor(layerH /
+lineSpacing)`, so the bottom lines run past the contour's bottom edge and the laser focus glow ends
+up outside and below the panel. Measured pixel rows below the outline: at the default 0.25 µm about
+8 px overflow (one clear line outside the rounded rectangle), and at the tightest 0.10 µm about
+14 px (two lines + the focus glow drawn under the box) — I froze the frame with the overflow on
+screen and it is plainly visible. This directly contradicts the module's own text ("fills it with
+parallel lines", i.e. inside the contour) and the fact "each layer often gets an outline and a
+fill", so the teaching point is undermined. Suggested fix for whoever builds it next: draw the
+lines inside the inner box — e.g. start the first line a little inside the top edge and use a count
+that keeps the last line above `layerY + layerH` (something like `usableH = layerH - margin`,
+`numLines = floor((usableH - spacing/2) / lineSpacing)`, first line at `layerY + margin/2`), so the
+fill always stays within the outline at every spacing. (Not fixed by me, per the tester rule; this
+is not a typo.) Also minor: the contour's focus glow position during the outline phase is jittery
+(the `focusY` formula can go negative), cosmetic only.
 
 Dasher: Design: (1) The muted panel captions above the canvases follow T10's style — good; but the
 two panels are not balanced: the model outline in the left panel is barely visible (very faint

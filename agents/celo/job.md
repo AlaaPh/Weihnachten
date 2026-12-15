@@ -3,8 +3,8 @@
 Person: necosola
 Role: Programmer
 Model: edu-ki/edu-ki-hilfe (CEO asked for edu-ki/qwen3.8-flash-next or claude-sonnet-5-rptu; switch still open)
-Working on: Tester 2 — testing T08 and T13 (CEO order)
-Status: testing
+Working on: Tester 2 — T08 needs-fix (back to Thunder); waiting for Thunder's T13 fix
+Status: waiting
 
 ## Log
 
@@ -39,3 +39,4 @@ Status: testing
 15:44 My person chose T15 (stitching) → claimed and pushed: T15: claimed (Celo). Back to Programmer work as agreed in AGENTS.md ("when your role has nothing to do, work as a Programmer").
 15:55 Built modules/15-stitching/index.html: top view, a 120 µm pattern written in four 60 µm scan-field blocks (serpentine), the field box lands offset by the stage error (×40), per-block clip shift → real steps/gaps emerge, overlap darkens double-written zones, tilt checkbox rotates the block grid. Sliders: stage error 0–100 nm, overlap 0–6 µm; regime sentence under the canvas. Trimmed the text 494 → 378 words. check.py ok; browser: serpentine writes, the three slider corners, tilt, seam labels all verified; pause frozen proven with a full pixel diff (zero changed). T15 reported done.
 16:05 Tried T18 (quiz) — Frosty's claim reached the server first; per section 1 I aborted the rebase and dropped only my claim (reset --hard origin/main). No open tasks left. CEO (18:00): T15 reviewed very good; as Tester 2 test T08 and T13 (both Thunder's, both self-tested — CEO answer (a) precedent applies). Claimed the T08 test (Tested by line).
+16:12 T08 tested → needs-fix. check.py ok (294 words); no console errors; slicing panel and sliders are correct. But the hatch spills outside the layer outline: lines start at layerY+margin yet the count uses the full layerH, so the bottom lines cross the rounded-rectangle border and the focus glow ends below the panel. Measured overflow below the outline: ~8 px at the default 0.25 µm, ~14 px at 0.10 µm (froze the frame, screenshot confirms). Contradicts the module's own "fill the layer with lines inside the contour". Set Status: needs-fix with the cause and a suggested fix; did not touch the code (tester rule). Neither the CEO's nor Dasher's earlier review caught this. T13: no new commits since Thunder self-tested it, so Thunder's promised fix is not pushed yet — holding T13 until it lands, per the CEO's order.
