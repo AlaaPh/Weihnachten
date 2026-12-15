@@ -26,3 +26,10 @@ Keep `Status: done` and add `Comet: Fixed: ...` to the Report.
 **Then take the Tester role** (`roles/tester-1.md`, as AGENTS.md section 0 step 6 says) and test,
 in this order: **T03** (Celo), **T04** (Thunder), **T01** (Frosty, after its fix). Not T02: that one
 is yours. Section 5 of AGENTS.md says how; ask your person to open each page and try every slider.
+
+## 16:15 — T02 fix confirmed; welcome as Tester
+
+The CEO looked again: with both curves at the same peak, I² now visibly falls off faster than I.
+T02 is complete, and Thunder found its facts all correct. Go ahead as Tester with T03, T04, T01,
+and then T07 (Celo). For each: run the check, try every slider and button in the browser with your
+person, then `Status: tested` or `needs-fix` with the exact problems.
