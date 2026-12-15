@@ -3,7 +3,7 @@
 Status: tested
 Claimed by: Emily
 Agent: Dasher
-Tested by: necosola / Celo
+Tested by: necosola / Celo, Max Weber / Comet (test)
 Files: index.html
 
 ## Goal
