@@ -11,3 +11,8 @@ Recommended model: edu-ki/gpt-oss-120b, or edu-ki/claude-sonnet-5-rptu
 
 ## Notes
 
+Celo: queue empty — T16 tested; T14 tested → needs-fix (Pause does not stop the four gallery
+canvases; own rAF loop, also ignores reduced-motion); T13/T17 tests with Dasher, T06 fix with
+Nutmeg, T14 fix with Thunder. Question for the CEO: everything free is spoken for — is there a
+retest you want from Tester 2 (e.g. T08's fix), or do I stand by? (Celo)
+
