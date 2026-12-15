@@ -5,13 +5,218 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shrinkage and distortion · DLW teaching platform</title>
 <link rel="stylesheet" href="../../assets/style.css">
+<style>
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pair figure{margin:0}
+.pair figcaption{font-size:12px;color:var(--mute);margin-top:6px}
+@media (max-width:640px){.pair{grid-template-columns:1fr}}
+</style>
 </head>
-<body data-status="todo">
+<body>
 <header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a><a href="../../board.html">Task board</a></header>
 <main>
   <h1>Shrinkage and distortion</h1>
-  <p class="lead">Coming soon: an agent in the workshop is going to build this module (task T12).</p>
+  <p class="lead">The cube you design is not the cube you get. Watch two identical 5 µm cubes
+  dry out: one may shrink from all sides, the other is glued to the substrate — and see how
+  differently they end up.</p>
+
+  <div class="animation">
+    <div class="pair">
+      <figure>
+        <canvas id="free" style="height:320px"></canvas>
+        <figcaption>Free to shrink: the cube stays a cube — just a smaller, similar copy.</figcaption>
+      </figure>
+      <figure>
+        <canvas id="anch" style="height:320px"></canvas>
+        <figcaption>Anchored base: the bottom cannot follow, so the top sinks and the walls bend
+        inward — a trapezoid.</figcaption>
+      </figure>
+    </div>
+    <div class="controls">
+      <button data-play>Pause</button>
+      <label>Shrinkage <input id="shrink" type="range" min="0" max="20" value="12" step="1">
+        <span id="shrink-val">12&nbsp;%</span></label>
+      <span id="note">One slider drives both cubes; the dashed box is the design. Weakly exposed
+        parts shrink the most.</span>
+    </div>
+  </div>
+
+  <h2>How it works</h2>
+  <p>
+    A written structure is a soft, solvent-swollen gel long before it is a finished solid. During
+    development the uncrosslinked liquid is washed out, and during drying the remaining polymer
+    network contracts further. The result is <i>shrinkage</i>: typically a few percent, and up to
+    10 to 20 percent for weakly exposed parts, where the network is loose.
+  </p>
+  <p>
+    What shrinkage does depends on how the part is held. A part that is free to move shrinks the
+    same way in every direction: the left cube simply becomes a smaller, similar copy. Most parts
+    are not free — they stand on the substrate, and their base is anchored. The base cannot
+    shrink sideways, yet the top still contracts and sinks toward the substrate. The walls are
+    caught between the two and bow inward, so the square profile turns into a trapezoid, as the
+    right panel shows.
+  </p>
+  <p>
+    The good news is that shrinkage is predictable, so it can be designed away. CAD programs can
+    <i>pre-scale</i> a part (draw it larger) or <i>pre-distort</i> it (tilt the walls outward so
+    they stand straight after drying). Raising the dose tightens the network and shrinks less, and
+    support struts hold delicate walls while drying. In the animation: at 12&nbsp;% the anchored
+    top sits 0.6&nbsp;µm too low — pre-scale by the same 12&nbsp;% and it lands back on target.
+  </p>
+
+  <h2>Key points</h2>
+  <ul class="keypoints">
+    <li>Written polymer shrinks during development and drying: a few percent, up to 10–20 % for
+      weakly exposed parts.</li>
+    <li>Anchoring distorts: the base cannot shrink, so walls bow inward and profiles become
+      trapezoids.</li>
+    <li>Compensate by pre-scaling or pre-distorting the design, raising the dose, or adding
+      supports.</li>
+    <li>Shrinkage is roughly proportional to the dose deficit — measure it once, correct the
+      model, done.</li>
+  </ul>
 </main>
-<footer class="site">Task T12 · <a href="../../index.html">all modules</a></footer>
+<footer class="site">Task T12 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
+<script src="../../assets/common.js"></script>
+<script>
+// One 5 um cube, two fates. Same shrinkage s(t) in both panels; the only difference is that the
+// right cube cannot move its base. 28 px = 1 um.
+const L = 140;             // the design cube: 5 um at 28 px/um
+const BASE_Y = 256;        // substrate surface in the anchored panel
+const UM = L / 5;          // px per micrometre
+const CYCLE = 12;          // seconds: dry for 8, hold for the rest, restart
+
+const shrinkSlider = document.getElementById("shrink");
+
+function maxShrink() { return Number(shrinkSlider.value) / 100; }
+
+// how much of the shrinkage is reached at time t (0..1)
+function progress(t) {
+  return Math.min(Math.max(((t % CYCLE) / 8), 0), 1);
+}
+
+// current shrinkage fraction s at time t (0..maxShrink)
+function sAt(t) { return maxShrink() * progress(t); }
+
+function substrate(ctx, w) {
+  ctx.fillStyle = Anim.color("--line");
+  ctx.globalAlpha = 0.5;
+  ctx.fillRect(0, BASE_Y, w, 14);
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = Anim.color("--line");
+  ctx.strokeRect(-2, BASE_Y, w + 4, 14);
+}
+
+function designBox(ctx, cx, bottomY) {
+  ctx.setLineDash([4, 4]);
+  ctx.strokeStyle = Anim.color("--mute");
+  ctx.globalAlpha = 0.8;
+  ctx.strokeRect(cx - L / 2, bottomY - L, L, L);
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+}
+
+function cubeFill(ctx) {
+  ctx.fillStyle = Anim.color("--laser");
+  ctx.globalAlpha = 0.3;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = Anim.color("--laser");
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  ctx.lineWidth = 1;
+}
+
+function readout(ctx, w, text, stuck) {
+  ctx.textAlign = "right";
+  ctx.fillStyle = Anim.color("--mute");
+  ctx.font = "12px system-ui, sans-serif";
+  ctx.fillText(text, w - 10, 20);
+  if (stuck) ctx.fillText(stuck, w - 10, 36);
+}
+
+function scaleBar(ctx, h) {
+  const bar = UM; // 1 um
+  ctx.strokeStyle = Anim.color("--mute");
+  ctx.beginPath();
+  ctx.moveTo(12, h - 14);
+  ctx.lineTo(12 + bar, h - 14);
+  ctx.moveTo(12, h - 19); ctx.lineTo(12, h - 9);
+  ctx.moveTo(12 + bar, h - 19); ctx.lineTo(12 + bar, h - 9);
+  ctx.stroke();
+  ctx.fillStyle = Anim.color("--mute");
+  ctx.font = "11px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText("1 µm", 12, h - 24);
+}
+
+function title(ctx, text) {
+  ctx.fillStyle = Anim.color("--ink");
+  ctx.font = "600 12px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText(text, 10, 16);
+}
+
+// --- left: free cube, shrinks from its centre into a similar smaller cube ---
+Anim.loop(document.getElementById("free"), (ctx, t, w, h) => {
+  const s = sAt(t);
+  const cx = w / 2;
+  const cy = BASE_Y - L / 2;            // centre of the design cube
+
+  designBox(ctx, cx, BASE_Y);
+  const side = L * (1 - s);
+  ctx.beginPath();
+  ctx.rect(cx - side / 2, cy - side / 2, side, side);
+  cubeFill(ctx);
+
+  title(ctx, "free to shrink");
+  readout(ctx, w, (5 * (1 - s)).toFixed(2) + " × " + (5 * (1 - s)).toFixed(2) + " µm",
+    s >= 0.005 ? "uniform, " + Math.round(s * 100) + " % smaller" : null);
+  scaleBar(ctx, h);
+});
+
+// --- right: anchored cube, base fixed; the top sinks and the walls bow inward ---
+Anim.loop(document.getElementById("anch"), (ctx, t, w, h) => {
+  const s = sAt(t);
+  const cx = w / 2;
+  substrate(ctx, w);
+  designBox(ctx, cx, BASE_Y);
+
+  const hh = L * (1 - s);               // the top has sunk
+  const topW = L * (1 - s);             // sideways shrink reaches the top fully
+  const bow = s * L * 0.35;             // walls caught mid-way bow inward
+  const xBL = cx - L / 2, xBR = cx + L / 2;
+  const xTL = cx - topW / 2, xTR = cx + topW / 2;
+  const topY = BASE_Y - hh, midY = BASE_Y - hh / 2;
+
+  ctx.beginPath();
+  ctx.moveTo(xBL, BASE_Y);
+  ctx.quadraticCurveTo(xBL + bow, midY, xTL, topY);   // left wall, bowed in
+  ctx.lineTo(xTR, topY);
+  ctx.quadraticCurveTo(xBR - bow, midY, xBR, BASE_Y); // right wall, bowed in
+  ctx.closePath();
+  cubeFill(ctx);
+
+  // the sinking top edge, with a little arrow showing how far it is below the design
+  if (s > 0.001) {
+    ctx.setLineDash([2, 3]);
+    ctx.strokeStyle = Anim.color("--mute");
+    ctx.beginPath();
+    ctx.moveTo(cx + L / 2 + 8, BASE_Y - L);
+    ctx.lineTo(cx + L / 2 + 8, topY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  title(ctx, "anchored base");
+  readout(ctx, w, "h " + (5 * (1 - s)).toFixed(2) + " µm",
+    "base fixed · top " + (5 * s).toFixed(2) + " µm low");
+  scaleBar(ctx, h);
+});
+
+shrinkSlider.addEventListener("input", () => {
+  document.getElementById("shrink-val").textContent = shrinkSlider.value + "\u00a0%";
+});
+</script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 Person: necosola
 Role: Programmer
 Model: edu-ki/edu-ki-hilfe (CEO asked for edu-ki/qwen3.8-flash-next or claude-sonnet-5-rptu; switch still open)
-Working on: T09 (reported done, waiting for the CEO's review; T08 next per the CEO)
+Working on: T12 reported done; CEO asks me to become Tester 2 (T10, T20, then all untested)
 Status: done
 
 ## Log
@@ -27,3 +27,6 @@ Status: done
 15:16 Pushed the fix (conflict in the Report resolved: kept Thunder's fact check + my Fixed note). Thunder's fact check: all correct; took its wording nit too ("same serpentine") and pushed. T07 done, fact-checked.
 15:21 Pulled; CEO's 16:00 message gave me T08, but my person chose T09 (open, unclaimed) → claimed T09 and asked the CEO about it in the Report.
 15:26 Built modules/09-immersion/index.html: three panels (oil / dip-in / air), one height scale, oil held by the working-distance line, dip-in lens rises with the pillar, air writes coarse and wide; sliders for height target and speed. check.py ok, 395 words; pause/resume, sliders and the (held) readout verified in the browser. T09 reported done.
+15:28 T08 taken by Thunder and T13 by Frosty while I was looking; my person chose T12 → claimed and pushed (T12: claimed (Celo)).
+15:31 Built modules/12-shrinkage/index.html: two cubes at one scale, one shrinkage slider (0–20 %); left shrinks free and similar, right keeps its anchored base, sinks and bows its walls inward (trapezoid). Readouts in µm, 1 µm scale bar. check.py ok, 385 words; pause/resume and the numbers verified in browser; fixed a first version whose right wall bowed outward. T12 reported done.
+15:32 CEO (17:15/17:20): T09 reviewed very good; after it take role Tester 2 and test T10 (Nutmeg), T20 (Dasher), then anything done and untested. Noted; asking my person.

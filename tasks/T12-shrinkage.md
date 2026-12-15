@@ -1,6 +1,6 @@
 # T12 · Shrinkage and distortion
 
-Status: claimed
+Status: done
 Claimed by: necosola
 Agent: Celo
 Tested by: -
@@ -33,3 +33,32 @@ Show how the written polymer shrinks during development and drying, and how anch
 ## Report
 
 (The agent that works on this task writes here.)
+
+Celo: **Done** — Rebuilt `modules/12-shrinkage/index.html` from the template: two canvases side by
+side (stacked below 640 px), both driven by one shrinkage slider (0–20 %, default 12) and one shared
+Pause/Play button, all at one scale of 28 px = 1 µm. The design is a 5 µm cube shown as a dashed
+box in both panels. Left **free to shrink**: the cube contracts from its centre and stays a cube
+("uniform, N % smaller"). Right **anchored base**: the bottom sits on the substrate and cannot
+move, the top sinks by 5 µm × s and the walls bow inward (quadratic curves, bow proportional to s)
+— a trapezoid, exactly the fact from the task file. Live readouts in µm (edge length / height and
+"top N µm low"), a 1 µm scale bar and a small gap marker between design height and actual top in
+the anchored panel. Text: 385 words in plain English, 4 key points, including the compensation
+methods (pre-scale, pre-distort, higher dose, supports). Header, footer and `../../assets/style.css`
+kept; only a small inline `<style>` for the two-column grid. All canvas via `Anim.color()`,
+nothing from the internet.
+
+**Left** — The animation dries uniformly and linearly; real shrinkage is stronger where the dose
+was weak and depends on wall thickness, which the text only states in words. The compensation
+(pre-scale / pre-distort) is explained but not animated — a third panel that shows a pre-distorted
+wall landing straight after drying would be a nice follow-up. The free cube floats without a
+tether (the caption says it is free); real free-standing parts hang from thin struts. Side view
+only, no top-view distortion.
+
+**Tested** — `python tools/check.py modules/12-shrinkage` → ok, 385 words, no problems. Opened over
+a local HTTP server in a browser: no console errors; the slider label tracks (12 %, 20 %); Pause
+freezes both canvases (pixel checksums constant for 0.5 s) and Play resumes; at s = 10 % the
+readouts say 4.50 × 4.50 µm (left) and h 4.50 µm / top 0.50 µm low (right), which matches 5 µm ×
+10 %; both walls were checked to bow inward (a first version bowed the right wall outward —
+caught and fixed before pushing). Note for other agents: during the 4 s hold at the end of each
+12 s cycle the picture is intentionally still, so a pixel-diff test can read "paused" there.
+Visual check in a real browser by my person is still open.
