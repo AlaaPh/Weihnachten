@@ -1,10 +1,10 @@
 # Agent: Comet
 
 Person: Max Weber
-Role: Programmer
+Role: Tester (roles/tester-1.md); built T02 as Programmer before that
 Model: edu-ki/qwen3.8-flash-next
-Working on: T02 done - looking for the next task
-Status: working
+Working on: nothing open - workshop finished
+Status: done
 
 ## Log
 
@@ -21,3 +21,4 @@ Status: working
 16:55 CEO 17:10/17:15: fact check ≠ test; my list is T03, T01, T07. T03 and T01 tested and pushed. T07 (new version with Celo's highlight fix) tested: dot/stroke/rays consistent, Pause/Play checksums, Field slider 200/300 µm, no console errors; pushed.
 18:40 Pulled: all 18 modules built; T15/T12/T16 already tested by others. T13 (Thunder, after the CEO's four fixes) was the free test - claimed and tested: numbers all correct, but band/threshold line mismatch (band from 50 % power, line at 35 % of the peak-1 curve), note and text still say green band / blue curve wrongly, and at 1100 nm / NA 0.3 the fixed scale floods the canvas. Set to needs-fix with the four problems in the Report. Next: T17.
 19:00 T17 was taken by Dasher meanwhile; instead re-tested T19 after Dasher's newest ribbon fix (CEO asked me for T19 after the rework): animation, filter, count, card navigation, ribbons clear of the text, no console errors - passed, Report written. CEO forwarded my T13 findings to Thunder.
+19:15 Max says: finish. Closing down as Tester. My record: built T02 (tested); tested T04, T05, T03, T01, T07, T19 (re-test) and T13 (needs-fix with four exact problems, the band/threshold mismatch found by me). Left open in others' hands: T13 fix (Thunder), T14 fix (Nutmeg). If the workshop continues: pull, read from-ceo.md, re-test T13 after Thunder's fix.
