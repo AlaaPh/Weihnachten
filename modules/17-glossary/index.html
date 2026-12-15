@@ -5,13 +5,170 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Glossary · DLW teaching platform</title>
 <link rel="stylesheet" href="../../assets/style.css">
+<style>
+.glossary{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;margin:20px 0;max-height:500px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--card)}
+.term{padding:8px 10px;border-radius:6px;border:1px solid transparent}
+.term:hover{border-color:var(--line);background:var(--bg)}
+.term dt{font-weight:600;color:var(--ink);margin-bottom:4px}
+.term dd{font-size:13px;color:var(--mute);margin:0;line-height:1.4}
+.term dd a{color:var(--laser);text-decoration:none}
+.term dd a:hover{text-decoration:underline}
+.filter{display:flex;gap:12px;align-items:center;margin:16px 0;flex-wrap:wrap}
+.filter input{flex:1;min-width:200px;padding:8px 14px;font:inherit;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.filter .count{color:var(--mute);font-size:14px}
+</style>
 </head>
-<body data-status="todo">
+<body>
 <header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a><a href="../../board.html">Task board</a></header>
 <main>
   <h1>Glossary</h1>
-  <p class="lead">Coming soon: an agent in the workshop is going to build this module (task T17).</p>
+  <p class="lead">An alphabetical list of terms used in direct laser writing, with links to the modules that explain them in detail.</p>
+
+  <h2>How to use this glossary</h2>
+  <p>
+    This glossary collects the key terms from all modules in one place. Each entry gives a short
+    definition in plain English, and most entries link to the module where the term is explained
+    in context with animations and examples.
+  </p>
+  <p>
+    Use the filter box above to search: type any word and the list narrows to matching terms.
+    The search looks at both the term names and the definitions. Press Escape to clear the filter
+    and show all terms again. The count tells you how many terms match your search.
+  </p>
+  <p>
+    The 26 terms here cover the full workflow: from the laser and optics (femtosecond laser,
+    numerical aperture, objective) through the writing process (two-photon absorption, voxel,
+    threshold, dose) to slicing, hatching, and development. Practical topics like shrinkage,
+    the proximity effect, and stitching are included, as well as common materials (IP-Dip,
+    photoresist, photoinitiator) and equipment (galvo scanner, piezo stage, AOM).
+  </p>
+
+  <div class="filter">
+    <input type="search" id="search" placeholder="Filter terms… (type to search, Escape to clear)">
+    <span class="count" id="count">Loading…</span>
+  </div>
+
+  <dl class="glossary" id="glossary"></dl>
+
+  <div class="animation" style="margin-top:24px">
+    <canvas id="scene" style="height:120px"></canvas>
+    <div class="controls">
+      <button data-play>Pause</button>
+      <span id="note">Letters fade in as you filter.</span>
+    </div>
+  </div>
+
+  <h2>Key points</h2>
+  <ul class="keypoints">
+    <li>Each term links to the module where it is explained in context.</li>
+    <li>The filter box searches term names and definitions — type to narrow the list.</li>
+    <li>Terms are sorted alphabetically for quick lookup.</li>
+  </ul>
 </main>
-<footer class="site">Task T17 · <a href="../../index.html">all modules</a></footer>
+<footer class="site">Task T17 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
+<script src="../../assets/common.js"></script>
+<script>
+// T17 Glossary: alphabetical list with filter
+const terms = [
+  { term: "AOM", def: "Acousto-Optic Modulator: a device that uses sound waves to diffract and modulate laser light, often used for fast power control.", mod: null },
+  { term: "Aspect ratio", def: "The ratio of height to width of a structure. High aspect ratios (tall and thin) are challenging because of shrinkage and stability.", mod: null },
+  { term: "Critical point drying", def: "A technique to dry microstructures without surface tension damage by replacing water with CO₂ and crossing its critical point.", mod: null },
+  { term: "Development", def: "Washing away the unexposed (liquid) photoresist after writing, leaving only the hardened structure. See ", mod: "11-development" },
+  { term: "Dip-in (DiLL)", def: "Dip-in Lithography: the objective dips directly into the photoresist, which acts as the immersion medium. Allows opaque substrates and unlimited height.", mod: "09-immersion" },
+  { term: "Dose", def: "The energy deposited per unit volume, proportional to laser power times exposure time (or power divided by writing speed).", mod: "10-proximity-dose" },
+  { term: "Femtosecond laser", def: "A laser emitting pulses of about 100 fs duration. The short pulses enable two-photon absorption with minimal heat.", mod: "01-what-is-dlw" },
+  { term: "Galvo scanner", def: "Mirrors that tilt to steer the beam rapidly across the sample. Fast (cm/s) but limited to x and y, with a field of a few hundred µm.", mod: "07-scanning" },
+  { term: "Hatching", def: "Filling a sliced layer with parallel lines. The spacing (0.1–0.5 µm) determines surface quality and writing time.", mod: "08-slicing-hatching" },
+  { term: "IP-Dip", def: "A commercial photoresist from Nanoscribe, optimized for two-photon polymerization at 780 nm.", mod: null },
+  { term: "IPA", def: "Isopropyl alcohol: a common solvent used to rinse samples after development.", mod: null },
+  { term: "Numerical aperture (NA)", def: "A measure of the objective's light-gathering ability and resolution. NA ≈ 1.4 for oil immersion; resolution ≈ λ/(2 NA).", mod: "13-resolution" },
+  { term: "Objective", def: "The lens that focuses the laser into the resist. Oil immersion and dip-in objectives have high NA (~1.4); air objectives have lower NA.", mod: "09-immersion" },
+  { term: "PGMEA", def: "Propylene glycol monomethyl ether acetate: a solvent used in photoresist processing and cleaning.", mod: null },
+  { term: "Photoinitiator", def: "A molecule in the photoresist that absorbs light (via two-photon absorption) and starts the polymerization reaction.", mod: "02-two-photon-absorption" },
+  { term: "Photoresist", def: "A light-sensitive liquid polymer that hardens when exposed. Negative resists harden where exposed; positive resists soften.", mod: "05-photoresists" },
+  { term: "Piezo stage", def: "A stage that moves the sample with nanometre precision. Slower than galvo (mm/s) but works in x, y and z, with a range of 100–300 µm.", mod: "07-scanning" },
+  { term: "Polymerization", def: "The chemical reaction that links monomer molecules into a solid polymer network, triggered by the photoinitiator.", mod: "01-what-is-dlw" },
+  { term: "Proximity effect", def: "Neighbouring lines add to each other's dose, so dense regions harden more than isolated lines.", mod: "10-proximity-dose" },
+  { term: "Shrinkage", def: "Structures shrink during development and drying, typically a few percent, up to 10–20 % for weakly exposed parts. Anchored bases distort.", mod: "12-shrinkage" },
+  { term: "Slicing", def: "Cutting a 3D model into horizontal layers (0.1–1 µm apart) for layer-by-layer writing.", mod: "08-slicing-hatching" },
+  { term: "Stitching", def: "Joining multiple writing fields to create structures larger than the galvo or piezo range.", mod: "15-stitching" },
+  { term: "Threshold", def: "The intensity (or dose) at which the resist hardens. Below threshold: liquid; above: solid. Enables features smaller than the focus.", mod: "04-threshold" },
+  { term: "Two-photon absorption", def: "A nonlinear process where two photons are absorbed together, providing the energy of their sum. Enables 3D confinement.", mod: "02-two-photon-absorption" },
+  { term: "Voxel", def: "The smallest hardened volume element, an ellipsoid about 2.5–3× longer along the optical axis than wide.", mod: "03-voxel" },
+  { term: "Woodpile", def: "A photonic crystal structure of stacked rods, each layer rotated 90°. Blocks light of certain wavelengths.", mod: "14-structures" }
+];
+
+const glossary = document.getElementById("glossary");
+const search = document.getElementById("search");
+const count = document.getElementById("count");
+
+function render(filter = "") {
+  glossary.innerHTML = "";
+  const f = filter.toLowerCase().trim();
+  const filtered = terms.filter(t => 
+    t.term.toLowerCase().includes(f) || t.def.toLowerCase().includes(f)
+  );
+  
+  filtered.forEach(({ term, def, mod }) => {
+    const el = document.createElement("div");
+    el.className = "term";
+    const link = mod ? `<a href="../${mod}/index.html">Module ${mod.split("-")[0]}</a>` : "";
+    el.innerHTML = `<dt>${term}</dt><dd>${def}${link ? " — " + link : ""}</dd>`;
+    glossary.appendChild(el);
+  });
+  
+  count.textContent = filtered.length + " of " + terms.length + " terms" + (f ? ` matching "${f}"` : "");
+  
+  // Animate letters fading in
+  if (filtered.length > 0) {
+    const letters = filtered.map(t => t.term[0].toUpperCase());
+    drawLetters(letters);
+  }
+}
+
+// Canvas animation: show first letters of filtered terms
+const canvas = document.getElementById("scene");
+let currentLetters = [];
+
+function drawLetters(letters) {
+  currentLetters = letters.slice(0, 20); // max 20 letters
+}
+
+Anim.loop(canvas, (ctx, t, w, h) => {
+  if (currentLetters.length === 0) return;
+  
+  const size = Math.min(40, (w - 40) / currentLetters.length);
+  const totalW = currentLetters.length * size;
+  const startX = (w - totalW) / 2;
+  
+  ctx.font = "bold 32px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  
+  currentLetters.forEach((letter, i) => {
+    const x = startX + i * size + size / 2;
+    const y = h / 2;
+    // Fade in sequentially
+    const delay = i * 0.1;
+    const alpha = Math.min(1, Math.max(0, (t % 2 - delay) * 2));
+    ctx.fillStyle = `rgba(${parseInt(getComputedStyle(document.documentElement).getPropertyValue('--laser').slice(1, 3), 16)}, ${alpha})`;
+    ctx.globalAlpha = alpha;
+    ctx.fillText(letter, x, y);
+  });
+  ctx.globalAlpha = 1;
+});
+
+search.addEventListener("input", (e) => render(e.target.value));
+search.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    search.value = "";
+    render("");
+    search.blur();
+  }
+});
+
+// Initial render
+render();
+</script>
 </body>
 </html>

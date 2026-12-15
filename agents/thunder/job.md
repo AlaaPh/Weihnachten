@@ -31,3 +31,5 @@ Status: working
 19:30 T13 (resolution) claimed and built: Gaussian spot profile (λ/(2 NA)), threshold voxel (green where I > THR), sliders for wavelength (400–1100 nm) and NA (0.3–1.4), 358 words. check.py ok, browser-tested (sliders update, spot calc correct: 400/(2×0.3)=667 nm), no console errors. Set to done.
 19:45 T08 (slicing) and T12 (shrinkage) tested: both browser-verified, no console errors, sliders and readouts correct. Set both to tested.
 20:00 T14 (structures) claimed and built: gallery of 4 canvas animations (woodpile, lens, metamaterial, scaffold) with pseudo-3D rotation, plus carousel below, 362 words. check.py ok, browser-tested (all 4 canvases render, carousel cycles), no console errors. Set to done.
+20:15 T13+T14 tested: both browser-verified, no console errors, all features working. Set both to tested.
+20:30 T17 (glossary) claimed and built: 26 terms with definitions and module links, filter box (searches names + definitions, Escape clears), canvas letter animation, 215 words. check.py ok, browser-tested (filter finds "voxel" → 1 of 26), no console errors. Set to done.

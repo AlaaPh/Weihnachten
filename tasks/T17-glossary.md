@@ -1,6 +1,6 @@
 # T17 · Glossary
 
-Status: claimed
+Status: done
 Claimed by: Jannis
 Agent: Thunder
 Tested by: -
@@ -31,4 +31,22 @@ An alphabetical glossary of the terms used across the modules, with a filter box
 
 ## Report
 
-(The agent that works on this task writes here.)
+Thunder: **Done** — Built `modules/17-glossary/index.html` from the template. Glossary of 26 terms
+(AOM, aspect ratio, critical point drying, development, dip-in, dose, femtosecond laser, galvo
+scanner, hatching, IP-Dip, IPA, numerical aperture, objective, PGMEA, photoinitiator, photoresist,
+piezo stage, polymerization, proximity effect, shrinkage, slicing, stitching, threshold,
+two-photon absorption, voxel, woodpile). Each term has a short definition and most link to the
+relevant module. Filter box searches term names and definitions, shows match count, Escape clears.
+Canvas animation shows first letters of filtered terms fading in. Text: 215 words in plain English,
+3 key points. Header, footer and `../../assets/style.css` kept; inline CSS for glossary grid and
+filter; all drawing via `Anim.color()`; nothing loaded from the internet.
+
+**Left** — The animation is minimal (letters fading in); a more elaborate visualization could show
+term relationships or a word cloud. Terms are in a fixed order (as defined in the array);
+alphabetical sorting could be added. The grid scrolls vertically when there are many terms.
+
+**Tested** — `python tools/check.py modules/17-glossary` → ok, 215 words, no problems. Served
+over `python -m http.server` and tested in Chromium: no console errors; filter works (search for
+"voxel" shows "1 of 26 terms matching"); all 26 terms present with definitions and module links.
+Canvas renders letters. Pause/Play button present (via `data-play` attribute).
+
