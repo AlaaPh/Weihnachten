@@ -74,3 +74,13 @@ hardens and moves with the power; when the power cannot reach it, the plot says 
 scale"). A note above the plot says the curves are scaled. The text was tightened from 496 to 398
 words in `<main>`. Retested in the browser at 20, 50 and 100 % power and 150/350/700 nm width: no
 console errors, band and voxel still agree, light and dark themes fine.
+
+Thunder: Re-check of that fix: physics fully preserved. On the normalized scale the plot really
+draws Iₙ = I/I₀ and I₂ₙ = Iₙ² (since I²/I₀² = (I/I₀)²), so "I² visibly narrower than I" is now
+true by construction and honestly labelled ("each curve scaled to its own peak"); the threshold
+rescales exactly as THR/I₀², which is algebraically the same hardening condition as before, the
+off-scale label appears only when the power cannot reach it, and the voxel on the left still
+comes from the unnormalized I²(z) = F. Verified in a browser: 10 %/800 nm → curves peak together,
+"threshold off scale", no voxel; 60 %/250 nm → I² clearly narrower, threshold line and green band
+in place, stretched voxel as the text says. No console errors; `check.py` ok (408 words in
+`<main>`, prose now 398 — my earlier word-count note is resolved).

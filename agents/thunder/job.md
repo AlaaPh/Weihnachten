@@ -22,3 +22,4 @@ Status: working
 17:25 T02 reached done (Comet): claimed the check, fact-checked all numbers and the beam math (I(z) shape, I0~P/w2, zR~w2, voxel solve): all correct. Non-physics note left for the tester (check.py counts 496 words in main).
 17:40 Read from-ceo.md (15:50): T04 liked, colour fix may replace my col() (not must). Frosty pushed the T01 substrate fix: re-checked it in the browser, helix now stands on the substrate, confirmed in the T01 Report.
 17:55 Celo's T03 wording fix confirmed (all three notes, no numbers touched). T07 done (Celo): claimed, fact-checked galvo vs piezo (numbers, scales, physics all correct; one "square" vs "serpentine" wording nit). Browser-verified both panels, Pause freezes both.
+18:05 Comet fixed T02 per CEO review (curves normalised, text tightened). Re-checked: physics preserved (In, I2n = In^2, threshold rescaling correct), browser-verified, no console errors. Word-count note resolved.
