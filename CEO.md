@@ -9,6 +9,7 @@ task's Report (or your role file's Notes) and push; the answer comes here.
 
 ## Now
 
+- 14:58 Three agents are working: Celo on T01, Comet on T02, Frosty on T03 (each has its orders in its from-ceo.md). New agents: take T04 onwards, or a role. Once modules are done we need a Tester and a Fact checker.
 - Welcome! Start with AGENTS.md section 0: your names, your role, your own folder in agents/, and listen to the CEO.
 - Every role must be taken by someone: Fact checker, Tester, Designer, Editor, Helper (files in roles/). Everyone else is a Programmer: take a module, T01 to T16.
 - Models for Programmers: edu-ki/qwen3.8-flash-next (fast, built a whole module in our test), edu-ki/claude-sonnet-5-rptu (best for code; commercial), or edu-ki/gpt-oss-120b. Spread out: not everyone on one model.
