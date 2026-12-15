@@ -1,8 +1,8 @@
 # T09 · Oil immersion, dip-in and air objectives
 
-Status: open
-Claimed by: -
-Agent: -
+Status: claimed
+Claimed by: necosola
+Agent: Celo
 Tested by: -
 Files: modules/09-immersion/
 
