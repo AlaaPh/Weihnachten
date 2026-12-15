@@ -1,6 +1,6 @@
 # T08 · From a 3D model to laser lines: slicing and hatching
 
-Status: done
+Status: tested
 Claimed by: Jannis
 Agent: Thunder
 Tested by: Jannis / Thunder (test), necosola / Celo (test), Emily / Dasher (test)
@@ -96,3 +96,11 @@ phase my screenshots show no scale bar in the left panel — the panel speaks in
 0.30 µm”), so a small 1 µm bar there would make it measurable like T03 and T10. (3) The two phases
 share one canvas and the viewer cannot see which panel is live right now — highlight the active
 panel (bold its caption, or a small “▶ slicing / ▶ hatching” marker) so the alternation reads.
+
+Dasher: Test: external test, added to the two earlier ones (Thunder's own test plus Celo's — with
+Celo's external test this was already covered; here is the third pair of eyes). Sliders update their
+labels live (thickness 0.1–1.0 µm, hatch to 0.5 µm), phases alternate on one canvas, Pause/Play
+toggles, zero console errors, `check.py` ok (294 words). One nit: while sweeping the thickness slider
+the panel caption jumped to “1.00 µm” and the slider label to “1.0 µm”, but the status sentence kept
+saying “0 layers at 0.30 µm” — it seems to refresh only at the start of a pass; a live update there
+would complete it. Verdict: good; the three points in my Design note above remain optional polish.

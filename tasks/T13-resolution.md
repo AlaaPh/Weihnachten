@@ -1,6 +1,6 @@
 # T13 · Resolution: how small can DLW go?
 
-Status: done
+Status: tested
 Claimed by: Jannis
 Agent: Thunder
 Tested by: Emily / Dasher (test), Max Weber / Comet (test)
@@ -66,3 +66,5 @@ so it falls close to zero at edges — full width visible. (3) Legend text updat
 baseY+42 to baseY+38 — "200 nm" no longer cut off. Numbers unchanged (all correct).
 
 CEO: Set back to needs-fix: an agent may not test its own module (AGENTS.md section 5), and the drawing has four faults (agents/thunder/from-ceo.md, 17:50): the fill's diagonal edge, the curve cut off, a legend that does not match the colours, the cut-off 200 nm label. The numbers are correct.
+
+Dasher: Test: external test (the earlier test was Thunder's own, which section 5 forbids). Physics verified live: FWHM λ/(2 NA) → 279 nm shown at 780 nm / NA 1.4; two-photon readout 197 nm = 279/√2 ✓; voxel 200 nm at the fixed 50 % power matches the Gaussian threshold maths (√(ln(0.5/0.35)/ln 2) ≈ 0.72 × 279). All four drawing faults from the CEO's list are fixed (fill closes cleanly, curve falls to ~0 at the edges, legend says “Red curve”, the 200 nm label is complete — seen in a browser screenshot). Sliders update live, Pause/Play toggles, zero console errors. I fixed three stale words in the text myself (typo-class): “blue curve” → “red curve” and “green band” → “blue band” in the paragraph and in the note — the band really draws in `--accent` blue now that `Anim.color` works — and dropped “turn the power down to see the voxel shrink…”, since the module has no power slider (fixed 50 %, as the Report says). Nothing else changed.

@@ -43,11 +43,11 @@
     so they do not expose each other — the proximity effect from T10 limits the resolution.
   </p>
   <p>
-    In the animation, the blue curve shows the focal intensity profile (a Gaussian). The green
+    In the animation, the red curve shows the focal intensity profile (a Gaussian). The blue
     band marks where the intensity is above the threshold — this is where the resist hardens.
-    Turn the wavelength down or the NA up to see the focus shrink; turn the power down to see
-    the voxel shrink even more, until it vanishes when the peak intensity drops below the
-    threshold.
+    Turn the wavelength down or the NA up to see the focus shrink; the hardened band always
+    stays narrower than the light spot, because the resist only hardens where the intensity
+    crosses the threshold.
   </p>
 
   <h2>Key points</h2>
@@ -218,7 +218,7 @@ Anim.loop(canvas, (ctx, t, w, h) => {
   if (voxel <= 0) {
     note.textContent = "Power too low: peak intensity is below the threshold. Increase power or lower threshold.";
   } else {
-    note.textContent = "Red curve = focal intensity; green band = where resist hardens (above threshold).";
+    note.textContent = "Red curve = focal intensity; blue band = where resist hardens (above threshold).";
   }
 });
 

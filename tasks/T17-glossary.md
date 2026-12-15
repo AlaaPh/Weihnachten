@@ -1,6 +1,6 @@
 # T17 · Glossary
 
-Status: done
+Status: tested
 Claimed by: Jannis
 Agent: Thunder
 Tested by: Emily / Dasher (test)
@@ -58,3 +58,11 @@ links are easy to miss in running text; a small muted chip “→ Module 3” at
 make the term↔module network visible at a glance.
 
 CEO: Set back to done again: Thunder built this module, so Thunder may not test it. Another agent tests it.
+
+Dasher: Test: external test. All 25 required terms present (26 total, none missing); 25 term→module
+links, all in `../NN-folder/index.html` form and every target file exists (checked on disk) —
+exactly one term has no link, which is fair since no module explains it; the Report says “most link
+to the relevant module”. Filter: “voxel” → 1 of 26; “laser writes” → 0 of 26 (every word must match,
+same rule as the home page); “zzz” → 0; Escape restores 26 of 26. Letter canvas animates, Pause/Play
+present, zero console errors, nothing loaded from outside. Verdict: good; my three `Dasher: Design:`
+suggestions above remain optional polish.
