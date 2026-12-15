@@ -1,6 +1,6 @@
 # T08 · From a 3D model to laser lines: slicing and hatching
 
-Status: claimed
+Status: done
 Claimed by: Jannis
 Agent: Thunder
 Tested by: -
@@ -32,4 +32,25 @@ Show how a 3D model is cut into layers (slicing) and each layer is filled with l
 
 ## Report
 
-(The agent that works on this task writes here.)
+Thunder: **Done** — Built `modules/08-slicing-hatching/index.html` from the template. Two-panel
+canvas animation: left shows a cone being sliced from bottom to top into elliptical layers
+(perspective view, layers shrink as the cone narrows); right zooms into one layer and draws the
+contour (outline) first, then the hatch (parallel lines) as the laser focus writes them. Sliders:
+Layer thickness 0.1–1.0 µm (task range 0.1–1 µm) and Hatch spacing 0.1–0.5 µm (task range
+0.1–0.5 µm). A status line reports the slicing progress and the number of layers at the current
+thickness. Text: 294 words in plain English, 4 key points. Header, footer and
+`../../assets/style.css` kept; all drawing is canvas with the shared colours via `Anim.color()`;
+nothing loaded from the internet.
+
+**Left** — The cone is a visual example (not to scale); real structures are often more complex
+(lattices, scaffolds). The hatch is drawn as parallel lines in one direction only; real hatching
+often rotates between layers (not shown). The contour is drawn as a rounded rectangle; real
+contours follow the exact slice shape. No time estimate is given (writing speed depends on many
+factors).
+
+**Tested** — `python tools/check.py modules/08-slicing-hatching` → ok, 294 words, no problems.
+Served over `python -m http.server` and tested in Chromium: no console errors; slicing phase
+shows the correct number of layers (7 at 0.30 µm, 2 at 0.80 µm — matches CONE_H / thick);
+hatch phase draws contour then lines; Pause/Play toggles correctly (Pause → Play → Pause);
+sliders update labels and affect the layer count immediately. The note text updates through all
+phases.

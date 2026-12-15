@@ -3,15 +3,261 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>From a 3D model to laser lines: slicing and hatching · DLW teaching platform</title>
+<title>Slicing and hatching · DLW teaching platform</title>
 <link rel="stylesheet" href="../../assets/style.css">
 </head>
-<body data-status="todo">
+<body>
 <header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a><a href="../../board.html">Task board</a></header>
 <main>
   <h1>From a 3D model to laser lines: slicing and hatching</h1>
-  <p class="lead">Coming soon: an agent in the workshop is going to build this module (task T08).</p>
+  <p class="lead">A 3D structure becomes a stack of flat layers, and each layer becomes a pattern of lines the laser writes — like cutting a loaf of bread, then filling each slice with parallel strokes.</p>
+
+  <div class="animation">
+    <canvas id="scene" style="height:380px"></canvas>
+    <div class="controls">
+      <button data-play>Pause</button>
+      <label>Layer thickness <input id="thick" type="range" min="0.1" max="1.0" value="0.3" step="0.1"> <span id="thick-val">0.3&nbsp;µm</span></label>
+      <label>Hatch spacing <input id="hatch" type="range" min="0.1" max="0.5" value="0.25" step="0.05"> <span id="hatch-val">0.25&nbsp;µm</span></label>
+      <span id="note">Slicing the model…</span>
+    </div>
+  </div>
+
+  <h2>How it works</h2>
+  <p>
+    Direct laser writing builds three-dimensional objects layer by layer. The first step is
+    <b>slicing</b>: the 3D model is cut into thin horizontal sections, typically 0.1 to 1&nbsp;µm
+    apart. Each slice is a flat shape — a circle for a sphere, a ring for a hollow tube, or a
+    more complex contour for a lattice.
+  </p>
+  <p>
+    The second step is <b>hatching</b>: each slice is filled with parallel lines that the laser
+    writes one after another. The distance between neighbouring lines, the hatch spacing, is
+    typically 0.1 to 0.5&nbsp;µm. Close spacing gives smooth surfaces and solid parts, but it
+    takes longer to write. Wide spacing is faster but leaves gaps and a rougher finish.
+  </p>
+  <p>
+    In the animation a cone is sliced from bottom to top. Watch how the layers get smaller as the
+    cone narrows. Then one layer is shown in detail: the laser writes an outline (the contour)
+    first, then fills it with a hatch. The two sliders let you explore the trade-off: thick layers
+    and wide hatch are fast but rough; thin layers and tight hatch are slow but smooth.
+  </p>
+
+  <h2>Key points</h2>
+  <ul class="keypoints">
+    <li>Slicing cuts the 3D model into flat layers, typically 0.1–1&nbsp;µm apart.</li>
+    <li>Hatching fills each layer with parallel lines, typically 0.1–0.5&nbsp;µm apart.</li>
+    <li>Close spacing gives smooth surfaces but takes longer; wide spacing is faster but rougher.</li>
+    <li>Each layer is written as an outline (contour) followed by the fill (hatch).</li>
+  </ul>
 </main>
-<footer class="site">Task T08 · <a href="../../index.html">all modules</a></footer>
+<footer class="site">Task T08 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
+<script src="../../assets/common.js"></script>
+<script>
+// Two phases: (1) slice a cone from bottom to top, showing the stack of layers;
+// (2) zoom into one layer and draw the contour + hatch as the laser writes it.
+const canvas = document.getElementById("scene");
+const thickIn = document.getElementById("thick");
+const hatchIn = document.getElementById("hatch");
+const thickVal = document.getElementById("thick-val");
+const hatchVal = document.getElementById("hatch-val");
+const note = document.getElementById("note");
+
+const CYCLE = 12;           // seconds per full cycle
+const SLICE_TIME = 5;       // seconds for the slicing phase
+const CONE_H = 2.4;         // µm (visual, not to scale)
+const CONE_R = 1.8;         // µm (visual)
+
+function updateLabels() {
+  thickVal.textContent = Number(thickIn.value).toFixed(1) + " µm";
+  hatchVal.textContent = Number(hatchIn.value).toFixed(2) + " µm";
+}
+
+Anim.loop(canvas, (ctx, t, w, h) => {
+  const thick = Number(thickIn.value);
+  const hatch = Number(hatchIn.value);
+  const phase = t % CYCLE;
+  const slicing = phase < SLICE_TIME;
+  const sliceProgress = Math.min(1, phase / SLICE_TIME);
+  const hatchProgress = slicing ? 0 : Math.min(1, (phase - SLICE_TIME) / 2);
+
+  const cx = w * 0.42;
+  const baseY = h - 36;
+  const coneTop = baseY - CONE_H * 70;
+  const coneScale = 70; // px per µm (visual)
+
+  // --- left: the cone being sliced ---
+  // Draw the cone outline
+  ctx.strokeStyle = Anim.color("--line");
+  ctx.globalAlpha = 0.6;
+  ctx.beginPath();
+  ctx.moveTo(cx, coneTop);
+  ctx.lineTo(cx - CONE_R * coneScale, baseY);
+  ctx.lineTo(cx + CONE_R * coneScale, baseY);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  // Draw the sliced layers (ellipses)
+  const numLayers = Math.ceil(CONE_H / thick);
+  const visibleLayers = Math.floor(sliceProgress * numLayers);
+  for (let i = 0; i < visibleLayers; i++) {
+    const y = baseY - (i + 1) * thick * coneScale;
+    if (y < coneTop) continue;
+    const layerZ = (baseY - y) / coneScale; // µm from base
+    const radius = CONE_R * (1 - layerZ / CONE_H);
+    if (radius <= 0) continue;
+    const rx = radius * coneScale;
+    const ry = rx * 0.35; // perspective
+    ctx.strokeStyle = Anim.color("--accent");
+    ctx.globalAlpha = 0.8;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(cx, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    // Fill the ellipse to show it's a solid slice
+    ctx.fillStyle = Anim.color("--accent");
+    ctx.globalAlpha = 0.15;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 1;
+  }
+
+  // Status note for slicing phase
+  if (slicing) {
+    const pct = Math.round(sliceProgress * 100);
+    note.textContent = "Slicing the cone: " + pct + " % — " + visibleLayers + " layers at " + thick.toFixed(2) + " µm.";
+  }
+
+  // --- right: zoomed-in view of one layer being hatched ---
+  const panelX = w * 0.58 + 10;
+  const panelW = w - panelX - 14;
+  const panelY0 = 40;
+  const panelY1 = h - 36;
+  const panelH = panelY1 - panelY0;
+
+  // Panel background
+  ctx.fillStyle = Anim.color("--line");
+  ctx.globalAlpha = 0.15;
+  ctx.fillRect(panelX, panelY0, panelW, panelH);
+  ctx.globalAlpha = 1;
+
+  // The layer outline (a rounded rectangle, representing one slice)
+  const margin = 24;
+  const layerX = panelX + margin;
+  const layerY = panelY0 + margin + 30;
+  const layerW = panelW - 2 * margin;
+  const layerH = panelH - 2 * margin - 30;
+
+  ctx.strokeStyle = Anim.color("--accent");
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(layerX, layerY, layerW, layerH, 12);
+  ctx.stroke();
+  ctx.lineWidth = 1;
+
+  // Draw the hatch lines being written
+  const lineSpacing = Math.max(8, hatch * 60); // px (visual scaling)
+  const numLines = Math.floor(layerH / lineSpacing);
+  const linesWritten = Math.floor(hatchProgress * numLines);
+
+  // The laser focus position
+  let focusX, focusY;
+  if (hatchProgress > 0) {
+    // First draw the contour (outline)
+    if (hatchProgress < 0.15) {
+      const contourProgress = hatchProgress / 0.15;
+      const contourLen = 2 * (layerW + layerH);
+      const drawnLen = contourLen * contourProgress;
+      // Draw contour up to drawnLen
+      ctx.strokeStyle = Anim.color("--laser");
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      let x = layerX, y = layerY, dir = 0, len = 0;
+      // Top edge
+      if (len + layerW <= drawnLen) { ctx.moveTo(layerX, layerY); ctx.lineTo(layerX + layerW, layerY); len += layerW; }
+      else { ctx.moveTo(layerX, layerY); ctx.lineTo(layerX + (drawnLen - len), layerY); len = drawnLen; }
+      // Right edge
+      if (len < drawnLen) {
+        const remain = drawnLen - len;
+        ctx.moveTo(layerX + layerW, layerY);
+        ctx.lineTo(layerX + layerW, layerY + Math.min(remain, layerH));
+      }
+      // Bottom edge
+      if (len + layerH < drawnLen) {
+        ctx.moveTo(layerX + layerW, layerY + layerH);
+        ctx.lineTo(layerX, layerY + layerH);
+      }
+      // Left edge
+      if (len + layerW + layerH < drawnLen) {
+        ctx.moveTo(layerX, layerY + layerH);
+        ctx.lineTo(layerX, layerY + layerH - Math.min(drawnLen - len - layerW - layerH, layerH));
+      }
+      ctx.stroke();
+      ctx.lineWidth = 1;
+      // Focus at end of contour
+      focusX = layerX;
+      focusY = layerY + layerH - Math.min(drawnLen - 2*layerW - layerH, layerH);
+    } else {
+      // Draw full contour
+      ctx.strokeStyle = Anim.color("--laser");
+      ctx.globalAlpha = 0.4;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(layerX, layerY, layerW, layerH);
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 1;
+
+      // Draw hatch lines
+      const hatchStart = 0.15;
+      const hatchDuration = 0.85;
+      const hatchPhase = (hatchProgress - hatchStart) / hatchDuration;
+      const linesDone = Math.floor(hatchPhase * numLines);
+
+      ctx.strokeStyle = Anim.color("--laser");
+      ctx.globalAlpha = 0.7;
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < linesDone; i++) {
+        const y = layerY + margin + i * lineSpacing;
+        ctx.beginPath();
+        ctx.moveTo(layerX + 4, y);
+        ctx.lineTo(layerX + layerW - 4, y);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 1;
+
+      // Focus at current line
+      const currentLine = Math.min(linesDone, numLines - 1);
+      focusX = layerX + layerW - 4;
+      focusY = layerY + margin + currentLine * lineSpacing;
+    }
+  }
+
+  // Draw the laser focus glow
+  if (focusX && focusY) {
+    const g = ctx.createRadialGradient(focusX, focusY, 0, focusX, focusY, 14);
+    g.addColorStop(0, Anim.color("--glow"));
+    g.addColorStop(1, "rgba(255,122,154,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(focusX, focusY, 14, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Labels
+  ctx.fillStyle = Anim.color("--mute");
+  ctx.font = "12px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText("Slicing: layers at " + thick.toFixed(2) + " µm", 10, 18);
+  ctx.fillText("Hatching: lines at " + hatch.toFixed(2) + " µm", panelX, 26);
+  if (!slicing && hatchProgress >= 1) {
+    ctx.textAlign = "center";
+    ctx.fillText("Layer written: contour + " + linesWritten + " hatch lines", panelX + panelW / 2, panelY1 + 20);
+  }
+});
+
+thickIn.addEventListener("input", updateLabels);
+hatchIn.addEventListener("input", updateLabels);
+updateLabels();
+</script>
 </body>
 </html>
