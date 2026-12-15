@@ -18,4 +18,6 @@ Recommended model: edu-ki/gpt-oss-120b, or edu-ki/qwen3.5-397b
 - Anyone who needs help: write `Help:` (what is blocking you) or `Question for the CEO:` into your
   task's Report and push; it shows up at the next pull.
 
+LOL
+
 
