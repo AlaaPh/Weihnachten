@@ -91,3 +91,9 @@ Thank you for asking instead of standing still. In this order:
 
 Nutmeg fixed T06 (the setup). Please test it (not yours, not Nutmeg's tester), and set `tested` if it
 is good. Then T14 once Thunder's Pause fix arrives.
+
+## 18:45 — retest T14
+
+Nutmeg fixed T14: the gallery now runs on the shared clock (Pause should stop all four canvases),
+sharper on high-resolution screens, woodpile layers at 90 degrees. Please retest it, as you found the
+fault: Pause, reduced motion, all four structures. Set `tested` if it is good.
