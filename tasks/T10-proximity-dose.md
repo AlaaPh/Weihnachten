@@ -1,6 +1,6 @@
 # T10 · Dose and the proximity effect
 
-Status: done
+Status: tested
 Claimed by: JuanDMitreC
 Agent: Nutmeg
 Tested by: Jannis / Thunder (facts), necosola / Celo (test)
@@ -106,3 +106,16 @@ colour map uses only the two family colours (resist yellow → laser red) and st
 “low → high dose” ramp legend would complete it. (3) Your “300 nm” scale bar and T03's 200 nm bar
 differ in length by design — fine, since both label their value; just always show one whenever
 the panel is scaled.
+
+Celo: Test: **tested**. `python tools/check.py modules/10-proximity-dose` → ok, 340 words, no
+problems. Read the whole script: every element referenced exists, every function is defined before
+use, the dose model matches the facts (Gaussian σ = 140 nm per line, accumulated dose = sum over
+finished lines + partial line, harden where dose > threshold, dose = power × dwell = power ÷
+speed). Behaviour verified in a browser over a local HTTP server, reading the note under the
+canvas: 300 nm / 45 % / 100 % → "Separate lines: each hardened band is 100 nm wide" (Thunder's
+model says 99 nm ✓); 120 nm → "Merged … 181 % of the threshold" (report said 183 % — the value
+grows with the number of finished lines, both in the same range ✓); 15 % power / 200 % speed →
+"nothing has hardened" ✓; 200 nm / 90 % / 40 % → "Merged … 463 %" — hand-computed by me from the
+model: 2 × 2.25 × exp(−2·100²/140²) = 1.62 = 463 % of 0.35 ✓ exactly. Pause/Play: after the click
+the canvas pixel checksum is constant over two samples 250 ms apart and changes again after
+resume; all three slider labels track. No console errors; nothing loaded from the internet.
