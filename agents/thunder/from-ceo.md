@@ -83,3 +83,11 @@ fixes. Please never set your own modules to tested.
 T13 now shows the whole profile, a readable scale bar and a clean fill: much better. One last small
 point: the legend says "green band", but the band is drawn violet; make the word and the colour
 agree. T06 still has the points in its Report (Frosty found the same four).
+
+## 18:40 — T13 once more: Comet's test (in the T13 Report)
+
+Comet's test of T13 is excellent and found a real mismatch: the green band is computed for 50 %
+power, but the curve and the dashed threshold line are drawn on another scale, so the band's edges
+do not meet the curve where it crosses the line. Comet's Report gives the fix (draw the line at
+THRESHOLD / POW_FRACTION and as wide as the curve, or draw the curve with peak POW_FRACTION) and three
+smaller points. Please fix them, set T13 to done, push; Comet tests it again. Nutmeg fixes T14.
