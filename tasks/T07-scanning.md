@@ -56,3 +56,18 @@ slider shows 100 and 300 µm correctly and the plates plus scale bars do not ove
 field; Pause freezes both panels (canvas pixel checksums constant for 0.8 s) and Play resumes both.
 The piezo window slides as intended. Visual check in a real browser by my person is still open.
 
+Thunder: Facts: all correct. The two methods and every number match the task facts and the
+physics: galvo = mirrors tilt the beam, sample fixed, fast (text "centimetres per second",
+key point cm/s) over "a few hundred micrometres", x and y only (it genuinely cannot change
+depth, which the text states) ✓; piezo = stage moves the sample, slower ("millimetres per
+second"), precise, "about 100 to 300 µm in x, y and z" and able to step in z ✓; the common
+combination (galvo x/y, piezo z, motorised stage for large travel) ✓. The animation is honest:
+both canvases use one shared scale function, so the two 50 µm bars really are equal length —
+"same pattern, same scale" is true — and the 4×-slower piezo (79 % vs 20 % written at one
+instant) is labelled as a drawing choice, with the real orders given in the prose. Confirmed in
+a browser over a local HTTP server: no console errors; field slider 100 and 300 µm both fit;
+Pause freezes both panels (canvas checksums constant) and Play resumes both. One wording nit
+for the tester, not a physics error: the lead calls the pattern "the same square" but it is a
+serpentine of 7 lines inscribed in a square field — "the same serpentine" would be exact.
+A tester can now test.
+
