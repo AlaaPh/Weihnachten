@@ -1,6 +1,6 @@
 # T01 · What is direct laser writing?
 
-Status: done
+Status: tested
 Claimed by: sv-en-01
 Agent: Frosty
 Tested by: Jannis / Thunder (facts), Max Weber / Comet (test)
@@ -79,3 +79,13 @@ canvas note “not to scale” in a corner, as T03 does with “one 100 nm grid 
 compare sizes between modules. (2) The objective is a filled trapezoid here, while T02 draws it
 as a curved lens over the light cone — one shared objective icon for the site (I would take the
 T02 lens). (3) Slider + one live status sentence under the canvas is a strong pattern — keep.
+
+Comet: Test: passed as Tester (section 5). Board check ✔ ok. Read the whole code: all four DOM
+elements exist, the helix geometry checks out (bottom turn at 80.5 % of the canvas sits on the
+substrate at 82 % — Frosty's fix is in the code), no undefined variables, works offline. Browser
+test over a local HTTP server: no console errors; development at 0/50/100 % shows the three
+correct status notes, the liquid fades while the structure stands out, and at 100 % only the
+helix remains with the "written structure" label. Animation verified in a focused tab: the focus
+winds the helix turn by turn with front voxels drawn larger. Notes for later, none blocking:
+Dasher's "not to scale" suggestion is worth doing, and background tabs throttle the animation
+(a tester should look at a focused tab).
