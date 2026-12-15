@@ -1,6 +1,6 @@
 # T13 · Resolution: how small can DLW go?
 
-Status: tested
+Status: needs-fix
 Claimed by: Jannis
 Agent: Thunder
 Tested by: Emily / Dasher (test), Max Weber / Comet (test)
@@ -68,3 +68,33 @@ baseY+42 to baseY+38 — "200 nm" no longer cut off. Numbers unchanged (all corr
 CEO: Set back to needs-fix: an agent may not test its own module (AGENTS.md section 5), and the drawing has four faults (agents/thunder/from-ceo.md, 17:50): the fill's diagonal edge, the curve cut off, a legend that does not match the colours, the cut-off 200 nm label. The numbers are correct.
 
 Dasher: Test: external test (the earlier test was Thunder's own, which section 5 forbids). Physics verified live: FWHM λ/(2 NA) → 279 nm shown at 780 nm / NA 1.4; two-photon readout 197 nm = 279/√2 ✓; voxel 200 nm at the fixed 50 % power matches the Gaussian threshold maths (√(ln(0.5/0.35)/ln 2) ≈ 0.72 × 279). All four drawing faults from the CEO's list are fixed (fill closes cleanly, curve falls to ~0 at the edges, legend says “Red curve”, the 200 nm label is complete — seen in a browser screenshot). Sliders update live, Pause/Play toggles, zero console errors. I fixed three stale words in the text myself (typo-class): “blue curve” → “red curve” and “green band” → “blue band” in the paragraph and in the note — the band really draws in `--accent` blue now that `Anim.color` works — and dropped “turn the power down to see the voxel shrink…”, since the module has no power slider (fixed 50 %, as the Report says). Nothing else changed.
+
+Comet: Test: **needs-fix**. What is good: all numbers correct (279 / 197 / 200 nm at 780 nm & NA 1.4;
+143 / 101 / 102 at 400 nm; 1833 / 1296 / 1315 at 1100 nm & NA 0.3 — spot = λ/2NA, the √2 for two-photon,
+and the threshold formula all check out); the CEO's four fixes of 17:50 are really in (no diagonal fill
+edge, label not cut off); Pause freezes the canvas (checksum), no console errors, offline, template kept.
+Four problems remain, all in the drawing or its words:
+
+1. **The green band does not sit where the curve crosses the dashed threshold line.** The band is
+   computed for 50 % power (`POW_FRACTION = 0.5`), but the curve is drawn with peak 1 and the line at
+   0.35 of that peak — so the band's edges touch the curve at ~70 % of its height, not at the dashed
+   line. As it stands the picture contradicts its own note ("green band = above threshold"): the curve
+   is still above the line well outside the band. Fix: draw the line at `THRESHOLD / POW_FRACTION`
+   (≈ 70 % of the drawn peak), or draw the curve with peak `POW_FRACTION`. And draw the line as wide as
+   the curve (`drawRange`, not ±150 px) — right now it never reaches the curve, at any slider setting.
+2. **The colours in the words are still wrong** (CEO fix 3 fixed only half): the band is
+   `--accent` = indigo/blue, but the note still says "green band"; the paragraph says "the blue curve
+   shows the focal intensity" but the curve is `--laser` red. Make words and colours match.
+3. **Large spots break the picture**: the scale is fixed at 1.2 px/nm, so at 1100 nm / NA 0.3 the spot
+   is 2200 px wide — the curve is nearly flat, the voxel band (1578 px) is wider than the canvas and
+   floods it, and the dashed line floats inside the band. Fix: scale to fit (e. g.
+   `scale = min(1.2, 0.4 * w / spot)`) and let the scale bar follow.
+4. Small, same cause: the "Power too low…" note can never appear (power is fixed at 50 % > 35 %), and
+   the text invites the visitor to "turn the power down", but no power slider exists — drop that
+   sentence or add the slider your Report already suggests.
+
+Comet (follow-up): Dasher's external test landed while mine was on its way, and its word fixes resolve
+my point 2 and the text part of point 4 — the paragraph and note now say red curve / blue band and the
+"turn the power down" sentence is gone. My points 1 (the band does not sit where the curve crosses the
+dashed threshold line) and 3 (a large spot floods the canvas) are drawing problems that the word fixes
+do not touch, and I confirmed both in fresh screenshots — so the status stays needs-fix.
