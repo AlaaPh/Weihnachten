@@ -37,6 +37,9 @@
 .dv:hover{background:var(--band);text-decoration-color:var(--laser)}
 .dv:active{transform:none}
 .dv[aria-expanded=true]{background:var(--band)}
+.dvw{position:relative}
+.dvw+.dvw{margin-top:8px}
+.dvw .sub{display:block;font:500 11.5px/1.5 var(--mono);color:var(--mute)}
 .dq{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
 .dv[aria-expanded=true]~.dq,.dv:focus-visible~.dq{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal;display:block;
   margin:6px 0 4px;padding:6px 10px;border-left:3px solid var(--laser);border-radius:0 8px 8px 0;background:var(--band);font-size:13.5px;line-height:1.5;color:var(--ink);overflow-wrap:anywhere}
@@ -44,13 +47,14 @@
 .dq .src{display:block;margin-top:2px;font:400 11.5px/1.4 var(--mono);color:var(--mute);font-style:normal}
 
 /* ---------- recipes: a table, cards on a phone ---------- */
-.dash-table-wrap{overflow-x:auto;margin-inline:calc(-1*var(--gutter));padding-inline:var(--gutter);scrollbar-width:thin}
-.dash-table{border-collapse:collapse;width:100%;min-width:1180px;font-size:14px;line-height:1.45}
+/* The table may use the whole window: it leaves the column of the text on both sides. */
+.dash-table-wrap{overflow-x:auto;margin-inline:calc(50% - 50vw);padding-inline:max(20px,calc(50vw - 780px));scrollbar-width:thin}
+.dash-table{border-collapse:collapse;width:100%;min-width:1060px;font-size:14px;line-height:1.45}
 .dash-table th,.dash-table td{padding:10px 10px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-.dash-table thead th{position:sticky;top:0;font:500 12.5px/1.4 var(--mono);color:var(--mute);white-space:nowrap;background:var(--bg)}
+.dash-table thead th{position:sticky;top:0;font:500 12.5px/1.4 var(--mono);color:var(--mute);vertical-align:bottom;background:var(--bg)}
 .dash-table th button{min-height:0;padding:0;border:0;border-radius:4px;background:none;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .dash-table th[scope=row]{width:168px;min-width:150px;font-weight:400}
-.dash-table td{min-width:104px;max-width:210px}
+.dash-table td{min-width:104px}
 .dash-table td:empty::after,.dash-table td.none::after{content:"–";color:var(--mute)}
 .dash-paper{display:block;font-size:14px;line-height:1.35}
 .dash-paper a{font-weight:600;color:var(--ink);text-decoration-color:color-mix(in srgb,var(--ink) 30%,transparent)}
@@ -58,7 +62,7 @@
 .dash-paper .yr{font:400 12.5px var(--mono);color:var(--mute)}
 .dash-paper .tags{margin:6px 0 0;gap:4px}
 .dash-paper .ttl{display:block;margin-top:4px;font-size:12.5px;line-height:1.35;color:var(--mute)}
-.dash-only{min-height:0;padding:0;border:0;border-radius:4px;background:none;color:var(--accent);font:inherit;font-size:12.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.dash-only{min-height:0;padding:0;text-align:left;border:0;border-radius:4px;background:none;color:var(--accent);font:inherit;font-size:12.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .dash-only:hover{color:var(--laser)}
 .dash-only:active{transform:none}
 .dash-table .dash-nmark,.dash-dims .dash-nmark,.dash-item .dash-nmark{margin-left:6px}
@@ -74,6 +78,7 @@
   .dash-table td::before{content:attr(data-label);font:500 12px/1.6 var(--mono);color:var(--mute)}
   .dash-table td.none{display:none}
   .dash-table td>div{grid-column:2}
+  .dash-table td>div+div{margin-top:8px}
 }
 
 /* ---------- structures: cards ---------- */
@@ -114,7 +119,7 @@
 .dash-calcnav{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 8px;padding:0;list-style:none;font-size:15px}
 .calc{margin:26px 0 0;padding:22px 22px 18px;border:1px solid var(--line);border-radius:16px;scroll-margin-top:calc(var(--lib-top) + 10px)}
 .calc h3{margin:0 0 4px;font-size:21px}
-.calc .label{display:inline-block;margin:0 0 12px;padding:2px 10px;border-radius:999px;background:var(--note);color:var(--note-ink);font:400 12px/1.6 var(--mono)}
+.calc .label{display:inline-block;margin:0 0 12px;padding:3px 10px;border-radius:10px;background:var(--note);color:var(--note-ink);font:400 12px/1.6 var(--mono)}
 .calc .formula{margin:0 0 14px;padding:12px 14px;border-radius:10px;background:var(--band);font:400 13.5px/1.7 var(--mono);overflow-x:auto;white-space:pre-wrap}
 .calc .assume{margin:14px 0 0;max-width:86ch;font-size:14px;line-height:1.55;color:var(--mute);text-wrap:pretty}
 .calc .assume b{color:var(--ink);font-weight:600}

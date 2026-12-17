@@ -105,8 +105,8 @@
     material: "resists and what they become", mechanics: "stiffness, strain, motion", result: "what a paper found",
     definition: "what a term means",
   };
-  // The models carry no category in the data. They are put into groups by words in their title
-  // and statement: the first rule that matches wins. This grouping is the page's, not a reader's.
+  // The models carry no category in the data. They are put into groups by words in their title,
+  // or else in their statement: the first rule that matches wins. This grouping is the page's, not a reader's.
   const MODEL_GROUPS = [
     ["Exposure, dose and threshold", /threshold|dose|absorption|exposure|linewidth|cross-link|radical|oxygen|printing rate|voxel rate|growth law/i],
     ["Optics and resolution", /abbe|resolution|dispersion|psf|refractive|bragg|graded-index|collection/i],
@@ -141,8 +141,7 @@
       ITEMS.facts.push({ id: p.id + ":f" + i, p: p, f: f, hay: p._paper + " \n " + hay([f.kind, f.statement, f.quote, f.where || ""].join(" \n ")) });
     });
     (p.models || []).forEach(function (m, i) {
-      const text = m.what + " " + m.statement;
-      const g = MODEL_GROUPS.find(function (r) { return r[1].test(text); });
+      const g = MODEL_GROUPS.find(function (r) { return r[1].test(m.what); }) || MODEL_GROUPS.find(function (r) { return r[1].test(m.statement); });
       ITEMS.models.push({ id: p.id + ":m" + i, p: p, m: m, group: g ? g[0] : "Other", hay: p._paper + " \n " + hay([m.what, m.statement, m.quote].join(" \n ")) });
     });
   });
@@ -313,16 +312,30 @@
   }
 
   // ---------------------------------------------------------------- recipes
+  // The table has eight columns; a column can hold more than one field of the data, the later
+  // ones under a small label.
+  const COLUMNS = [
+    ["Machine and laser", ["machine", "laser"]], ["Objective and configuration", ["objective", "configuration"]],
+    ["Resist and substrate", ["resist", "substrate"]], ["Scanning", ["scanning"]], ["Speed", ["speed"]], ["Power", ["power"]],
+    ["Hatching and slicing", ["hatching_slicing"]], ["Development and after", ["development", "post"]],
+  ];
+  const FIELD_LABEL = {};
+  FIELDS.forEach(function (f) { FIELD_LABEL[f[0]] = f[1]; });
   function recipeRow(x) {
     const p = x.p;
     const head = el("th", { scope: "row" }, [el("span", { class: "dash-paper" }, [
       paperLink(p), el("span", { class: "ttl" }, [p.title]), el("span", { class: "tags" }, groupTags(p)), onlyButton(p),
     ])]);
     const row = el("tr", { "data-id": p.id }, [head]);
-    FIELDS.forEach(function (f) {
-      const v = p.setup[f[0]];
-      const td = el("td", { "data-label": f[1], "data-field": f[0], class: v ? null : "none" });
-      if (v) td.append(quoted("div", v.value, v.quote, v.narrowed));
+    COLUMNS.forEach(function (col) {
+      const have = col[1].filter(function (k) { return p.setup[k]; });
+      const td = el("td", { "data-label": col[0], class: have.length ? null : "none" });
+      have.forEach(function (k) {
+        const v = p.setup[k], box = quoted("div", v.value, v.quote, v.narrowed);
+        box.setAttribute("data-field", k);
+        if (k !== col[1][0]) box.prepend(el("span", { class: "sub" }, [FIELD_LABEL[k].toLowerCase() + " "]));
+        td.append(box);
+      });
       row.append(td);
     });
     return row;
@@ -335,7 +348,7 @@
     table.append(
       el("caption", { class: "lib-sr" }, ["How each paper wrote its structures. Press a value for the sentence it comes from."]),
       el("thead", {}, [el("tr", {}, [el("th", { scope: "col", "aria-sort": state.sort === "oldest" ? "ascending" : "descending" }, [sortButton])].concat(
-        FIELDS.map(function (f) { return el("th", { scope: "col" }, [f[1]]); })))]),
+        COLUMNS.map(function (c) { return el("th", { scope: "col" }, [c[0]]); })))]),
       el("tbody", {}, list.map(recipeRow)));
   }
 
@@ -558,7 +571,7 @@
   if (SIM) CALCS.push({
     id: "dose", title: "3. Dose and threshold: power against speed",
     label: "teaching model of this site · " + MODEL_DOC + ", sections 4, 5 and 7 · thresholds are teaching values, not measurements",
-    formula: "dose of a line  ∝  P² / v\nρ = (P / P_th)² · (v_ref / v) · (w0h / w0)³        P_th: threshold power of the resist at its reference speed v_ref, with its own objective (w0h)\nthreshold power at speed v  =  P_th · √(v / v_ref)        the same line at twice the speed needs √2 times the power",
+    formula: "dose of a line  ∝  P² / v\nρ = (P / P_th)² · (v_ref / v) · (w0h / w0)³        P_th: threshold power of the resist at its reference speed v_ref, with its own objective (w0h)\nthreshold power at speed v  =  P_th · √(v / v_ref)        (with the resist's own objective)\nthe same line at twice the speed needs √2 times the power",
     inputs: [
       { id: "d-res", label: "Resist", options: function () { return RES.map(function (k) { return [k, SIM.resists[k].name]; }); }, wide: true },
       { id: "d-obj", label: "Objective", options: objectiveOptions, wide: true },
@@ -592,14 +605,21 @@
         label: "Threshold power and damage limit against the scan speed. Between the two curves a single line hardens without damage: the writing window. The threshold rises with the square root of the speed.",
       });
       plot.curve(function () { return NaN; }, { name: "damage", label: "damage limit (teaching rule)", short: "damage limit", color: "teal", dash: true })
-        .curve(function () { return NaN; }, { name: "threshold", label: "threshold power", short: "threshold", color: "dose", fill: 0.18 })
+        .area(function () { return NaN; }, { name: "window", label: "writing window", short: "window", color: "white", readout: false })
+        .curve(function () { return NaN; }, { name: "threshold", label: "threshold power", short: "threshold", color: "dose" })
         .vline(1000, { name: "ref", label: "reference speed", short: "v_ref" })
         .marker(1000, 0, { name: "dot", color: "white" });
       return function (r, animate) {
         const m = r.model, lo = r.ref / 100, hi = r.ref * 100;
         const th = function (x) { return m.window(x).threshold; }, dm = function (x) { return m.window(x).damage; };
         plot.domain({ x: [lo, hi], y: [0, Math.ceil(Math.max(dm(hi) * 1.15, r.power * 1.1) / 20) * 20] });
-        plot.set("damage", dm, { animate: animate }).set("threshold", function (x) { return Math.min(th(x), 1e4); }, { animate: animate, base: dm }).set("ref", r.ref);
+        // the window ends where the threshold reaches the damage limit (found by halving, on the logarithm of the speed)
+        let a = Math.log(lo), b = Math.log(hi);
+        if (th(lo) >= dm(lo)) b = a;
+        else if (th(hi) < dm(hi)) a = b;
+        else for (let i = 0; i < 40; i++) { const mid = (a + b) / 2; if (th(Math.exp(mid)) < dm(Math.exp(mid))) a = mid; else b = mid; }
+        plot.set("damage", dm, { animate: animate }).set("threshold", th, { animate: animate }).set("ref", r.ref)
+          .set("window", dm, { base: th, x0: lo, x1: Math.exp(a), hidden: b <= Math.log(lo) });
         const inside = r.speed >= lo && r.speed <= hi;
         plot.set("dot", [inside ? r.speed : r.ref, r.power], { animate: animate, hidden: !inside, label: fix(r.power, 0) + " %" });
       };

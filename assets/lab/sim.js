@@ -25,6 +25,14 @@
 
   function axialTerm(na, n) { return n - Math.sqrt(n * n - na * na); }
 
+  // The far field (MODEL.md, section 2). Within FAR_START Rayleigh lengths of the focal plane the
+  // beam is the Gaussian beam of module 3, exactly. Beyond, its width goes over to the geometric
+  // cone of the objective: w(z)^2 = w0^2 (1 + u^2 h(u)), u = z / zR,
+  //   h = 1 + (K^2 - 1) t^2 / (1 + t^2),  t = (|u| - FAR_START) / FAR_WIDTH,
+  // K = tan(half angle) zR / w0: far away the squared intensity summed over a plane is that of a
+  // uniformly lit cone. Both numbers are teaching values: an interpolation, not a diffraction calculation.
+  var FAR_START = 2, FAR_WIDTH = 2;
+
   /** The focus of an objective. { na, n, wavelength } in µm (a wavelength above 10 is read as nm). */
   function optics(o) {
     o = o || {};
@@ -36,27 +44,63 @@
     // with wavelength / (n - sqrt(n^2 - NA^2))
     var w0 = REF.w0 * (wl / REF.wavelength) * (REF.na / naEff);
     var zR = REF.zR * (wl / REF.wavelength) * (axialTerm(REF.na, REF.n) / axialTerm(naEff, n));
+    // far from the focus the beam fills the cone of the objective: K = tan(half angle) zR / w0
+    var K = naEff / Math.sqrt(n * n - naEff * naEff) * zR / w0, K2 = K > 1 ? K * K : 1;
+    var sEdge = 1 + FAR_START * FAR_START;
+    // s(z) = w(z)^2 / w0^2: how much wider (in area) the beam is at the distance z from the focal plane
+    function spread(z) {
+      var u = (z < 0 ? -z : z) / zR;
+      if (u <= FAR_START) return 1 + u * u;
+      var t = (u - FAR_START) / FAR_WIDTH, tt = t * t;
+      return 1 + u * u * (1 + (K2 - 1) * tt / (1 + tt));
+    }
+    // the distance from the focal plane at which the beam has spread by s (the inverse of spread)
+    function reach(s) {
+      if (!(s > 1)) return 0;
+      if (s <= sEdge) return zR * Math.sqrt(s - 1);            // the Gaussian beam of module 3
+      var lo = FAR_START * zR, hi = zR * Math.sqrt(s - 1);     // the wider beam reaches s earlier
+      for (var i = 0; i < 48; i++) { var mid = (lo + hi) / 2; if (spread(mid) < s) lo = mid; else hi = mid; }
+      return (lo + hi) / 2;
+    }
+    // the integrals of 1 / s and of 1 / s^2 along the axis, in units of zR (pi and pi / 2 for a
+    // Gaussian beam): the dose a level line leaves in all planes together, and the dose of a
+    // vertical line. Inside FAR_START they are known; outside, Simpson's rule in v = 1 / (1 + t).
+    var a1 = Math.atan(FAR_START), a2 = (FAR_START / sEdge + Math.atan(FAR_START)) / 2;
+    (function () {
+      var N = 2000, h = 1 / N, s1 = 0, s2 = 0;
+      for (var i = 1; i <= N; i++) {
+        var v = i * h, u = FAR_START + FAR_WIDTH * (1 / v - 1), t = (u - FAR_START) / FAR_WIDTH, tt = t * t;
+        var s = 1 + u * u * (1 + (K2 - 1) * tt / (1 + tt)), jac = FAR_WIDTH / (v * v), c = i === N ? 1 : i % 2 ? 4 : 2;
+        s1 += c * jac / s; s2 += c * jac / (s * s);
+      }
+      s1 += 1 / (K2 * FAR_WIDTH);                                // the limit of the integrand at v = 0
+      a1 += s1 * h / 3; a2 += s2 * h / 3;
+    })();
     return {
       na: naEff, n: n, wavelength: wl, clamped: clamped,
       w0: w0, zR: zR,
       halfAngle: Math.asin(naEff / n) * 180 / Math.PI,
+      // the far field: K, where the Gaussian beam of module 3 ends (in zR), and the two axial integrals
+      farFactor: Math.sqrt(K2), farStart: FAR_START, farWidth: FAR_WIDTH,
+      axialLine: 2 * a1, axialPoint: 2 * a2,
+      spread: spread, reach: reach,
       // one exposure at rest (a voxel): the squared intensity itself is cut at the threshold
       voxel: function (ratio) {
         if (!(ratio > 1)) return null;
-        return { width: w0 * Math.sqrt(Math.log(ratio)), length: 2 * zR * Math.sqrt(Math.sqrt(ratio) - 1) };
+        return { width: w0 * Math.sqrt(Math.log(ratio)), length: 2 * reach(Math.sqrt(ratio)) };
       },
       // a long straight line at constant height: the dose profile across the line is cut
       lineSize: function (ratio) {
         if (!(ratio > 1)) return null;
-        return { width: w0 * Math.sqrt(Math.log(ratio)), height: 2 * zR * Math.sqrt(Math.cbrt(ratio * ratio) - 1) };
+        return { width: w0 * Math.sqrt(Math.log(ratio)), height: 2 * reach(Math.cbrt(ratio * ratio)) };
       },
       // dose / threshold dose around a voxel and around a long line, for a given peak ratio
       voxelDoseAt: function (ratio, r, z) {
-        var s = 1 + z * z / (zR * zR);
+        var s = spread(z);
         return ratio / (s * s) * Math.exp(-4 * r * r / (w0 * w0 * s));
       },
       lineDoseAt: function (ratio, y, z) {
-        var s = 1 + z * z / (zR * zR);
+        var s = spread(z);
         return ratio / (s * Math.sqrt(s)) * Math.exp(-4 * y * y / (w0 * w0 * s));
       },
       // two equal parallel lines in one plane merge when their spacing is below this
@@ -83,18 +127,18 @@
       name: "63× NA 1.4, dip-in (DiLL)", na: 1.4, immersion: "dip-in", n: 1.52, field: 200, workingDistance: 360,
       sources: {
         na: "data/gwl.json, typical_values: 63x/1.40",
-        n: "dip-in: the resist is the immersion medium; the number is that of IP-Dip",
+        n: "dip-in: the resist is the immersion medium; the number is that of IP-Dip (1.52: data/facts.json)",
         field: "data/gwl.json: 200 µm (EPFL CMi)",
-        workingDistance: "360 µm in dip-in use: facility tables (EPFL CMi equipment page, Utah Nanofab objective table), taken from a web search summary on 17 December 2026, not read in full. In dip-in writing it does not limit the height."
+        workingDistance: "360 µm: data/facts.json (Schulz et al., arXiv:2510.21444, section 2.4: the working distance of their Plan-Apochromat 63×/1.4 Oil DIC used for dip-in writing). In dip-in writing it does not limit the height."
       }
     },
     "25x": {
       name: "25× NA 0.8, dip-in (DiLL)", na: 0.8, immersion: "dip-in", n: 1.48, field: 400, workingDistance: 380,
       sources: {
         na: "data/gwl.json, typical_values: 25x/0.8",
-        n: "dip-in: the resist is the immersion medium; the number is that of IP-S",
+        n: "dip-in: the resist is the immersion medium; the number is that of IP-S (1.48: not read at the source, see the resist)",
         field: "data/gwl.json: 400 µm (EPFL CMi)",
-        workingDistance: "380 µm: EPFL CMi equipment page, taken from a web search summary on 17 December 2026, not read in full. In dip-in writing it does not limit the height."
+        workingDistance: "380 µm: not read at the source. From a web search summary of the EPFL CMi equipment page on 17 December 2026; neither data/gwl.json nor data/facts.json carries it. In dip-in writing it does not limit the height."
       }
     }
   };
@@ -104,16 +148,17 @@
       name: "IP-Dip",
       note: "The resist for the finest structures, made for the 63× objective. Its index matches oil and glass.",
       n: 1.52, objective: "63x",
-      thresholdPercent: 35, referenceSpeed: 10000,
-      damagePercent: 85, damageExponent: 0.1,
+      thresholdPercent: 35, referenceSpeed: 10000, floorPercent: 18,
+      damagePercent: 85, damageExponent: 0,
       shrink: 0.07,
       recipe: { power: 40, speed: 10000, slicing: 0.3, hatching: 0.2 },
       sources: {
-        n: "1.52: Utah Nanofab objective table (EPFL CMi gives 1.511 at 780 nm for IP-Dip2); from a web search summary on 17 December 2026, not read in full",
+        n: "1.52: data/facts.json (two papers give 'IP-Dip, Nanoscribe, n = 1.52': Jörg et al., Sci. Rep. 5, 13129 (2015); Vaidya et al., Phys. Rev. Lett. 125, 253902 (2020)); neither says at which wavelength",
         thresholdPercent: "teaching value: the threshold of the gauge in course module 4 (35 %), placed at the scan speed of the EPFL starting recipe",
         referenceSpeed: "data/gwl.json: starting values for 63x with IP-Dip are LaserPower 40, ScanSpeed 10000 (EPFL CMi, Cornell CNF)",
+        floorPercent: "teaching value between two real values: a job hardens a marker voxel in IP-Dip at LaserPower 20 in 250 ms, so the floor is below 20 %; one group measured a threshold of 13.6 mW (20 % of 68 mW; 27 % of 50 mW) at 100 µm/s, where the model now gives 9.2 mW (both in data/gwl.json)",
         damagePercent: "teaching value: the damage limit of the gauge in course module 4 (85 %); published jobs print at up to 75 % at this speed (data/gwl.json)",
-        damageExponent: "teaching value, not measured: damage power falls only weakly with the exposure time",
+        damageExponent: "0: a teaching rule, the damage power does not depend on speed or exposure time. No data in this repository supports a dependence",
         shrink: "teaching value inside the course's range of 5 to 10 % (module 12, LaFratta and Baldacchini 2017); display only",
         recipe: "data/gwl.json: EPFL CMi and Cornell CNF"
       }
@@ -122,16 +167,17 @@
       name: "IP-S",
       note: "The resist for larger, smooth parts, made for the 25× objective.",
       n: 1.48, objective: "25x",
-      thresholdPercent: 50, referenceSpeed: 50000,
-      damagePercent: 120, damageExponent: 0.1,
+      thresholdPercent: 50, referenceSpeed: 50000, floorPercent: 26,
+      damagePercent: 120, damageExponent: 0,
       shrink: 0.07,
       recipe: { power: 70, speed: 50000, slicing: 1, hatching: 0.5 },
       sources: {
-        n: "1.48 (1.478 at 780 nm): EPFL CMi and Utah Nanofab; from a web search summary on 17 December 2026, not read in full",
+        n: "1.48: not read at the source. From a web search summary of facility pages (EPFL CMi, Utah Nanofab) on 17 December 2026; neither data/gwl.json nor data/facts.json carries it",
         thresholdPercent: "teaching value, chosen so that the EPFL starting recipe (LaserPower 70 at ScanSpeed 50000) gives a line with twice the threshold dose",
         referenceSpeed: "data/gwl.json: starting values for 25x with IP-S are LaserPower 70, ScanSpeed 50000 (EPFL CMi, Cornell CNF)",
+        floorPercent: "teaching value: the same share of the threshold power as for IP-Dip (about half). The only real value that bounds it: a job hardens a marker voxel in IP-S at LaserPower 40 in 500 ms (data/gwl.json), so the floor is below 40 %",
         damagePercent: "teaching value, set above 100 % because a published job prints IP-S at 100 % and 60000 µm/s (data/gwl.json, Christ et al. 2025)",
-        damageExponent: "teaching value, not measured",
+        damageExponent: "0: a teaching rule, the damage power does not depend on speed or exposure time. No data in this repository supports a dependence",
         shrink: "teaching value inside the course's range of 5 to 10 % (module 12); display only",
         recipe: "data/gwl.json: EPFL CMi and Cornell CNF"
       }
@@ -150,7 +196,7 @@
     zDriveVelocity: 200       // teaching value: no public number for the microscope z-drive
   };
 
-  var disclaimer = "A teaching simulation: a threshold model of two-photon exposure with a Gaussian focus. " +
+  var disclaimer = "A teaching simulation: a threshold model of two-photon exposure with a simplified focus. " +
     "It is not Nanoscribe's software, and its powers and sizes are not those of a real print.";
 
   /* ---------------------------------------------------------------------- small helpers --- */
@@ -215,24 +261,31 @@
 
   // The peak dose of a long straight line that climbs at the angle theta, relative to a horizontal
   // line of the same power and speed: G(theta) / G(0), with
-  //   G = integral over x of (1 + (x sin/rho)^2)^-2 * exp(-4 x^2 cos^2 / (1 + (x sin/rho)^2)),
-  // x = path length in units of w0, rho = zR / w0. G(0) = sqrt(pi)/2, G(90 deg) = pi rho / 2.
+  //   G = integral over x of s^-2 * exp(-4 x^2 cos^2 / s),  s = spread of the beam at the height x sin,
+  // x = path length in units of w0, rho = zR / w0. G(0) = sqrt(pi)/2; G(90 deg) = rho times the
+  // integral of s^-2 along the axis (pi rho / 2 for a Gaussian beam, 2 % less with the far field).
   var slopeTables = {};
-  function slopeTable(rho) {
-    var key = rho.toFixed(6);
+  // op: the focus (optics()). The table depends on zR / w0 and on the far field of the focus.
+  function slopeTable(op) {
+    var rho = op.zR / op.w0, K = op.farFactor, zR = op.zR, spread = op.spread;
+    var key = rho.toFixed(6) + "/" + K.toFixed(6);
     if (slopeTables[key]) return slopeTables[key];
     var N = 180, T = new Float64Array(N + 1), g0 = SQRT_PI / 2;
     for (var a = 0; a <= N; a++) {
       var th = a / N * Math.PI / 2, sn = Math.sin(th), cs = Math.cos(th), val;
       if (a === 0) val = g0;
-      else if (a === N) val = Math.PI * rho / 2;
+      else if (a === N) val = rho * op.axialPoint;
       else {
-        var X = 40 * rho / sn, coef = 4 * cs * cs - 30 * sn * sn / (rho * rho), tail = 0;
+        // G = integral over x (path length in units of w0) of s^-2 exp(-4 x^2 cos^2 / s), with
+        // s = spread at the height x sin / rho (in zR). Up to X: Simpson's rule. X is where the
+        // Gaussian has run out (s is at most 1 + K^2 u^2), or else 40 zR up the axis; beyond that
+        // s = K^2 u^2 and the rest is known.
+        var X = 40 * rho / sn, coef = 4 * cs * cs - 30 * K * K * sn * sn / (rho * rho), tail = 0;
         if (coef > 0 && Math.sqrt(30 / coef) < X) X = Math.sqrt(30 / coef);
-        else tail = Math.exp(-4 * rho * rho * cs * cs / (sn * sn)) * Math.pow(rho / sn, 4) / (3 * X * X * X);
-        var M = 4000, h = X / M, sum = 0;
+        else tail = Math.exp(-4 * rho * rho * cs * cs / (K * K * sn * sn)) * Math.pow(rho / (K * sn), 4) / (3 * X * X * X);
+        var M = 8000, h = X / M, sum = 0;
         for (var i = 0; i <= M; i++) {
-          var x = i * h, q = 1 + (x * sn / rho) * (x * sn / rho);
+          var x = i * h, q = spread(x * sn / rho * zR);
           var f = Math.exp(-4 * x * x * cs * cs / q) / (q * q);
           sum += f * (i === 0 || i === M ? 1 : i % 2 ? 4 : 2);
         }
@@ -269,35 +322,52 @@
     var k = Math.pow(2 / (Math.PI * w0 * w0), 2), kHome = Math.pow(2 / (Math.PI * w0h * w0h), 2);
     var thMw = res.thresholdPercent / 100 * CALIBRATION_MW;
     var tauRef = SQRT_PI / 2 * w0h / res.referenceSpeed;       // s: effective exposure time of the reference line
-    var doseTh = kHome * thMw * thMw * tauRef;                  // (mW/µm²)² s
-    var lineK = k * (SQRT_PI / 2) * w0 / doseTh;                // ratio of a horizontal line = lineK P² / v
-    var dotK = k / doseTh;                                      // ratio of a resting exposure = dotK P² t
+    var doseTh = kHome * thMw * thMw * tauRef;                  // (mW/µm²)² s: the threshold dose of the reference line
+    // Reciprocity failure (MODEL.md, section 5): the dose a pass needs grows with its exposure time,
+    //   needed(tau) = burn + floorRate x tau,
+    // burn: the dose that uses up the inhibitor that is there; floorRate: the squared intensity at
+    // which fresh inhibitor flows in as fast as it is used up. Below that intensity nothing hardens,
+    // however long the exposure. The reference line still needs exactly doseTh.
+    var floorHomeMw = Math.min(Math.max(num(res.floorPercent, 0), 0) / 100 * CALIBRATION_MW, 0.999 * thMw);
+    var floorRate = kHome * floorHomeMw * floorHomeMw;         // (mW/µm²)²
+    var burn = doseTh - floorRate * tauRef;                     // (mW/µm²)² s
+    var floorMw = floorHomeMw * (w0 / w0h) * (w0 / w0h);       // the floor is an intensity: more power in a wider focus
+    var lineK = k * (SQRT_PI / 2) * w0 / burn;                  // short exposures: ratio of a horizontal line = lineK P² / v
+    var dotK = k / burn;                                        // short exposures: ratio of a resting exposure = dotK P² t
     var tau0 = SQRT_PI / 2 * w0;                                // exposure time of a line = tau0 / v
     var dmgExp = num(res.damageExponent, 0);
-    var dmgMw = res.damagePercent / 100 * CALIBRATION_MW * (w0 / w0h) * (w0 / w0h);   // at tauRef
-    var table = slopeTable(op.zR / w0);
-    function damageMw(tau) { return dmgMw * Math.pow(tauRef / tau, dmgExp); }
+    var dmgMw = res.damagePercent / 100 * CALIBRATION_MW * (w0 / w0h) * (w0 / w0h);   // a limit on the intensity
+    var table = slopeTable(op);
+    function damageMw(tau) { return dmgExp ? dmgMw * Math.pow(tauRef / tau, dmgExp) : dmgMw; }
     function g(slopeDeg) { return slopeDeg ? slopeFactor(table, Math.abs(Math.sin(slopeDeg * Math.PI / 180))) : 1; }
+    /** dose ratio of one pass: power in mW, effective exposure time tau in s. It is (P / threshold power at tau)². */
+    function ratioAt(mw, tau) { return tau > 0 ? k * mw * mw * tau / (burn + floorRate * tau) : 0; }
+    /** the power in mW at which a pass of the exposure time tau just hardens */
+    function thresholdMw(tau) { return tau > 0 ? Math.sqrt((burn + floorRate * tau) / (k * tau)) : Infinity; }
     return {
       objective: obj, resist: res, objectiveKey: keyOf(objectives, obj), resistKey: keyOf(resists, res),
       referencePowerMw: refMw, optics: op,
       thresholdDose: doseTh, lineK: lineK, dotK: dotK, tau0: tau0, tauRef: tauRef,
+      // reciprocity failure: needed dose = burnDose + floorRate x tau; nothing hardens below floorMw
+      burnDose: burn, floorRate: floorRate, floorMw: floorMw, floorPercent: floorMw / refMw * 100, intensityK: k,
+      // the exposure time beyond which exposing longer changes little: there the two parts are equal
+      floorTime: floorRate > 0 ? burn / floorRate : Infinity,
       damageMwAtRef: dmgMw, damageExponent: dmgExp, slopeTable: table,
+      ratioAt: ratioAt, thresholdMw: thresholdMw,
       /** dose ratio of a long line written at power (percent) and speed (µm/s), climbing at slopeDeg */
       lineRatio: function (percent, speed, slopeDeg) {
-        var P = percent / 100 * refMw;
-        return lineK * P * P / speed * g(slopeDeg);
+        return ratioAt(percent / 100 * refMw, tau0 / speed * g(slopeDeg));
       },
       /** dose ratio of one resting exposure of ms milliseconds */
-      dotRatio: function (percent, ms) { var P = percent / 100 * refMw; return dotK * P * P * ms / 1000; },
+      dotRatio: function (percent, ms) { return ratioAt(percent / 100 * refMw, ms / 1000); },
       /** the writing window at a speed: threshold and damage power in percent of this machine's reference */
       window: function (speed, slopeDeg) {
-        var gg = g(slopeDeg), tau = tau0 / speed * gg;
-        return { threshold: Math.sqrt(speed / (lineK * gg)) / refMw * 100, damage: damageMw(tau) / refMw * 100 };
+        var tau = tau0 / speed * g(slopeDeg);
+        return { threshold: thresholdMw(tau) / refMw * 100, damage: damageMw(tau) / refMw * 100 };
       },
       dotWindow: function (ms) {
         var t = ms / 1000;
-        return { threshold: Math.sqrt(1 / (dotK * t)) / refMw * 100, damage: damageMw(t) / refMw * 100 };
+        return { threshold: thresholdMw(t) / refMw * 100, damage: damageMw(t) / refMw * 100 };
       },
       lineSize: function (percent, speed, slopeDeg) { return op.lineSize(this.lineRatio(percent, speed, slopeDeg)); },
       damageMw: damageMw, slope: g
@@ -334,7 +404,13 @@
     o = o || {};
     events = events || [];
     var M = model(o), op = M.optics, w0 = op.w0, zR = op.zR, obj = M.objective, res = M.resist;
-    var refMw = M.referencePowerMw, lineK = M.lineK, dotK = M.dotK, tau0 = M.tau0, table = M.slopeTable;
+    var refMw = M.referencePowerMw, tau0 = M.tau0, table = M.slopeTable;
+    var kI = M.intensityK, burn = M.burnDose, floorRate = M.floorRate, floorPc = M.floorPercent, floorTime = M.floorTime;
+    var lastHr = -1, lastH = 0;
+    function lineHeight(ratio) {                               // most lines of a job have the same dose
+      if (ratio !== lastHr) { lastHr = ratio; lastH = 2 * op.reach(Math.cbrt(ratio * ratio)); }
+      return lastH;
+    }
     var mach = {}, key;
     for (key in machine) mach[key] = machine[key];
     if (o.machine) for (key in o.machine) if (typeof o.machine[key] === "number") mach[key] = o.machine[key];
@@ -426,18 +502,19 @@
             var gg = dz !== 0 ? slopeFactor(table, Math.abs(dz) / L) : 1, tau = tau0 / v * gg, limit = limitMw(tau);
             for (var c = 0; c < pieces; c++) {
               var f0 = c / pieces, f1 = (c + 1) / pieces, P = pieces === 1 ? (pa + pb) / 2 : pa + (pb - pa) * (f0 + f1) / 2;
-              var qraw = lineK * P * P / v, ratio = qraw * gg, width = 0, height = 0, state;
+              // the dose of this pass over the dose it needs: (P / threshold power at this exposure time)²
+              var ratio = kI * P * P * tau / (burn + floorRate * tau), qraw = ratio / gg, width = 0, height = 0, state;
               var sax = ax + dx * f0, say = ay + dy * f0, saz = az + dz * f0, sbx = ax + dx * f1, sby = ay + dy * f1, sbz = az + dz * f1;
               var segT = L * (f1 - f0) / v;
               if (ratio > 1) {
                 width = w0 * Math.sqrt(Math.log(ratio));
-                height = 2 * zR * Math.sqrt(Math.cbrt(ratio * ratio) - 1);
+                height = lineHeight(ratio);
                 if (width > maxWidth) maxWidth = width;
                 if (height > maxHeight) maxHeight = height;
               }
               var isOver = P > limit, zlo = saz < sbz ? saz : sbz, zhi = saz < sbz ? sbz : saz;
               if (isOver) { state = "over"; nOver++; over.add(line, { power: P / refMw * 100, limit: limit / refMw * 100, speed: v }); }
-              else if (ratio < 1) { state = "under"; nUnder++; under.add(line, { ratio: ratio, power: P / refMw * 100, speed: v, slope: gg }); }
+              else if (ratio < 1) { state = "under"; nUnder++; under.add(line, { ratio: ratio, power: P / refMw * 100, speed: v, slope: gg, tau: tau }); }
               else { state = "ok"; nOk++; if (ratio < 1.12) weak.add(line, ratio); }
               if (ratio >= 1) {
                 if (zlo - height / 2 < lowest) { lowest = zlo - height / 2; lowestLine = line; }
@@ -470,13 +547,13 @@
         checkPoint(e.at, dPiezo, line);
         jumpTo(px, py, pz, 0, dPiezo, ei, line);
         grow(px, py, pz);
-        var dRatio = dotK * dP * dP * sec, dw = 0, dl = 0, dState;
-        if (dRatio > 1) { dw = w0 * Math.sqrt(Math.log(dRatio)); dl = 2 * zR * Math.sqrt(Math.sqrt(dRatio) - 1); }
+        var dRatio = sec > 0 ? kI * dP * dP * sec / (burn + floorRate * sec) : 0, dw = 0, dl = 0, dState;
+        if (dRatio > 1) { dw = w0 * Math.sqrt(Math.log(dRatio)); dl = 2 * op.reach(Math.sqrt(dRatio)); }
         var dOver = sec > 0 && dP > limitMw(sec);
         if (dOver) { dState = "over"; nOver++; over.add(line, { power: dP / refMw * 100, limit: limitMw(sec) / refMw * 100, ms: ms }); }
-        else if (dRatio < 1) { dState = "under"; nUnder++; under.add(line, { ratio: dRatio, power: dP / refMw * 100, ms: ms }); }
+        else if (dRatio < 1) { dState = "under"; nUnder++; under.add(line, { ratio: dRatio, power: dP / refMw * 100, ms: ms, tau: sec }); }
         else { dState = "ok"; nOk++; if (dRatio < 1.12) weak.add(line, dRatio); }
-        if (dRatio > 50) longDot.add(line, dRatio);
+        if (sec > 10 * floorTime) longDot.add(line, ms);
         if (dRatio >= 1) {
           if (dw > maxWidth) maxWidth = dw;
           if (dl > maxHeight) maxHeight = dl;
@@ -485,7 +562,7 @@
         if (pz + dl / 2 < 0) glass.add(line, pz);
         if (dRatio < minRatio) minRatio = dRatio;
         if (dRatio > maxRatio) maxRatio = dRatio;
-        doseVolume += dRatio * tau0;
+        doseVolume += dRatio * tau0;                       // a point counts like a line of the length tau0 = (sqrt(pi) / 2) w0
         dots.push({ at: [px, py, pz], ratio: dRatio, width: dw, length: dl, state: dState, t0: t, t1: t + sec, power: dP / refMw * 100, exposure: ms, event: ei, line: line });
         room();
         var kd = nOps * OPS;
@@ -528,8 +605,9 @@
     if (!nExp) { x0 = y0 = z0 = x1 = y1 = z1 = 0; minRatio = 0; }
     // The dose of all exposures, spread evenly over the volume the job occupies (in units of the
     // threshold dose). The integral of the dose of a line over its cross-section is
-    // ratio x pi^1.5 x w0 x zR / 2. A rough number: it only tells a dense pattern from a sparse one.
-    var meanDose = doseVolume * Math.pow(Math.PI, 1.5) * w0 * zR / 2 /
+    // ratio x (sqrt(pi) w0 / 2) x (axialLine x zR); axialLine is pi for a Gaussian beam.
+    // A rough number: it only tells a dense pattern from a sparse one.
+    var meanDose = doseVolume * SQRT_PI / 2 * w0 * op.axialLine * zR /
       ((x1 - x0 + 4 * w0) * (y1 - y0 + 4 * w0) * (z1 - Math.max(z0 - 4 * zR, Math.min(z0, 0)) + 4 * zR));
     var dense = meanDose > 0.1;
 
@@ -547,9 +625,15 @@
     }
     if (under.n) {
       var uf = under.first, all = under.n === nExp, need;
-      if (uf.speed) need = "Raise LaserPower above " + fmt(uf.power / Math.sqrt(uf.ratio || 1e-12)) + " % at this speed, or write more slowly than " +
-        fmt(uf.speed * uf.ratio, uf.speed * uf.ratio < 10 ? 2 : 0) + " µm/s at this power.";
-      else need = "Raise LaserPower above " + fmt(uf.power / Math.sqrt(uf.ratio || 1e-12)) + " % or expose longer than " + fmt(uf.ms / (uf.ratio || 1e-12)) + " ms.";
+      // what would do: the threshold power at this exposure time, or the exposure time at this power
+      var ufMw = uf.power / 100 * refMw, needPc = M.thresholdMw(uf.tau) / refMw * 100;
+      var spare = kI * ufMw * ufMw - floorRate, needTau = spare > 0 ? burn / spare : Infinity;
+      if (!isFinite(needPc)) need = "Give the exposure a time and a power.";
+      else if (!isFinite(needTau)) need = "Raise LaserPower above " + fmt(needPc) + " %. Writing more slowly does not help here: below about " + fmt(floorPc) +
+        " % this resist does not harden however long it is exposed (the inhibitor flows back faster than the light uses it up).";
+      else if (uf.speed) { var needV = uf.speed * uf.tau / needTau; need = "Raise LaserPower above " + fmt(needPc) + " % at this speed, or write more slowly than " +
+        fmt(needV, needV < 10 ? 2 : 0) + " µm/s at this power."; }
+      else need = "Raise LaserPower above " + fmt(needPc) + " % or expose longer than " + fmt(needTau * 1000) + " ms.";
       find(all && !dense ? "error" : "warning", under,
         (all ? "Every exposure is" : plural(under.n, "exposure") + " of " + nExp + (under.n === 1 ? " is" : " are")) + " below the threshold" + where(under) + ": the first gets " +
         fmt(uf.ratio) + " × the threshold dose. On its own such a line stays liquid and will wash away in the developer" +
@@ -574,10 +658,11 @@
       "Use dip-in writing for tall structures.");
     if (weak.n) find("note", weak, plural(weak.n, "exposure") + where(weak) + " " + (weak.n === 1 ? "is" : "are") + " barely above the threshold (less than 1.12 × the threshold dose). In a real resist a line this thin is too weak to survive development.",
       "Go a little higher above the threshold for lines that have to stand alone.");
-    if (longDot.n) find("note", longDot, plural(longDot.n, "point exposure") + where(longDot) + " get" + (longDot.n === 1 ? "s" : "") + " more than 50 × the threshold dose (the first " + fmt(longDot.first, 0) +
-      " ×). For long exposures real resists need far more dose than power² × time says, so the real voxel is smaller than the one drawn.", "");
+    if (longDot.n) find("note", longDot, plural(longDot.n, "point exposure") + where(longDot) + " last" + (longDot.n === 1 ? "s" : "") + " so long (the first " + fmt(longDot.first) +
+      " ms) that exposing longer changes almost nothing: after about " + fmt(floorTime * 1000) + " ms the inhibitor flows back as fast as the light uses it up, and the size of the voxel is set by the power alone.",
+      "Change LaserPower to change the size of such a voxel.");
     if (speedFar.n) find("note", speedFar, "The scan speed" + where(speedFar) + " is more than ten times away from the " + fmt(vRef, 0) + " µm/s at which this resist's threshold is set (" + fmt(speedFar.first, 0) +
-      " µm/s). The rule dose = power² ÷ speed holds only over a limited range; a real resist needs more power at low speed, and less at high speed, than the simulation says.", "");
+      " µm/s). The threshold power there (" + fmt(M.window(speedFar.first).threshold) + " %) comes from a simple law with a teaching value in it, not from a measurement: trust it less than near " + fmt(vRef, 0) + " µm/s.", "");
     if (piezoFast.n) find("note", piezoFast, "PiezoScanMode at " + fmt(piezoFast.first, 0) + " µm/s" + where(piezoFast) + ": the piezo moves the whole sample and is slow. Published jobs use 100 to 450 µm/s.", "");
     if (t > 86400) find("warning", null, "The job takes about " + fmtTime(t) + ".", "Coarser slicing and hatching, a faster scan speed or a lower-NA objective shorten a print.");
     else if (t > 3600) find("note", null, "A long print: about " + fmtTime(t) + ".", "");
@@ -661,7 +746,7 @@
   function field(job, o) {
     o = o || {};
     var M = job.model || model({ objective: job.objective, resist: job.resist });
-    var w0 = M.optics.w0, zR = M.optics.zR, w02 = w0 * w0, zR2 = zR * zR, tau0 = M.tau0;
+    var op = M.optics, w0 = op.w0, zR = op.zR, w02 = w0 * w0, tau0 = M.tau0, spread = op.spread, reach = op.reach;
     var src = o.box || job.fieldBox || job.bounds;
     var box = [[src[0][0], src[0][1], src[0][2]], [src[1][0], src[1][1], src[1][2]]];
     for (var ax = 0; ax < 3; ax++) if (!(box[1][ax] - box[0][ax] > 1e-6)) { box[0][ax] -= 0.5; box[1][ax] += 0.5; }
@@ -677,17 +762,18 @@
     var pieceLen = 48 * Math.max(dx, dy, dz);     // the longest stretch added between two looks at the clock
 
     // A stretch [u0, u1] of a horizontal line through (ax, ay) at height zs, direction (ex, ey):
-    // dose = q * s^-1.5 * exp(-4 d^2 / (w0^2 s)) * (erf(2 (u1 - u) / w) - erf(2 (u0 - u) / w)) / 2
+    // dose = q * s^-1.5 * exp(-4 d^2 / (w0^2 s)) * (erf(2 (u1 - u) / w) - erf(2 (u0 - u) / w)) / 2,
+    // s = spread(z) = (w / w0)^2: exact for the beam of MODEL.md section 2, at every height
     function stampLine(ax, ay, zs, ex, ey, u0, u1, q) {
       if (!(q > cut) || !(u1 > u0)) return;
-      var smax = Math.pow(q / cut, 2 / 3), zreach = zR * Math.sqrt(smax - 1);
+      var zreach = reach(Math.pow(q / cut, 2 / 3));
       var kA = Math.max(kMin, Math.ceil((zs - zreach - gz0) / dz)), kB = Math.min(nz - 1, Math.floor((zs + zreach - gz0) / dz));
       if (kA > kB) return;
       var bxA = ax + u0 * ex, bxB = ax + u1 * ex, byA = ay + u0 * ey, byB = ay + u1 * ey;
       var xlo = Math.min(bxA, bxB), xhi = Math.max(bxA, bxB), ylo = Math.min(byA, byB), yhi = Math.max(byA, byB);
       var du = ex * dx, dd = -ey * dx;
       for (var k = kA; k <= kB; k++) {
-        var zz = gz0 + k * dz - zs, s = 1 + zz * zz / zR2, amp = q / (s * Math.sqrt(s));
+        var s = spread(gz0 + k * dz - zs), amp = q / (s * Math.sqrt(s));
         if (amp < cut) continue;
         // R: where the dose of the whole line falls below the cut-off, sideways. Ra: the margin beyond
         // the two ends of this stretch, 1.5 beam radii, where the error function has run out (2e-5):
@@ -721,7 +807,7 @@
       }
     }
 
-    // One exposure at rest: dose = q * s^-2 * exp(-4 r^2 / (w0^2 s)).
+    // One exposure at rest: dose = q * s^-2 * exp(-4 r^2 / (w0^2 s)), s = spread(z).
     // The stamp may be a part of something larger: a slice of the time of a point exposure, or one
     // step of a steep line or of a curve. Where it is cut off is decided by that whole thing, so
     // that the parts together are cut where the whole would be: ref is the peak dose of the whole
@@ -729,10 +815,10 @@
     // profile of a line, s^-1.5).
     function stampDot(x, y, zs, q, ref, asLine) {
       if (!(ref > cut) || !(q > 0)) return;
-      var smax = asLine ? Math.pow(ref / cut, 2 / 3) : Math.sqrt(ref / cut), zreach = zR * Math.sqrt(smax - 1);
+      var zreach = reach(asLine ? Math.pow(ref / cut, 2 / 3) : Math.sqrt(ref / cut));
       var kA = Math.max(kMin, Math.ceil((zs - zreach - gz0) / dz)), kB = Math.min(nz - 1, Math.floor((zs + zreach - gz0) / dz));
       for (var k = kA; k <= kB; k++) {
-        var zz = gz0 + k * dz - zs, s = 1 + zz * zz / zR2, lim = asLine ? ref / (s * Math.sqrt(s)) : ref / (s * s);
+        var s = spread(gz0 + k * dz - zs), lim = asLine ? ref / (s * Math.sqrt(s)) : ref / (s * s);
         if (lim < cut) continue;
         var amp = q / (s * s), w2 = w02 * s, R2 = w2 / 4 * Math.log(lim / cut), R = Math.sqrt(R2), c4 = 4 / w2;
         var jA = Math.max(0, Math.ceil((y - R - gy0) / dy)), jB = Math.min(ny - 1, Math.floor((y + R - gy0) / dy));
@@ -799,7 +885,7 @@
       if (!(ratio > 1)) return;
       if (!overMask) overMask = new Uint8Array(data.length);
       var dot = ops[k + 9] === KIND_DOT;
-      var rw = w0 * Math.sqrt(Math.log(ratio)) / 2, rh = zR * Math.sqrt((dot ? Math.sqrt(ratio) : Math.cbrt(ratio * ratio)) - 1);
+      var rw = w0 * Math.sqrt(Math.log(ratio)) / 2, rh = reach(dot ? Math.sqrt(ratio) : Math.cbrt(ratio * ratio));
       var ax = ops[k], ay = ops[k + 1], az = ops[k + 2], ddx = ops[k + 3] - ax, ddy = ops[k + 4] - ay, ddz = ops[k + 5] - az;
       var L = Math.sqrt(ddx * ddx + ddy * ddy + ddz * ddz), steps = Math.max(1, Math.ceil(L / (0.5 * Math.min(dx, dy, dz))));
       for (var m = 0; m <= steps; m++) {
@@ -961,7 +1047,7 @@
     [/damage limit/, "Over-exposed"], [/below the threshold/, "Below the threshold"], [/Everything is written below/, "Written into the glass"], [/inside the glass/, "First layers in the glass"],
     [/does not touch the substrate/, "Not anchored"], [/writing field/, "Outside the writing field"], [/piezo stage/, "Outside the piezo range"],
     [/piezo can travel/, "Too tall for the piezo"], [/working distance/, "Beyond the working distance"], [/barely above/, "Fragile lines"],
-    [/50 × the threshold/, "Very long point exposures"], [/ten times away/, "Far from the calibrated speed"], [/PiezoScanMode/, "Fast for the piezo"],
+    [/exposing longer changes almost nothing/, "Very long point exposures"], [/ten times away/, "Far from the calibrated speed"], [/PiezoScanMode/, "Fast for the piezo"],
     [/takes about|long print/, "Printing time"], [/Nothing is exposed/, "Nothing to print"], [/without a scan speed/, "No scan speed"]
   ];
   function titleFor(message) {
@@ -1036,7 +1122,7 @@
           if (developed.kept[at] > 0) { saved++; if (firstLine === null) firstLine = g.line; }
         }
         if (saved > 0) add("note", "Proximity effect", (tried === saved ? "The lines that are below the threshold on their own" : "About " + Math.round(100 * saved / tried) + " % of the lines that are below the threshold on their own") +
-          " hardened all the same: their neighbours added the missing dose. A dense pattern needs less power than a single line. (The simulation overstates this for layers stacked on top of each other: its focus has longer tails along the axis than a real one.)", firstLine);
+          " hardened all the same: their neighbours added the missing dose. A dense pattern needs less power than a single line.", firstLine);
       }
       if (f && f.resolved === false) add("note", "Coarse 3D view", "The finest line (" + fmtLen(f.finestLine) + ") is narrower than two cells of the simulated volume (" + fmtLen(Math.max(f.cell[0], f.cell[1])) +
         " each): the 3D view and the volumes are rough. Simulate a smaller region to see single lines properly.", null);
@@ -1048,7 +1134,7 @@
   /* ------------------------------------------------------------------------------ export --- */
 
   var PrintSim = {
-    version: "1.0",
+    version: "1.1",
     reference: REF, calibrationMw: CALIBRATION_MW, disclaimer: disclaimer,
     optics: optics, objectives: objectives, resists: resists, machine: machine,
     model: model, plan: plan, field: field, develop: develop, inspect: inspect, shrunkBox: shrunkBox,

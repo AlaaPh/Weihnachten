@@ -4,14 +4,17 @@
  * Node's assert only. One line per group, then "N passed, 0 failed"; exits non-zero on failure.
  *
  * The reference in most groups is the plain definition of the model, written out here once more
- * without any closed form: dose = sum over short time steps of P^2 * dt * I^2(distance to the focus).
+ * without any closed form: the dose of one pass is the sum over short time steps of
+ * P^2 * dt * I^2(distance to the focus), divided by the dose that pass needs (which grows with its
+ * exposure time: reciprocity failure); the shares of all passes add.
  */
 "use strict";
 const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
 const ROOT = path.join(__dirname, "..", "..");
-const S = require(path.join(ROOT, "assets", "lab", "sim.js"));
+// PRINTSIM=/path/to/sim.js tests another copy of the simulator (used while it is being changed)
+const S = require(process.env.PRINTSIM || path.join(ROOT, "assets", "lab", "sim.js"));
 
 let passed = 0, failed = 0;
 function group(name, fn) {
@@ -34,28 +37,57 @@ const ms = () => Number(process.hrtime.bigint()) / 1e6;
 
 /* ---- the model, written out independently (module 3: w0 = 238 nm, zR = 416 nm) ---- */
 const W0 = 0.238, ZR = 0.416;
-// the squared intensity of the focus, 1 in the centre
+// The far field: within 2 zR of the focal plane the Gaussian beam of module 3; beyond, the beam widens
+// towards the cone of the objective, NA 1.4 in index 1.52: half angle asin(1.4 / 1.52) = 67 degrees.
+const HALF_ANGLE = Math.asin(1.4 / 1.52), KFAR = Math.tan(HALF_ANGLE) * ZR / W0;
+const FAR_START = 2, FAR_WIDTH = 2;
+// (w / w0)² at the distance dz from the focal plane
+function spreadOf(dz) {
+  const u = Math.abs(dz) / ZR;
+  if (u <= FAR_START) return 1 + u * u;
+  const t = (u - FAR_START) / FAR_WIDTH;
+  return 1 + u * u * (1 + (KFAR * KFAR - 1) * t * t / (1 + t * t));
+}
+// the squared intensity of the focus, 1 in the centre: a normalised Gaussian in every plane
 function I2(dx, dy, dz) {
-  const s = 1 + dz * dz / (ZR * ZR);
+  const s = spreadOf(dz);
   return Math.exp(-4 * (dx * dx + dy * dy) / (W0 * W0 * s)) / (s * s);
 }
-// IP-Dip with the 63x objective: a long line at 35 % and 10000 µm/s just reaches the threshold.
-// The threshold dose in units of percent² × seconds (the constant in front of P² cancels):
-const TH_PERCENT = 35, TH_SPEED = 10000;
-const DOSE_TH = TH_PERCENT * TH_PERCENT * (Math.sqrt(Math.PI) / 2) * W0 / TH_SPEED;
+// IP-Dip with the 63x objective: a long line at 35 % and 10000 µm/s just reaches the threshold,
+// and below 18 % nothing hardens however long the exposure. The dose a pass needs, in units of
+// percent² × seconds (the constant in front of P² cancels): BURN + FLOOR² × its exposure time.
+const TH_PERCENT = 35, TH_SPEED = 10000, FLOOR = 18, DAMAGE = 85;
+const TAU_REF = (Math.sqrt(Math.PI) / 2) * W0 / TH_SPEED;
+const BURN = (TH_PERCENT * TH_PERCENT - FLOOR * FLOOR) * TAU_REF;
+const needOf = (tau) => BURN + FLOOR * FLOOR * tau;
+// the effective exposure time of a long straight line: the time integral of I² at a point on its path
+const tauCache = new Map();
+function tauOfLine(d, L, speed) {
+  const sin = Math.abs(d[2]) / L;
+  if (sin < 1e-12) return (Math.sqrt(Math.PI) / 2) * W0 / speed;
+  const key = sin.toFixed(9);
+  if (!tauCache.has(key)) {
+    const cos = Math.sqrt(1 - sin * sin), H = 60, n = 120000, h = 2 * H / n; let sum = 0;
+    for (let m = 0; m < n; m++) { const x = -H + (m + 0.5) * h; sum += I2(x * cos, 0, x * sin) * h; }
+    tauCache.set(key, sum);
+  }
+  return tauCache.get(key) / speed;
+}
 // exposures: { a, b, power, speed } (a moving focus) or { at, power, ms } (a resting one)
 function bruteDose(exposures, p, stepUm) {
-  let sum = 0;
+  let total = 0;
   for (const e of exposures) {
-    if (e.at) { sum += e.power * e.power * (e.ms / 1000) * I2(p[0] - e.at[0], p[1] - e.at[1], p[2] - e.at[2]); continue; }
+    if (e.at) { total += e.power * e.power * (e.ms / 1000) * I2(p[0] - e.at[0], p[1] - e.at[1], p[2] - e.at[2]) / needOf(e.ms / 1000); continue; }
     const d = [e.b[0] - e.a[0], e.b[1] - e.a[1], e.b[2] - e.a[2]], L = Math.hypot(d[0], d[1], d[2]);
     const n = Math.max(50, Math.ceil(L / (stepUm || 0.004))), dt = L / e.speed / n;
+    let sum = 0;
     for (let m = 0; m < n; m++) {
       const f = (m + 0.5) / n;
       sum += e.power * e.power * dt * I2(p[0] - e.a[0] - d[0] * f, p[1] - e.a[1] - d[1] * f, p[2] - e.a[2] - d[2] * f);
     }
+    total += sum / needOf(tauOfLine(d, L, e.speed));
   }
-  return sum / DOSE_TH;
+  return total;
 }
 function toEvents(exposures) {
   return exposures.map((e, i) => e.at
@@ -79,8 +111,12 @@ function maxError(f, exposures, floor) {
   }
   return { worst, checked };
 }
-const ratioOf = (power, speed) => (power / TH_PERCENT) ** 2 * (TH_SPEED / speed);
-const powerFor = (ratio, speed) => TH_PERCENT * Math.sqrt(ratio * (speed || TH_SPEED) / TH_SPEED);
+// the threshold power (percent) of a level line at a speed, the dose ratio of a line, and the power for a ratio
+const thresholdAt = (speed) => Math.sqrt(FLOOR * FLOOR + (TH_PERCENT * TH_PERCENT - FLOOR * FLOOR) * speed / TH_SPEED);
+const ratioOf = (power, speed) => (power / thresholdAt(speed)) ** 2;
+const powerFor = (ratio, speed) => thresholdAt(speed || TH_SPEED) * Math.sqrt(ratio);
+// the same resist without reciprocity failure: pure dose = P² × t
+const NO_FLOOR = Object.assign({}, S.resists["ip-dip"], { floorPercent: 0 });
 
 /* ------------------------------------------------------------------------------------------- */
 
@@ -113,6 +149,13 @@ group("module 3: the voxel of the reference objective, to the last digit", () =>
   close(o.voxelDoseAt(3, 0, 0), 3, 1e-12);
   close(o.voxelDoseAt(3, o.voxel(3).width / 2, 0), 1, 1e-12, "the dose on the edge of the voxel is the threshold");
   close(o.voxelDoseAt(3, 0, o.voxel(3).length / 2), 1, 1e-12);
+  // module 3's formulas hold exactly while the hardened region stays within 2 zR of the focal plane:
+  // a voxel up to 25 × the threshold dose, a line up to 5^1.5 = 11.2 ×
+  for (const ratio of [6, 10, 16, 24.9]) assert.strictEqual(o.voxel(ratio).length, 2 * 0.416 * Math.sqrt(Math.sqrt(ratio) - 1));
+  for (const ratio of [1.3, 2, 5, 10, 11.1]) {
+    assert.strictEqual(o.lineSize(ratio).height, 2 * 0.416 * Math.sqrt(Math.cbrt(ratio * ratio) - 1));
+    assert.strictEqual(o.lineSize(ratio).width, 0.238 * Math.sqrt(Math.log(ratio)));
+  }
   return "5 × threshold: " + Math.round(b.width * 1000) + " nm × " + Math.round(b.length * 1000) + " nm";
 });
 
@@ -139,7 +182,10 @@ group("other objectives: the scaling rule, and presets with a source for every n
   for (const key in S.resists) {
     const r = S.resists[key];
     for (const f of ["name", "note", "n", "thresholdPercent", "referenceSpeed", "damagePercent", "shrink"]) assert.ok(r[f] !== undefined, key + "." + f);
-    for (const f of ["n", "thresholdPercent", "referenceSpeed", "damagePercent", "damageExponent", "shrink"]) assert.ok(typeof r.sources[f] === "string" && r.sources[f].length > 10, "source of " + key + "." + f);
+    for (const f of ["n", "thresholdPercent", "referenceSpeed", "floorPercent", "damagePercent", "damageExponent", "shrink"]) assert.ok(typeof r.sources[f] === "string" && r.sources[f].length > 10, "source of " + key + "." + f);
+    assert.ok(r.floorPercent > 0 && r.floorPercent < r.thresholdPercent, key + ": the floor lies below the threshold of the reference line");
+    assert.strictEqual(r.damageExponent, 0, key + ": the damage limit is a plain power limit");
+    assert.ok(/teaching/.test(r.sources.floorPercent) && /teaching/.test(r.sources.damageExponent));
     assert.ok(r.shrink >= 0.05 && r.shrink <= 0.2, "shrinkage inside the range the course gives");
     assert.ok(S.objectives[r.objective], key + " names its objective");
     // the starting recipe of the resist lies inside its own writing window
@@ -147,6 +193,11 @@ group("other objectives: the scaling rule, and presets with a source for every n
     assert.ok(r.recipe.power > w.threshold && r.recipe.power < w.damage, key + ": recipe inside the window");
   }
   assert.strictEqual(S.machine.referencePowerMw, 50);
+  // numbers that are in the verified data say so; the others are marked as not read at the source
+  const facts = fs.readFileSync(path.join(ROOT, "data", "facts.json"), "utf8");
+  assert.ok(facts.includes("n = 1.52") && facts.includes("360 µm (Plan-Apochromat 63×/1.4 Oil DIC, Zeiss)"), "data/facts.json carries the index of IP-Dip and the 360 µm");
+  assert.ok(/data\/facts\.json/.test(S.resists["ip-dip"].sources.n) && /data\/facts\.json/.test(S.objectives["63x-dill"].sources.workingDistance));
+  assert.ok(/not read at the source/.test(S.resists["ip-s"].sources.n) && /not read at the source/.test(S.objectives["25x"].sources.workingDistance));
   const m25 = S.model({ objective: "25x", resist: "ip-s" });
   return "25× in IP-S: w0 " + m25.optics.w0.toFixed(3) + " µm, zR " + m25.optics.zR.toFixed(3) + " µm, half angle " + m25.optics.halfAngle.toFixed(1) + "°";
 });
@@ -157,8 +208,8 @@ group("a long line: the closed form against the plain time sum", () => {
   for (const [power, speed] of [[45, 10000], [60, 10000], [30, 2500], [80, 40000]]) {
     const ratio = ratioOf(power, speed);
     rel(M.lineRatio(power, speed), ratio, 1e-12, "lineRatio");
-    const line = [{ a: [-6, 0, 0], b: [6, 0, 0], power, speed }];
-    for (const [y, z] of [[0, 0], [0.05, 0], [0.12, 0], [0, 0.2], [0, 0.5], [0.1, 0.3], [0.2, 0.6], [0.3, 1.0]]) {
+    const line = [{ a: [-30, 0, 0], b: [30, 0, 0], power, speed }];        // long also against the wide beam 2.5 µm above it
+    for (const [y, z] of [[0, 0], [0.05, 0], [0.12, 0], [0, 0.2], [0, 0.5], [0.1, 0.3], [0.2, 0.6], [0.3, 1.0], [0.5, 1.4], [1.2, 2.5]]) {
       const numeric = bruteDose(line, [0, y, z]), formula = o.lineDoseAt(ratio, y, z);
       worst = Math.max(worst, Math.abs(numeric - formula) / formula);
       rel(numeric, formula, 2e-4, "dose at y " + y + ", z " + z + " for " + power + " % at " + speed);
@@ -170,10 +221,10 @@ group("a long line: the closed form against the plain time sum", () => {
       close(cross((y) => bruteDose(line, [0, y, 0])), size.width, 2e-4, "width");
       close(cross((z) => bruteDose(line, [0, 0, z])), size.height, 2e-4, "height");
       rel(size.width, W0 * Math.sqrt(Math.log(ratio)), 1e-12);
-      rel(size.height, 2 * ZR * Math.sqrt(Math.pow(ratio, 2 / 3) - 1), 1e-12);
+      rel(size.height, 2 * ZR * Math.sqrt(Math.pow(ratio, 2 / 3) - 1), 1e-12);   // all four ratios are below 11.2
       const seg = S.plan(toEvents(line), {}).segments[0];
       rel(seg.ratio, ratio, 1e-12); rel(seg.width, size.width, 1e-12); rel(seg.height, size.height, 1e-12);
-      assert.strictEqual(seg.state, power > 85 * Math.pow(speed / 10000, 0.1) ? "over" : "ok");
+      assert.strictEqual(seg.state, power > DAMAGE ? "over" : "ok");
     }
   }
   assert.strictEqual(o.lineSize(0.99), null);
@@ -183,9 +234,76 @@ group("a long line: the closed form against the plain time sum", () => {
   return "largest relative difference " + worst.toExponential(1);
 });
 
-group("dose goes with P² / v: twice the speed and √2 times the power write the same line", () => {
-  const a = S.plan(toEvents([{ a: [-3, 0, 0.3], b: [3, 0.4, 0.3], power: 42, speed: 8000 }]), {});
-  const b = S.plan(toEvents([{ a: [-3, 0, 0.3], b: [3, 0.4, 0.3], power: 42 * Math.SQRT2, speed: 16000 }]), {});
+group("the far field: module 3 near the focus, the cone of the objective far from it", () => {
+  const o = S.optics(), tan = Math.tan(o.halfAngle * Math.PI / 180);
+  rel(o.farFactor, tan * ZR / W0, 1e-12, "K = tan(half angle) zR / w0");
+  close(o.farFactor * o.farFactor, 17.09, 0.01, "K² for the reference objective");
+  assert.deepStrictEqual([o.farStart, o.farWidth], [FAR_START, FAR_WIDTH]);
+  // the squared intensity and the intensity, summed over a plane at the height z (a plain sum over rings)
+  function plane(z, power) {
+    const rmax = 6 * W0 * Math.sqrt(spreadOf(z)), n = 4000, h = rmax / n; let sum = 0;
+    for (let i = 0; i < n; i++) { const r = (i + 0.5) * h, v = o.voxelDoseAt(1, r, z); sum += (power === 1 ? Math.sqrt(v) : v) * 2 * Math.PI * r * h; }
+    return sum;
+  }
+  let last = Infinity, lastW = 0, report = [];
+  for (const u of [0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 6, 10, 20, 50]) {
+    const z = u * ZR, q = plane(z, 2), s = o.spread(z);
+    rel(s, spreadOf(z), 1e-12, "spread at " + u + " zR");
+    rel(q, Math.PI * W0 * W0 / (4 * s), 1e-6, "a normalised Gaussian in the plane at " + u + " zR");
+    rel(plane(z, 1), Math.PI * W0 * W0 / 2, 1e-6, "the power through the plane at " + u + " zR is conserved");
+    assert.ok(q < last && s > lastW, "further from the focus the beam is wider and the summed dose smaller");
+    last = q; lastW = s;
+    rel(o.reach(s), z, 1e-9, "reach() is the inverse of spread()");
+    if (u <= 2) rel(q, Math.PI * W0 * W0 / (4 * (1 + u * u)), 1e-6, "within 2 zR: the Gaussian beam of module 3");
+    else {
+      // a uniformly lit cone of the same power: P² / (π z² tan²) against the P² / (π w0²) of the focal plane
+      const cone = Math.PI * W0 * W0 / 4 * W0 * W0 / (z * z * tan * tan), ratio = q / cone, gauss = (1 + u * u) / s;
+      assert.ok(ratio > 1, "never below the uniform cone");
+      if (u >= 4) report.push(u + " zR: " + ratio.toFixed(2) + " (Gaussian beam: " + (ratio * gauss).toFixed(1) + ")");
+      if (u >= 10) assert.ok(ratio < 1.06, "at " + u + " zR within 6 % of the uniform cone: " + ratio);
+      if (u >= 20) assert.ok(ratio < 1.015, "at " + u + " zR within 1.5 %: " + ratio);
+      if (u >= 50) assert.ok(ratio < 1.003);
+    }
+  }
+  // the beam never becomes wider than the cone
+  for (let u = 0.5; u < 80; u += 0.25) assert.ok(W0 * Math.sqrt(o.spread(u * ZR)) < u * ZR * tan, "inside the cone at " + u + " zR");
+  // beyond 2 zR a hardened region is shorter than the Gaussian beam would make it
+  const big = o.lineSize(50), vox = o.voxel(100);
+  assert.ok(big.height < 2 * ZR * Math.sqrt(Math.pow(50, 2 / 3) - 1) && vox.length < 2 * ZR * Math.sqrt(Math.sqrt(100) - 1));
+  close(o.lineDoseAt(50, 0, big.height / 2), 1, 1e-9); close(o.voxelDoseAt(100, 0, vox.length / 2), 1, 1e-9);
+  close(big.height, 2.09, 0.01, "a line at 50 × the threshold: 2.09 µm tall (2.95 µm with the Gaussian beam)");
+  // the two axial integrals, by a plain sum
+  let a1 = 0, a2 = 0;
+  for (let i = 0; i < 400000; i++) { const u = (i + 0.5) * 0.001, s = spreadOf(u * ZR); a1 += 0.001 / s; a2 += 0.001 / (s * s); }
+  a1 += 1 / (KFAR * KFAR * 400);                           // the rest of 1 / (K u)² beyond 400 zR
+  rel(o.axialLine, 2 * a1, 1e-5); rel(o.axialPoint, 2 * a2, 1e-5);
+  assert.ok(o.axialLine < Math.PI && o.axialLine > 2 * Math.atan(2) && o.axialPoint < Math.PI / 2);
+  // the same rule for the other objective: its own cone
+  const o25 = S.optics({ na: 0.8, n: 1.48 }), tan25 = Math.tan(Math.asin(0.8 / 1.48));
+  rel(o25.farFactor, tan25 * o25.zR / o25.w0, 1e-12);
+  rel(o25.spread(60 * o25.zR), Math.pow(60 * o25.zR * tan25 / o25.w0, 2), 0.01, "25×: the cone far away");
+  assert.strictEqual(o25.spread(1.7 * o25.zR), 1 + 1.7 * 1.7);
+  // the middle of a hatched block with the starting recipe (40 %, hatching 0.2 µm, slicing 0.3 µm, 4 × 4 × 3 µm):
+  // 5.1 × the threshold with the Gaussian beam, 4.6 × now; both numbers stand in MODEL.md
+  const lines = [];
+  for (let k = 0; k <= 10; k++) for (let j = 0; j <= 20; j++) lines.push({ a: [-2, -2 + j * 0.2, k * 0.3], b: [2, -2 + j * 0.2, k * 0.3], power: 40, speed: 10000 });
+  const f = fieldOf(lines, [[-0.5, -0.5, 0], [0.5, 0.5, 3]], [11, 11, 31]);
+  const middle = f.sample(0, 0, 1.5);
+  close(middle, 4.6, 0.05, "dose in the middle of the block");
+  let gaussMiddle = 0;                                     // the same sum with the Gaussian beam of module 3 everywhere
+  for (const e of lines) { const s = 1 + Math.pow((1.5 - e.a[2]) / ZR, 2); gaussMiddle += ratioOf(40, 10000) * Math.pow(s, -1.5) * Math.exp(-4 * e.a[1] * e.a[1] / (W0 * W0 * s)); }
+  close(gaussMiddle, 5.16, 0.02, "the same block with the Gaussian beam, no cut-off");
+  const doc = fs.readFileSync(path.join(ROOT, "assets", "lab", "MODEL.md"), "utf8");
+  assert.ok(/5\.1 times the threshold[^.]*4\.6 times/.test(doc.replace(/\s+/g, " ")), "MODEL.md gives the block's middle before and after");
+  return "summed dose against the uniform cone at " + report.join(", ") + "; middle of the block " + middle.toFixed(2) + " × threshold (Gaussian beam: " + gaussMiddle.toFixed(2) + ")";
+});
+
+group("short exposures: dose goes with P² / v (twice the speed and √2 times the power write the same line)", () => {
+  // without the floor the rule is exact at every speed
+  const pure = { resist: NO_FLOOR };
+  const a = S.plan(toEvents([{ a: [-3, 0, 0.3], b: [3, 0.4, 0.3], power: 42, speed: 8000 }]), pure);
+  const b = S.plan(toEvents([{ a: [-3, 0, 0.3], b: [3, 0.4, 0.3], power: 42 * Math.SQRT2, speed: 16000 }]), pure);
+  rel(a.segments[0].ratio, (42 / 35) ** 2 * (10000 / 8000), 1e-12);
   rel(b.segments[0].ratio, a.segments[0].ratio, 1e-12);
   rel(b.segments[0].width, a.segments[0].width, 1e-12);
   rel(b.segments[0].height, a.segments[0].height, 1e-12);
@@ -196,15 +314,90 @@ group("dose goes with P² / v: twice the speed and √2 times the power write th
   let worst = 0, peak = 0;
   for (let i = 0; i < fa.data.length; i++) { worst = Math.max(worst, Math.abs(fa.data[i] - fb.data[i])); peak = Math.max(peak, fa.data[i]); }
   assert.ok(peak > 1 && worst < 1e-5, "the two dose fields agree (difference " + worst + ")");
-  // and the two factors on their own
+  const P = S.model(pure);
+  rel(P.lineRatio(80, 10000), 4 * P.lineRatio(40, 10000), 1e-12, "twice the power: four times the dose");
+  rel(P.lineRatio(40, 20000), P.lineRatio(40, 10000) / 2, 1e-12, "twice the speed: half the dose");
+  rel(P.dotRatio(40, 2), 2 * P.dotRatio(40, 1), 1e-12, "a resting exposure: dose goes with the time");
+  rel(P.dotRatio(50, 0.02), 50 * 50 * 0.00002 / (35 * 35 * TAU_REF), 1e-12, "P² t over the threshold dose");
+  rel(P.window(40000).threshold, 70, 1e-12, "four times the speed: twice the threshold power");
+  assert.strictEqual(P.floorMw, 0); assert.strictEqual(P.floorTime, Infinity);
+  // with the floor of the preset: the power always enters squared, at every exposure time
   const M = S.model({});
-  rel(M.lineRatio(80, 10000), 4 * M.lineRatio(40, 10000), 1e-12, "twice the power: four times the dose");
-  rel(M.lineRatio(40, 20000), M.lineRatio(40, 10000) / 2, 1e-12, "twice the speed: half the dose");
-  rel(M.dotRatio(40, 2), 2 * M.dotRatio(40, 1), 1e-12, "a resting exposure: dose goes with the time");
+  rel(M.lineRatio(80, 10000), 4 * M.lineRatio(40, 10000), 1e-12);
   rel(M.dotRatio(80, 1), 4 * M.dotRatio(40, 1), 1e-12);
-  // a resting exposure against the definition: P² t over the threshold dose
-  rel(M.dotRatio(50, 0.02), 50 * 50 * 0.00002 / DOSE_TH, 1e-12);
-  return "ratio " + a.segments[0].ratio.toFixed(4) + " both times, fields differ by " + worst.toExponential(1);
+  // and the dose ratio is (power / threshold power at that exposure time)²
+  for (const v of [300, 3000, 10000, 60000]) rel(M.lineRatio(50, v), (50 / M.window(v).threshold) ** 2, 1e-12);
+  for (const t of [0.01, 0.1, 5, 250]) rel(M.dotRatio(30, t), (30 / M.dotWindow(t).threshold) ** 2, 1e-12);
+  rel(M.dotRatio(50, 0.02), 50 * 50 * 0.00002 / needOf(0.00002), 1e-12, "against the definition");
+  // for exposures much shorter than the floor time the P² t rule comes back
+  rel(M.dotRatio(40, 0.0002) / M.dotRatio(40, 0.0001), 2, 0.004);
+  rel(M.lineRatio(60, 800000) / M.lineRatio(60, 1600000), 2, 0.004);
+  // the same line at twice the speed: the power rises by the ratio of the two threshold powers (less than √2)
+  const c = S.plan(toEvents([{ a: [-3, 0, 0.3], b: [3, 0.4, 0.3], power: 42, speed: 8000 }]), {});
+  const d = S.plan(toEvents([{ a: [-3, 0, 0.3], b: [3, 0.4, 0.3], power: 42 * thresholdAt(16000) / thresholdAt(8000), speed: 16000 }]), {});
+  rel(d.segments[0].ratio, c.segments[0].ratio, 1e-12); rel(d.segments[0].height, c.segments[0].height, 1e-12);
+  assert.ok(thresholdAt(16000) / thresholdAt(8000) < Math.SQRT2);
+  return "without the floor: ratio " + a.segments[0].ratio.toFixed(4) + " both times, fields differ by " + worst.toExponential(1) + "; with it the power rises by " + (thresholdAt(16000) / thresholdAt(8000)).toFixed(3) + " instead of 1.414";
+});
+
+group("reciprocity failure: the threshold power against the speed, and real jobs inside their windows", () => {
+  const M = S.model({}), mw = (percent) => percent / 100 * 50;
+  // four decades of speed: monotone, through the reference point, P²/v at the fast end, flat at the slow end
+  let last = 0; const curve = [];
+  for (let e = 2; e <= 6.0001; e += 0.25) {
+    const v = Math.pow(10, e), th = M.window(v).threshold;
+    rel(th, thresholdAt(v), 1e-12, "threshold power at " + v.toFixed(0) + " µm/s");
+    assert.ok(th > last, "the threshold power rises with the speed"); last = th;
+    if (Math.abs(e - Math.round(e)) < 1e-9) curve.push(th.toFixed(1));
+  }
+  close(M.window(10000).threshold, 35, 1e-9, "the reference point of the preset");
+  const slope = (v) => Math.log(M.window(v * 1.01).threshold / M.window(v / 1.01).threshold) / Math.log(1.01 * 1.01);
+  assert.ok(slope(1e6) > 0.495 && slope(1e6) < 0.5, "fast: the threshold power goes with √v, slope " + slope(1e6));
+  assert.ok(slope(100) < 0.02, "slow: the threshold power no longer falls, slope " + slope(100));
+  assert.ok(slope(10000) > 0.3 && slope(10000) < 0.45, "the reference speed lies in the crossover");
+  close(M.window(0.001).threshold, FLOOR, 0.001, "however slowly: never below the floor");
+  close(M.dotWindow(1e7).threshold, FLOOR, 0.001);
+  close(M.floorPercent, FLOOR, 1e-9); close(M.floorMw, 9, 1e-9);
+  rel(M.floorTime, BURN / (FLOOR * FLOOR), 1e-12);
+  assert.strictEqual(M.lineRatio(17.9, 0.01) < 1, true); assert.strictEqual(M.dotRatio(17.9, 1e7) < 1, true);
+  rel(M.thresholdMw(TAU_REF), 17.5, 1e-12); rel(M.ratioAt(20, TAU_REF), (40 / 35) ** 2, 1e-12);
+  // a longer exposure never gives less, and it saturates at (P / floor)²
+  let prev = 0;
+  for (const t of [0.001, 0.01, 0.1, 1, 10, 100, 1000]) { const r = M.dotRatio(30, t); assert.ok(r > prev); prev = r; }
+  assert.ok(prev < (30 / FLOOR) ** 2 && prev > 0.999 * (30 / FLOOR) ** 2);
+  // the floor is an intensity: with another objective the same resist needs more power in the wider focus
+  const wide = S.model({ objective: "25x", resist: "ip-dip" });
+  rel(wide.floorMw / M.floorMw, Math.pow(wide.optics.w0 / M.optics.w0, 2), 1e-12);
+  // ---- real values of data/gwl.json (typical_values, examples), IP-Dip with the 63× objective ----
+  const inside = (power, w, what) => assert.ok(power > w.threshold && power < w.damage, what + ": " + power + " % is not inside " + w.threshold.toFixed(1) + " to " + w.damage.toFixed(1) + " %");
+  inside(40, M.window(10000), "EPFL starting recipe");
+  inside(35, M.window(3000), "KIT pedestal"); inside(40, M.window(3000), "KIT beams");
+  inside(34.65, M.dotWindow(0.1), "KIT springs, PulsedMode 0.1 ms");
+  for (const [p, v] of [[50, 10000], [75, 10000], [50, 20000], [75, 20000]]) inside(p, M.window(v), "published set " + p + " % at " + v);
+  inside(55, M.window(1000), "hand-written pattern, 55 % at 1000 µm/s");
+  inside(20, M.dotWindow(250), "marker voxel, 20 % for 250 ms");
+  // the first builder's third doubt: that voxel was 0.68 × 6.5 µm. Now it is a voxel.
+  const marker = M.optics.voxel(M.dotRatio(20, 250));
+  assert.ok(marker.width > 0.05 && marker.width < 0.2 && marker.length > 0.1 && marker.length < 0.7, "the marker voxel: " + JSON.stringify(marker));
+  const mj = S.plan(toEvents([{ at: [0, 0, 0], power: 20, ms: 250 }]), {});
+  assert.strictEqual(mj.dots[0].state, "ok"); rel(mj.dots[0].length, marker.length, 1e-12);
+  assert.ok(!mj.findings.some((x) => /50 ×/.test(x.message)), "no longer flagged as unbelievable");
+  assert.ok(M.dotRatio(100, 1e6) < 50, "no exposure of this resist reaches 50 × the threshold any more");
+  // one group's measured threshold at 100 µm/s: 20 % of 68 mW = 13.6 mW. The model: within a factor of two (it was 1.75 mW)
+  const piezo = mw(M.window(100).threshold);
+  assert.ok(piezo > 13.6 / 2 && piezo < 13.6, "threshold at 100 µm/s: " + piezo + " mW");
+  rel(mw(S.model({ resist: NO_FLOOR }).window(100).threshold), 1.75, 1e-9, "P²/v alone gave 1.75 mW");
+  // ---- IP-S with the 25× objective ----
+  const B = S.model({ objective: "25x", resist: "ip-s" });
+  close(B.window(50000).threshold, 50, 1e-9); close(B.floorPercent, 26, 1e-9);
+  inside(70, B.window(50000), "EPFL starting recipe"); inside(100, B.window(60000), "fast printing at 100 %");
+  inside(40, B.dotWindow(500), "marker voxel, 40 % for 500 ms");
+  const marker25 = B.optics.voxel(B.dotRatio(40, 500));
+  assert.ok(marker25.width < 0.6 && marker25.length < 3, "inside the voxel size of the EPFL table: " + JSON.stringify(marker25));
+  // a published dose test (20 / 40 / 60 % at 20 / 40 / 60 mm/s) straddles the threshold of a single line
+  assert.ok(B.lineRatio(20, 60000) < 1 && B.lineRatio(60, 20000) > 1 && 60 < B.window(20000).damage);
+  return "IP-Dip threshold at 10², 10³, 10⁴, 10⁵, 10⁶ µm/s: " + curve.join(", ") + " %; at 100 µm/s " + piezo.toFixed(1) + " mW (measured by one group: 13.6 mW); marker voxel " +
+    Math.round(marker.width * 1000) + " × " + Math.round(marker.length * 1000) + " nm";
 });
 
 group("the dose field equals the time sum: short, slanted, climbing and vertical lines, corners, dots", () => {
@@ -257,7 +450,13 @@ group("the dose field equals the time sum: short, slanted, climbing and vertical
     const numeric = bruteDose([{ a: [-H * c, 0, -H * s], b: [H * c, 0, H * s], power: 40, speed: 10000 }], [0, 0, 0], 0.01);
     rel(M.lineRatio(40, 10000, deg), numeric, deg === 90 ? 2e-3 : 1e-3, "peak dose of a line climbing at " + deg + "°");
   }
-  rel(M.lineRatio(40, 10000, 90) / M.lineRatio(40, 10000, 0), Math.sqrt(Math.PI) * ZR / W0, 1e-9, "vertical against horizontal: √π zR / w0");
+  // vertical against horizontal, without the floor: (2 / √π) (zR / w0) × the integral of (w0 / w)⁴ along the axis.
+  // For the Gaussian beam of module 3 that is √π zR / w0 = 3.10; the far field takes 2.6 % off.
+  const P = S.model({ resist: NO_FLOOR }), vertical = P.lineRatio(40, 10000, 90) / P.lineRatio(40, 10000, 0);
+  rel(vertical, 2 / Math.sqrt(Math.PI) * ZR / W0 * S.optics().axialPoint, 1e-9, "vertical against horizontal");
+  close(vertical, 3.018, 0.002); assert.ok(vertical < Math.sqrt(Math.PI) * ZR / W0);
+  // with the floor a vertical line gains less: it dwells three times longer, and long exposures need more dose
+  assert.ok(M.lineRatio(40, 10000, 90) / M.lineRatio(40, 10000, 0) < vertical);
   return "largest differences, as a share of the peak dose: " + report.join(", ") + "; with the 1 % cut-off at most " + cutWorst.toFixed(4) + " threshold doses";
 });
 
@@ -383,7 +582,7 @@ group("field layout: data[x + nx * (y + ny * z)], first and last sample on the b
   assert.ok(f.data[best + 51 * 41] > f.data[best + 1], "the focus is longer along z than across");
   // the corners of the box are the first and the last sample
   const corners = fieldOf([{ at: [-2, -3, 0], power: 40, ms: 0.05 }, { at: [3, 2, 2.5], power: 40, ms: 0.1 }], box, cells);
-  rel(corners.data[0], ratio, 1e-5); rel(corners.data[corners.data.length - 1], 2 * ratio, 1e-5);
+  rel(corners.data[0], ratio, 1e-5); rel(corners.data[corners.data.length - 1], S.model({}).dotRatio(40, 0.1), 1e-5);
   // maxCells: the grid fits the budget, with cells of one size sideways
   const g = S.field(S.plan(toEvents([dot]), {}), { box: [[0, 0, 0], [12, 12, 6]], maxCells: 120 * 120 * 60 });
   assert.ok(g.dims[0] * g.dims[1] * g.dims[2] <= 120 * 120 * 60 && g.dims[0] === g.dims[1] && g.dims[0] > 100);
@@ -519,9 +718,13 @@ group("the writing window and the findings of plan", () => {
   const M = S.model({});
   const w = M.window(10000);
   close(w.threshold, 35, 1e-9); close(w.damage, 85, 1e-9);
-  rel(M.window(40000).threshold, 70, 1e-9, "four times the speed: twice the threshold power");
-  rel(M.window(20000).damage, 85 * Math.pow(2, 0.1), 1e-9, "the damage power depends on the speed only weakly");
-  assert.ok(M.window(80000).threshold < M.window(80000).damage && M.window(120000).threshold > M.window(120000).damage, "at high speed the window closes");
+  rel(M.window(40000).threshold, thresholdAt(40000), 1e-9, "four times the speed: 1.8 times the threshold power (2 without the floor)");
+  for (const v of [100, 3000, 20000, 200000]) close(M.window(v).damage, 85, 1e-9, "the damage power is a plain power limit");
+  close(M.dotWindow(250).damage, 85, 1e-9);
+  assert.ok(M.window(60000).threshold < M.window(60000).damage && M.window(90000).threshold > M.window(90000).damage, "at high speed the window closes");
+  // the limit is one of intensity: a wider focus takes more power
+  const wideFocus = S.model({ objective: "25x", resist: "ip-dip" });
+  rel(wideFocus.window(10000).damage / 85, Math.pow(wideFocus.optics.w0 / M.optics.w0, 2), 1e-12);
   const run = (exposures, opts) => S.plan(toEvents(exposures), opts || {});
   const has = (job, level, re) => job.findings.some((f) => f.level === level && re.test(f.message));
   const good = run([{ a: [-5, 0, 0], b: [5, 0, 0], power: 50, speed: 10000, line: 4 }]);
@@ -562,14 +765,20 @@ group("the writing window and the findings of plan", () => {
   // the piezo: coordinates from 0 to 300 µm, and slow
   job = run([{ a: [-5, 10, 0], b: [50, 10, 0], power: 4, speed: 100, scan: "piezo", line: 12 }]);
   assert.ok(has(job, "warning", /outside the range of the piezo/));
-  assert.ok(has(job, "note", /ten times away/), "far from the calibrated speed: the P²/v rule is flagged");
+  assert.ok(has(job, "note", /ten times away/), "far from the calibrated speed: the threshold is flagged as less certain");
+  f = job.findings.find((x) => /below the threshold/.test(x.message));
+  assert.ok(f && /does not help/.test(f.hint) && /18/.test(f.hint) && /however long/.test(f.hint), "below the floor no speed is slow enough: " + JSON.stringify(f));
+  f = run([{ a: [5, 10, 0], b: [50, 10, 0], power: 19, speed: 5000, line: 3 }]).findings.find((x) => /below the threshold/.test(x.message));
+  assert.ok(f && /write more slowly than/.test(f.hint), "above the floor a slower speed does it: " + JSON.stringify(f));
+  rel(S.model({}).lineRatio(19, Number(/more slowly than ([\d.]+)/.exec(f.hint)[1])), 1, 0.02, "and the speed named is the right one");
   assert.ok(!has(run([{ a: [5, 10, 0], b: [50, 10, 0], power: 4, speed: 100, scan: "piezo" }]), "warning", /outside the range of the piezo/));
   assert.ok(has(run([{ a: [0, 0, 0], b: [0, 0, 320], power: 30, speed: 10000 }]), "warning", /piezo can travel/));
   assert.ok(has(run([{ a: [0, 0, 0], b: [0, 0, 200], power: 30, speed: 10000 }]), "warning", /working distance/), "oil immersion: 190 µm");
   assert.ok(!has(run([{ a: [0, 0, 0], b: [0, 0, 200], power: 30, speed: 10000 }], { objective: "63x-dill" }), "warning", /working distance/));
   // a fragile line, a very long exposure, a very long job
   assert.ok(has(run([{ a: [-5, 0, 0], b: [5, 0, 0], power: powerFor(1.05), speed: 10000 }]), "note", /barely above/));
-  assert.ok(has(run([{ at: [0, 0, 0], power: 20, ms: 250 }]), "note", /50 × the threshold/));
+  assert.ok(has(run([{ at: [0, 0, 0], power: 20, ms: 250 }]), "note", /exposing longer changes almost nothing/), "a very long point exposure: its size is set by the power");
+  assert.ok(!has(run([{ at: [0, 0, 0], power: 34.65, ms: 0.1 }]), "note", /exposing longer/));
   const long = [];
   for (let i = 0; i < 40; i++) long.push({ a: [0, i, 0], b: [90, i, 0], power: 12, speed: 500 });
   job = run(long);
