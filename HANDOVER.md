@@ -4,7 +4,7 @@ This file is for the agent (or person) who takes over. It says what the owner as
 exists, what is running, what comes next and how to do it. **Keep it true:** when you finish
 something, tick it off in [the work queue](#5-the-work-queue) and change the "state" line below.
 
-State: 2026-12-17 19:00 UTC. **The library is live** (`main` at `3f321c7`, a squash of `next` without
+State: 2026-12-17 22:45 UTC. **The library is live** (`main` at `3f321c7`, a squash of `next` without
 `assets/lab/`, `tools/lab/` and `data/facts.*`, which are unfinished or unreviewed). Everything else
 new is on the branch `next` (this file too). `next` has `main` merged in, so the next squash merge
 carries only what is new.
@@ -134,7 +134,7 @@ Tick off and add notes here. Order matters: later items build on earlier ones.
 - [x] 3D stage and chart helper built, documented, demo pages
 - [x] GWL researched and fact-checked (`data/gwl.json`)
 - [x] Publication lists harvested, filtered, DOIs checked
-- [ ] Print engine: `gwl.js` + tests, `sim.js` + tests + `MODEL.md`, `player.js` + `PLAYER.md` + demo, lab page + lessons
+- [ ] Print engine. Done: `gwl.js` (274 tests), `sim.js` (13 test groups) with `MODEL.md`, `player.js` with `PLAYER.md`, demo `tools/demo/player.html` and `tools/lab/test-player.js` (54 tests; six jobs play, show dose and develop). Not done: the builder's final look at the player, the physics revision (next item), the lab page `lab/index.html` with its ten lessons. The usage limit cut these off at 18:50 UTC; they were restarted at 22:40 UTC (the brief `dlw-print-engine.js` now runs the physics revision next to the player's finish, then the lab page).
 - [x] Library entries for the 378 papers, merged and tested by `tools/lit/merge.py` into `data/papers.json` and `data/papers.js`: 355 papers (22 were not about DLW, 1 publisher's note; 4 figures dropped because they did not stand literally in the abstract; 3 summaries rewritten by hand in `data/lit/overrides.json`)
 - [x] Library page `library/index.html` with navigation, deploy list and checks for the new top-level pages; a second reader checked all 378 entries against their abstracts and corrected 109 (`data/lit/second-reader.json`, brief `dlw-library-verify.js`); **live**. Tests: `node tools/qa/test-library.js` (424 checks). The three numbers in the home page's library section are written by hand: update them when `data/papers.json` changes.
 - [ ] Print physics revision (brief `dlw-sim-physics-revision.js`): the first model's Gaussian beam spread at 30 degrees instead of the objective's 67, which overstated the dose between layers about 17 times far from the focus, and its P^2/v rule put slow-writing thresholds far too low (no reciprocity failure). Both are being fixed in `assets/lab/sim.js`, `MODEL.md` and the tests before the lessons are tuned.
@@ -182,6 +182,7 @@ workflow, then open the live pages and `https://alaaph.github.io/Weihnachten/bro
 
 Saving work: `tools/handover/autosave.sh` commits and pushes the working tree to `next` every
 ten minutes. Start it at the beginning of a session (its header says how) and stop it at the end.
+It does not survive every interruption of the machine: check that it runs when you come back.
 
 ## 7. How the building is organised, and the usage limit
 
@@ -190,7 +191,8 @@ The work is done by sub-agents started from workflow scripts; the scripts in
 session that wrote them: change those paths). Lessons paid for:
 
 * The account's usage limit allows roughly **four or five heavy builder agents per five-hour
-  window**. Three runs were cut off by it. A cut-off agent returns nothing: only files on disk
+  window**. Readers on the smaller model are not free either: 4.6 million of their tokens
+  (the paper reading and its checks) plus four builders used up a window in 80 minutes. Three runs were cut off by it. A cut-off agent returns nothing: only files on disk
   survive. So every brief says "save early and often", and the autosave script pushes.
 * Give each agent files of its own. Agents work in the same folder at the same time.
 * Prefer tests with numbers to looking at screenshots; pictures are expensive.

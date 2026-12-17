@@ -22,12 +22,12 @@
 
   <h2>(a) One line on the glass</h2>
   <div class="animation" id="job-a"></div>
-  <p class="demo-note">Two points and a <code>Write</code>. The line is written 0.2 µm above the glass surface; it is 0.65 µm tall, so its lower part reaches into the glass and the line is anchored. Taller than wide, like the focus that wrote it.</p>
+  <p class="demo-note">Two points and a <code>Write</code>. The line is written 0.2 µm above the glass surface; alone it would be <span data-fill="a-height">0.65</span> µm tall, so its lower part reaches the glass and the line is anchored. Taller than wide, like the focus that wrote it.</p>
   <details class="gwl"><summary>The GWL script</summary><pre data-for="job-a"></pre></details>
 
   <h2>(b) A dose series: five lines, from too little to too much</h2>
   <div class="animation" id="job-b"></div>
-  <p class="demo-note">The same line five times, at 30, 46, 62, 78 and 94 % laser power. The first stays below the threshold (35 % at this speed) and washes away; the next three grow wider and, faster still, taller; the last is above the damage limit of the model (85 %) and is marked as burnt.</p>
+  <p class="demo-note">The same line five times, at 30, 46, 62, 78 and 94 % laser power. The first stays below the threshold of the model (<span data-fill="b-threshold">35</span> % at this speed) and washes away; the next three grow wider and, faster still, taller; the last is above the damage limit of the model (<span data-fill="b-damage">85</span> %) and is marked as burnt.</p>
   <details class="gwl"><summary>The GWL script</summary><pre data-for="job-b"></pre></details>
 
   <h2>(c) Two lines that come closer until they merge</h2>
@@ -37,7 +37,7 @@
 
   <h2>(d) A woodpile, written with loops and variables</h2>
   <div class="animation" id="job-d"></div>
-  <p class="demo-note">Six layers of rods, 1.25 µm apart, alternately along x and along y, 0.55 µm from layer to layer. Two nested <code>for</code> loops and an <code>if</code> write all 30 rods. Each rod alone is 0.18 µm wide and 0.55 µm tall, so it only just reaches the layer above; where rods cross, their doses add and join the layers firmly. With the layers closer together, or with more power, the rods would grow into walls: try it in the print lab.</p>
+  <p class="demo-note">Six layers of rods, 1.25 µm apart, alternately along x and along y, 0.55 µm from layer to layer. Two nested <code>for</code> loops and an <code>if</code> write all 30 rods. Each rod alone is <span data-fill="d-width">0.18</span> µm wide and <span data-fill="d-height">0.55</span> µm tall, so it only just reaches the layer above; where rods cross, their doses add and join the layers firmly. With the layers closer together, or with more power, the rods would grow into walls: try it in the print lab.</p>
   <details class="gwl"><summary>The GWL script</summary><pre data-for="job-d"></pre></details>
 
   <h2>(e) What is not attached is washed away</h2>
@@ -186,7 +186,19 @@
   window.demoReady = Promise.all(Object.keys(JOBS).map(function (id) {
     document.querySelector('pre[data-for="' + id + '"]').textContent = JOBS[id];
     return PrintLab.player(id, Object.assign({ script: JOBS[id] }, OPTIONS[id])).then(function (player) { window.demoPlayers[id] = player; });
-  }));
+  })).then(function () {
+    // The numbers in the notes come from the model, so that they stay true when the model is revised.
+    const P = window.demoPlayers, values = {};
+    const fix = function (v, digits) { return isFinite(v) ? v.toFixed(digits) : null; };
+    const seg = function (id) { return P[id] && P[id].job && P[id].job.segments[0]; };
+    if (seg("job-a")) values["a-height"] = fix(seg("job-a").height, 2);
+    if (seg("job-b")) {
+      const w = P["job-b"].job.model.window(seg("job-b").speed, 0);
+      values["b-threshold"] = fix(w.threshold, 0); values["b-damage"] = fix(w.damage, 0);
+    }
+    if (seg("job-d")) { values["d-width"] = fix(seg("job-d").width, 2); values["d-height"] = fix(seg("job-d").height, 2); }
+    document.querySelectorAll("[data-fill]").forEach(function (node) { const v = values[node.getAttribute("data-fill")]; if (v != null) node.textContent = v; });
+  });
 })();
 </script>
 </body>

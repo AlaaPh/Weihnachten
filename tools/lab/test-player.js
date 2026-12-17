@@ -84,12 +84,22 @@ const FLOATING = "LaserPower 50\nScanSpeed 10000\n-2.5 1 1.5\n2.5 1 1.5\nWrite\n
         d.pause(); await d.seek(1); await d.setPhase("dose");
         out.d = { triangles: d.iso.triangles, resolved: d.field.resolved, sub: d.subBox, segments: d.job.segments.length };
         out.b = { under: b.P.under, over: b.P.over, key: b.hudKey.textContent };
+        const w = b.job.model.window(b.job.segments[0].speed, 0), text = (name) => document.querySelector('[data-fill="' + name + '"]').textContent;
+        out.notes = {
+          threshold: [text("b-threshold"), w.threshold.toFixed(0)], damage: [text("b-damage"), w.damage.toFixed(0)],
+          aHeight: [text("a-height"), a.job.segments[0].height.toFixed(2)], dWidth: [text("d-width"), d.job.segments[0].width.toFixed(2)], dHeight: [text("d-height"), d.job.segments[0].height.toFixed(2)],
+          // what the notes claim in words, asked of the model
+          aAnchored: a.job.segments[0].height / 2 > a.job.segments[0].a[2],
+          bOrder: b.job.segments.map((x) => x.state).join(" "),
+        };
         return out;
       });
       check("(a) seek(1), Developed: a surface that is not empty stays on the glass", r.a.triangles > 100 && r.a.kept > 0 && r.a.washed === 0 && r.a.phase === "developed" && r.a.pressed === "true", r.a);
       check("(e) the bar on the post stays, the floating bar is washed away", r.e.standingKept >= 1 && r.e.floatingKept === 0 && r.e.floatingWashed >= 1 && r.e.stats.washedParts === 1 && r.e.washedTriangles > 0, r.e);
       check("(e) the report names the loose part", r.e.report.indexOf("Loose parts") >= 0, r.e.report);
       check("(d) the woodpile has 30 rods and a dose surface", r.d.segments === 30 && r.d.triangles > 1000 && r.d.sub === false, r.d);
+      check("the notes of the demo page take their numbers from the model, and what they claim holds",
+        Object.keys(r.notes).filter((k) => Array.isArray(r.notes[k])).every((k) => r.notes[k][0] === r.notes[k][1]) && r.notes.aAnchored === true && r.notes.bOrder === "under ok ok ok over", r.notes);
       check("(b) the dose series has one line below the threshold and one over-exposed, and says so", r.b.under === 1 && r.b.over === 1 && /below threshold/.test(r.b.key) && /over-exposed/.test(r.b.key), r.b);
     }
     await context.close();
@@ -169,9 +179,16 @@ const FLOATING = "LaserPower 50\nScanSpeed 10000\n-2.5 1 1.5\n2.5 1 1.5\nWrite\n
       const card = document.querySelector("#two .pl-msg:not([hidden]) .pl-card");
       out.error = { event: err && err.line, card: card ? card.textContent : null, job: two.job, stage: two.stage, disabled: two.button.disabled };
       await two.load(LINE, { objective: "63x-dill" });
-      out.reload = { job: !!two.job, flip: two.flip, cardGone: !document.querySelector("#two .pl-msg:not([hidden])"), webgl: two.stage.webgl, halfAngle: Math.round(two.job.optics.halfAngle) };
+      out.reload = { job: !!two.job, flip: two.flip, cardGone: !document.querySelector("#two .pl-msg:not([hidden])"), webgl: two.stage.webgl, halfAngle: Math.abs(two.job.optics.halfAngle - Stage3D.coneAngle(PrintSim.objectives["63x-dill"].na, PrintSim.objectives["63x-dill"].n)) < 0.01 };
       await two.seek(1); await two.setPhase("developed");
       out.dip = { kept: two.developed.stats.keptVolume, triangles: two.iso.triangles };
+
+      // options.on: handlers that hear the first load too
+      const heard = [];
+      const early = await PrintLab.player(box("early"), { script: "0 0 0\n5 0 0\nWritte\n", height: 120, on: { error: (p) => heard.push("error " + p.line), ready: () => heard.push("ready") } });
+      await early.load(LINE);
+      out.early = heard.join(", ");
+      early.dispose();
 
       // dispose() frees the player; the element can take a new one
       const canvases = document.querySelectorAll("canvas").length;
@@ -210,7 +227,8 @@ const FLOATING = "LaserPower 50\nScanSpeed 10000\n-2.5 1 1.5\n2.5 1 1.5\nWrite\n
     check("a line written into the liquid alone: the developed surface is empty", r.floating.triangles === 0 && r.floating.kept === 0 && r.floating.washedParts === 1 && /^error: Nothing stays/.test(r.floating.report || ""), r.floating);
     check("the developed view follows the time: half the line, then all of it", r.partial[0] > 0 && r.partial[1] > 1.6 * r.partial[0], r.partial);
     check("an error in the script is shown with its line, not as a picture", r.error.event === 5 && /Line 5/.test(r.error.card || "") && /Writte/.test(r.error.card || "") && r.error.job === null && r.error.stage === null && r.error.disabled === true, r.error);
-    check("load() after an error draws the new job; dip-in turns the sample over", r.reload.job && r.reload.flip === true && r.reload.cardGone && r.reload.webgl && r.reload.halfAngle === 67 && r.dip.kept > 0 && r.dip.triangles > 100, [r.reload, r.dip]);
+    check("load() after an error draws the new job; dip-in turns the sample over", r.reload.job && r.reload.flip === true && r.reload.cardGone && r.reload.webgl && r.reload.halfAngle === true && r.dip.kept > 0 && r.dip.triangles > 100, [r.reload, r.dip]);
+    check("options.on hears the first load: the error of the first script, then ready", r.early === "error 3, ready", r.early);
     check("dispose() removes the player and frees the element", r.disposed.canvases === 1 && r.disposed.empty === 0 && r.disposed.stage === null && r.allGone === 0, [r.disposed, r.allGone]);
     check("phase: \"developed\" starts on the finished print; controls: [] shows none", r.startDeveloped.phase === "developed" && r.startDeveloped.fraction === 1 && r.startDeveloped.kept > 0 && r.startDeveloped.controls === true, r.startDeveloped);
     check("loop: true starts again after the development; develop: false stops when the writing ends", r.loop && r.plain, [r.loop, r.plain]);

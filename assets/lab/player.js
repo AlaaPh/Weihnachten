@@ -100,6 +100,7 @@
     ".pl-hud i{display:inline-block;vertical-align:middle;margin-right:7px;font-style:normal}",
     ".pl-key{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:5px;font-size:11.5px;font-weight:400;color:rgba(190,197,232,.92)}",
     ".pl-key span{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}",
+    ".pl-key span::before{flex:none}",
     ".pl-key .under::before{content:\"\";width:22px;height:0;border-top:2px dashed #8c94ba}",
     ".pl-key .over::before{content:\"\";width:11px;height:11px;border-radius:50%;background:radial-gradient(#ffb45e 0 34%,#3a1d0d 36% 100%);box-shadow:0 0 0 1px #c96f24}",
     ".pl-key .frame::before{content:\"\";width:12px;height:10px;border:1px solid #8f97ff;opacity:.8}",
@@ -465,6 +466,7 @@
     box: "auto", maxCells: 400000,
     halo: true,                    // the dose view also shows a clear shell at half the threshold dose
     labels: true, caption: "", openHref: null,
+    on: null,                      // { time: fn, line: fn, ready: fn, error: fn, phase: fn, report: fn }: handlers from the first load on
     still: "developed",            // what is shown under reduced motion: the finished print
   };
   const MODES = ["writing", "dose", "developed"];
@@ -488,6 +490,9 @@
       this.mode = "writing"; this.writeMode = "writing";
       this.u = 0; this.dev = 0; this.speed = +this.options.speed > 0 ? +this.options.speed : 1;
       this.reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      // options.on: { name: fn } listens from the very first load on ("ready" and "error" of the first job included)
+      const listen = this.options.on;
+      if (listen && typeof listen === "object") Object.keys(listen).forEach((name) => { if (typeof listen[name] === "function") this.on(name, listen[name]); });
       this._dom(typeof target === "string" ? (document.getElementById(target) || document.querySelector(target)) : target);
     }
 
