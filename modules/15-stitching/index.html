@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stitching · Direct laser writing</title>
 <link rel="stylesheet" href="../../assets/style.css">
+<style>
+.animation .readout{display:flex;flex-wrap:wrap;gap:4px 22px;margin:10px 6px 12px;font-size:14px;line-height:1.5;color:var(--mute);max-width:none}
+.animation .readout b{font:500 13.5px var(--mono);color:var(--ink)}
+.animation .fineprint{margin:8px 6px 2px;font-size:13px;line-height:1.5;color:var(--mute);max-width:none}
+.animation .controls label{min-width:0}
+</style>
 </head>
 <body>
 <header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a><a href="../../board.html">Task board</a></header>
@@ -20,11 +26,20 @@
       <button data-play>Pause</button>
       <label>Stage error <input id="err" type="range" min="0" max="3" step="0.1" value="1.5">
         <span id="err-val">1.5&nbsp;&micro;m</span></label>
-      <label>Overlap <input id="ov" type="range" min="0" max="6" step="0.5" value="2">
-        <span id="ov-val">2&nbsp;&micro;m</span></label>
-      <label><input id="tilt" type="checkbox" checked> Tilt the block borders</label>
-      <span id="note"></span>
+      <label>Overlap <input id="ov" type="range" min="0" max="6" step="0.5" value="1">
+        <span id="ov-val">1.0&nbsp;&micro;m</span></label>
+      <label><input id="tilt" type="checkbox"> Tilt the block borders</label>
+      <button type="button" id="view-whole" aria-pressed="true">Whole pattern</button>
+      <button type="button" id="view-close" aria-pressed="false">Worst border, close up</button>
     </div>
+    <p class="readout" id="readout">
+      <span>At the worst border the two blocks are pulled apart by <b id="r-miss">–</b></span>
+      <span>Overlap: <b id="r-ov">–</b></span>
+      <span>Gap with no material: <b id="r-gap">–</b></span>
+      <span>Borders with a gap: <b id="r-open">–</b></span>
+      <span id="r-result"></span>
+    </p>
+    <p class="fineprint">To scale, the stage error included: on the whole pattern a micrometre is hard to see, so use the close-up. Each bar is drawn 1.5 µm wide and high and stands for many passes of the focus. The picture stays with the sample: in the machine the scan field stays under the objective and the stage moves the sample. In which direction each block misses is chosen for the picture; the slider sets how far the two blocks at the worst border are pulled apart.</p>
   </div>
 
   <h2>How it works</h2>
@@ -48,9 +63,10 @@
     straight seam crosses the part. Where that is not enough, the machine finds alignment marks, or the block written before, with its camera and corrects the offset before each block; that brings the error down to about 100&nbsp;nm.
   </p>
   <p>
-    In the picture: a 120&nbsp;&micro;m pattern in four 60&nbsp;&micro;m fields, top view,
-    serpentine order. The dashed box is the scan field; with a stage error it lands misaligned.
-    Darker material was written twice, in the overlap. Everything is drawn to scale, the error included.
+    In the picture: a 120&nbsp;&micro;m pattern in four 60&nbsp;&micro;m fields, written in
+    serpentine order. The square frame is the scan field; with a stage error it lands misaligned.
+    In the overlap the bars are written twice, and there the step between two blocks shows.
+    Everything is drawn to scale, the error included: the close-up shows the worst border.
   </p>
 
   <h2>Key points</h2>
@@ -66,207 +82,184 @@
 </main>
 <footer class="site">Task T15 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
 <script src="../../assets/common.js"></script>
+<script src="../../assets/stage3d.js"></script>
 <script>
-// Top view of a 120 um pattern written in 2x2 blocks of 60 um. The stage lands each block after
-// the first with a small error (exaggerated x40 on screen); overlap and tilt are the fixes.
-const canvas = document.getElementById("scene");
-const errIn = document.getElementById("err"), ovIn = document.getElementById("ov");
-const tiltIn = document.getElementById("tilt");
-const errVal = document.getElementById("err-val"), ovVal = document.getElementById("ov-val");
-const note = document.getElementById("note");
+// A 120 µm pattern written in four 60 µm scan fields, with a move of the stage between them.
+// Every block after a move lands a little off target; overlap and tilted borders are the fixes.
+// A print job cannot show this (the simulator of the print lab has a perfect stage), so the scene
+// is made by hand on the 3D stage. Lengths in micrometres, to scale, the error included.
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const SIZE = 120, BLOCK = 60;             // the design and one scan field (the text of the page)
+  const BAR = 1.5;                          // width and height of a drawn bar: chosen for the picture
+  const TILT = 12 * Math.PI / 180;          // the angle of tilted borders: chosen for the picture
+  const WRITE = 2.2, MOVE = 0.7, HOLD = 3.4, STEP = WRITE + MOVE, END = 4 * STEP, CYCLE = END + HOLD;
+  // the blocks in the order they are written (a serpentine), as corners of the grid
+  const CENTER = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  // Where each block lands, in units of the stage error. The directions are chosen for the picture,
+  // so that at the worst border (between the first two blocks) the neighbours are pulled apart by
+  // exactly the error, and no two neighbours miss each other by more than that.
+  const MISS = [[-0.5, 0], [0.5, 0], [0.1, -0.6], [-0.3, 0.3]];
+  // the four borders: from block, to block, and the direction across the border (on the grid)
+  const BORDERS = [[0, 1, [1, 0]], [1, 2, [0, 1]], [2, 3, [-1, 0]], [3, 0, [0, -1]]];
+  const errIn = $("err"), ovIn = $("ov"), tiltIn = $("tilt");
+  const views = { whole: $("view-whole"), close: $("view-close") };
+  const um = (v) => v.toFixed(1) + " µm";
 
-const SIZE = 120;              // the design, micrometres
-const BLOCK = 60;              // one scan field
-const EX = 1;                  // the stage error is drawn to scale, like everything else
-const WRITE = 2.2, MOVE = 0.7, HOLD = 3.4;
-const CYCLE = 4 * (WRITE + MOVE) + HOLD;
-const TILT = 12 * Math.PI / 180;
-
-// block order (serpentine) and the direction each stage move happens to miss by
-const CENTER = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-const MISS = [[0, 0], [1, 0.4], [0.8, -0.5], [-0.6, 0.8]];
-
-const errNm = () => Number(errIn.value) * 1000;   // the slider is in micrometres
-const ovUm = () => Number(ovIn.value);
-const tiltOn = () => tiltIn.checked;
-
-function labels() {
-  errVal.innerHTML = Number(errIn.value).toFixed(1) + "&nbsp;&micro;m";
-  ovVal.innerHTML = ovIn.value + "&nbsp;&micro;m";
-  const e = Number(errIn.value), o = ovUm();
-  let msg;
-  if (e === 0) msg = "No stage error: the borders are invisible, with or without overlap.";
-  else if (e <= o) msg = "Overlap " + o + " \u00b5m is at least as big as the " + e.toFixed(1) +
-    " \u00b5m error: no gap, the step hides in material written twice.";
-  else msg = "Error " + e.toFixed(1) + " \u00b5m is bigger than the " + o +
-    " \u00b5m overlap: a thin gap stays along the borders.";
-  if (tiltOn()) msg += " Tilted borders break the seam.";
-  note.textContent = msg;
-}
-[errIn, ovIn, tiltIn].forEach((el) => el.addEventListener("input", labels));
-labels();
-
-// one block's clip region: (BLOCK + overlap) wide, on a grid tilted about the design centre,
-// and cut at the scan line after fraction p of the writing time
-function blockOffset(b, scale, tilt) {
-  const ux = CENTER[b][0] * BLOCK / 2 * scale, uy = CENTER[b][1] * BLOCK / 2 * scale;
-  const ca = Math.cos(tilt), sa = Math.sin(tilt);
-  return [ux * ca - uy * sa, ux * sa + uy * ca];
-}
-
-function blockClip(ctx, cx, cy, scale, b, tilt, ov, p) {
-  const half = (BLOCK / 2 + ov / 2) * scale;
-  const o = blockOffset(b, scale, tilt);
-  ctx.save();
-  ctx.translate(cx + o[0], cy + o[1]);
-  ctx.rotate(tilt);
-  const top = p === null ? half : -half + 2 * half * p;
-  ctx.beginPath();
-  ctx.rect(-half, -half, 2 * half, p === null ? 2 * half : top + half);
-  ctx.clip();
-  ctx.restore();
-}
-
-// the design centre of block b, including where the stage actually landed it (px offsets)
-function blockShift(b, scale) {
-  const d = errNm() / 1000 * EX * scale;
-  return [MISS[b][0] * d, MISS[b][1] * d];
-}
-
-// the pattern itself: vertical bars, one horizontal bar, one ring — lines to cross borders with
-function drawPattern(ctx, cx, cy, scale) {
-  const half = SIZE / 2 * scale;
-  ctx.fillStyle = Anim.color("--laser");
-  ctx.globalAlpha = 0.5;
-  for (let x = -SIZE / 2 + 4; x < SIZE / 2; x += 8) {
-    ctx.fillRect(cx + (x - 0.75) * scale, cy - half, 1.5 * scale, SIZE * scale);
+  function state() {
+    const err = +errIn.value, ov = +ovIn.value, tilt = tiltIn.checked ? TILT : 0;
+    // across each border: how far the two blocks were pulled apart (negative: pushed together), minus the overlap
+    const gaps = BORDERS.map(function (b) { return ((MISS[b[1]][0] - MISS[b[0]][0]) * b[2][0] + (MISS[b[1]][1] - MISS[b[0]][1]) * b[2][1]) * err - ov; });
+    const worst = Math.max.apply(null, gaps);
+    return { err: err, ov: ov, tilt: tilt, tilted: tiltIn.checked, gaps: gaps, gap: Math.max(0, worst), spare: Math.max(0, -worst), open: gaps.filter(function (g) { return g > 1e-9; }).length };
   }
-  ctx.fillRect(cx - half, cy - 1.5 * scale, SIZE * scale, 3 * scale);
-  ctx.strokeStyle = Anim.color("--laser");
-  ctx.lineWidth = 1.5 * scale;
-  ctx.beginPath();
-  ctx.arc(cx, cy, 44 * scale, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.globalAlpha = 1;
-}
-
-Anim.loop(canvas, (ctx, t, w, h) => {
-  const scale = Math.min(2.4, (w - 40) / SIZE);
-  const cx = w / 2, cy = h / 2;
-  const tilt = tiltOn() ? TILT : 0;
-  const ov = ovUm();
-  const u = t % CYCLE;
-
-  // where are we in the cycle?
-  let block = 4, p = null, moving = 0, jumpK = 0;
-  if (u < 4 * (WRITE + MOVE)) {
-    block = Math.floor(u / (WRITE + MOVE));
-    const local = u - block * (WRITE + MOVE);
-    if (local < WRITE) { p = local / WRITE; }
-    else { moving = block; jumpK = (local - WRITE) / MOVE; p = null; }
+  function verdict(st) {
+    let text;
+    if (st.err === 0) text = "No stage error: the borders cannot be seen, with or without overlap.";
+    else if (st.gap > 1e-9) text = "The error is larger than the overlap: a gap of " + um(st.gap) + " with no material stays open at the worst border.";
+    else text = "The overlap is at least as large as the error: no gap. At the borders the bars are written twice, and the step between the blocks lies inside that doubled material.";
+    if (st.err > 0) text += st.tilted ? " The tilted borders cross every bar at another place." : " The straight borders run along the bars: one long seam.";
+    return text;
   }
 
-  // the resist area
-  ctx.fillStyle = Anim.color("--resist");
-  ctx.globalAlpha = 0.12;
-  ctx.fillRect(cx - 68 * scale, cy - 68 * scale, 136 * scale, 136 * scale);
-  ctx.globalAlpha = 1;
-
-  // the design as drawn: dashed outline
-  ctx.setLineDash([4, 4]);
-  ctx.strokeStyle = Anim.color("--mute");
-  ctx.strokeRect(cx - SIZE / 2 * scale, cy - SIZE / 2 * scale, SIZE * scale, SIZE * scale);
-  ctx.setLineDash([]);
-
-  // already written blocks, then the one being written under its scan line
-  for (let b = 0; b <= Math.min(block, 3); b++) {
-    const s = blockShift(b, scale);
-    ctx.save();
-    blockClip(ctx, cx, cy, scale, b, tilt, ov, b === block ? p : null);
-    ctx.translate(s[0], s[1]);
-    drawPattern(ctx, cx, cy, scale);
-    ctx.restore();
-  }
-
-  // the scan field: parked over the current block, landing where the stage put it
-  if (block <= 3) {
-    let bx = block, k = 0;
-    if (p === null) { bx = moving; k = jumpK; }          // stage moving from block to block+1
-    const from = bx, to = Math.min(bx + 1, 3);
-    const ease = k * k * (3 - 2 * k);
-    const f0 = blockOffset(from, scale, tilt), f1 = blockOffset(to, scale, tilt);
-    const mx = f0[0] + (f1[0] - f0[0]) * ease;
-    const my = f0[1] + (f1[1] - f0[1]) * ease;
-    const s = p === null ? [0, 0] : blockShift(bx, scale);
-    const half = BLOCK / 2 * scale;
-    ctx.save();
-    ctx.translate(cx + mx + s[0], cy + my + s[1]);
-    ctx.rotate(tilt);
-    ctx.strokeStyle = Anim.color("--accent");
-    ctx.setLineDash([6, 4]);
-    ctx.strokeRect(-half, -half, 2 * half, 2 * half);
-    ctx.setLineDash([]);
-    // the laser, sweeping inside the field while it writes
-    if (p !== null) {
-      const lx = -half + 2 * half * (0.5 + 0.5 * Math.sin(p * Math.PI * 7));
-      const ly = -half + 2 * half * p;
-      ctx.fillStyle = Anim.color("--glow");
-      ctx.beginPath();
-      ctx.arc(lx, ly, 3.5, 0, Math.PI * 2);
-      ctx.fill();
+  // ---- geometry. The grid of blocks is turned by the tilt about the middle of the design.
+  const turn = (p, a) => [p[0] * Math.cos(a) - p[1] * Math.sin(a), p[0] * Math.sin(a) + p[1] * Math.cos(a)];
+  function landing(b, st) { return turn([MISS[b][0] * st.err, MISS[b][1] * st.err], st.tilt); }
+  function centre(b, st) { return turn([CENTER[b][0] * BLOCK / 2, CENTER[b][1] * BLOCK / 2], st.tilt); }
+  // the part of the segment p → q that lies in the block's region (a square of BLOCK + overlap), or null
+  function clip(p, q, b, st) {
+    const half = (BLOCK + st.ov) / 2, c = [CENTER[b][0] * BLOCK / 2, CENTER[b][1] * BLOCK / 2];
+    const a = turn(p, -st.tilt), z = turn(q, -st.tilt);
+    let t0 = 0, t1 = 1;
+    for (let k = 0; k < 2; k++) {
+      const from = a[k] - c[k], d = z[k] - a[k];
+      if (Math.abs(d) < 1e-12) { if (Math.abs(from) > half) return null; continue; }
+      let u0 = (-half - from) / d, u1 = (half - from) / d;
+      if (u0 > u1) { const s = u0; u0 = u1; u1 = s; }
+      t0 = Math.max(t0, u0); t1 = Math.min(t1, u1);
+      if (t0 >= t1) return null;
     }
-    ctx.restore();
-    ctx.fillStyle = Anim.color("--mute");
-    ctx.font = "11px system-ui, sans-serif";
-    ctx.fillText(p === null ? "stage moves" : "scan field (60 \u00b5m)",
-      cx + mx - 32, cy + my - BLOCK / 2 * scale - 6);
+    return [[p[0] + (q[0] - p[0]) * t0, p[1] + (q[1] - p[1]) * t0], [p[0] + (q[0] - p[0]) * t1, p[1] + (q[1] - p[1]) * t1]];
+  }
+  // the design: bars 8 µm apart, one bar across them, one ring. Lines that have to cross the borders.
+  const DESIGN = [];
+  for (let x = -SIZE / 2 + 4; x < SIZE / 2; x += 8) DESIGN.push([[x, -SIZE / 2], [x, SIZE / 2]]);
+  DESIGN.push([[-SIZE / 2, 0], [SIZE / 2, 0]]);
+  for (let i = 0; i < 120; i++) {
+    const u = i / 120 * 2 * Math.PI, v = (i + 1) / 120 * 2 * Math.PI;
+    DESIGN.push([[44 * Math.cos(u), 44 * Math.sin(u)], [44 * Math.cos(v), 44 * Math.sin(v)]]);
   }
 
-  // after everything is written: point at the seam
-  if (block === 4 && errNm() > 0) {
-    const gap = errNm() / 1000 - ov;
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(tilt);
-    ctx.strokeStyle = gap > 0 ? Anim.color("--laser") : Anim.color("--mute");
-    ctx.globalAlpha = 0.8;
-    ctx.setLineDash([3, 3]);
-    ctx.beginPath();
-    ctx.moveTo(-SIZE / 2 * scale, 0); ctx.lineTo(SIZE / 2 * scale, 0);
-    ctx.moveTo(0, -SIZE / 2 * scale); ctx.lineTo(0, SIZE / 2 * scale);
-    ctx.stroke();
-    ctx.restore();
-    ctx.setLineDash([]);
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = Anim.color("--mute");
-    ctx.fillText(gap > 0 ? "seam: the blocks missed each other" : "seam hidden by the overlap",
-      cx + 8, cy + SIZE / 2 * scale + 30);
+  let stage = null, kit = null, first = [0, 0, 0, 0, 0], view = "whole";
+  function build() {
+    const st = state();
+    if (!kit) return st;
+    kit.lines.clear();
+    for (let b = 0; b < 4; b++) {
+      const shift = landing(b, st);
+      first[b] = kit.lines.count;
+      // bar by bar across the field, as the focus would write them
+      DESIGN.forEach(function (seg) {
+        const part = clip(seg[0], seg[1], b, st);
+        if (part) kit.lines.add([part[0][0] + shift[0], part[0][1] + shift[1], BAR / 2], [part[1][0] + shift[0], part[1][1] + shift[1], BAR / 2]);
+      });
+    }
+    first[4] = kit.lines.count;
+    return st;
+  }
+  // the worst border, where the ring crosses it: the place of the close-up
+  function closeUp(st) { const p = turn([0, -44], st.tilt); return [p[0], p[1], 0]; }
+  function look(jump) {
+    if (!stage) return;
+    const st = state();
+    if (view === "close") stage.setView({ target: closeUp(st), size: 16, azimuth: 0, elevation: 62, zoom: 1 }, jump);
+    else stage.setView({ target: [0, 0, 0], size: [150, 6], azimuth: 18, elevation: 52, zoom: 1 }, jump);
+    views.whole.setAttribute("aria-pressed", view === "whole" ? "true" : "false");
+    views.close.setAttribute("aria-pressed", view === "close" ? "true" : "false");
   }
 
-  // readouts
-  ctx.fillStyle = Anim.color("--ink");
-  ctx.font = "600 12px system-ui, sans-serif";
-  ctx.fillText(block === 4 ? "finished \u00b7 2 \u00d7 2 blocks" :
-    (p === null ? "block " + (moving + 2) + " of 4 \u00b7 stage moves"
-                : "block " + (block + 1) + " of 4 \u00b7 writing"), 10, 16);
-  ctx.fillStyle = Anim.color("--mute");
-  ctx.font = "12px system-ui, sans-serif";
-  ctx.textAlign = "right";
-  ctx.fillText("error " + (errNm() / 1000).toFixed(1) + " \u00b5m, drawn to scale", w - 10, 16);
-  ctx.fillText("overlap " + ov + " \u00b5m \u00b7 darker = written twice", w - 10, 32);
-  ctx.textAlign = "left";
+  function show(jump) {
+    const st = build();
+    $("err-val").textContent = um(st.err);
+    $("ov-val").textContent = um(st.ov);
+    $("r-miss").textContent = um(st.err);
+    $("r-ov").textContent = um(st.ov);
+    $("r-gap").textContent = st.gap > 1e-9 ? um(st.gap) : "none";
+    $("r-open").textContent = st.open + " of " + BORDERS.length;
+    const result = $("r-result");
+    result.textContent = verdict(st); result.dataset.gap = st.gap.toFixed(3); result.dataset.open = st.open;
+    if (!stage) return;
+    stage.describe("A pattern of bars and a ring, " + SIZE + " µm across, written in four scan fields of " + BLOCK + " µm with " + (st.tilted ? "tilted" : "straight") +
+      " borders. Stage error " + um(st.err) + ", overlap " + um(st.ov) + ". " + verdict(st));
+    if (jump === true) {
+      if (stage.time % CYCLE < END) stage.setTime(stage.time - (stage.time % CYCLE) + END);   // the finished pattern at once; then the story plays again
+      if (view === "close") look(false);
+    }
+    stage.invalidate();
+  }
 
-  // scale bar: 20 um
-  ctx.strokeStyle = Anim.color("--mute");
-  ctx.beginPath();
-  ctx.moveTo(12, h - 14); ctx.lineTo(12 + 20 * scale, h - 14);
-  ctx.moveTo(12, h - 19); ctx.lineTo(12, h - 9);
-  ctx.moveTo(12 + 20 * scale, h - 19); ctx.lineTo(12 + 20 * scale, h - 9);
-  ctx.stroke();
-  ctx.fillStyle = Anim.color("--mute");
-  ctx.font = "11px system-ui, sans-serif";
-  ctx.fillText("20 \u00b5m", 12, h - 24);
-});
+  function frame(t) {
+    if (!kit) return;
+    const st = state(), u = t % CYCLE;
+    let b = 4, p = 1, moving = false, k = 0;
+    if (u < END) { b = Math.floor(u / STEP); const local = u - b * STEP; if (local < WRITE) p = local / WRITE; else { moving = true; k = (local - WRITE) / MOVE; } }
+    const done = b === 4 ? first[4] : moving ? first[b + 1] : first[b] + p * (first[b + 1] - first[b]);
+    kit.lines.setProgress(done).setHot(b < 4 && !moving ? 1.5 : 0);
+    const writing = b < 4 && !moving && first[b + 1] > first[b];
+    kit.laser.show(writing);
+    if (writing) kit.laser.focusAt(kit.lines.pointAt(done));
+    // the scan field: over the block being written, where the stage really put it
+    const from = Math.min(b, 3), to = Math.min(from + 1, 3), ease = k * k * (3 - 2 * k);
+    const c0 = centre(from, st), c1 = centre(to, st), s0 = landing(from, st), s1 = landing(to, st);
+    const x = c0[0] + s0[0] + (moving ? (c1[0] + s1[0] - c0[0] - s0[0]) * ease : 0), y = c0[1] + s0[1] + (moving ? (c1[1] + s1[1] - c0[1] - s0[1]) * ease : 0);
+    kit.field.position.set(x, y, 0.05); kit.field.rotation.z = st.tilt;
+    kit.field.visible = b < 4;
+    kit.fieldLabel.show(b < 4 && view === "whole").moveTo([x - BLOCK / 2 * Math.cos(st.tilt), y - BLOCK / 2 * Math.sin(st.tilt), 0]);
+    stage.status(b === 4 ? (st.err === 0 ? "four blocks, no error: no border to be seen" : st.gap > 1e-9 ? "done: gap of " + um(st.gap) + " at the worst border" : "done: no gap, the borders are written twice") :
+      moving ? "the stage moves the sample to block " + (b + 2 > 4 ? 4 : b + 2) : "writing block " + (b + 1) + " of 4", b === 4 ? "accent" : moving ? "resist" : "laser");
+  }
+
+  Stage3D.create("scene", {
+    size: [150, 6], target: [0, 0, 0], azimuth: 18, elevation: 52, still: END + 1, shadowSize: 200, bloom: 0.5,
+    label: "A pattern larger than the scan field is written in four blocks, with a move of the stage between them.",
+  }).then(function (made) {
+    stage = made;
+    if (stage.webgl) {
+      const T = stage.THREE, colours = Stage3D.look, h = BLOCK / 2, d = SIZE / 2;
+      stage.substrate({ shape: "slab", size: [156, 156], thickness: 8, grid: 10 });
+      const lines = stage.lines({ width: BAR, height: BAR, capacity: 800 });
+      const laser = stage.laser({ from: "below", length: 40 });
+      const square = (half) => new T.BufferGeometry().setFromPoints([[-half, -half], [half, -half], [half, half], [-half, half]].map(function (p) { return new T.Vector3(p[0], p[1], 0); }));
+      const field = new T.LineLoop(square(h), new T.LineBasicMaterial({ color: new T.Color(colours.accent), transparent: true, opacity: 0.95, depthWrite: false }));
+      field.renderOrder = 30;
+      stage.scene.add(field);
+      const outline = new T.LineLoop(square(d), new T.LineDashedMaterial({ color: new T.Color(colours.mute), transparent: true, opacity: 0.9, dashSize: 2.4, gapSize: 1.8, depthWrite: false }));
+      outline.computeLineDistances(); outline.position.z = 0.04; outline.renderOrder = 29;
+      stage.scene.add(outline);
+      stage.label([d, -d, 0], "the design, " + SIZE + " µm", { leader: [26, 24], minWidth: 520 });
+      kit = { lines: lines, laser: laser, field: field, fieldLabel: stage.label([0, 0, 0], "scan field, " + BLOCK + " µm", { leader: [-22, 28] }) };
+    }
+    stage.onFrame(frame);
+    show(false);
+    look(true);
+  });
+
+  const moved = function () { show(true); };
+  errIn.addEventListener("input", moved);
+  ovIn.addEventListener("input", moved);
+  tiltIn.addEventListener("change", moved);
+  Object.keys(views).forEach(function (which) {
+    views[which].addEventListener("click", function () {
+      view = which;
+      // the close-up shows the finished pattern and holds it; Play tells the story again
+      if (stage && which === "close") { stage.pause(); stage.setTime(END + 1); }
+      look(false);
+      if (stage) stage.invalidate();
+    });
+  });
+  show(false);
+})();
 </script>
 </body>
 </html>

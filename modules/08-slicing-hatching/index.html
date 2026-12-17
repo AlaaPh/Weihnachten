@@ -223,7 +223,9 @@
     $("r-line").textContent = now.line ? Math.round(now.line.width * 1000) + " × " + Math.round(now.line.height * 1000) + " nm" : "nothing";
     $("lab-link").href = labLink(script(now.slice, now.hatch));
     plot.set("now", lengths(now.slice), { animate: animate, label: "layers " + um(now.slice, 1) + " apart (this job)" })
-        .set("here", [now.hatch, job.length], { animate: animate, label: Math.round(job.length) + " µm" });
+        .set("here", [now.hatch, job.length], { animate: animate, label: Math.round(job.length) + " µm" })
+        .set("fine", null, { hidden: now.slice === +thickIn.min })         // the two reference curves, unless this job is one of them
+        .set("coarse", null, { hidden: now.slice === +thickIn.max });
     plot.describe("The length of all lines of the cone against the hatch spacing, for layers " + um(now.slice, 1) + " apart. This job: " +
       now.lines + " hatch lines in " + now.layers + " layers, " + Math.round(job.length) + " µm in all. Halving the hatch spacing roughly doubles the length.");
     develop();

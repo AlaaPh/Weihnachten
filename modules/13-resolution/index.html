@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Resolution: how small can DLW go? · Direct laser writing</title>
 <link rel="stylesheet" href="../../assets/style.css">
+<style>
+.animation .readout{display:flex;flex-wrap:wrap;gap:4px 22px;margin:10px 6px 12px;font-size:14px;line-height:1.5;color:var(--mute);max-width:none}
+.animation .readout b{font:500 13.5px var(--mono);color:var(--ink)}
+.animation .fineprint{margin:8px 6px 2px;font-size:13px;line-height:1.5;color:var(--mute);max-width:none}
+.animation .lab-link{font-size:14px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--accent);padding-bottom:1px}
+.animation .lab-link:hover{border-color:var(--laser)}
+.animation #knobs label{min-width:0}
+</style>
 </head>
 <body>
 <header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a><a href="../../board.html">Task board</a></header>
@@ -12,15 +20,24 @@
   <h1>Resolution: how small can direct laser writing go?</h1>
   <p class="lead">The focus cannot be smaller than diffraction allows — but the hardened voxel can be much smaller, because polymerization starts only where the intensity crosses a threshold.</p>
 
-  <div class="animation">
-    <canvas id="scene" style="height:380px"></canvas>
-    <div class="controls">
-      <button data-play>Pause</button>
-      <label>Wavelength <input id="wavelength" type="range" min="400" max="1100" value="780"> <span id="wl-val">780&nbsp;nm</span></label>
-      <label>NA <input id="na" type="range" min="0.3" max="1.4" value="1.4" step="0.1"> <span id="na-val">1.4</span></label>
-      <label>Power <input id="power" type="range" min="10" max="100" value="50" step="5"> <span id="power-val">50 %</span></label>
-      <span id="note">Spot size and voxel width update live.</span>
+  <div class="animation" id="job">
+    <div class="controls" id="knobs">
+      <label>Line spacing <input id="pitch" type="range" min="100" max="600" step="10" value="260"> <span id="pitch-val">260 nm</span></label>
+      <label>Laser power <input id="power" type="range" min="90" max="145" step="1" value="110"> <span id="power-val">1.10 × threshold</span></label>
+      <label>Wavelength <input id="wavelength" type="range" min="400" max="1100" step="10" value="780"> <span id="wl-val">780 nm</span></label>
+      <label>NA <input id="na" type="range" min="0.8" max="1.4" step="0.05" value="1.4"> <span id="na-val">1.40</span></label>
+      <a class="lab-link" id="lab-link" href="../../lab/index.html">Open this job in the print lab</a>
     </div>
+    <p class="readout" id="readout">
+      <span>Focus of the light, λ ÷ (2 NA): <b id="r-spot">–</b> wide</span>
+      <span>Its square, λ ÷ (2 √2 NA): <b id="r-two">–</b></span>
+      <span>Light cone: half angle <b id="r-angle">–</b></span>
+      <span>One line alone: <b id="r-width">–</b></span>
+      <span>Halfway between the two lines: <b id="r-mid">–</b> × the threshold dose</span>
+      <span id="r-result"></span>
+    </p>
+    <canvas id="chart" style="height:250px"></canvas>
+    <p class="fineprint" id="fineprint">The chart is a cut across the two lines at the height of the glass surface. Line sizes and doses are computed by the simulator of the print lab, a threshold model; the two widths with a formula are the formulas of the text. The laser power is counted from the threshold power of the line. For another wavelength or objective the simulator scales the focus with λ ÷ NA and the power is set to stay the same factor above the threshold: where the threshold of a real resist lies at another wavelength is not in the model. <span id="lab-note"></span></p>
   </div>
 
   <h2>How it works</h2>
@@ -50,11 +67,13 @@
     off around the focus.
   </p>
   <p>
-    In the animation, the red curve shows the focal intensity profile (a Gaussian). The blue band
-    marks where the intensity is above the threshold — this is where the resist hardens. Turn the
-    wavelength down, the NA up, or the power down towards the threshold: the focus shrinks, and the
-    hardened band shrinks faster, because the resist only hardens where the intensity stays above
-    the threshold.
+    In the animation the focus writes two lines side by side, as a real print job, and the chart
+    cuts across them. The thin red curve is the light of one focus; the dose of a line follows its
+    square and is narrower. Each line hardens only where its dose is above the threshold: turn the
+    power down towards the threshold and a single line gets as narrow as you like. Now bring the
+    two lines together: long before they touch, the dose between them reaches the threshold and
+    they harden as one. Turn the wavelength down or the NA up, and the focus and that smallest
+    distance shrink together.
   </p>
 
   <h2>Key points</h2>
@@ -67,163 +86,175 @@
 </main>
 <footer class="site">Task T13 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
 <script src="../../assets/common.js"></script>
+<script src="../../assets/stage3d.js"></script>
+<script src="../../assets/plot.js"></script>
+<script src="../../assets/lab/gwl.js"></script>
+<script src="../../assets/lab/sim.js"></script>
+<script src="../../assets/lab/player.js"></script>
 <script>
-// Resolution module: show diffraction-limited spot and threshold voxel.
-// Spot size (FWHM) ≈ λ / (2 NA). Two-photon gives √2 improvement.
-// Threshold writing: voxel is where I > threshold, so voxel can be smaller than spot.
+// Two lines side by side, as a real print job: a short GWL script that the sliders rewrite. The 3D
+// picture is the player of the print lab; the chart is a cut across the lines. Sizes and doses come
+// from the simulator (PrintSim) at run time; the two formula widths are computed from the sliders.
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const LAB = "63x", RESIST = "ip-dip", SPEED = 10000, HALF = 800;      // HALF: half the width of the chart, nm
+  const box = $("job"), knobs = $("knobs");
+  const pitchIn = $("pitch"), powerIn = $("power"), wlIn = $("wavelength"), naIn = $("na");
 
-const canvas = document.getElementById("scene");
-const wlIn = document.getElementById("wavelength");
-const naIn = document.getElementById("na");
-const powerIn = document.getElementById("power");
-const wlVal = document.getElementById("wl-val");
-const naVal = document.getElementById("na-val");
-const powerVal = document.getElementById("power-val");
-const note = document.getElementById("note");
-
-const THRESHOLD = 0.35; // fraction of the full intensity at which the resist hardens
-
-function updateLabels() {
-  wlVal.textContent = wlIn.value + " nm";
-  naVal.textContent = Number(naIn.value).toFixed(1);
-  powerVal.textContent = powerIn.value + " %";
-}
-
-// Spot size (FWHM) in nm: d ≈ λ / (2 NA)
-function spotSize(nm, na) {
-  return nm / (2 * na);
-}
-
-// Two-photon effective spot: divide by √2
-function twoPhotonSpot(nm, na) {
-  return spotSize(nm, na) / Math.sqrt(2);
-}
-
-// Voxel width at given power fraction and threshold.
-// For a Gaussian I(x) = I0 * exp(-2x²/w²), the FWHM is w * sqrt(2*ln2).
-// The voxel width at threshold T is: w * sqrt(2*ln(I0/T)) / sqrt(2*ln2) * FWHM_factor
-// Simplified: voxel = spot * sqrt(ln(1/T) / ln(2)) for I0 = 1.
-// With power fraction p: voxel = spot * sqrt(ln(p/T) / ln(2)) if p > T, else 0.
-function voxelWidth(nm, na, powerFraction, threshold) {
-  if (powerFraction <= threshold) return 0;
-  const spot = spotSize(nm, na);
-  // Voxel shrinks as power approaches threshold from above.
-  // At power = threshold, voxel = 0. At power = 1, voxel ≈ spot * sqrt(ln(1/threshold)/ln(2)).
-  const ratio = Math.log(powerFraction / threshold) / Math.log(2);
-  if (ratio <= 0) return 0;
-  return spot * Math.sqrt(ratio);
-}
-
-Anim.loop(canvas, (ctx, t, w, h) => {
-  const wl = Number(wlIn.value);
-  const na = Number(naIn.value);
-  const power = Number(powerIn.value) / 100;   // peak intensity of the focus, 0 … 1
-  const spot = spotSize(wl, na);
-  const tpSpot = twoPhotonSpot(wl, na);
-  const voxel = voxelWidth(wl, na, power, THRESHOLD);
-
-  updateLabels();
-
-  const cx = w / 2;
-  const baseY = h - 40;
-  const plotH = 120;   // height of intensity 1
-  // px per nm: small enough that even the 1833 nm spot of 1100 nm at NA 0.3 fits the canvas
-  const scale = Math.min(1.2, (0.45 * w) / spot);
-
-  // What is drawn is the Gaussian times the power, so the curve's height *is* the peak
-  // intensity. The band therefore ends exactly where the curve crosses the dashed line — the
-  // picture and the note "band = above threshold" say the same thing.
-  const wRadius = spot / Math.sqrt(2 * Math.log(2));   // 1/e² radius from the FWHM
-  const intensityAt = (xPx) => {
-    const xNm = xPx / scale;
-    return power * Math.exp(-2 * xNm * xNm / (wRadius * wRadius));
-  };
-
-  // Draw the substrate
-  ctx.fillStyle = Anim.color("--line");
-  ctx.globalAlpha = 0.3;
-  ctx.fillRect(cx - 100, baseY, 200, 4);
-  ctx.globalAlpha = 1;
-
-  // The focal intensity profile, drawn across the whole picture so it always meets the line
-  ctx.strokeStyle = Anim.color("--laser");
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  for (let x = -cx; x <= cx; x++) {
-    const y = baseY - intensityAt(x) * plotH;
-    if (x === -cx) ctx.moveTo(cx + x, y);
-    else ctx.lineTo(cx + x, y);
-  }
-  ctx.stroke();
-  ctx.lineWidth = 1;
-
-  // The threshold: a level, so the line runs across the whole picture
-  const thresholdY = baseY - THRESHOLD * plotH;
-  ctx.strokeStyle = Anim.color("--glow");
-  ctx.setLineDash([4, 4]);
-  ctx.beginPath();
-  ctx.moveTo(0, thresholdY);
-  ctx.lineTo(w, thresholdY);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  // The voxel: the part of the beam above the threshold (blue area), and the width it writes
-  // into the resist (the bar on the substrate).
-  if (voxel > 0) {
-    const halfPx = (voxel / 2) * scale;
-
-    ctx.beginPath();
-    ctx.moveTo(cx - halfPx, thresholdY);
-    for (let x = -halfPx; x <= halfPx; x++) {
-      ctx.lineTo(cx + x, baseY - intensityAt(x) * plotH);
-    }
-    ctx.lineTo(cx + halfPx, thresholdY);
-    ctx.closePath();
-    ctx.fillStyle = Anim.color("--accent");
-    ctx.globalAlpha = 0.3;
-    ctx.fill();
-
-    ctx.globalAlpha = 0.6;
-    ctx.fillRect(cx - halfPx, baseY - 20, 2 * halfPx, 20);
-    ctx.globalAlpha = 1;
+  // ---- the machine. The print lab has one laser (780 nm) and this objective (NA 1.4). The two
+  // sliders ask "what if it were another": the simulator scales its focus with wavelength / NA.
+  const labObjective = PrintSim.objectives[LAB], labModel = PrintSim.model({ objective: LAB, resist: RESIST });
+  const LAB_WL = Math.round(PrintSim.machine.wavelength * 1000), LAB_NA = labObjective.na;
+  const labThreshold = labModel.window(SPEED, 0).threshold;             // % of the laser: where a line at this speed just hardens
+  const whatIf = Object.assign({}, labObjective);
+  let registered = false;
+  try { PrintSim.objectives["what-if"] = whatIf; registered = PrintSim.objectives["what-if"] === whatIf; } catch (e) { registered = false; }
+  function machine() {
+    const wl = +wlIn.value, na = +naIn.value;
+    if (wl === LAB_WL && Math.abs(na - LAB_NA) < 1e-9) return { key: LAB, lab: true, wl: wl, na: na, opts: { objective: LAB, resist: RESIST } };
+    whatIf.na = na;
+    whatIf.name = "NA " + na.toFixed(2) + " at " + wl + " nm, a what-if machine";
+    // the same script on the other machine: its laser is given the power that keeps the threshold at the same percentage
+    const plain = PrintSim.model({ objective: whatIf, resist: RESIST, wavelength: wl / 1000 });
+    const mw = plain.referencePowerMw * plain.window(SPEED, 0).threshold / labThreshold;
+    return { key: registered ? "what-if" : LAB, lab: false, wl: wl, na: na, opts: { objective: whatIf, resist: RESIST, wavelength: wl / 1000, referencePowerMw: mw } };
   }
 
-  // Draw the scale bar: 200 nm, or 1000 nm when the spot is so large that 200 nm would be a speck
-  const barNm = 200 * scale >= 60 ? 200 : 1000;
-  const scaleBarPx = barNm * scale;
-  ctx.strokeStyle = Anim.color("--mute");
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(20, baseY + 25);
-  ctx.lineTo(20 + scaleBarPx, baseY + 25);
-  ctx.moveTo(20, baseY + 20);
-  ctx.lineTo(20, baseY + 30);
-  ctx.moveTo(20 + scaleBarPx, baseY + 20);
-  ctx.lineTo(20 + scaleBarPx, baseY + 30);
-  ctx.stroke();
-  ctx.fillStyle = Anim.color("--mute");
-  ctx.font = "12px system-ui, sans-serif";
-  ctx.textAlign = "left";
-  ctx.fillText(barNm + " nm", 20, baseY + 38);
-
-  // Labels
-  ctx.textAlign = "left";
-  ctx.fillStyle = Anim.color("--mute");
-  ctx.fillText("Diffraction-limited spot (FWHM): " + spot.toFixed(0) + " nm", 10, 20);
-  ctx.fillText("Two-photon spot (also the closest two lines can be): " + tpSpot.toFixed(0) + " nm", 10, 36);
-  ctx.fillText("Voxel at " + (power * 100).toFixed(0) + " % power: " + (voxel > 0 ? voxel.toFixed(0) : "below threshold") + " nm", 10, 52);
-
-  // Note
-  if (voxel <= 0) {
-    note.textContent = "Power too low: the peak intensity is below the threshold, so nothing hardens. Raise the power.";
-  } else {
-    note.textContent = "Red curve = focal intensity; blue band = where the resist hardens (above threshold).";
+  // ---- the job
+  function script() {
+    const y = (+pitchIn.value / 2000).toFixed(3), percent = (labThreshold * +powerIn.value / 100).toFixed(2);
+    return [
+      "% two lines side by side: how close can they be?",
+      "GalvoScanMode",
+      "ContinuousMode",
+      "PowerScaling 1.0",
+      "LaserPower " + percent + "     % " + (+powerIn.value / 100).toFixed(2) + " times the power at which a line just hardens",
+      "ScanSpeed " + SPEED,
+      "",
+      "-2 -" + y + " 0     % the first line",
+      "2 -" + y + " 0",
+      "Write",
+      "-2 " + y + " 0      % the second line, " + (+pitchIn.value) + " nm beside it",
+      "2 " + y + " 0",
+      "Write",
+    ].join("\n");
   }
-});
+  // the address that opens a script in the print lab: #script=<base64url of the UTF-8 text>, as assets/lab/lab.js reads it
+  function labLink(text) {
+    const bytes = new TextEncoder().encode(text); let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return "../../lab/index.html#script=" + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") +
+      "&objective=" + LAB + "&resist=" + RESIST;
+  }
 
-wlIn.addEventListener("input", updateLabels);
-naIn.addEventListener("input", updateLabels);
-updateLabels();
+  // ---- the numbers, from the model of the print lab
+  function state() {
+    const m = machine(), text = script();
+    const result = GWL.run(text, m.opts.referencePowerMw ? { machine: { referencePowerMw: m.opts.referencePowerMw } } : undefined), job = PrintSim.plan(result.events, m.opts);
+    const seg = job.segments, op = job.model.optics, pitch = +pitchIn.value;
+    const ratio = seg[0].ratio;                                          // dose of one line ÷ the dose it needs
+    const size = op.lineSize(ratio);                                     // { width, height } in µm, or null
+    const one = (x, i) => op.lineDoseAt(ratio, (x - (i ? 1 : -1) * pitch / 2) / 1000, 0);
+    const all = (x) => one(x, 0) + one(x, 1);
+    const alone = (x) => Math.max(one(x, 0), one(x, 1));
+    // the light of one focus: the intensity, whose square the dose follows (same peak as the dose of the first line)
+    const light = (x) => ratio * Math.sqrt(op.lineDoseAt(1, (x + pitch / 2) / 1000, 0));
+    return { m: m, text: text, result: result, job: job, op: op, pitch: pitch, factor: +powerIn.value / 100, ratio: ratio, size: size,
+      all: all, alone: alone, light: light, mid: all(0), pieces: Plot.above(all, 1, -HALF, HALF, 3200),
+      spot: m.wl / (2 * m.na), two: m.wl / (2 * Math.SQRT2 * m.na), angle: op.halfAngle };
+  }
+  const nm = (v) => Math.round(v) + " nm";
+  const fix = (v) => (v >= 10 ? v.toFixed(1) : v.toFixed(2));
+  function verdict(s) {
+    const n = s.pieces.length;
+    if (!n) return "Nothing hardens: the dose stays below the threshold everywhere.";
+    if (n === 2) return "Two separate lines, each " + nm(s.pieces[0][1] - s.pieces[0][0]) + " wide, with " + nm(s.pieces[1][0] - s.pieces[0][1]) + " of liquid resist between them.";
+    return "One line, " + nm(s.pieces[0][1] - s.pieces[0][0]) + " wide: the two have merged" +
+      (s.size ? (s.size.width * 1000 < s.pitch ? ", although each alone would be only " + nm(s.size.width * 1000) + " wide." : ".") : ", and neither alone would harden at all.");
+  }
+
+  // ---- the chart
+  const plot = Plot.create("#chart", {
+    x: { label: "Distance across the lines", short: "Across the lines", unit: "nm", min: -HALF, max: HALF },
+    y: { label: "Dose, in units of the threshold dose", short: "Dose ÷ threshold", min: 0, max: 2 },
+  });
+  let s = state(), top = 2;
+  plot.band([], { name: "hardened", label: "hardens", color: "white" })
+      .curve(s.light, { name: "light", label: "light of one focus", short: "light", color: "laser", width: 1.2, glow: false, core: false })
+      .curve(s.alone, { name: "alone", label: "each line alone", short: "alone", color: "polymer", width: 1.5, glow: false })
+      .curve(s.all, { name: "sum", label: "both doses added", short: "sum", color: "dose", fill: true })
+      .hline(1, { name: "threshold", label: "threshold" })
+      .marker(0, s.mid, { name: "mid", label: "between the lines" });
+
+  function show(animate) {
+    s = state();
+    $("pitch-val").textContent = s.pitch + " nm";
+    $("power-val").textContent = s.factor.toFixed(2) + " × threshold";
+    $("wl-val").textContent = s.m.wl + " nm";
+    $("na-val").textContent = s.m.na.toFixed(2);
+    $("r-spot").textContent = nm(s.spot);
+    $("r-two").textContent = nm(s.two);
+    $("r-angle").textContent = Math.round(s.angle) + "°";
+    $("r-width").textContent = s.size ? nm(s.size.width * 1000) + " wide, " + nm(s.size.height * 1000) + " tall" : "too little dose to harden";
+    $("r-mid").textContent = fix(s.mid);
+    const text = verdict(s), result = $("r-result");
+    result.textContent = text; result.dataset.pieces = s.pieces.length;
+    $("lab-link").href = labLink(s.text);
+    $("lab-note").textContent = s.m.lab ? "" : "The print lab has the " + LAB_WL + " nm laser and the NA " + LAB_NA + " objective only: the link opens this script on that machine.";
+
+    const want = Math.max(2, Math.ceil(Math.max(s.ratio, s.mid) * 1.15));
+    if (want !== top) { top = want; plot.domain({ y: [0, top] }, { animate: animate }); }
+    plot.set("light", s.light, { animate: animate })
+        .set("alone", s.alone, { animate: animate })
+        .set("sum", s.all, { animate: animate })
+        .set("hardened", s.pieces, { animate: animate })
+        .set("mid", [0, s.mid], { animate: animate });
+    plot.describe("The dose across two lines " + s.pitch + " nm apart, in units of the threshold dose, for " + s.m.wl + " nm light and NA " + s.m.na.toFixed(2) +
+      ". One line alone reaches " + fix(s.ratio) + "; halfway between the lines the added dose is " + fix(s.mid) + ". " + text);
+    name();
+  }
+
+  // ---- the 3D picture: the same job in the player of the print lab
+  let player = null, loaded = "", timer = 0;
+  const key = (st) => st.text + "|" + st.m.wl + "|" + st.m.na;
+  function name() {
+    const stage = player && player.stage;
+    if (!stage) return;
+    const text = "Two lines written side by side on glass, " + s.pitch + " nm apart, at " + s.factor.toFixed(2) + " times the threshold power, with " +
+      s.m.wl + " nm light and NA " + s.m.na.toFixed(2) + " (light cone of half angle " + Math.round(s.angle) + "°). " + verdict(s);
+    if (name.last !== text || String(stage.canvas.getAttribute("aria-label") || "").indexOf(text) < 0) { name.last = text; stage.describe(text); }
+  }
+  function reload() {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      const st = s, k = key(st);
+      if (!player || k === loaded) return;
+      loaded = k;
+      // after a slider moved: straight to the dose of the finished job; Play tells the story again
+      player.load({ result: st.result, job: st.job }, { objective: st.m.key, resist: RESIST, phase: "dose", autoplay: false })
+        .then(function (p) { if (loaded === k && !p.playing) p.seek(1); });
+    }, 140);
+  }
+  loaded = key(s);
+  PrintLab.player(box, {
+    job: { result: s.result, job: s.job }, objective: s.m.key, resist: RESIST, height: 380, controls: ["play", "time", "views"], still: "dose",
+    caption: "Two lines, 4 µm long, written one after the other on the glass. Dose shows the surface on which the added dose reaches the threshold, and a clear shell at half of it.",
+  }).then(function (p) {
+    player = p;
+    p.on("time", name); p.on("ready", name); p.on("phase", name);
+    name(); reload();
+  });
+  // the picture first, then the sliders, then the player's own buttons
+  const root = box.querySelector(".pl"), view = root && root.querySelector(".pl-view");
+  if (root) box.insertBefore(root, box.firstChild);
+  if (view) root.insertBefore(knobs, view.nextSibling);
+
+  [pitchIn, powerIn, wlIn, naIn].forEach(function (input) {
+    input.addEventListener("input", function () { show(true); reload(); });
+  });
+  show(false);
+})();
 </script>
 </body>
 </html>
