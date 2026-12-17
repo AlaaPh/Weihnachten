@@ -4,7 +4,7 @@ This file is for the agent (or person) who takes over. It says what the owner as
 exists, what is running, what comes next and how to do it. **Keep it true:** when you finish
 something, tick it off in [the work queue](#5-the-work-queue) and change the "state" line below.
 
-State: 2026-12-17 17:45 UTC. Live site unchanged since commit `5779f9e` on `main`. All new work
+State: 2026-12-17 18:10 UTC. Live site unchanged since commit `5779f9e` on `main`. All new work
 is on the branch `next` (this file too).
 
 ## 1. What the owner asked for
@@ -133,9 +133,11 @@ Tick off and add notes here. Order matters: later items build on earlier ones.
 - [x] GWL researched and fact-checked (`data/gwl.json`)
 - [x] Publication lists harvested, filtered, DOIs checked
 - [ ] Print engine: `gwl.js` + tests, `sim.js` + tests + `MODEL.md`, `player.js` + `PLAYER.md` + demo, lab page + lessons
-- [ ] Library entries for the 378 papers (six batches), merged into `data/papers.json` and `data/papers.js`; rows marked "not-dlw" dropped
+- [x] Library entries for the 378 papers, merged and tested by `tools/lit/merge.py` into `data/papers.json` and `data/papers.js`: 355 papers (22 were not about DLW, 1 publisher's note; 4 figures dropped because they did not stand literally in the abstract; 3 summaries rewritten by hand in `data/lit/overrides.json`)
+- [ ] Library page `library/index.html` with navigation, deploy list and checks for the new top-level pages (brief: `tools/handover/workflows/dlw-library-page.js`)
 - [ ] Independent review of the 3D stage and the chart helper (it was cut off twice), then fixes
 - [ ] Independent review of the print engine: the language against `data/gwl.json`, the physics against `assets/lab/MODEL.md` and the modules, the page in a browser at 1280 and 390 px; then fixes
+- [ ] Full texts: 139 key papers selected (`selected.json`: all group articles, KIT's 45 most cited method papers and 30 most cited structures); only 52 could be downloaded as open access (`tools/lit/fetch_fulltext.py`, `fetch_more.py`), the rest refuse automated downloads. Readers extract facts with verbatim quotes from those 52 (brief: `tools/handover/workflows/dlw-deep-reading.js`); `tools/lit/verify_facts.py` keeps only facts whose quote stands in the text and writes `data/facts.json`. **Still missing as full text: most of the group's own method papers** (Optics Express 2012, 2013, 2016; Adv. Opt. Mater. 2015 "Three-Dimensional µ-Printing"; the calibration papers) and KIT classics (gold helix 2009, cloak 2010, dip-in 2012, STED 2012). The owner could supply those PDFs to a session (not to the public repository).
 - [ ] Deep reading of the key papers (open-access full texts) for: structures with real dimensions (showcase), process data (resists, powers, speeds, objectives), the group's method papers (proximity, aberration and point-spread-function control, multi-focus, pre-compensation, dimensional accuracy, metals). Every number with its place in the paper; a second agent checks the numbers.
 - [ ] Module animations rebuilt (see the plan); texts adjusted where the picture changed; `python3 tools/check.py` clean
 - [ ] Showcase page, dashboard page, library page
@@ -158,6 +160,13 @@ The literature pipeline (run in a scratch folder outside the repository):
 python3 /path/to/repo/tools/lit/harvest.py     # OpenAlex -> harvest.json (about a minute)
 python3 /path/to/repo/tools/lit/select.py      # -> core.json and batch-N.in.json
 python3 /path/to/repo/tools/lit/crossref.py    # -> crossref.json (a few minutes)
+# readers write batch-N.out.json from batch-N.in.json (brief: dlw-library-summaries.js), then:
+python3 /path/to/repo/tools/lit/merge.py .     # -> data/papers.json, data/papers.js
+# selected.json is the list of key papers (made inline; see the work queue), then:
+python3 -I /path/to/repo/tools/lit/fetch_fulltext.py selected.json fulltext/
+python3 -I /path/to/repo/tools/lit/fetch_more.py selected.json fulltext/
+# readers write facts/<id>.json (brief: dlw-deep-reading.js), then:
+python3 -I /path/to/repo/tools/lit/verify_facts.py .   # -> data/facts.json, data/facts.js
 ```
 
 Going live: merge `next` into `main` (a normal merge, no force), push, wait for the "site"

@@ -96,7 +96,7 @@
     const text = [plain(p.title), (p.authors || []).join(" "), p.venue || "", p.year, p.summary || "", s.name || "", s.what || "", s.dimensions || "", p.doi || ""].join(" \n ");
     const a = fold(text), b = german(text);
     p._hay = a === b ? a : a + " \n " + b;
-    p._names = collapse(fold((p.authors || []).join(" \n ")));
+    p._names = " " + collapse(fold((p.authors || []).join(" "))).replace(/[^a-z0-9' -]+/g, " ") + " ";
     p._title = fold(plain(p.title));
     p._hit = true;
   });
@@ -158,10 +158,14 @@
 
   // ---------------------------------------------------------------- filtering and sorting
   function markHits(q) {
-    const tokens = tidy(q).split(" ").filter(Boolean).map(function (t) { return [fold(t), german(t), collapse(fold(t))]; });
+    // Every word must be found: as typed without accents ("muller"), in the German spelling of what
+    // was typed ("müller" -> "mueller"), or among the author names with "ue" read as "u", so that
+    // "muller" also finds a "Mueller". A typed "ue" is read as "u" only for a whole name ("joerg"
+    // finds a "Jorg"), and in names only: in other text "true" would find "structure".
+    const tokens = tidy(q).split(" ").filter(Boolean).map(function (t) { return [fold(t), german(t), " " + collapse(fold(t)) + " "]; });
     PAPERS.forEach(function (p) {
       p._hit = tokens.every(function (t) {
-        return p._hay.indexOf(t[0]) >= 0 || (t[1] !== t[0] && p._hay.indexOf(t[1]) >= 0) || p._names.indexOf(t[2]) >= 0;
+        return p._hay.indexOf(t[0]) >= 0 || (t[1] !== t[0] && p._hay.indexOf(t[1]) >= 0) || p._names.indexOf(t[0]) >= 0 || p._names.indexOf(t[2]) >= 0;
       });
     });
   }
@@ -177,16 +181,24 @@
     if (skip !== "q" && !p._hit) return false;
     return true;
   }
+  const byTitle = function (a, b) { return a._title < b._title ? -1 : a._title > b._title ? 1 : 0; };
   const ORDER = {
-    newest: function (a, b) { return b.year - a.year || b.cited_by - a.cited_by || (a._title < b._title ? -1 : 1); },
-    cited: function (a, b) { return b.cited_by - a.cited_by || b.year - a.year || (a._title < b._title ? -1 : 1); },
-    title: function (a, b) { return a._title < b._title ? -1 : a._title > b._title ? 1 : b.year - a.year; },
+    newest: function (a, b) { return b.year - a.year || b.cited_by - a.cited_by || byTitle(a, b); },
+    cited: function (a, b) { return b.cited_by - a.cited_by || b.year - a.year || byTitle(a, b); },
+    title: function (a, b) { return byTitle(a, b) || b.year - a.year; },
   };
   function select(s) {
     if (s.paper) return [BY_ID.get(s.paper)];
     return PAPERS.filter(function (p) { return pass(p, s); }).sort(ORDER[s.sort]);
   }
   function count(s, skip) { let n = 0; PAPERS.forEach(function (p) { if (pass(p, s, skip)) n++; }); return n; }
+  // How many entries another view would show (its search text may differ from the one on the page).
+  function countFor(s) {
+    if (s.q !== state.q) markHits(s.q);
+    const n = count(s);
+    if (s.q !== state.q) markHits(state.q);
+    return n;
+  }
 
   // ---------------------------------------------------------------- small helpers for the page
   function el(tag, attrs, children) {
@@ -516,20 +528,16 @@
   function widen() {
     const options = [];
     const offer = function (text, patch) {
-      const n = count(Object.assign({}, state, patch));
+      const n = countFor(Object.assign({}, state, patch));
       if (n > 0) options.push({ text: text, patch: patch, n: n });
     };
     const q = state.q.trim();
     if (q) {
       const words = q.split(/\s+/);
       if (words.length > 1) words.forEach(function (w) {
-        const rest = words.filter(function (x) { return x !== w; }).join(" ");
-        markHits(rest);
-        offer("Search without the word “" + w + "”", { q: rest });
+        offer("Search without the word “" + w + "”", { q: words.filter(function (x) { return x !== w; }).join(" ") });
       });
-      markHits("");
       offer("Drop the search text", { q: "" });
-      markHits(state.q);
     }
     if (state.topic) offer("Any topic instead of “" + state.topic + "”", { topic: "" });
     if (state.group) offer("Both groups", { group: "" });
@@ -548,7 +556,7 @@
       b.addEventListener("click", function () { change(o.patch); });
       ul.append(el("li", {}, [b]));
     });
-    const reset = el("button", { type: "button" }, ["Reset all filters (" + plural(count(DEFAULTS), "entry", "entries") + ")"]);
+    const reset = el("button", { type: "button" }, ["Reset all filters (" + plural(countFor(DEFAULTS), "entry", "entries") + ")"]);
     reset.addEventListener("click", function () { change(Object.assign({}, DEFAULTS)); });
     ul.append(el("li", {}, [reset]));
     box.append(ul);
@@ -667,6 +675,7 @@
     };
     if (state.paper) {
       chip("one entry only", { paper: "" });
+      toggle.textContent = "Filters";
       return;
     }
     if (state.q.trim()) chip("“" + state.q.trim() + "”", { q: "" }, "search text " + state.q.trim());
@@ -682,14 +691,17 @@
       all.addEventListener("click", function () { change(Object.assign({}, DEFAULTS)); });
       active.append(all);
     }
-    const n = active.querySelectorAll("button:not(.all)").length - (state.type === DEFAULTS.type ? 1 : 0);
+    // The button that opens the filters on a phone says how many of them are set.
+    const n = [state.group, state.kind, state.topic, state.module, state.from || state.to, state.type !== DEFAULTS.type, state.versions].filter(Boolean).length;
     toggle.textContent = n > 0 ? "Filters · " + n : "Filters";
   }
 
   // ---------------------------------------------------------------- change the view
   const browse = $("papers"), bar = $("bar");
-  function toList() { // bring the top of the list under the bar, never with a glide
-    browse.scrollIntoView({ block: "start", behavior: "auto" });
+  const header = document.querySelector("header.site");
+  const underBar = function () { return (header ? header.offsetHeight : 0) + bar.offsetHeight; };
+  function toList() { // bring the first entry right under the bar, never with a glide
+    window.scrollTo(0, Math.max(0, list.getBoundingClientRect().top + window.scrollY - underBar() - 10));
   }
   function render(options) {
     markHits(state.q);
@@ -707,7 +719,7 @@
     syncCounts();
     syncActive();
     // A shorter list must not leave the reader below its end: stay at the top of the list.
-    if ((options && options.jump) || window.scrollY > browse.offsetTop + bar.offsetHeight) toList();
+    if ((options && options.jump) || list.getBoundingClientRect().top < underBar() - 2) toList();
     if (options && options.focus && results.length === 1) {
       const link = list.querySelector("h3 a");
       if (link) link.focus({ preventScroll: true });
@@ -728,7 +740,6 @@
   });
 
   // The sticky bar sits under the site header, whatever its height is (one row, or two on a phone).
-  const header = document.querySelector("header.site");
   const main = document.querySelector("main.library");
   const measure = function () { if (header && main) main.style.setProperty("--lib-top", header.offsetHeight + "px"); };
   measure();
@@ -763,7 +774,7 @@
     picked.forEach(function (p) {
       const title = rich(p.doi ? el("a", { href: doiUrl(p), rel: "noopener" }) : el("span"), String(p.title));
       const first = (p.authors || [])[0] || "";
-      const who = first ? first.trim().split(/\s+/).pop() + (p.authors.length > 1 ? " and others" : "") : "";
+      const who = first ? first + (p.authors.length > 1 ? " and others" : "") : "";
       holder.append(el("li", {}, [
         el("p", { class: "meta" }, [[p.year, typeName(p).toLowerCase(), who].filter(Boolean).join(" · ")]),
         el("h3", {}, [title]),
@@ -833,7 +844,7 @@
       });
       plot.textContent = "";
       plot.append(root);
-      plot._geometry = { left: left, band: band };
+      plot._geometry = { left: left, band: band, width: W };
     }
     function choose(i) {
       i = Math.max(0, Math.min(years.length - 1, i));
@@ -855,8 +866,7 @@
     }
     function at(event) {
       const g = plot._geometry, box = plot.getBoundingClientRect();
-      const scale = (plot.clientWidth || box.width) / box.width;
-      return Math.floor(((event.clientX - box.left) * scale - g.left) / g.band);
+      return Math.floor(((event.clientX - box.left) * (g.width / box.width) - g.left) / g.band);
     }
     plot.addEventListener("pointermove", function (e) { choose(at(e)); });
     plot.addEventListener("pointerdown", function (e) { choose(at(e)); });

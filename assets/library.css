@@ -7,7 +7,7 @@
   --g-rptu:var(--laser);
   --g-both:light-dark(#00a48a,#1fb39d);
   --g-kit:light-dark(#3540c9,#7c86f2);
-  --lib-top:61px; /* the height of the sticky site header; library.js measures it */
+  --lib-top:65px; /* the height of the sticky site header; library.js measures it */
 }
 .library h1{margin-bottom:14px}
 .library h2{margin-top:56px}
@@ -26,7 +26,7 @@
 
 /* ---------- start here ---------- */
 .lib-rule{max-width:78ch;font-size:15.5px;color:var(--mute);text-wrap:pretty}
-.lib-start-list{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(248px,1fr))}
+.lib-start-list{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(225px,1fr))}
 .lib-start-list li{display:flex;flex-direction:column;gap:8px;padding:16px 18px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
 .lib-start-list .meta{margin:0;font:500 12.5px/1.4 var(--mono);color:var(--mute)}
 .lib-start-list h3{margin:0;font-size:16.5px;line-height:1.35;font-weight:620;text-wrap:pretty}
@@ -71,7 +71,7 @@
 .lib-topicbars svg{display:block;width:100%;height:8px}
 .lib-topicbars rect{fill:var(--g-kit)}
 .lib-topicbars .n{font:400 12.5px var(--mono);color:var(--mute);text-align:right}
-@media (max-width:480px){.lib-topicbars a{grid-template-columns:minmax(0,9.5em) minmax(30px,1fr) 2.2em;gap:8px}}
+@media (max-width:480px){.lib-topicbars a{grid-template-columns:minmax(0,12.5em) minmax(30px,1fr) 2.2em;gap:8px}}
 
 /* ---------- the list: a bar that stays in view, the filters, the entries ---------- */
 .lib-browse{scroll-margin-top:calc(var(--lib-top) + 6px)}

@@ -171,10 +171,10 @@
     "Sets how fast the focus travels along a line in ContinuousMode.",
     "Writing time of a line = length / ScanSpeed. A higher speed means less exposure per length.");
   cmd("GalvoScanMode", "none", "", "A", "speed and mode", "GalvoScanMode",
-    "x and y of the points are steered by the galvo mirrors around the optical axis at (0,0); z is moved by the piezo.",
+"The x and y of the points are steered by the galvo mirrors around the optical axis at (0,0); z is moved by the piezo.",
     "The usable field depends on the objective (one cleanroom splits structures above 200 µm diameter at 63x, 400 µm at 25x, 800 µm at 10x). Switching to this mode sets the piezo position to (0,0,0) according to one source.");
   cmd("PiezoScanMode", "none", "", "A", "speed and mode", "PiezoScanMode",
-    "x, y and z of the points are all moved by the piezo stage; valid coordinates run from 0 to 300 µm on each axis.",
+"All three coordinates of the points are moved by the piezo stage; valid values run from 0 to 300 µm on each axis.",
     "Piezo writing is slow: the two public sources that name a speed use 100 and 200 µm/s. What the machine does with a coordinate outside the range is not public; the simulator warns.");
   cmd("ContinuousMode", "none", "", "A", "speed and mode", "ContinuousMode",
     "The points before a Write are joined into one line that is written with the laser on, at ScanSpeed.", "");
@@ -791,9 +791,12 @@
       if (/^[+-]?\d+,\d+$/.test(t)) throw new ParseError("'" + t + "' is not a number in GWL.", "Use a point as the decimal mark: " + t.replace(",", "."), "decimal-comma");
       if (/[\u2212\u2013\u2014]/.test(t)) throw new ParseError("'" + t + "' contains a typographic dash instead of the minus key.", "Replace it with a plain -", "bad-minus");
       if (/[,;]/.test(t)) throw new ParseError("The values of a point are separated by spaces, not by '" + /[,;]/.exec(t)[0] + "'.", "For example: 10 0 0", "point-separator");
+      if (/^[+-]\$[A-Za-z0-9_]+$/.test(t))
+        throw new ParseError("A point line takes plain numbers or $variables; '" + t + "' with its sign is already a calculation.",
+          "Make a variable that holds the value: var $neg = " + t + " on a line before, then write $neg in the point. (No public script puts a sign or a formula in a point line; whether a real machine accepts it is not known.)", "point-expression");
       if (/^[+-]?\$/.test(t) || /[-+*\/()]/.test(t.slice(1)) || /^[*\/()]/.test(t))
         throw new ParseError("A point line takes plain numbers or $variables, not a calculation ('" + t + "').",
-          "Calculate first and use the result: set $x = ... on the line before, then $x in the point.", "point-expression");
+          "Calculate first and use the result: set $x = ... on the line before, then $x in the point. (No public script puts a formula in a point line; whether a real machine accepts it is not known.)", "point-expression");
       if (/^[+-]?\d/.test(t)) throw new ParseError("'" + t + "' is not a number.", "Write only the number; coordinates are always in micrometres.", "bad-number");
       if (CMD[t.toLowerCase()] || LINE_KEYWORDS[t.toLowerCase()]) throw new ParseError("'" + t + "' stands on the same line as a point.", "Every command gets its own line: put " + t + " on the next line.", "two-statements");
       throw new ParseError("'" + t + "' cannot be part of a point.", "A point is three numbers: x y z. If this line is a remark, start it with %.", "bad-point");
@@ -1101,7 +1104,9 @@
     near = nearest(disp, known);
     this.fail("undefined-variable", "The variable $" + disp + " is used here but has not been defined.",
       (near ? "Did you mean $" + near + "? " : "") + "Define it on an earlier line: var $" + disp + " = 0" +
-      (this.depth > 0 ? " (a 'local' variable of another file is not visible in this one)." : ""));
+      (this.depth > 0 ? " (a 'local' variable of another file is not visible in this one)." : "") +
+      (/_data\.gwl$/i.test(String(this.file)) ? " A DeScribe data file expects the variables of its job file: include the *_job.gwl file, not the *_data.gwl file." : "") +
+      " (What the real machine does with an undefined variable is not documented; the simulator stops.)");
   };
   Runtime.prototype.num = function (f) {
     var v = f(this);
@@ -1185,7 +1190,7 @@
   };
 
   Runtime.prototype.write = function (st) {
-    var S = this.S, pend = this.pend, n = pend.n, i, pts, power, powerMw, base, dz, sx, sy, any, lo, hi, r2, v, len, off, d, copies, c, q, first;
+    var S = this.S, pend = this.pend, n = pend.n, i, pts, power, powerMw, base, dz, sx, sy, any, lo, hi, r2, v, off, d, copies, c, q, first;
     if (st.terminator) this.noteOnce("old-terminator", "note", "The line '-999 -999 -999' is the Write of very old GWL files; the simulator reads it as Write.",
       "Seen in one repository of old files only. Use Write in new scripts.", st.line);
     else if (st.extra) this.warnLine("extra-text", "warning", "Write takes no value; the rest of this line is ignored.", "", st);
@@ -1209,7 +1214,7 @@
         "Keep piezo coordinates between 0 and 300; move larger steps with the stage. What the real machine does outside the range is not public: this warning is the simulator's.", st.line);
       if (S.ExposureMode === "continuous" && S.ScanSpeed > 1000) this.noteOnce("piezo-speed", "note",
         "PiezoScanMode with ScanSpeed " + show(S.ScanSpeed) + " µm/s: the piezo stage is slow.",
-        "The two public sources that name a piezo speed use 100 and 200 µm/s.", st.line);
+        "The two public sources that name a piezo speed use 100 and 200 µm/s, and one recommends a PiezoSettlingTime of 100 to 500 ms for piezo printing.", st.line);
     } else {
       lo = Infinity; hi = -Infinity;
       for (i = 0; i < n; i++) { v = pend.z[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
@@ -1317,7 +1322,7 @@
       else { nx[i] = lastx; ny[i] = lasty; }
     }
     dx = pts[n - 1][0] - pts[0][0]; dy = pts[n - 1][1] - pts[0][1]; l = pts[n - 1][2] - pts[0][2];
-    closed = n > 3 && dx * dx + dy * dy + l * l < 1e-18;
+    closed = n > 3 && dx * dx + dy * dy + l * l < 1e-8;          /* ends within 0.1 nm: a loop, so its two ends form a corner too */
     for (i = 0; i < n; i++) {
       if (i === 0) { if (closed) { ax = nx[n - 2]; ay = ny[n - 2]; } else { ax = nx[0]; ay = ny[0]; } bx = nx[0]; by = ny[0]; }
       else if (i === n - 1) { ax = nx[n - 2]; ay = ny[n - 2]; if (closed) { bx = nx[0]; by = ny[0]; } else { bx = ax; by = ay; } }
@@ -1383,6 +1388,10 @@
   HANDLERS.writetext = function (R, st) {
     var S = R.S, text = R.textOf(st).replace(/\\n/g, "\n"), lines = text.split("\n"), L = lines.length, j, k, i, lay, s, pts, power, spacing, oy, z, sx, sy, unknown = [];
     R.beforeExposure(st);
+    if (!R.isSet.TextLaserPower || !R.isSet.TextScanSpeed) R.noteOnce("text-own-settings", "note",
+      "WriteText does not use LaserPower and ScanSpeed. The script never set " + (!R.isSet.TextLaserPower ? "TextLaserPower" : "") + (!R.isSet.TextLaserPower && !R.isSet.TextScanSpeed ? " and " : "") + (!R.isSet.TextScanSpeed ? "TextScanSpeed" : "") +
+      ", so the simulator writes the text with " + (!R.isSet.TextLaserPower ? "TextLaserPower " + show(S.TextLaserPower) : "") + (!R.isSet.TextLaserPower && !R.isSet.TextScanSpeed ? " and " : "") + (!R.isSet.TextScanSpeed ? "TextScanSpeed " + show(S.TextScanSpeed) : "") + ".",
+      "Text has its own settings and a fixed PowerScaling of 1.0, so labels can come out too weak or burnt although the structure is fine. Set TextLaserPower and TextScanSpeed yourself. (The values used here are the simulator's own choice.)", st.line);
     R.use("TextLaserPower", st); R.use("TextScanSpeed", st);
     spacing = S.LineSpacingY;
     if (L > 1 && spacing === null) { spacing = -1.5 * S.TextFontSize; R.use("LineSpacingY", st, spacing); }
@@ -1523,6 +1532,8 @@
   HANDLERS.linespacingy = function (R, st, v) { R.setS("LineSpacingY", v, st); };
   HANDLERS.wait = function (R, st, v) {
     if (v < 0) R.fail("value-range", "Wait " + show(v) + ": a waiting time cannot be negative.", "Wait takes seconds, for example Wait 0.5.", st.line);
+    if (v >= 300) R.warnLine("wait-unit", "note", "Wait " + show(v) + " means " + show(v) + " seconds, which is " + show(Math.round(v / 6) / 10) + " minutes.",
+      "Wait takes seconds, not milliseconds: half a second is Wait 0.5.", st);
     R.say("Wait " + show(v) + " s", "info", st);
     R.emit({ type: "wait", index: 0, line: st.line, file: R.file, mainLine: R.mainLine, seconds: v });
   };
@@ -1626,7 +1637,8 @@
           break;
         case OP_VAR:
           v = R.num(st.expr);
-          if (st.scope === "local") R.loc[st.key] = v; else R.glob[st.key] = v;
+          if (st.scope === "local") R.loc[st.key] = v;
+          else { if (R.loc[st.key] !== undefined) delete R.loc[st.key]; R.glob[st.key] = v; }   /* var over a local: the name becomes a var */
           break;
         case OP_FLAG:
           if (st.extra) R.warnLine("extra-text", "warning", st.d.name + " takes no value; the rest of this line is ignored.", "", st);
@@ -1749,7 +1761,7 @@
         "Add a line 'Write' after the last point of the trajectory. (What the real machine does with such points is not documented.)", R.pend.line, R.pend.file);
       list = [];
       for (k = 0; k < OWN_CHOICE.length; k++) if (R.assumed[OWN_CHOICE[k]]) list.push(R.assumed[OWN_CHOICE[k]]);
-      names = list.filter(function (a) { return a.name !== "LineDistance" && a.name !== "ExposureTime"; });
+      names = list.filter(function (a) { return a.name !== "LineDistance" && a.name !== "ExposureTime" && a.name !== "TextLaserPower" && a.name !== "TextScanSpeed"; });
       if (names.length) {
         first = names.reduce(function (a, b) { return a.file === b.file ? (a.line <= b.line ? a : b) : (a.file === R.mainName ? a : b); });
         R.problem("note", "assumed-settings",

@@ -307,6 +307,7 @@
   /* ------------------------------------------------------------------------------- plan --- */
 
   var OPS = 12;   // packed exposure: ax ay az bx by bz t0 t1 qraw kind over ratio
+  var GAUSS2 = 0.5 / Math.sqrt(3);   // the two points of Gauss's rule, as a fraction of a step from its middle
   var KIND_LINE = 0, KIND_DOT = 1;
 
   function Tally() { this.n = 0; this.lines = []; this.first = null; }
@@ -497,7 +498,8 @@
       } else if (e.type === "stage") {
         var from = e.from || stage, to = e.to || stage;
         var sd = Math.sqrt((to[0] - from[0]) * (to[0] - from[0]) + (to[1] - from[1]) * (to[1] - from[1]));
-        dur = stageVel > 0 ? sd / stageVel : 0;
+        var sv = e.velocity > 0 ? e.velocity : stageVel;
+        dur = sv > 0 ? sd / sv : 0;
         timeline.push({ t0: t, t1: t + dur, kind: "stage", event: ei, line: line });
         t += dur; stage = [to[0], to[1]]; last = null;
       } else if (e.type === "interface") {
@@ -541,7 +543,7 @@
       var of = over.first;
       find("error", over, plural(over.n, "exposure") + " above the damage limit" + where(over) + ": " + fmt(of.power) + " % where the resist boils above about " +
         fmt(of.limit) + " %" + (of.speed ? " at " + fmt(of.speed, 0) + " µm/s" : " for an exposure of " + fmt(of.ms) + " ms") + ". Bubbles and micro-explosions would destroy the structure there.",
-        "Lower LaserPower below " + fmt(of.limit * 0.9) + " %. To keep the dose, write more slowly: the dose goes with power² ÷ speed.");
+        "Lower LaserPower below " + fmt(of.limit * 0.9) + " %. To keep the dose, " + (of.speed ? "write more slowly: the dose goes with power² ÷ speed." : "expose longer: the dose goes with power² × time."));
     }
     if (under.n) {
       var uf = under.first, all = under.n === nExp, need;
@@ -554,8 +556,10 @@
         (dense ? "; it hardens only where neighbours add enough dose (here the lines are close: the developed view shows whether they harden together)." :
           all ? "." : "; it hardens only where neighbours add enough dose."), need);
     }
-    if (glass.n) find("warning", glass, plural(glass.n, "exposure") + where(glass) + " lie" + (glass.n === 1 ? "s" : "") + " entirely below the interface, inside the glass: there is no resist there, nothing hardens.",
+    if (glass.n && glass.n === nExp) find("warning", glass, "Everything is written below the interface, inside the glass" + where(glass) + ": there is no resist there, nothing hardens.",
       "z = 0 is the surface of the substrate; z grows into the resist. Start the first layer at z = 0, or a little below it so that it is anchored.");
+    else if (glass.n) find("note", glass, plural(glass.n, "exposure") + where(glass) + " lie" + (glass.n === 1 ? "s" : "") + " entirely below the interface, inside the glass: nothing hardens there. " +
+      "That is normal for the first layers of a job that starts a little below the surface so that the structure is anchored.", "");
     if (nOk + nOver > 0 && lowest > 0.02) find("warning", { lines: lowestLine == null ? [] : [lowestLine] },
       "The lowest hardened line ends " + fmtLen(lowest) + " above the glass: taken alone it does not touch the substrate, and what does not touch is washed away.",
       "Write the first layer at z = 0, or a few hundred nanometres into the substrate, so that the structure is anchored.");
@@ -665,7 +669,7 @@
     var gx0 = box[0][0], gy0 = box[0][1], gz0 = box[0][2];
     var dx = (box[1][0] - gx0) / (nx - 1), dy = (box[1][1] - gy0) / (ny - 1), dz = (box[1][2] - gz0) / (nz - 1);
     var data = new Float32Array(nx * ny * nz), overMask = null;
-    var cut = pos(o.cut, 0.01);
+    var cut = pos(o.cut, 0.01), cutoff = cut;
     var subZ = o.substrateZ === null ? -Infinity : num(o.substrateZ, 0);
     var kMin = subZ === -Infinity ? 0 : Math.max(0, Math.ceil((subZ - gz0) / dz - 1e-9));   // layers below are glass
     var ops = opsOf(job), nOps = ops.length / OPS;
@@ -685,9 +689,12 @@
       for (var k = kA; k <= kB; k++) {
         var zz = gz0 + k * dz - zs, s = 1 + zz * zz / zR2, amp = q / (s * Math.sqrt(s));
         if (amp < cut) continue;
-        var w2 = w02 * s, R = Math.sqrt(w2 / 4 * Math.log(amp / cut)), c4 = 4 / w2, ew = 2 / Math.sqrt(w2), half = amp / 2;
-        var jA = Math.max(0, Math.ceil((ylo - R - gy0) / dy)), jB = Math.min(ny - 1, Math.floor((yhi + R - gy0) / dy));
-        var iA = Math.max(0, Math.ceil((xlo - R - gx0) / dx)), iB = Math.min(nx - 1, Math.floor((xhi + R - gx0) / dx));
+        // R: where the dose of the whole line falls below the cut-off, sideways. Ra: the margin beyond
+        // the two ends of this stretch, 1.5 beam radii, where the error function has run out (2e-5):
+        // cutting a line into stretches, as playing a print does, therefore changes nothing.
+        var w2 = w02 * s, R = Math.sqrt(w2 / 4 * Math.log(amp / cut)), c4 = 4 / w2, ew = 2 / Math.sqrt(w2), Ra = 3 / ew, half = amp / 2;
+        var jA = Math.max(0, Math.ceil((ylo - Ra - gy0) / dy)), jB = Math.min(ny - 1, Math.floor((yhi + Ra - gy0) / dy));
+        var iA = Math.max(0, Math.ceil((xlo - Ra - gx0) / dx)), iB = Math.min(nx - 1, Math.floor((xhi + Ra - gx0) / dx));
         if (jA > jB || iA > iB) continue;
         for (var j = jA; j <= jB; j++) {
           var py = gy0 + j * dy - ay, px0 = gx0 - ax;
@@ -698,9 +705,9 @@
             if (a > lo) lo = Math.ceil(a); if (b < hi) hi = Math.floor(b);
           } else if (dB > R || dB < -R) continue;
           if (du > 1e-12 || du < -1e-12) {
-            a = (u0 - R - uB) / du; b = (u1 + R - uB) / du; if (a > b) { m = a; a = b; b = m; }
+            a = (u0 - Ra - uB) / du; b = (u1 + Ra - uB) / du; if (a > b) { m = a; a = b; b = m; }
             if (a > lo) lo = Math.ceil(a); if (b < hi) hi = Math.floor(b);
-          } else if (uB < u0 - R || uB > u1 + R) continue;
+          } else if (uB < u0 - Ra || uB > u1 + Ra) continue;
           if (lo > hi) continue;
           var row = nx * (j + ny * k);
           for (var i = lo; i <= hi; i++) {
@@ -714,8 +721,11 @@
       }
     }
 
-    // One exposure at rest: dose = q * s^-2 * exp(-4 r^2 / (w0^2 s))
-    function stampDot(x, y, zs, q) {
+    // One exposure at rest: dose = q * s^-2 * exp(-4 r^2 / (w0^2 s)).
+    // share: the part this stamp is of a whole exposure (a slice of its time, one step of a steep
+    // line). The cut-off shrinks with it, so that the parts together are cut where the whole would be.
+    function stampDot(x, y, zs, q, share) {
+      var cut = cutoff * (share > 0 && share < 1 ? share : 1);
       if (!(q > cut)) return;
       var smax = Math.sqrt(q / cut), zreach = zR * Math.sqrt(smax - 1);
       var kA = Math.max(kMin, Math.ceil((zs - zreach - gz0) / dz)), kB = Math.min(nz - 1, Math.floor((zs + zreach - gz0) / dz));
@@ -742,26 +752,41 @@
     // the part [f0, f1] of exposure number n
     function addPart(n, f0, f1) {
       var k = n * OPS, q = ops[k + 8];
-      if (ops[k + 9] === KIND_DOT) { stampDot(ops[k], ops[k + 1], ops[k + 2], q * (f1 - f0)); return; }
+      if (ops[k + 9] === KIND_DOT) { stampDot(ops[k], ops[k + 1], ops[k + 2], q * (f1 - f0), f1 - f0); return; }
       var ax = ops[k], ay = ops[k + 1], az = ops[k + 2], ddx = ops[k + 3] - ax, ddy = ops[k + 4] - ay, ddz = ops[k + 5] - az;
       var Lh = Math.sqrt(ddx * ddx + ddy * ddy), L = Math.sqrt(Lh * Lh + ddz * ddz);
       if (!(L > 0)) return;
-      if (ddz === 0) { stampLine(ax, ay, az, ddx / Lh, ddy / Lh, f0 * Lh, f1 * Lh, q); return; }
-      // a climbing line: steps of at most 0.4 zR in height, each written at the height of its middle
-      var steps = Math.max(1, Math.ceil(Math.abs(ddz) * (f1 - f0) / (0.4 * zR))), lh = Lh * (f1 - f0) / steps, m, fa, fb, fm;
-      if (lh < 0.1 * w0) {
-        // nearly vertical: every step is a resting exposure for the time the focus needs to pass it
-        steps = Math.max(steps, Math.ceil(Lh * (f1 - f0) / (0.1 * w0)));
-        var qd = q * (L * (f1 - f0) / steps) / tau0;
-        for (m = 0; m < steps; m++) {
-          fm = f0 + (f1 - f0) * (m + 0.5) / steps;
-          stampDot(ax + ddx * fm, ay + ddy * fm, az + ddz * fm, qd);
+      var level = ddz === 0;
+      // a level line has a closed form (the error function), whatever its length
+      if (level && Lh >= 0.5 * w0) { stampLine(ax, ay, az, ddx / Lh, ddy / Lh, f0 * Lh, f1 * Lh, q); return; }
+      // A climbing line has none. Its steps are fixed fractions of the whole segment, so that adding
+      // it in parts (while the print is played) gives exactly what adding it at once gives.
+      var N = level ? 1 : Math.max(1, Math.ceil(Math.abs(ddz) / (0.1 * zR))), m, m0, m1, fa, fb, fm;
+      if (level || Lh / N < 0.25 * w0) {
+        // Steep, or a very short piece of a curve: a row of resting exposures, each lasting as long
+        // as the focus needs for its part of the path. Steps of at most 0.5 w0 sideways and 0.4 zR
+        // in height, with two exposures per step (the two points of Gauss's rule); one is enough
+        // for a step shorter than half of that.
+        N = Math.max(1, Math.ceil(Math.abs(ddz) / (0.4 * zR)), Math.ceil(Lh / (0.5 * w0)));
+        var two = Lh / N > 0.25 * w0 || Math.abs(ddz) / N > 0.2 * zR, per = two ? 2 : 1;
+        var peak = ops[k + 11] > 0 ? ops[k + 11] : q, g, lo, hi, part, qd;
+        m0 = Math.floor(f0 * N + 1e-9); m1 = Math.ceil(f1 * N - 1e-9);
+        for (m = m0; m < m1; m++) for (g = 0; g < per; g++) {
+          lo = (m + g / per) / N; hi = (m + (g + 1) / per) / N;
+          part = Math.min(f1, hi) - Math.max(f0, lo);
+          if (!(part > 0)) continue;
+          fm = (m + 0.5 + (two ? (g ? GAUSS2 : -GAUSS2) : 0)) / N;
+          qd = q * L * part / tau0;
+          stampDot(ax + ddx * fm, ay + ddy * fm, az + ddz * fm, qd, qd / peak);
         }
       } else {
-        var ex = ddx / Lh, ey = ddy / Lh, qh = q * L / Lh;        // the same light on a shorter horizontal path
-        for (m = 0; m < steps; m++) {
-          fa = f0 + (f1 - f0) * m / steps; fb = f0 + (f1 - f0) * (m + 1) / steps; fm = (fa + fb) / 2;
-          stampLine(ax, ay, az + ddz * fm, ex, ey, fa * Lh, fb * Lh, qh);
+        // Shallow: a staircase of level lines, each 0.1 zR high and written at the height of its middle.
+        // The same light falls on a shorter level path, hence q L / Lh.
+        var ex = ddx / Lh, ey = ddy / Lh, qh = q * L / Lh;
+        m0 = Math.floor(f0 * N + 1e-9); m1 = Math.ceil(f1 * N - 1e-9);
+        for (m = m0; m < m1; m++) {
+          fa = Math.max(f0, m / N); fb = Math.min(f1, (m + 1) / N); fm = (m + 0.5) / N;
+          if (fb > fa) stampLine(ax, ay, az + ddz * fm, ex, ey, fa * Lh, fb * Lh, qh);
         }
       }
     }
@@ -802,7 +827,7 @@
       exposures: nOps,
       /** add all exposure up to job time t; stops after budgetMs and says so with done: false */
       addUntil: function (t, budgetMs) {
-        var deadline = budgetMs > 0 ? clock() + budgetMs : Infinity, look = 0;
+        var deadline = budgetMs > 0 ? clock() + budgetMs : Infinity;
         touched = false;
         if (typeof t !== "number" || t !== t) t = Infinity;
         var done = true;
@@ -820,7 +845,7 @@
           addPart(cur, frac, next);
           frac = next;
           if (frac >= 1) { cur++; frac = 0; }
-          if (++look >= 8 || next < end) { look = 0; if (clock() > deadline) { done = false; break; } }
+          if (deadline !== Infinity && clock() > deadline) { done = false; break; }
         }
         if (!done) {
           // out of time: is anything left before t?
@@ -931,7 +956,7 @@
   /* ---------------------------------------------------------------------------- inspect --- */
 
   var TITLES = [
-    [/damage limit/, "Over-exposed"], [/below the threshold/, "Below the threshold"], [/inside the glass/, "Written into the glass"],
+    [/damage limit/, "Over-exposed"], [/below the threshold/, "Below the threshold"], [/Everything is written below/, "Written into the glass"], [/inside the glass/, "First layers in the glass"],
     [/does not touch the substrate/, "Not anchored"], [/writing field/, "Outside the writing field"], [/piezo stage/, "Outside the piezo range"],
     [/piezo can travel/, "Too tall for the piezo"], [/working distance/, "Beyond the working distance"], [/barely above/, "Fragile lines"],
     [/50 × the threshold/, "Very long point exposures"], [/ten times away/, "Far from the calibrated speed"], [/PiezoScanMode/, "Fast for the piezo"],

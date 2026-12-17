@@ -71,6 +71,7 @@ header.site>a:not(.home),header.site>span{font-size:15px;color:var(--mute)}
   .site-nav{font-size:15px;max-width:calc(100% + 26px);margin:-5px -13px;padding:5px;overflow-x:auto;scrollbar-width:none}
   .site-nav::-webkit-scrollbar{display:none}
   .site-nav a{padding:7px 8px}.site-nav a:first-child{display:none}.site-nav button.theme{flex:none;margin-left:0}}
+@media (max-width:350px){.site-nav{font-size:14.5px}.site-nav a{padding:7px 5px}}
 
 .rail{border-bottom:1px solid var(--line);background:var(--band);view-transition-name:course-rail}
 .rail-in{max-width:var(--wide);margin:0 auto;padding:5px var(--gutter);display:flex;align-items:center;gap:2px 22px;flex-wrap:wrap}

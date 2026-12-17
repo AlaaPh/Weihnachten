@@ -217,6 +217,12 @@ group("the dose field equals the time sum: short, slanted, climbing and vertical
       { skip: true, a: [0.2, -0.3, 0.4], b: [0.2, 0.5, 0.7], power: 48, speed: 12000 }],
     "resting exposures": [{ at: [0.1, 0.05, 0.6], power: 40, ms: 0.04 }, { at: [-0.3, 0.2, 0.9], power: 25, ms: 0.2 }]
   };
+  // curves made of very short pieces: a level circle (40 nm pieces) and a rising spiral (80 nm pieces)
+  for (const [name, step, rise] of [["circle of short pieces", 0.08, 0], ["climbing curve of short pieces", 0.16, 0.12]]) {
+    const pts = [];
+    for (let a = 0; a <= 2 * Math.PI + 1e-9; a += step) pts.push([0.5 * Math.cos(a), 0.5 * Math.sin(a), 0.5 + rise * a]);
+    cases[name] = pts.slice(1).map((p, i) => ({ a: pts[i], b: p, power: 45, speed: 10000, skip: i > 0, points: i ? undefined : pts }));
+  }
   const box = [[-1, -0.6, 0], [1, 0.6, 1.6]], cells = [21, 13, 17];
   let report = [];
   for (const name in cases) {
@@ -226,8 +232,10 @@ group("the dose field equals the time sum: short, slanted, climbing and vertical
     const err = maxError(f, all, 0);
     let peak = 0; for (const v of f.data) peak = Math.max(peak, v);
     assert.ok(peak > 0.5, name + ": something is exposed");
-    assert.ok(err.worst < 0.004 * Math.max(1, peak), name + ": largest difference " + err.worst + " at a peak of " + peak);
-    report.push(err.worst.toExponential(0));
+    // level lines and dots are exact; a climbing line is a staircase or a row of dots, good to 0.5 % of its peak
+    const tol = /climbing|corner|vertical|circle/.test(name) ? 0.005 * Math.max(1, peak) : 0.0005;
+    assert.ok(err.worst < tol, name + ": largest difference " + err.worst + " at a peak of " + peak);
+    report.push((err.worst / peak * 100).toFixed(2) + " %");
   }
   // with the default cut-off (1 % of the threshold per pass) the field stays within that 1 %
   const one = cases["short slanted line"], f = fieldOf(one, box, cells);
@@ -241,7 +249,7 @@ group("the dose field equals the time sum: short, slanted, climbing and vertical
     rel(M.lineRatio(40, 10000, deg), numeric, deg === 90 ? 2e-3 : 1e-3, "peak dose of a line climbing at " + deg + "°");
   }
   rel(M.lineRatio(40, 10000, 90) / M.lineRatio(40, 10000, 0), Math.sqrt(Math.PI) * ZR / W0, 1e-9, "vertical against horizontal: √π zR / w0");
-  return "largest differences, in threshold doses: " + report.join(", ");
+  return "largest differences, as a share of the peak dose: " + report.join(", ");
 });
 
 group("proximity: doses add, and two lines merge below the spacing the model gives", () => {
@@ -337,7 +345,7 @@ group("development: what stands on the substrate stays, what floats is washed aw
   // shrinkage is a display parameter: a smaller box around the foot of the structure
   const sb = S.shrunkBox([[-2, -1, 0], [2, 1, 4]], 0.1, 0);
   assert.deepStrictEqual(sb.map((p) => p.map((v) => Math.round(v * 1000) / 1000)), [[-1.8, -0.9, 0], [1.8, 0.9, 3.6]]);
-  return "floating line: " + d.stats.washedParts + " loose part";
+  return "a floating line is washed away whole; a pillar to the substrate saves it";
 });
 
 group("field layout: data[x + nx * (y + ny * z)], first and last sample on the box (Stage3D.isosurface)", () => {
@@ -399,8 +407,16 @@ group("addUntil: incremental, exact in time, within its budget; reset", () => {
   }
   let worst = 0;
   for (let i = 0; i < before.length; i++) worst = Math.max(worst, Math.abs(before[i] - stepped.data[i]));
-  assert.ok(worst < 2e-3, "stepping through time gives the same field (difference " + worst + ")");
-  assert.ok(unfinished > 0, "a budget of 20 µs is not enough for one go, so some calls return done: false");
+  assert.ok(worst < 1e-4, "stepping through time gives the same field (difference " + worst + ")");
+  // everything at once, but in slices of 20 µs: many calls, the same field
+  const sliced = S.field(job, { box, cells });
+  let slices = 0, r0 = sliced.addUntil(Infinity, 0.02);
+  assert.ok(!r0.done && r0.changed, "a budget of 20 µs is not enough for one go: done is false");
+  assert.ok(sliced.time > 0 && sliced.time < job.duration, "and the field says how far it got");
+  while (!sliced.addUntil(Infinity, 0.02).done) assert.ok(++slices < 100000);
+  let worst2 = 0;
+  for (let i = 0; i < before.length; i++) worst2 = Math.max(worst2, Math.abs(before[i] - sliced.data[i]));
+  assert.ok(worst2 < 1e-4 && slices > 3, "slices of the budget give the same field (difference " + worst2 + ", " + slices + " slices)");
   // half-way through one line: the first half is written, the second is not
   const one = S.plan(toEvents([{ a: [-2, 0, 0.3], b: [2, 0, 0.3], power: 50, speed: 10000 }]), {});
   const half = S.field(one, { box, cells });
@@ -421,8 +437,8 @@ group("addUntil: incremental, exact in time, within its budget; reset", () => {
   const bf = S.field(S.plan(toEvents(big), {}), { box, cells: [101, 101, 45] });
   const t0 = ms(), r = bf.addUntil(Infinity, 2), took = ms() - t0;
   assert.ok(!r.done && r.changed && took < 60, "stopped after its budget (took " + took.toFixed(1) + " ms)");
-  assert.ok(bf.time > 0 && bf.time < bf.exposures);
-  return "61 time steps, " + calls + " calls, difference " + worst.toExponential(1) + "; a 2 ms budget returned after " + took.toFixed(1) + " ms";
+  assert.ok(bf.time > 0 && bf.time < 400 * 4 / 10000);
+  return "61 time steps: difference " + worst.toExponential(1) + "; " + slices + " slices of 20 µs: " + worst2.toExponential(1) + "; a 2 ms budget returned after " + took.toFixed(1) + " ms";
 });
 
 group("plan: world coordinates, times, the timeline, per-point power", () => {
@@ -450,9 +466,11 @@ group("plan: world coordinates, times, the timeline, per-point power", () => {
   const tl = job.timeline, dur = (i) => tl[i].t1 - tl[i].t0;
   close(dur(0), 20 / 10000, 1e-12, "writing time = length / speed");
   close(dur(1), Math.hypot(10, 5, 0.3) / 10000 + 0.010, 1e-12, "a jump with a step in z: travel at the scan speed + the piezo settling time");
-  close(dur(3), 1 / 5000 + 0.002, 1e-12, "a jump in the plane: travel at the next scan speed + the galvo settling time");
+  close(dur(3), Math.hypot(4, 1) / 5000 + 0.002, 1e-12, "a jump in the plane: travel at the next scan speed + the galvo settling time");
   close(dur(4), 4 / 5000, 1e-12);
   close(dur(5), Math.hypot(100, 50) / 200, 1e-12, "stage move at 200 µm/s");
+  const quick = S.plan([{ type: "stage", from: [0, 0], to: [100, 0], velocity: 50 }], {});
+  close(quick.duration, 2, 1e-12, "a stage event may carry its own velocity");
   close(dur(6), S.machine.interfaceSeconds, 1e-12); close(dur(7), 2, 1e-12);
   close(dur(10), 0.001, 1e-12, "a point is exposed for its exposure time");
   for (let i = 1; i < tl.length; i++) close(tl[i].t0, tl[i - 1].t1, 1e-12, "the timeline has no gaps");
@@ -462,7 +480,7 @@ group("plan: world coordinates, times, the timeline, per-point power", () => {
   assert.deepStrictEqual(job.bounds, [[0, -48, 0], [103, 10, 0.3]]);
   for (let i = 1; i < job.segments.length; i++) assert.ok(job.segments[i].t0 >= job.segments[i - 1].t1 - 1e-15);
   rel(job.dots[0].ratio, S.model({}).dotRatio(60, 1), 1e-12);
-  assert.ok(job.dots[0].t0 >= job.segments[4].t1 && job.dots[0].t1 - job.dots[0].t0 === 0.001);
+  assert.ok(job.dots[0].t0 >= job.segments[4].t1); close(job.dots[0].t1 - job.dots[0].t0, 0.001, 1e-12);
   // settings change the times
   const slow = S.plan([{ type: "setting", name: "StageVelocity", value: 100 }, { type: "setting", name: "PiezoSettlingTime", value: 300 }].concat(events), {});
   close(slow.timeline[5].t1 - slow.timeline[5].t0, Math.hypot(100, 50) / 100, 1e-12);
@@ -494,7 +512,7 @@ group("the writing window and the findings of plan", () => {
   close(w.threshold, 35, 1e-9); close(w.damage, 85, 1e-9);
   rel(M.window(40000).threshold, 70, 1e-9, "four times the speed: twice the threshold power");
   rel(M.window(20000).damage, 85 * Math.pow(2, 0.1), 1e-9, "the damage power depends on the speed only weakly");
-  assert.ok(M.window(80000).threshold > M.window(80000).damage, "at high speed the window closes");
+  assert.ok(M.window(80000).threshold < M.window(80000).damage && M.window(120000).threshold > M.window(120000).damage, "at high speed the window closes");
   const run = (exposures, opts) => S.plan(toEvents(exposures), opts || {});
   const has = (job, level, re) => job.findings.some((f) => f.level === level && re.test(f.message));
   const good = run([{ a: [-5, 0, 0], b: [5, 0, 0], power: 50, speed: 10000, line: 4 }]);
@@ -517,7 +535,10 @@ group("the writing window and the findings of plan", () => {
   assert.strictEqual(run([{ at: [0, 0, 0], power: 95, ms: 0.02 }]).dots[0].state, "over");
   // inside the glass, and anchored a little below the interface
   job = run([{ a: [-5, 0, -3], b: [5, 0, -3], power: 50, speed: 10000, line: 2 }]);
-  assert.ok(has(job, "warning", /inside the glass/));
+  assert.ok(has(job, "warning", /Everything is written below the interface, inside the glass/));
+  // the usual anchor (FindInterfaceAt 0.5): the first layers are lost in the glass, which is a note, not a fault
+  job = run([-0.5, -0.2, 0.1, 0.4].map((z, i) => ({ a: [-5, 0, z], b: [5, 0, z], power: 50, speed: 10000, line: 2 + i })));
+  assert.ok(has(job, "note", /1 exposure \(source line 2\) lies entirely below the interface/) && !job.findings.some((x) => x.level !== "note"), JSON.stringify(job.findings));
   job = run([{ a: [-5, 0, -0.1], b: [5, 0, -0.1], power: 50, speed: 10000, line: 2 }]);
   assert.ok(!has(job, "warning", /inside the glass/) && !has(job, "warning", /does not touch/), "100 nm below the interface is an anchor, not a fault");
   // a first layer that does not touch the substrate
