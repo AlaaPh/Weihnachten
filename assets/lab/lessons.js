@@ -843,6 +843,7 @@
       HEAD + "LaserPower 50",
       "ScanSpeed 10000",
       "",
+      "var $i = 0",
       "MoveStageX -100          % go to the first block",
       "for $i = 0 to 2",
       "  FindInterfaceAt 0      % a real substrate is tilted: find the surface for every block",
@@ -890,7 +891,24 @@
     next: "In the overlap the line is exposed twice, so it gets twice the dose there and comes out thicker. Real stitching also shows a step where the stage did not land exactly; the simulator's stage is perfect, a real one is not.",
   });
 
-  lessons.forEach(function (l, i) { l.number = i + 1; });
+  // Real jobs declare a loop counter before the loop (what the machine does with an undeclared
+  // one is not documented), so every script here does too: the declarations are put in once, here.
+  function declare(script) {
+    var lines = script.split("\n"), need = [], firstFor = -1, lastVar = -1, i, m;
+    for (i = 0; i < lines.length; i++) {
+      if ((m = /^\s*for\s+(\$\w+)/i.exec(lines[i]))) {
+        if (firstFor < 0) firstFor = i;
+        var known = new RegExp("^\\s*(var|local)\\s+\\" + m[1] + "\\b", "im").test(script);
+        if (!known && need.indexOf(m[1]) < 0) need.push(m[1]);
+      } else if (firstFor < 0 && /^var\s/i.test(lines[i])) lastVar = i;
+    }
+    if (!need.length) return script;
+    var add = need.map(function (n) { return "var " + n + " = 0"; });
+    if (lastVar >= 0) lines.splice.apply(lines, [lastVar + 1, 0].concat(add));
+    else lines.splice.apply(lines, [firstFor, 0].concat(add, [""]));
+    return lines.join("\n");
+  }
+  lessons.forEach(function (l, i) { l.number = i + 1; l.starter = declare(l.starter); l.solution = declare(l.solution); });
 
   /** Grade a study against a lesson: { pass, steps, message } */
   function grade(lesson, st) {
@@ -935,6 +953,7 @@
   ];
   examples[2].script = lessons[6].solution.replace("% Lesson 7: a woodpile", "% a woodpile: layers of rods, alternately along x and y");
   examples[4].script = lessons[7].solution.replace("% Lesson 8: a helix from a loop", "% a helix: one trajectory computed with sin and cos");
+  examples.forEach(function (x) { x.script = declare(x.script); });
 
   return { lessons: lessons, examples: examples, begin: begin, finish: finish, study: study, grade: grade, version: "1.0" };
 });
