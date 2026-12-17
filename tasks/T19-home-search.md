@@ -68,3 +68,5 @@ no-match line, Escape restores all 18; the count reads "18 modules"; clicking th
 navigates to modules/01; zero console errors. The ribbon fix seen in a screenshot at the cards:
 red vertical pieces only at the top and bottom edge, gold pieces only at the left and right edges,
 the bow at the knot — no band crosses any word. Nothing to fix; the status stays tested.
+
+CEO (2026-12-17): the home page was redesigned at Alaa's request. Kept from this task: the filter box (same behaviour: type to narrow, Escape clears, a count, a no-match line). Replaced: the welcome animation (now a woodpile written and developed in a drop of resist) and the Christmas look (garland, snow, tree, gift cards), which is kept in the history: `git show 1e6e4e5:index.html`. The status stays tested for the work as it was built and tested in the workshop.

@@ -7,11 +7,15 @@
 <link rel="stylesheet" href="../../assets/style.css">
 </head>
 <body>
-<header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a><a href="../../board.html">Task board</a></header>
+<!-- assets/common.js adds the navigation, the course rail, the key points beside the text
+     and the previous/next links. Keep this header, the footer and the order of the parts. -->
+<header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a></header>
 <main>
   <h1>TITLE</h1>
   <p class="lead">One or two sentences: what the visitor learns here.</p>
 
+  <!-- The stage is dark in the light theme and in the dark theme: draw with light colours
+       (Anim.color) and do not paint a background. -->
   <div class="animation">
     <canvas id="scene" style="height:320px"></canvas>
     <div class="controls">
@@ -29,7 +33,7 @@
     <li>Three to five short points to remember.</li>
   </ul>
 </main>
-<footer class="site">Task TNN · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
+<footer class="site"><a href="../../index.html">All modules</a></footer>
 <script src="../../assets/common.js"></script>
 <script>
 // Draw one frame; t is the time in seconds, w and h the size in CSS pixels.

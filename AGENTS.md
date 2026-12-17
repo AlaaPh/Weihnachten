@@ -90,6 +90,16 @@ Tell your person which task you claimed.
 - For a module, start by copying `modules/_template/index.html` over the module's `index.html`.
   Keep the header, the footer and the link to `../../assets/style.css`. Use `assets/common.js`
   (`Anim.loop`) for canvas animations; read it first.
+- The look: every animation sits on a dark stage (`.animation`), in the light theme and in the
+  dark theme. Draw with the colours of the look (`Anim.color("--ink")`, `"--laser"`, `"--resist"`,
+  `"--accent"`, `"--mute"`, `"--line"`): on a canvas they are always the bright, dark-stage values.
+  Do not paint a background and do not hard-code dark ink. Put a number that changes into a
+  `<span>` inside its `<label>`; it is then set in the monospaced face.
+- `assets/common.js` builds the frame of every module page: the navigation, the course rail, the
+  key points beside the text, the previous/next links. A module page needs the parts of the
+  template in their order (`h1`, `.lead`, `.animation`, the text, `Key points`) and nothing else.
+  A new module also needs one line in the `MODULES` list in `assets/common.js` and a preview
+  picture (`node tools/thumbs.js <folder>`); that is a Designer's or the CEO's job, ask for it.
 - Use the facts in the task file. Keep the physics correct; when unsure, say so in the Report
   rather than inventing numbers.
 - Everything must work offline: no scripts, styles, fonts or images from the internet. Draw with

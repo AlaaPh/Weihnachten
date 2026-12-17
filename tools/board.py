@@ -92,7 +92,12 @@ def main(argv: list[str]) -> int:
     ceo_file = ROOT / "CEO.md"
     ceo = ceo_file.read_text(encoding="utf-8", errors="replace") if ceo_file.exists() else ""
     now_part = ceo.split("## Now", 1)[-1].split("\n## ", 1)[0] if "## Now" in ceo else ""
-    ceo_items = "".join(f"<li>{html.escape(l.strip()[2:])}</li>" for l in now_part.splitlines()
+    def inline(line: str) -> str:
+        """**bold** and `code` of the CEO's lines as HTML; everything else is escaped."""
+        text = html.escape(line)
+        text = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
+        return re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
+    ceo_items = "".join(f"<li>{inline(l.strip()[2:])}</li>" for l in now_part.splitlines()
                         if l.strip().startswith("- "))
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     tiles = "".join(f"<div class='tile'><b style='color:{COLORS[s]}'>{counts.get(s, 0)}</b>{s}</div>" for s in ORDER)

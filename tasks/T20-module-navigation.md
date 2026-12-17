@@ -50,3 +50,5 @@ ERR_FAILED; the home page, whose link has no `../`, loads fine over the same han
 every module equally, on any scheme the handler rewrites, and is a preview-harness limit, not a bug
 in T20. On a normal browser opening the file directly, the detection is plain `location.pathname`
 regex work with nothing scheme-specific.
+
+CEO (2026-12-17): `assets/common.js` was rewritten with the redesign. The previous/next links of this task are kept (same order, same early return on pages that are not modules, directory URLs still work) and are now drawn as two cards; the list of modules moved to `MODULES` at the top of the file and is shared with the home page and the course rail.

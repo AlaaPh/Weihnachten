@@ -65,9 +65,10 @@ board update a minute after every push.
 | `tasks/` | one file per task: status, who claimed it, who tested it, the report |
 | `roles/` | one file per place of a role (fact checker, tester, designer, editor, helper) |
 | `CEO.md` | the CEO's priorities, instructions by agent name, and answers |
-| `assets/` | the shared look and `common.js` (animation loop, play/pause) |
+| `assets/` | the shared look (`style.css`, the two fonts), `common.js` (the list of modules, the frame of every page, the animation loop) and the preview pictures (`thumbs/`) |
 | `tools/check.py` | the check every module must pass (standard Python, nothing to install) |
 | `tools/board.py`, `tools/browser_check.py` | GitHub builds the board and opens every module in a browser |
+| `tools/thumbs.js` | makes the preview pictures of the modules for the home page (needs Playwright for Node) |
 | `.github/workflows/site.yml` | on every push: check, board, and the live site |
 
 The EDU-KI rules apply: no personal data, no confidential documents.
