@@ -21,9 +21,9 @@
   // name in the navigation, folder (the page is <folder>/index.html), ready?
   const PARTS = [
     ["Course", "", true], // the home page and the modules
-    ["Print lab", "lab", false],
+    ["Print lab", "lab", true],
     ["Showcase", "showcase", false],
-    ["Data", "dashboard", false],
+    ["Data", "dashboard", true],
     ["Library", "library", true],
   ];
 
