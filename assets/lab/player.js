@@ -32,7 +32,8 @@
   }
   function num(v) { return String(+(+v).toPrecision(3)); }
   function fmtTime(s) {
-    if (!(s > 0)) return "0 s";
+    // below a nanosecond it is a rounding remainder, not a time (a job that exposes nothing)
+    if (!(s >= 1e-9)) return "0 s";
     if (s < 1e-3) return num(s * 1e6) + " µs";
     if (s < 1) return num(s * 1e3) + " ms";
     if (s < 60) return num(s) + " s";
@@ -709,6 +710,7 @@
         orbit: flip ? { minElevation: -80, maxElevation: 40 } : true,
         shadowSize: 1.3 * Math.hypot(P.moves ? sd : d, fitH),
         paused: !o.autoplay, still: 0, units: "µm",
+        label: "A 3D view of a print job in two-photon lithography.",   // the first picture says more (see _frame)
       });
       if (id !== this._loadId || this._disposed) { stage.dispose(); return; }
       this.stage = stage;
@@ -1237,8 +1239,8 @@
       if (!this._smallSet) {
         this._smallSet = true;
         this.hudSmall.textContent = "laser on " + fmtTime(job.writeTime || 0) + (job.length ? " · " + fmtLen(job.length) + " path" : "");
-        this.canvas.setAttribute("aria-label", "A 3D view of a print job in two-photon lithography: " + (job.segments.length ? plural(job.segments.length, "line segment") : plural(job.dots.length, "point exposure")) +
-          ", written in " + fmtTime(job.duration) + " on the job clock. Drag to turn, use the buttons below to play it and to see the dose and the developed print.");
+        st.describe("A 3D view of a print job in two-photon lithography: " + (job.segments.length ? plural(job.segments.length, "line segment") : plural(job.dots.length, "point exposure")) +
+          ", written in " + fmtTime(job.duration) + " on the job clock. Drag to turn it, use the buttons below to play it and to see the dose and the developed print.");
       }
     }
 

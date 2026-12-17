@@ -316,6 +316,37 @@ const FLOATING = "LaserPower 50\nScanSpeed 10000\n-2.5 1 1.5\n2.5 1 1.5\nWrite\n
     await page.close();
   }
 
+  /* ------------------------------------------- a job that exposes nothing, and many jobs --- */
+  {
+    const page = await browser.newPage({ viewport: { width: 760, height: 620 } }), errors = [], warnings = [];
+    watch(page, errors);
+    page.on("console", (m) => { if (m.type() === "warning" && !/GL Driver Message/.test(m.text())) warnings.push(m.text()); });
+    await page.goto("file://" + fixture());
+    const r = await page.evaluate(async (LINE) => {
+      const main = document.getElementById("main"), out = {};
+      const wait = (test, ms) => new Promise((resolve) => { const t0 = performance.now(); (function again() { if (test()) resolve(true); else if (performance.now() - t0 > (ms || 8000)) resolve(false); else setTimeout(again, 20); })(); });
+      const box = (id) => { const d = document.createElement("div"); d.className = "animation"; d.id = id; main.appendChild(d); return d; };
+      // the starter of lesson 1: two points and no Write
+      const idle = await PrintLab.player(box("idle"), { script: "LaserPower 50\nScanSpeed 10000\n-3 0 0.2\n3 0 0.2\n", height: 160, controls: ["play", "time"] });
+      await wait(() => /job clock/.test(idle.hudClock.textContent));
+      idle.play(); await new Promise((r) => setTimeout(r, 300)); idle.pause();
+      out.clock = idle.hudClock.textContent; out.value = idle.slider ? idle.slider.getAttribute("aria-valuetext") : ""; out.small = idle.hudSmall.textContent;
+      out.label = idle.canvas.getAttribute("aria-label"); out.role = idle.canvas.getAttribute("role");
+      // one player loads job after job: every stage it drops gives its WebGL context back
+      const many = await PrintLab.player(box("many"), { script: LINE, height: 120, controls: [] });
+      for (let i = 0; i < 18; i++) await many.load(LINE.replace("50", String(40 + i)));
+      await wait(() => many.stage && many.stage._shown);
+      out.manyAlive = !!many.stage && many.stage.webgl === true && !many.stage.renderer.getContext().isContextLost();
+      out.idleAlive = !!idle.stage && idle.stage.webgl === true && !idle.stage.renderer.getContext().isContextLost();
+      return out;
+    }, LINE);
+    check("a job that exposes nothing: the clock reads 0 s, never an exponent", /^job clock 0 s of 0 s$/.test(r.clock) && !/e-\d/.test(r.clock + r.value + r.small), r);
+    check("the canvas is a named image that tells the keys", r.role === "img" && /print job/.test(r.label || "") && /Arrow keys turn it/.test(r.label || ""), r.label);
+    check("18 jobs loaded one after the other: both players keep their WebGL context", r.manyAlive && r.idleAlive, r);
+    check("no 'Too many active WebGL contexts' warning, no console errors", !warnings.some((w) => /Too many active WebGL contexts|Stage3D/.test(w)) && errors.length === 0, warnings.concat(errors).slice(0, 4));
+    await page.close();
+  }
+
   await browser.close();
   console.log("\n" + passed + " passed, " + failed + " failed");
   process.exit(failed ? 1 : 0);

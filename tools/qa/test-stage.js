@@ -1,0 +1,247 @@
+/* Tests of the 3D stage (assets/stage3d.js) in headless Chromium, from file://.
+ *
+ *   node tools/qa/test-stage.js            (from any folder; needs playwright)
+ *
+ * What a reviewer once found wrong and must stay right: dispose() gives the WebGL context back
+ * (a page may hold about 16), the canvas has a name for screen readers, the stub without WebGL
+ * carries the documented properties, reduced motion means no gliding, dispose() leaves the canvas
+ * as it was found, and the colours of the overlay follow the tokens of assets/style.css.
+ * Headless Chromium draws WebGL in software, so the canvases are small and every wait is for a
+ * condition. One line per check, then the count; the exit code is 1 when a check failed.
+ */
+const { chromium } = require("playwright");
+const fs = require("fs"), os = require("os"), path = require("path");
+
+const ROOT = path.resolve(__dirname, "..", "..");
+const URL_OF = (rel) => "file://" + path.join(ROOT, rel).split(path.sep).join("/");
+let passed = 0, failed = 0;
+function check(name, ok, detail) {
+  if (ok) { passed++; console.log("ok    " + name); }
+  else { failed++; console.log("FAIL  " + name + (detail !== undefined ? "   -> " + (typeof detail === "string" ? detail : JSON.stringify(detail)) : "")); }
+}
+function watch(page, log) {
+  // (the software renderer of headless Chromium complains about its own speed: not ours)
+  page.on("console", (m) => { if ((m.type() === "error" || m.type() === "warning") && !/GL Driver Message/.test(m.text())) log.push(m.type() + ": " + m.text()); });
+  page.on("pageerror", (e) => log.push("pageerror: " + e.message));
+  page.on("requestfailed", (r) => log.push("request failed: " + r.url()));
+}
+function fixture(extraHead) {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "stage-")), "fixture.html");
+  fs.writeFileSync(file, [
+    "<!doctype html><html lang=en><head><meta charset=utf-8><title>stage fixture</title>",
+    '<link rel="stylesheet" href="' + URL_OF("assets/style.css") + '">', extraHead || "",
+    "<style>.animation{width:300px;margin:6px}canvas{height:120px}</style></head><body><main id=main>",
+    '<div class="animation"><canvas id="scene"></canvas></div><div id="spare"></div></main>',
+    '<script src="' + URL_OF("assets/common.js") + '"></script>',
+    '<script src="' + URL_OF("assets/stage3d.js") + '"></script>',
+    "</body></html>",
+  ].join("\n"));
+  return "file://" + file.split(path.sep).join("/");
+}
+// helpers that run inside the page
+const HELPERS = `
+  window.wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  window.until = async (f, ms) => { const end = performance.now() + (ms || 8000); while (performance.now() < end) { if (f()) return true; await wait(20); } return false; };
+  window.fresh = (attrs) => { const box = document.createElement("div"); box.className = "animation"; const c = document.createElement("canvas"); Object.keys(attrs || {}).forEach((k) => c.setAttribute(k, attrs[k])); box.appendChild(c); document.getElementById("spare").appendChild(box); return c; };
+  window.state = (c) => ({ role: c.getAttribute("role"), label: c.getAttribute("aria-label"), tab: c.getAttribute("tabindex"), aspect: c.style.aspectRatio, cls: c.className, parent: c.parentNode.className });
+`;
+
+(async () => {
+  const browser = await chromium.launch();
+
+  /* ------------------------------------------------ the WebGL context is given back --- */
+  {
+    const page = await browser.newPage({ viewport: { width: 900, height: 700 } }), log = [];
+    watch(page, log);
+    await page.goto(fixture());
+    await page.evaluate(HELPERS);
+    const r = await page.evaluate(async () => {
+      const out = {};
+      const A = await Stage3D.create("scene", {}); A.substrate();
+      let lostA = 0; A.canvas.addEventListener("webglcontextlost", () => lostA++);
+      await until(() => A._shown);
+      const gls = [];
+      for (let i = 0; i < 20; i++) {                       // twenty stages on canvases that stay in the page
+        const s = await Stage3D.create(fresh(), {}); s.substrate();
+        await until(() => s._shown, 4000);
+        gls.push(s.renderer.getContext());
+        s.dispose();
+        await wait(10);
+      }
+      await wait(300);
+      out.lostA = lostA; out.aLost = A.renderer.getContext().isContextLost();
+      out.given = gls.filter((gl) => gl.isContextLost()).length;
+
+      // the same canvas again and again, also without waiting after dispose()
+      const c = fresh(); out.reuse = [];
+      for (let i = 0; i < 4; i++) {
+        const s = await Stage3D.create(c, {}); s.substrate();
+        out.reuse.push(s.webgl === true && !s.renderer.getContext().isContextLost() && await until(() => s._shown, 6000));
+        s.dispose();
+        if (i === 1) await wait(200);                      // once with a pause, otherwise at once
+      }
+      out.afterReuse = state(c);
+      out.aStill = !A.renderer.getContext().isContextLost();
+      return out;
+    });
+    check("20 stages made and disposed on other canvases: the live stage keeps its context", r.lostA === 0 && r.aLost === false && r.aStill, r);
+    check("dispose() gives the WebGL context back (20 of 20 lost on purpose)", r.given === 20, r.given);
+    check("no 'Too many active WebGL contexts' warning", !log.some((l) => /Too many active WebGL contexts/.test(l)), log);
+    check("a new stage can be made on a disposed canvas, four times, with a picture", r.reuse.length === 4 && r.reuse.every(Boolean), r.reuse);
+    check("no errors or warnings on the way", log.length === 0, log);
+    await page.close();
+  }
+
+  /* ------------------------------------------------ the name of the picture, and dispose --- */
+  {
+    const page = await browser.newPage({ viewport: { width: 900, height: 700 } }), log = [];
+    watch(page, log);
+    await page.goto(fixture());
+    await page.evaluate(HELPERS);
+    const r = await page.evaluate(async () => {
+      const out = {};
+      const c1 = fresh(); out.before = state(c1);
+      const s1 = await Stage3D.create(c1, {}); out.plain = state(c1);
+      s1.describe("A woodpile of eight layers."); out.described = state(c1).label;
+      s1.dispose(); out.after = state(c1);
+
+      const c2 = fresh(); const s2 = await Stage3D.create(c2, { label: "Two lines that merge", orbit: false }); out.fixed = state(c2);
+      s2.dispose(); out.fixedAfter = state(c2);
+
+      const c3 = fresh({ "aria-label": "Given by the page.", tabindex: "-1", role: "figure", style: "aspect-ratio: 3 / 1" });
+      const s3 = await Stage3D.create(c3, {}); out.own = state(c3);
+      s3.dispose(); out.ownAfter = state(c3);
+
+      // a canvas used with orbit, then again without: no focus stop is left behind
+      const c4 = fresh(); (await Stage3D.create(c4, {})).dispose();
+      const s4 = await Stage3D.create(c4, { orbit: false }); out.second = state(c4); s4.dispose();
+      return out;
+    });
+    check("a stage is an image with a name that tells the keys", r.plain.role === "img" && /^3D picture\. Arrow keys turn it, \+ and - zoom, 0 resets\.$/.test(r.plain.label) && r.plain.tab === "0", r.plain);
+    check("stage.describe(text) names it, keys added", r.described === "A woodpile of eight layers. Arrow keys turn it, + and - zoom, 0 resets.", r.described);
+    check("options.label names it; without orbit no keys and no focus stop", r.fixed.role === "img" && r.fixed.label === "Two lines that merge" && r.fixed.tab === null, r.fixed);
+    check("an aria-label and a tabindex of the page are kept", /^Given by the page\. Arrow keys/.test(r.own.label) && r.own.tab === "-1" && r.own.aspect === "3 / 1", r.own);
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    check("dispose() leaves the canvas as it was found (role, aria-label, tabindex, shape, class, parent)", same(r.after, r.before) && same(r.fixedAfter, r.before), [r.before, r.after, r.fixedAfter]);
+    check("dispose() gives back what the page had set itself", r.ownAfter.role === "figure" && r.ownAfter.label === "Given by the page." && r.ownAfter.tab === "-1" && r.ownAfter.aspect === "3 / 1", r.ownAfter);
+    check("re-used with orbit: false, the canvas is no focus stop", r.second.tab === null, r.second);
+    check("no errors or warnings", log.length === 0, log);
+    await page.close();
+  }
+
+  /* ------------------------------------------------ gliding, and reduced motion --- */
+  for (const reduced of [false, true]) {
+    const context = await browser.newContext({ viewport: { width: 900, height: 700 }, reducedMotion: reduced ? "reduce" : "no-preference" });
+    const page = await context.newPage(), log = [];
+    watch(page, log);
+    await page.goto(fixture());
+    await page.evaluate(HELPERS);
+    const r = await page.evaluate(async () => {
+      const s = await Stage3D.create("scene", { azimuth: 30 }); s.substrate();
+      await until(() => s._shown);
+      const seen = [];
+      s.onDraw(() => seen.push(+s.view.azimuth.toFixed(2)));
+      s.setView({ azimuth: 120, size: 20 });
+      const atOnce = s.view.azimuth;
+      await until(() => Math.abs(s.view.azimuth - 120) < 1e-6 && !s._moving, 6000);
+      await wait(100);
+      const fromSet = seen.slice(); seen.length = 0;
+      s.canvas.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true }));
+      await until(() => Math.abs(s.view.azimuth - 128) < 1e-6 && !s._moving, 6000);
+      await wait(100);
+      return { atOnce, fromSet, fromKey: seen.slice(), end: s.view.azimuth, paused: !s.playing };
+    });
+    const between = (list, a, b) => list.filter((v) => v > a + 0.01 && v < b - 0.01);
+    if (reduced) {
+      check("reduced motion: setView jumps (no picture in between)", r.atOnce === 120 && between(r.fromSet, 30, 120).length === 0, r);
+      check("reduced motion: a key turns the scene in one step", r.end === 128 && between(r.fromKey, 120, 128).length === 0, r.fromKey);
+    } else {
+      check("normally setView glides", r.atOnce === 30 && between(r.fromSet, 30, 120).length > 0 && r.end === 128, r);
+    }
+    check((reduced ? "reduced motion" : "normal motion") + ": no errors or warnings", log.length === 0, log);
+    await context.close();
+  }
+
+  /* ------------------------------------------------ without WebGL --- */
+  {
+    const page = await browser.newPage({ viewport: { width: 900, height: 700 } }), log = [];
+    watch(page, log);
+    await page.addInitScript(() => {
+      const real = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type) { return /webgl/.test(type) ? null : real.apply(this, arguments); };
+    });
+    await page.goto(fixture());
+    await page.evaluate(HELPERS);
+    const r = await page.evaluate(async () => {
+      const out = {}, T = (k, f) => { try { out[k] = f(); } catch (e) { out[k] = "THROWS " + e.message; } };
+      const c = fresh(); out.before = state(c);
+      const s = await Stage3D.create(c, { label: "A woodpile.", target: [1, 2, 3] });
+      out.webgl = s.webgl; out.named = state(c);
+      T("over", () => { const mark = document.createElement("i"); s.over.appendChild(mark); return s.over.tagName + " " + s.over.isConnected + " " + s.over.children.length; });
+      T("wrap", () => s.wrap);
+      T("px", () => s.pxPerUnit);
+      T("view", () => [s.view.azimuth, s.view.zoom, s.view.target, s.home.elevation, s.look.bloom, s.units, typeof s.options]);
+      T("overlay", () => { s.onDraw(() => {}); const at = s.project([0, 0, 0]); return at.visible === false && at.x * s.pxPerUnit === 0; });
+      T("kit", () => { const l = s.lines({}); l.add([0, 0, 0], [1, 0, 0]).toString; s.laser().focusAt(l.pointAt(1)).setPower(1); s.label([0, 0, 0], "x").set("y"); return s.setView({ zoom: 2 }) === s && s.describe("Now a lattice.") === s; });
+      out.described = state(c).label;
+      T("dispose", () => { s.dispose(); return true; });
+      out.after = state(c);
+      return out;
+    });
+    check("without WebGL: a stub, the canvas named with the page's sentence and the notice", r.webgl === false && r.named.role === "img" && /^A woodpile\. This picture is drawn in 3D with WebGL/.test(r.named.label), r.named);
+    check("the stub has stage.over (a <div> in no page), wrap null, pxPerUnit 0", r.over === "DIV false 1" && r.wrap === null && r.px === 0, r);
+    check("the stub has view, home, look, units and options", JSON.stringify(r.view) === JSON.stringify([30, 1, [1, 2, 3], 22, 0, "µm", "object"]), r.view);
+    check("an overlay written for the real stage runs through", r.overlay === true && r.kit === true, r);
+    check("stub.describe names the canvas", /^Now a lattice\. This picture is drawn in 3D/.test(r.described), r.described);
+    check("stub.dispose leaves the canvas as it was found", r.dispose === true && JSON.stringify(r.after) === JSON.stringify(r.before), [r.before, r.after]);
+    check("without WebGL: no errors or warnings", log.length === 0, log);
+    await page.close();
+  }
+
+  /* ------------------------------------------------ colours from the tokens, and the numbers --- */
+  {
+    const page = await browser.newPage({ viewport: { width: 900, height: 700 } }), log = [];
+    watch(page, log);
+    await page.goto(fixture("<style>:root{--ink:#00ff00;--mute:#00ee00;--accent:#00dd00;--stage:#003300}</style>"));
+    await page.evaluate(HELPERS);
+    const r = await page.evaluate(async () => {
+      const s = await Stage3D.create("scene", {}); s.substrate();
+      const l = s.label([0, 0, 0], "a label"); s.status("status");
+      const small = document.createElement("small"); l.node.appendChild(small);
+      await until(() => s._shown);
+      const cs = (n, pseudo) => getComputedStyle(n, pseudo);
+      const laser = s.laser(), lines = s.lines();
+      return { label: cs(l.node).color, shadow: cs(l.node).textShadow, small: cs(small).color, status: cs(s._status).color, dot: cs(s._status, "::before").backgroundColor,
+        voxel14: Stage3D.voxelSize({ na: 1.4, n: 1.52 }), voxel05: Stage3D.voxelSize({ na: 0.5, n: 1.52 }), laser: laser.voxel, lines: [lines.width, lines.height],
+        cone: [Stage3D.coneAngle(1.4, 1.52), Stage3D.coneAngle(0.5, 1)], version: Stage3D.version };
+    });
+    check("labels, status and scale bar take --ink, --mute, --accent and --stage from the page",
+      /^(rgba?\(0, 255, 0|color\(srgb 0 1 0)/.test(r.label) && /^(rgba?\(0, 255, 0|color\(srgb 0 1 0)/.test(r.status) && /rgb\(0, 51, 0\)/.test(r.shadow) && r.small === "rgb(0, 238, 0)" && r.dot === "rgb(0, 221, 0)", r);
+    const near = (a, b, tol) => Math.abs(a - b) <= tol;
+    check("Stage3D.voxelSize: 0.22 x 0.53 um at NA 1.4, 0.59 x 5.8 um at NA 0.5 (n = 1.52, 780 nm)",
+      near(r.voxel14[0], 0.22, 0.005) && near(r.voxel14[1], 0.53, 0.005) && near(r.voxel05[0], 0.59, 0.005) && near(r.voxel05[1], 5.8, 0.05), [r.voxel14, r.voxel05]);
+    check("the drawing default of laser and lines is unchanged: 0.26 x 0.62, taller than wide", r.laser[0] === 0.26 && r.laser[1] === 0.62 && r.lines[0] === 0.26 && r.lines[1] === 0.62, r);
+    check("the cone is real: 67 degrees for NA 1.4 in n = 1.52, 30 degrees for NA 0.5 in air", near(r.cone[0], 67.08, 0.01) && near(r.cone[1], 30, 1e-9), r.cone);
+    check("Stage3D.version is a string", r.version === "1.0", r.version);
+    check("no errors or warnings", log.length === 0, log);
+    await page.close();
+  }
+
+  /* ------------------------------------------------ the demo page --- */
+  {
+    const page = await browser.newPage({ viewport: { width: 1100, height: 800 } }), log = [];
+    watch(page, log);
+    await page.goto(URL_OF("tools/demo/stage3d.html"));
+    await page.waitForFunction(() => window.demo && ["woodpile", "objectives", "dose", "lattice", "helices"].every((k) => window.demo[k]), null, { timeout: 60000 });
+    const r = await page.evaluate(() => Array.from(document.querySelectorAll("main canvas")).map((c) => ({ id: c.id, role: c.getAttribute("role"), label: c.getAttribute("aria-label"), tab: c.getAttribute("tabindex") })));
+    check("the five demo scenes are named images", r.length === 5 && r.every((c) => c.role === "img" && c.label.length > 60 && !/^3D picture/.test(c.label) && /Arrow keys turn it/.test(c.label) && c.tab === "0"), r);
+    const text = await page.evaluate(() => document.querySelector("main").innerText);
+    check("the demo says which numbers were not read at a source", /2 mm[^.]*not read at a source/.test(text) && /not read at the source: the lattice constant \(2 µm\), the pitch/.test(text), "");
+    check("the demo page: no errors or warnings", log.length === 0, log);
+    await page.close();
+  }
+
+  await browser.close();
+  console.log("\n" + passed + " passed, " + failed + " failed");
+  process.exit(failed ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

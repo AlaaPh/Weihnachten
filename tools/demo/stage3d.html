@@ -31,7 +31,7 @@
       <label>Time <input id="woodpile-time" type="range" min="0" max="1000" value="0"> <output id="woodpile-phase">0 %</output></label>
     </div>
   </div>
-  <p class="demo-note">To scale. Rods 1 µm apart, layers √2/4 µm = 0.354 µm apart, eight layers; every rod is one pass of the focus and has the cross-section of the voxel, 0.26 µm wide and 0.62 µm tall. The light arrives from below through the glass, in a cone of ±67° (NA 1.4 in n = 1.52). Not to scale: the brightness of the cone, and the glass, which is 170 µm thick and fades out downwards.</p>
+  <p class="demo-note">To scale. Rods 1 µm apart, layers √2/4 µm = 0.354 µm apart, eight layers; every rod is one pass of the focus and is drawn 0.26 µm wide and 0.62 µm tall: the size at which the course draws a hardened line at NA 1.4, a drawing value without a measured source (the real size depends on the dose). The light arrives from below through the glass, in a cone of ±67° (NA 1.4 in n = 1.52). Not to scale: the brightness of the cone, and the glass, which is 170 µm thick and fades out downwards.</p>
 
   <h2>Three ways to bring the objective to the resist</h2>
   <div class="animation">
@@ -46,7 +46,7 @@
       <label>Height of the focus <input id="objectives-height" type="range" min="0" max="300" value="60"> <output id="objectives-value">60 µm</output></label>
     </div>
   </div>
-  <p class="demo-note">To scale, with the real cone angles: an oil-immersion objective of NA 1.4 fills ±67° in oil, glass and resist (all n ≈ 1.52), and its front lens is only 0.19 mm below the 0.17 mm cover slip, so the focus cannot rise higher than that. Dipped into the resist, the same objective writes a structure that hangs from the substrate and can grow as tall as the drop allows. An air objective of NA 0.5 fills ±30° in air and only ±19° inside the glass, from 2 mm away. Not to scale: the glowing focus, drawn 40 times too large (the real voxels are 0.26 × 0.62 µm and about 0.6 × 6 µm), and the brightness of the cone.</p>
+  <p class="demo-note">To scale, with the real cone angles: an oil-immersion objective of NA 1.4 fills ±67° in oil, glass and resist (all n ≈ 1.52), and its front lens is only 0.19 mm below the 0.17 mm cover slip, so the focus cannot rise higher than that. The 0.19 mm are the working distance one paper states for its 63×/1.4 oil objective (<q>NA = 1.4; WD = 190 µm; Zeiss</q>, <a href="https://doi.org/10.1002/admt.202200801">doi:10.1002/admt.202200801</a>); another quotes 360 µm for a Zeiss Plan-Apochromat 63×/1.4 Oil DIC (<a href="https://doi.org/10.48550/arxiv.2510.21444">arXiv:2510.21444</a>). The picture reads the two together, as 190 µm of oil behind 170 µm of glass; that reading is ours, neither paper states it. Dipped into the resist, the same objective writes a structure that hangs from the substrate and can grow as tall as the drop allows. An air objective of NA 0.5 fills ±30° in air and only ±19° inside the glass. It is drawn 2 mm away: these 2 mm are not read at a source. Not to scale: the glowing focus, drawn 40 times too large, and the brightness of the cone. The size of the focus is an estimate (the squared intensity at half its peak, 780 nm, formula of Zipfel, Williams and Webb, Nat. Biotechnol. 21, 1369 (2003)): about 0.22 × 0.53 µm at NA 1.4 and about 0.59 × 5.8 µm at NA 0.5. It is not a measured voxel.</p>
 
   <h2>Two lines whose doses add up</h2>
   <div class="animation">
@@ -57,7 +57,7 @@
       <label>Distance <input id="dose-distance" type="range" min="20" max="60" value="30"> <output id="dose-distance-value">0.30 µm</output></label>
     </div>
   </div>
-  <p class="demo-note">To scale. Two parallel passes of the focus, 0.3 µm apart, 0.14 µm above the glass, so that the lines are anchored to it. Each pass leaves a dose that falls off like the squared intensity of the focus: at half its peak it is 0.26 µm wide and 0.62 µm tall. The doses add, and what hardens is the volume where the sum exceeds the threshold (given here in units of the peak dose of one line). Between the two lines the sum reaches 0.79: below that threshold they merge into one, above it they separate. The surface is recomputed from a field of 96 × 64 × 48 samples on every change.</p>
+  <p class="demo-note">To scale. Two parallel passes of the focus, 0.3 µm apart, 0.14 µm above the glass, so that the lines are anchored to it. Each pass leaves a dose that falls off like the squared intensity of the focus, here a Gaussian that is 0.22 µm wide and 0.53 µm tall at half its peak (an estimate for NA 1.4 at 780 nm with the formula of Zipfel, Williams and Webb, Nat. Biotechnol. 21, 1369 (2003), not a measurement). The doses add, and what hardens is the volume where the sum exceeds the threshold (given here in units of the peak dose of one line). Between the two lines the sum reaches 0.55: below that threshold they merge into one, above it they separate. The surface is recomputed from a field of 96 × 64 × 48 samples on every change.</p>
 
   <h2>Fifty thousand segments</h2>
   <div class="animation">
@@ -78,7 +78,7 @@
       <label>Turns <input id="helices-turns" type="range" min="50" max="300" step="5" value="200"> <output id="helices-value">2.00</output></label>
     </div>
   </div>
-  <p class="demo-note">To scale. Gold helices on a square lattice of 2 µm with a pitch of 2 µm, the proportions of the helix metamaterial that acts as a broadband circular polariser (J. K. Gansel et al., Science 325, 1513 (2009)): the helical channels are written into a positive resist and filled with gold by electroplating. The radius of the helix (0.6 µm) and the thickness of the wire (0.4 µm) are chosen for the picture. One geometry, drawn 49 times in one call (<code>stage.mesh</code> with <code>at</code>).</p>
+  <p class="demo-note">To scale with the lengths chosen here. Gold helices on a square lattice, after the helix metamaterial that acts as a broadband circular polariser (J. K. Gansel et al., Science 325, 1513 (2009), <a href="https://doi.org/10.1126/science.1177031">doi:10.1126/science.1177031</a>): the helical channels are written into a positive resist and filled with gold by electroplating. All four lengths are chosen for the picture and were not read at the source: the lattice constant (2 µm), the pitch (2 µm), the radius of the helix (0.6 µm) and the thickness of the wire (0.4 µm). Do not quote them as the paper's. One geometry, drawn 49 times in one call (<code>stage.mesh</code> with <code>at</code>).</p>
 </main>
 <footer class="site"><span>A demo page for the people and agents who write modules</span><span><a href="../../index.html">Course overview</a></span></footer>
 <script src="../../assets/common.js"></script>
@@ -91,7 +91,8 @@ const demo = window.demo = {};   // the stages, for the tests of this page
 (async function () {
   const A = 1.0, RODS = 7, LAYERS = 8, DZ = (A * Math.SQRT2) / 4, HALF = 3.3;   // micrometres
   const W = 0.26, H = 0.62, Z0 = H / 2, FILM = 4.2, SIZE = 12;
-  const stage = await Stage3D.create("woodpile", { size: [SIZE + 1.5, 5.4], target: [0, 0, 1.3], azimuth: 32, elevation: 19, autoRotate: 4, still: 12.2 });
+  const stage = await Stage3D.create("woodpile", { size: [SIZE + 1.5, 5.4], target: [0, 0, 1.3], azimuth: 32, elevation: 19, autoRotate: 4, still: 12.2,
+    label: "A woodpile of crossed polymer rods is written layer by layer into a film of liquid resist on glass, by a laser focus that comes from below, and then developed." });
   stage.substrate({ shape: "disc", size: SIZE, thickness: 1.5, grid: 1 });
   const resist = stage.resist({ shape: "disc", size: SIZE, height: FILM });
   const laser = stage.laser({ na: 1.4, n: 1.52, from: "below", length: 8, beyond: 3 });
@@ -154,17 +155,24 @@ const demo = window.demo = {};   // the stages, for the tests of this page
 })();
 
 // ------------------------------------------------------------------ (b) three objectives
-// Lengths in micrometres. The numbers are those of common objectives: a 63x/1.4 oil-immersion
-// objective has a free working distance of 190 um behind a 170 um cover slip, so its front lens
-// is 360 um from the focus; dipped into the resist, the same 360 um are all resist. A 20x/0.5 air
-// objective works from 2 mm away.
+// Lengths in micrometres. A 63x/1.4 oil-immersion objective: working distance 190 um
+// (data/facts.json, doi 10.1002/admt.202200801: "NA = 1.4; WD = 190 µm; Zeiss"). The picture puts
+// these 190 um of oil behind a 170 um cover slip, so the front lens is 360 um from the focus;
+// data/facts.json also has 360 um for a Plan-Apochromat 63x/1.4 Oil DIC (arXiv 2510.21444), but no
+// source states that the two numbers belong together in this way. Dipped into the resist, the same
+// 360 um are all resist. The 20x/0.5 air objective is drawn 2 mm away: NOT READ AT A SOURCE (our
+// data has no working distance for it); do not quote it.
 (async function () {
   const SLIP = 170, WD = 190, REACH = SLIP + WD, N = 1.52;
   const TAN_GLASS = Math.tan(Math.asin(0.5 / N)), TAN_AIR = Math.tan(Math.asin(0.5));
-  const AIR_LENS = SLIP * TAN_GLASS + 2000 * TAN_AIR;      // the radius the light of the air objective fills on its front lens
+  const AIR_WD = 2000;                                      // not read at a source, see above
+  const AIR_LENS = SLIP * TAN_GLASS + AIR_WD * TAN_AIR;    // the radius the light of the air objective fills on its front lens
   const BIG = 40;                                           // the glowing focus is drawn this many times too large
+  // the size of the two-photon focus, estimated (see ENGINE.md, physics rule 3): 0.22 x 0.53 and 0.59 x 5.8 um
+  const FOCUS14 = Stage3D.voxelSize({ na: 1.4, n: N }), FOCUS05 = Stage3D.voxelSize({ na: 0.5, n: N });
   const stage = await Stage3D.create("objectives", { size: [3300, 3200], target: [0, 0, -1150], azimuth: 22, elevation: 5, shadowSize: 5200, still: 3,
-    orbit: { minElevation: -30, maxElevation: 60 } });
+    orbit: { minElevation: -30, maxElevation: 60 },
+    label: "A microscope objective below a cover slip with a drop of resist, in three configurations: oil immersion, dip-in and an air objective, each with its light cone drawn at the real angle." });
   const THREE = stage.THREE;
 
   // An objective: a metal nose around a flat front lens, turned from its outline (radius, height).
@@ -198,9 +206,9 @@ const demo = window.demo = {};   // the stages, for the tests of this page
   const hanging = stage.substrate({ shape: "disc", size: 2600, thickness: 420, side: "bottom", grid: 0 });
   const bridge = stage.resist({ shape: "disc", size: 2050, height: REACH + 320, side: "bottom" });
   const up = tower(), down = tower();
-  const beam14 = stage.laser({ na: 1.4, n: N, from: "below", length: REACH, fade: 1, falloff: 0.55, beyond: 150, voxel: [0.26 * BIG, 0.62 * BIG] });
+  const beam14 = stage.laser({ na: 1.4, n: N, from: "below", length: REACH, fade: 1, falloff: 0.55, beyond: 150, voxel: [FOCUS14[0] * BIG, FOCUS14[1] * BIG] });
   const beam05 = stage.laser({ na: 0.5, n: N, from: "below", interfaces: [{ z: -SLIP, n: 1 }], length: 2200, fade: 1, falloff: 0.55, beyond: 260,
-    voxel: [0.6 * BIG, 6 * BIG], brightness: 1.5 });
+    voxel: [FOCUS05[0] * BIG, FOCUS05[1] * BIG], brightness: 1.5 });
   const L = {
     slip: stage.label([1300, 0, -SLIP / 2], "cover slip, 170 µm", { leader: [24, -30], minWidth: 520 }),
     resist: stage.label([-560, 0, 150], "resist", { leader: [-26, -26] }),
@@ -277,7 +285,9 @@ const demo = window.demo = {};   // the stages, for the tests of this page
 
 // ------------------------------------------------------------------ (c) two lines whose doses add up
 (async function () {
-  const W = 0.26, H = 0.62, HALF = 0.75;                               // micrometres; the lines run from -HALF to HALF along x
+  // The squared intensity of the focus at half its peak: 0.22 um wide, 0.53 um tall, the rounded
+  // result of Stage3D.voxelSize({ na: 1.4, n: 1.52 }) (an estimate, see ENGINE.md, physics rule 3).
+  const W = 0.22, H = 0.53, HALF = 0.75;                               // micrometres; the lines run from -HALF to HALF along x
   const Z0 = 0.14;                                                     // the focus runs this high above the glass: low enough to anchor the line
   const NX = 96, NY = 64, NZ = 48, LO = [-1.15, -0.62, 0], HI = [1.15, 0.62, 0.62];
   const field = new Float32Array(NX * NY * NZ);
@@ -286,8 +296,8 @@ const demo = window.demo = {};   // the stages, for the tests of this page
     const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-a * a);
     return x < 0 ? -y : y;
   };
-  // The dose a moving Gaussian focus leaves: Gaussian across the line, with the width of the voxel
-  // at half the peak, and an error function at the two ends. 1 is the peak dose of one long line.
+  // The dose a moving Gaussian focus leaves: Gaussian across the line, with the width W at half
+  // the peak, and an error function at the two ends. 1 is the peak dose of one long line.
   const K = 4 * Math.LN2, KX = 2 * Math.sqrt(Math.LN2) / W;
   const along = new Float32Array(NX), up = new Float32Array(NZ);
   for (let i = 0; i < NX; i++) { const x = LO[0] + (HI[0] - LO[0]) * i / (NX - 1); along[i] = 0.5 * (erf((x + HALF) * KX) - erf((x - HALF) * KX)); }
@@ -305,7 +315,8 @@ const demo = window.demo = {};   // the stages, for the tests of this page
     return 2 * Math.exp(-K * (distance / 2) * (distance / 2) / (W * W));                // the dose half way between the lines
   }
 
-  const stage = await Stage3D.create("dose", { size: [2.5, 0.8], target: [0, 0, 0.2], azimuth: 38, elevation: 26, autoRotate: 5, still: 2 });
+  const stage = await Stage3D.create("dose", { size: [2.5, 0.8], target: [0, 0, 0.2], azimuth: 38, elevation: 26, autoRotate: 5, still: 2,
+    label: "Two parallel written lines on glass, shown as the surface where their summed dose reaches the threshold: one merged body at a low threshold, two separate lines at a high one." });
   stage.substrate({ shape: "disc", size: 2.5, thickness: 0.3, grid: 0.25 });
   const threshold = document.getElementById("dose-threshold"), thresholdValue = document.getElementById("dose-threshold-value");
   const distance = document.getElementById("dose-distance"), distanceValue = document.getElementById("dose-distance-value");
@@ -339,7 +350,8 @@ const demo = window.demo = {};   // the stages, for the tests of this page
 (async function () {
   const NX = 50, NY = 50, NZ = 5, A = 1.0, Z0 = 0.31;                  // cells, and micrometres
   const TOTAL = NX * NY * NZ * 4;
-  const stage = await Stage3D.create("lattice", { size: [NX * A * 1.5, NZ * A + 3], target: [0, 0, NZ * A / 2 - 0.6], azimuth: 30, elevation: 20, autoRotate: 3, still: 15 });
+  const stage = await Stage3D.create("lattice", { size: [NX * A * 1.5, NZ * A + 3], target: [0, 0, NZ * A / 2 - 0.6], azimuth: 30, elevation: 20, autoRotate: 3, still: 15,
+    label: "A lattice of 50 by 50 by 5 cells, 50 000 diagonal segments, is written row by row and layer by layer on a glass disc." });
   stage.substrate({ shape: "disc", size: NX * A * 1.5, thickness: 4, grid: 5 });
   const laser = stage.laser({ na: 1.4, n: 1.52, from: "below", length: 14, beyond: 6 });
   const lines = stage.lines({ width: 0.26, height: 0.62, capacity: TOTAL });
@@ -377,7 +389,8 @@ const demo = window.demo = {};   // the stages, for the tests of this page
 (async function () {
   const A = 2.0, PITCH = 2.0, RADIUS = 0.6, WIRE = 0.2, COUNT = 7;       // micrometres; WIRE is the radius of the wire
   const C = A / 2, EDGE = COUNT * A / 2 + 0.6;                         // the middle of the array (the lines of the grid run through 0), and half its width
-  const stage = await Stage3D.create("helices", { size: [COUNT * A * 1.45, 5.5], target: [C, C, 2.0], azimuth: 34, elevation: 21, autoRotate: 5, still: 0 });
+  const stage = await Stage3D.create("helices", { size: [COUNT * A * 1.45, 5.5], target: [C, C, 2.0], azimuth: 34, elevation: 21, autoRotate: 5, still: 0,
+    label: "Seven by seven upright gold helices on a square lattice on a glass slab." });
   const THREE = stage.THREE;
   stage.substrate({ shape: "slab", size: [2 * EDGE, 2 * EDGE], thickness: 1.2, grid: A, center: [C, C] });
   const places = [];
@@ -398,8 +411,8 @@ const demo = window.demo = {};   // the stages, for the tests of this page
   places.forEach((p) => tips.add(p));
   const front = places[0], corner = places[COUNT - 1];                 // the helices at the left and at the front corner of the first view
   const top = stage.label([0, 0, 0], "", { leader: [-30, -30] });
-  const pitch = stage.label([0, 0, 0], "pitch 2 µm", { leader: [40, 6], mono: true, minWidth: 520 });
-  stage.label([corner[0] - A / 2, corner[1], 0], "lattice constant 2 µm", { leader: [28, 30], mono: true, minWidth: 520 });
+  const pitch = stage.label([0, 0, 0], "pitch 2 µm (chosen)", { leader: [40, 6], mono: true, minWidth: 520 });
+  stage.label([corner[0] - A / 2, corner[1], 0], "lattice constant 2 µm (chosen)", { leader: [28, 30], mono: true, minWidth: 520 });
   stage.label([C - EDGE * 0.45, C - EDGE, 0], "glass with a conductive layer", { leader: [-30, 28], minWidth: 700 });
 
   function build() {

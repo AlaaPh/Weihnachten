@@ -90,8 +90,13 @@
   // SQUARED intensity, across and along the optical axis, after W. R. Zipfel, R. M. Williams,
   // W. W. Webb, Nat. Biotechnol. 21, 1369 (2003), in the units of the wavelength. It is an
   // estimate of the focus, not of what hardens: the hardened voxel also depends on how far the
-  // dose is above the threshold (module 4). The course's own numbers for NA 1.4 (0.26 x 0.62 um)
-  // are the default of stage.laser and of stage.lines; use those where the text uses them.
+  // dose is above the threshold (module 4). For NA 1.4 in n = 1.52 at 780 nm it gives
+  // 0.22 x 0.53 um.
+  // The default of stage.laser and of stage.lines, 0.26 x 0.62 um, is NOT this estimate: it is the
+  // size at which the course draws a hardened line at NA 1.4 (modules 1 and 14, the home page), a
+  // drawing value without a measured source. It lies inside "about 0.2 x 0.6 um" (AGENTS.md) and
+  // close to the full width at 1/e of the same formula (0.26 x 0.63 um). Never call it a width at
+  // half maximum.
   function voxelSize(o) {
     const na = o.na, n = o.n || 1, lambda = pick(o.wavelength, 0.78);
     const k = 2 * Math.sqrt(Math.LN2); // from the 1/e radius of a Gaussian to its full width at half maximum
@@ -537,30 +542,35 @@
   // at any zoom and is set in the fonts of the site. The canvas is wrapped in a <div class="s3d">
   // for that. The few rules they need are added to the page once, here, so that assets/style.css
   // does not have to know about the stage.
+  // The colours are the tokens of assets/style.css (the overlay is always dark: color-scheme:dark
+  // picks the dark value of a light-dark() token); the values after the comma are the fallback
+  // for a page without the look.
+  const INK = "var(--ink,#eceef8)", MUTE = "var(--mute,#9ba2c4)", SHADE = "var(--stage,#0a0d1b)";
+  const ink = function (percent) { return "color-mix(in srgb," + INK + " " + percent + "%,transparent)"; };
   const CSS = [
     ".s3d{position:relative;display:block;border-radius:12px}",
     ".s3d>canvas{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}",
     ".s3d>canvas.s3d-turn{cursor:grab}.s3d>canvas.s3d-turning{cursor:grabbing}",
     ".s3d-over{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit;color-scheme:dark;",
-    "  font:500 12.5px/1.3 var(--sans,system-ui,sans-serif);color:rgba(214,219,245,.94)}",
+    "  font:500 12.5px/1.3 var(--sans,system-ui,sans-serif);color:" + ink(92) + "}",
     ".s3d-over svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;border-radius:0}",
-    ".s3d-over svg path{fill:none;stroke:rgba(196,203,240,.6);stroke-width:1}.s3d-over svg circle{fill:rgba(226,230,250,.95)}",
-    ".s3d-label{position:absolute;left:0;top:0;white-space:nowrap;text-shadow:0 0 6px #0a0d1b,0 0 3px #0a0d1b,0 0 1px #0a0d1b;will-change:transform}",
+    ".s3d-over svg path{fill:none;stroke:" + ink(55) + ";stroke-width:1}.s3d-over svg circle{fill:" + ink(94) + "}",
+    ".s3d-label{position:absolute;left:0;top:0;white-space:nowrap;text-shadow:0 0 6px " + SHADE + ",0 0 3px " + SHADE + ",0 0 1px " + SHADE + ";will-change:transform}",
     ".s3d-label.mono,.s3d-label b,.s3d-label output{font-family:var(--mono,ui-monospace,Menlo,Consolas,monospace);font-weight:500;font-size:12px}",
-    ".s3d-label small{display:block;font-size:11.5px;font-weight:400;color:rgba(170,178,220,.9)}",
-    ".s3d-bar,.s3d-status{position:absolute;bottom:12px;font:500 12.5px/1 var(--mono,ui-monospace,Menlo,Consolas,monospace);color:rgba(214,219,245,.92);",
-    "  text-shadow:0 0 6px #0a0d1b,0 0 2px #0a0d1b}",
+    ".s3d-label small{display:block;font-size:11.5px;font-weight:400;color:" + MUTE + "}",
+    ".s3d-bar,.s3d-status{position:absolute;bottom:12px;font:500 12.5px/1 var(--mono,ui-monospace,Menlo,Consolas,monospace);color:" + ink(90) + ";",
+    "  text-shadow:0 0 6px " + SHADE + ",0 0 2px " + SHADE + "}",
     ".s3d-bar{right:16px;text-align:right}",
-    ".s3d-bar i{display:block;margin:7px 0 0 auto;height:9px;border:solid rgba(214,219,245,.85);border-width:0 1.5px;",
-    "  background:linear-gradient(rgba(214,219,245,.85),rgba(214,219,245,.85)) 0 50%/100% 1.5px no-repeat}",
+    ".s3d-bar i{display:block;margin:7px 0 0 auto;height:9px;border:solid " + ink(82) + ";border-width:0 1.5px;",
+    "  background:linear-gradient(" + ink(82) + "," + ink(82) + ") 0 50%/100% 1.5px no-repeat}",
     ".s3d-status{left:16px;display:flex;align-items:center;gap:9px;line-height:1.3;max-width:calc(100% - 190px)}",
-    ".s3d-status::before{content:\"\";flex:none;width:8px;height:8px;border-radius:50%;background:var(--dot,#8f97ff);box-shadow:0 0 8px var(--dot,#8f97ff)}",
+    ".s3d-status::before{content:\"\";flex:none;width:8px;height:8px;border-radius:50%;background:var(--dot,var(--accent,#8f97ff));box-shadow:0 0 8px var(--dot,var(--accent,#8f97ff))}",
     ".s3d-status:empty{display:none}",
     // on a narrow canvas (a phone) the status line gets the whole width and the scale bar moves to the top
     ".s3d-narrow .s3d-status{left:12px;bottom:10px;max-width:calc(100% - 24px);font-size:11.5px}",
     ".s3d-narrow .s3d-bar{bottom:auto;top:12px;right:12px;font-size:11.5px}",
     ".s3d-narrow .s3d-label{font-size:12px}",
-    ".s3d-notice{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;font:400 15px/1.5 var(--sans,system-ui,sans-serif);color:#9ba2c4}",
+    ".s3d-notice{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;font:400 15px/1.5 var(--sans,system-ui,sans-serif);color-scheme:dark;color:" + MUTE + "}",
   ].join("\n");
   function addStyle() {
     if (document.getElementById("stage3d-style")) return;
@@ -583,11 +593,69 @@
     wrap.appendChild(canvas);
     // A canvas without a height of its own would take the shape of its drawing buffer, which the
     // stage changes: give it a fixed shape (2:1 unless the height attribute says otherwise).
+    let shaped = false;
     if (!canvas.style.height && !canvas.style.aspectRatio) {
       const w = +canvas.getAttribute("width") || 2, h = +canvas.getAttribute("height") || 1;
       canvas.style.aspectRatio = w + " / " + h;
+      shaped = true;
     }
-    return { wrap: wrap, over: el("div", "s3d-over", wrap) };
+    return { wrap: wrap, over: el("div", "s3d-over", wrap), shaped: shaped };
+  }
+  // ---- for readers who do not see the picture
+  // The canvas is an image with a name: role="img" and an aria-label. The label is what the page
+  // gave (options.label, stage.describe, or an aria-label already on the canvas), followed by the
+  // keys when the stage can be turned. `name` keeps what the canvas had, for dispose().
+  const KEYS = "Arrow keys turn it, + and - zoom, 0 resets.";
+  function nameCanvas(canvas, text, keys, kept) {
+    kept = kept || { role: canvas.getAttribute("role"), label: canvas.getAttribute("aria-label") };
+    const said = text || kept.label || "3D picture.";
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", keys ? said.replace(/\s+$/, "") + (/[.!?]$/.test(said.trim()) ? " " : ". ") + KEYS : said);
+    return kept;
+  }
+  function unnameCanvas(canvas, kept) {
+    if (!kept) return;
+    if (kept.role === null) canvas.removeAttribute("role"); else canvas.setAttribute("role", kept.role);
+    if (kept.label === null) canvas.removeAttribute("aria-label"); else canvas.setAttribute("aria-label", kept.label);
+  }
+  const calm = function () { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; };
+
+  // ---- giving a WebGL context back
+  // A browser allows a page about 16 WebGL contexts, and a context lives as long as its canvas,
+  // whatever three.js frees. So dispose() loses the context on purpose, and a later
+  // Stage3D.create on the same canvas asks for it back first. `given` remembers, per canvas, the
+  // extension that can restore it and a promise that the loss has been announced (a context may
+  // only be restored after its "webglcontextlost" event was answered with preventDefault).
+  const given = new WeakMap();
+  function giveBack(canvas, gl) {
+    let lose = null;
+    try { lose = gl && !gl.isContextLost() && gl.getExtension("WEBGL_lose_context"); } catch (e) { lose = null; }
+    if (!lose) return;
+    const announced = new Promise(function (resolve) {
+      // (the browser notes the answer only after the event has run its course: hence the timeout)
+      const heard = function (e) { e.preventDefault(); canvas.removeEventListener("webglcontextlost", heard); setTimeout(resolve, 0); };
+      canvas.addEventListener("webglcontextlost", heard);
+      setTimeout(resolve, 1000);                 // never wait for ever
+    });
+    given.set(canvas, { lose: lose, gl: gl, announced: announced });
+    lose.loseContext();
+  }
+  // Resolves to true when the canvas can carry a new stage (after its context came back, if it
+  // had been given back), to false when the context did not return.
+  function takeBack(canvas) {
+    const was = given.get(canvas);
+    if (!was) return Promise.resolve(true);
+    given.delete(canvas);
+    return was.announced.then(function () {
+      if (!was.gl.isContextLost()) return true;
+      return new Promise(function (resolve) {
+        const done = function (ok) { canvas.removeEventListener("webglcontextrestored", back); clearTimeout(timer); resolve(ok); };
+        const back = function () { done(true); };
+        const timer = setTimeout(function () { done(!was.gl.isContextLost()); }, 3000);
+        canvas.addEventListener("webglcontextrestored", back);
+        try { was.lose.restoreContext(); } catch (e) { done(false); }
+      });
+    });
   }
   function unmount(canvas, wrap) {
     if (!wrap.parentNode) return;
@@ -622,7 +690,7 @@
       this.units = pick(o.units, "µm");
       this.unitScale = pick(o.unitScale, 1); // how many `units` one length unit of the scene is
       const dom = mount(canvas);
-      this.wrap = dom.wrap; this.over = dom.over;
+      this.wrap = dom.wrap; this.over = dom.over; this._shaped = dom.shaped;
       this._labels = []; this._lasers = []; this._kit = []; this._layers = []; this._frame = []; this._drawn = [];
       this._materials = new Map();
 
@@ -631,7 +699,7 @@
       // The context is asked for here: three.js would write an error to the console if it got none.
       const wanted = { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" };
       const gl = canvas.getContext("webgl2", wanted);
-      if (!gl) throw new Error("the canvas gave no WebGL2 context");
+      if (!gl || gl.isContextLost()) throw new Error("the canvas gave no WebGL2 context");
       const renderer = this.renderer = new T.WebGLRenderer(Object.assign({ canvas: canvas, context: gl }, wanted));
       renderer.setClearColor(0x000000, 0);
       renderer.autoClear = false;
@@ -695,7 +763,7 @@
       }
 
       // ---- time, play and pause
-      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const still = calm();
       this.playing = !still && !o.paused;
       this.time = still ? pick(o.still, 0) : 0; // under reduced motion the picture shows this moment
       const place = canvas.getBoundingClientRect();
@@ -715,9 +783,19 @@
 
       this._watch();
       if (this.orbit) this._hands();
+      this._said = o.label || "";
+      this._name = nameCanvas(canvas, this._said, !!this.orbit);
       // the fonts of the site may arrive after the first picture: the labels are measured again
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (this._disposed) return; this._labels.forEach(function (l) { l.w = 0; }); this._look(); });
       this._request();
+    }
+
+    // What the picture shows, in a sentence, for readers who do not see it (the aria-label of
+    // the canvas). The keys that turn the stage are added by themselves.
+    describe(text) {
+      this._said = text || "";
+      nameCanvas(this.canvas, this._said, !!this.orbit, this._name);
+      return this;
     }
 
     // ================================================================ time and frames
@@ -811,9 +889,11 @@
     // Change the view: any of { azimuth, elevation, zoom, target, size }. Angles in degrees.
     // azimuth 0 looks along +y (x to the right), larger values walk around the scene
     // anticlockwise seen from above; elevation is the height of the eye above the horizon.
-    // It glides there; pass true as the second argument to jump.
+    // It glides there; pass true as the second argument to jump. When the visitor asked the system
+    // for reduced motion it always jumps.
     setView(view, jump) {
       const g = this.goal;
+      jump = jump || calm();
       if (view.azimuth !== undefined) g.azimuth = view.azimuth;
       if (view.elevation !== undefined) g.elevation = view.elevation;
       if (view.zoom !== undefined) g.zoom = view.zoom;
@@ -869,10 +949,11 @@
       const now = this.region, to = this.goalRegion;
       const far = Math.abs(g.azimuth - v.azimuth) + Math.abs(g.elevation - v.elevation) + Math.abs(Math.log(g.zoom / v.zoom)) * 40 + v.target.distanceTo(g.target) / this.radius * 40
         + (Math.abs(to.r - now.r) + Math.abs(to.h - now.h)) / this.radius * 40;
-      if (far < 0.02 || dt === 0) {
+      const snap = far < 0.02 || (dt > 0 && calm());   // reduced motion: no gliding, also after a key or a drag
+      if (snap || dt === 0) {
         const jumped = far > 0;
-        if (far < 0.02) { v.azimuth = g.azimuth; v.elevation = g.elevation; v.zoom = g.zoom; v.target.copy(g.target); now.r = to.r; now.h = to.h; }
-        this._moving = far >= 0.02;
+        if (snap) { v.azimuth = g.azimuth; v.elevation = g.elevation; v.zoom = g.zoom; v.target.copy(g.target); now.r = to.r; now.h = to.h; }
+        this._moving = !snap;
         return jumped || (this.autoRotate && this.playing);
       }
       v.azimuth += (g.azimuth - v.azimuth) * k;
@@ -917,7 +998,7 @@
       const pointers = new Map();
       let pinch = 0, active = false, held = null, moved = 0;
       c.classList.add("s3d-turn");
-      if (!c.hasAttribute("tabindex")) c.tabIndex = 0;
+      if (!c.hasAttribute("tabindex")) { c.tabIndex = 0; this._tabbed = true; }
       const touch = () => { this._touched = performance.now(); this._redraw = true; this._request(); };
       const limit = () => {
         g.elevation = clamp(g.elevation, o.minElevation, o.maxElevation);
@@ -1134,7 +1215,9 @@
       if (object) { this.scene.remove(object); release(object, this._materials); }
       return this.invalidate();
     }
-    // Free everything: the pictures on the graphics card, the listeners, the overlay.
+    // Free everything: the pictures on the graphics card, the listeners, the overlay, and the
+    // WebGL context itself (a page may hold only about 16). The canvas gets back what the stage
+    // changed on it: tabindex, role, aria-label, the shape it was given.
     dispose() {
       if (this._disposed) return;
       this._disposed = true;
@@ -1152,9 +1235,14 @@
       this._studio.dispose();
       if (this.key.shadow.map) this.key.shadow.map.dispose();
       this.pipeline.dispose();
+      const gl = this.renderer.getContext();
       this.renderer.dispose();
+      giveBack(this.canvas, gl);
       this.over.remove();
       unmount(this.canvas, this.wrap);
+      if (this._tabbed) this.canvas.removeAttribute("tabindex");
+      if (this._shaped) this.canvas.style.aspectRatio = "";
+      unnameCanvas(this.canvas, this._name);
       this._frame = []; this._drawn = []; this._labels = []; this._lasers = []; this._kit = []; this._layers = [];
     }
   }
@@ -1355,7 +1443,8 @@
   //   na, n       numerical aperture, and the refractive index where the focus is. The half
   //               angle of the cone is asin(na / n): 67 degrees for 1.4 in 1.52.
   //   from        "below" (default: through the substrate, the oil-immersion way) or "above"
-  //   voxel       [width, height] of the voxel at full power (default [0.26, 0.62]): the focus
+  //   voxel       [width, height] of the voxel at full power (default [0.26, 0.62], the course's
+  //               drawing value for a hardened voxel, see voxelSize above): the focus
   //               glows in this shape
   //   length      how far the cone is drawn towards the objective (default: the size of the view)
   //   beyond      how far past the focus (default 0.35 x length)
@@ -1451,7 +1540,7 @@
   // of diameter `width`, and every end is rounded like the voxel. (In the space where the voxel
   // is a unit sphere, the swept volume is a capsule; the vertex shader builds it there.)
   //
-  //   width, height   of the voxel (default 0.26, 0.62)
+  //   width, height   of the voxel (default 0.26, 0.62: the course's drawing value, see voxelSize above)
   //   material        "polymer" (default), "gold", ... or a MeshStandardMaterial of your own
   //   capacity        how many segments to make room for at first (it grows by itself)
   //   detail          corners around the cross-section (default 12; 6 above 20 000 segments)
@@ -1900,14 +1989,16 @@
   const KIT = ["substrate", "resist", "laser", "lines", "spheres", "isosurface", "label", "mesh", "material"];
   // The stage for a browser without WebGL (or when the 3D engine could not start): the same
   // methods, none of which does anything, and a short notice in place of the picture.
-  function stub(canvas, why) {
+  function stub(canvas, why, options) {
+    options = options || {};
     const hole = blackHole();
     const text = why === "webgl"
       ? "This picture is drawn in 3D with WebGL, which this browser has switched off or does not have."
       : "The 3D picture could not be started in this browser.";
     let wrap = null, observer = null;
     const ctx = canvas.getContext("2d");
-    if (!canvas.style.height && !canvas.style.aspectRatio) canvas.style.aspectRatio = (+canvas.getAttribute("width") || 2) + " / " + (+canvas.getAttribute("height") || 1);
+    let shaped = false;
+    if (!canvas.style.height && !canvas.style.aspectRatio) { canvas.style.aspectRatio = (+canvas.getAttribute("width") || 2) + " / " + (+canvas.getAttribute("height") || 1); shaped = true; }
     const draw = function () {
       const ratio = Math.min(window.devicePixelRatio || 1, 2), w = canvas.clientWidth, h = canvas.clientHeight || w / 2;
       if (!ctx || w < 2) return;
@@ -1941,20 +2032,36 @@
       dom.over.remove();
       el("div", "s3d-notice", wrap).textContent = text;
     }
-    canvas.setAttribute("role", "img");
-    if (!canvas.getAttribute("aria-label")) canvas.setAttribute("aria-label", text);
+    // the name of the picture: what the page says it shows, and that it cannot be drawn
+    const kept = { role: canvas.getAttribute("role"), label: canvas.getAttribute("aria-label") };
+    const name = function (said) {
+      said = (said || kept.label || "").trim();
+      canvas.setAttribute("role", "img");
+      canvas.setAttribute("aria-label", said ? said + (/[.!?]$/.test(said) ? " " : ". ") + text : text);
+    };
+    name(options.label);
     const button = (canvas.closest(".animation") || document).querySelector("[data-play]");
     if (button) { button.textContent = "Play"; button.dataset.state = "paused"; button.disabled = true; }
 
-    const stage = { canvas: canvas, webgl: false, THREE: hole, scene: hole, camera: hole, renderer: hole, time: 0, playing: false, units: "", unitScale: 1 };
+    // The properties ENGINE.md names are all there: `over` is a <div> that is in no page (what
+    // a module appends to it is never shown), `wrap` is null, lengths are 0.
+    const view = function () { return { azimuth: pick(options.azimuth, 30), elevation: pick(options.elevation, 22), zoom: pick(options.zoom, 1), target: (options.target || [0, 0, 0]).slice() }; };
+    const stage = { canvas: canvas, webgl: false, THREE: hole, scene: hole, camera: hole, renderer: hole, time: 0, playing: false,
+      units: pick(options.units, "µm"), unitScale: pick(options.unitScale, 1), options: options,
+      over: document.createElement("div"), wrap: null, pxPerUnit: 0, view: view(), home: view(), goal: view(),
+      look: { bloom: 0, threshold: 0, exposure: 1 }, orbit: null, autoRotate: 0, fov: pick(options.fov, 24), radius: 0 };
     Object.getOwnPropertyNames(Stage.prototype).forEach(function (name) {
       if (name === "constructor" || name[0] === "_") return;
       stage[name] = KIT.indexOf(name) >= 0 ? function () { return hole; } : function () { return stage; };
     });
     stage.project = function () { return { x: 0, y: 0, depth: 0, visible: false }; };
+    stage.describe = function (said) { name(said); return stage; };
     stage.dispose = function () {
       if (observer) observer.disconnect();
       if (wrap) unmount(canvas, wrap);
+      if (shaped) canvas.style.aspectRatio = "";
+      unnameCanvas(canvas, kept);
+      return stage;
     };
     return stage;
   }
@@ -1984,22 +2091,29 @@
     //   paused       true to start paused; still: the time shown when the visitor
     //                asked for reduced motion (the stage then starts paused)         (false, 0)
     //   maxPixels    the most device pixels the picture may have                     (1.6 million)
+    //   label        what the picture shows, in a sentence, for readers who do not see
+    //                it: the aria-label of the canvas (see stage.describe)           ("3D picture.")
     create(canvas, options) {
       if (typeof canvas === "string") canvas = document.getElementById(canvas) || document.querySelector(canvas);
       options = options || {};
       readTokens();
-      if (!hasWebGL()) return Promise.resolve(stub(canvas, "webgl"));
-      return loadThree().then(function (three) {
-        T = three;
+      if (!hasWebGL()) return Promise.resolve(stub(canvas, "webgl", options));
+      // a canvas whose stage was disposed gave its WebGL context back: ask for it again first
+      return Promise.all([loadThree(), takeBack(canvas)]).then(function (got) {
+        T = got[0];
+        if (!got[1]) {
+          console.warn("Stage3D: the canvas did not get its WebGL context back, showing a notice instead.");
+          return stub(canvas, "failed", options);
+        }
         try { return new Stage(canvas, options); }
         catch (e) {
           if (canvas.parentNode && canvas.parentNode.classList.contains("s3d")) unmount(canvas, canvas.parentNode);
           console.warn("Stage3D: the stage could not be built, showing a notice instead.", e);
-          return stub(canvas, "failed");
+          return stub(canvas, "failed", options);
         }
       }, function (e) {
         console.warn("Stage3D: " + e.message);
-        return stub(canvas, "failed");
+        return stub(canvas, "failed", options);
       });
     },
     materials: materials,   // polymer, latent, glass, resist, gold, silver, silicon
