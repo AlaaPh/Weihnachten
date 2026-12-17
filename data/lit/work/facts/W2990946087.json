@@ -1,0 +1,205 @@
+{
+ "id": "W2990946087",
+ "title": "Functional Metallic Microcomponents via Liquid-Phase Multiphoton Direct Laser Writing: A Review",
+ "teaches": "This review explains how direct laser writing is extended from polymers to metals: a laser reduces dissolved metal ions, and the resulting atoms nucleate, grow and merge into a voxel. It lists the main problems, namely rough surfaces, writing speeds of micrometers to hundreds of micrometers per second, difficult 3D writing and the restriction to noble metals. It then collects planar and 3D components with their resistivities, laser wavelengths and objectives, which a learner can use to compare resist recipes and process settings.",
+ "setup": {
+  "laser": {
+   "value": "780 nm femtosecond pulsed laser (authors' own silver structures)",
+   "quote": "The reduction process is initiated by a 780 nm femtosecond pulsed laser focused into the material"
+  },
+  "objective": {
+   "value": "NA = 1.4 oil-immersion objective (authors' own silver structures)",
+   "quote": "by an NA = 1.4 oil-immersion objective."
+  },
+  "resist": {
+   "value": "trisodium citrate, silver perchlorate, ammonia water",
+   "quote": "a photosensitive material composed of trisodium citrate as the photoreducing agent and surfactant, silver perchlorate as the silver precursor, and ammonia water as the solvent"
+  },
+  "speed": {
+   "value": "1 µm/s for planar test structures; 100 µm/s for the 3D monopole",
+   "quote": "structures presented in Figure 2 are fabricated with a writing speed of 1 µm/s (one-time scanning)"
+  },
+  "scanning": {
+   "value": "galvanometer mirrors move the focus laterally, a stage moves it axially (general scheme)",
+   "quote": "The tip and tilt translates the focal point laterally while a stage moves the focal point axially."
+  }
+ },
+ "structures": [
+  {
+   "name": "3D silver monopole",
+   "purpose": "Sample 3D metal structure written to show the surface roughness of 3D metal direct laser writing.",
+   "geometry": "A solid vertical post, a monopole antenna shape, circular cross-section, 10 µm in diameter and 20 µm tall.",
+   "dimensions": [
+    {
+     "what": "diameter and height",
+     "value": "10 µm and 20 µm",
+     "quote": "Scanning electron micrograph of a 3D silver monopole with a diameter of 10 µm and a height of 20 µm."
+    }
+   ],
+   "how_written": "Solid structure written at 100 µm/s; fabrication took around 35 min.",
+   "figure": "Fig. 2d"
+  },
+  {
+   "name": "Parallel silver rod metamaterial (Ishikawa et al.)",
+   "purpose": "Planar metamaterial whose magnetic resonance couples to TE light at oblique incidence (18 THz).",
+   "geometry": "Unit cell of two parallel silver rods lying side by side in a square cell, repeated periodically.",
+   "dimensions": [
+    {
+     "what": "rod length, width, separation",
+     "value": "10 µm, 1.5 µm, 4 µm",
+     "quote": "(length 10 µm, width 1.5 µm, separation 4 µm, see Figure 6 a)"
+    },
+    {
+     "what": "unit cell",
+     "value": "15 µm x 15 µm",
+     "quote": "The unit cell’s dimension hereby is 15 µm × 15 µm."
+    }
+   ],
+   "how_written": "Two-photon reduction with an 800 nm femtosecond laser and an NA = 1.42 objective (cited work).",
+   "figure": "Fig. 6a"
+  },
+  {
+   "name": "Silver line pairs",
+   "purpose": "Test of lateral resolution of silver writing.",
+   "geometry": "Parallel silver lines with a gap between them.",
+   "dimensions": [
+    {
+     "what": "line separation",
+     "value": "600 nm",
+     "quote": "Scanning electron micrograph of silver lines separated by 600 nm."
+    }
+   ],
+   "how_written": "Written at 1 µm/s.",
+   "figure": "Fig. 2b"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "definition",
+   "statement": "In metal DLW a photoreducing agent excited by multiphoton absorption donates an electron to metal ions; atoms nucleate, seeds grow and aggregate into the voxel.",
+   "quote": "photoinitiated reduction of dissolved metal ions to metal atoms via electron transfer from a photoreducing agent to the metal ion",
+   "where": "section 2"
+  },
+  {
+   "kind": "speed",
+   "statement": "Polymer DLW typically writes at several centimeters per second.",
+   "quote": "with typical writing speeds being of the order of several centimeters per second.",
+   "where": "section 2"
+  },
+  {
+   "kind": "speed",
+   "statement": "Metal DLW is slow, a few micrometers to a few hundreds of micrometers per second, because photoreduction, nucleation, growth and agglomeration is slow.",
+   "quote": "comparably low writing speeds of a few micrometers to a few hundreds of micrometers per second",
+   "where": "section 3"
+  },
+  {
+   "kind": "speed",
+   "statement": "The authors' 3D monopole was written at 100 µm/s, taking about 35 minutes.",
+   "quote": "For fabrication a writing speed of 100 µm/s is used keeping the fabrication time of this solid structure acceptable (around 35 min).",
+   "where": "section 3"
+  },
+  {
+   "kind": "resolution",
+   "statement": "Silver lines separated by 600 nm were resolved, a lateral resolution of 1/600 nm-1 as the review states.",
+   "quote": "Scanning electron micrograph of silver lines separated by 600 nm.",
+   "where": "Fig. 2b"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "A planar silver structure has a surface roughness of about 25 nm peak to valley.",
+   "quote": "The surface roughness of the structure is determined to be around 25 nm peak to valley.",
+   "where": "Fig. 2a"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "The 3D monopole surface is rougher, in the range of half of the wavelength, due to strong laser-structure interaction.",
+   "quote": "in the range of half of the wavelength, indicating the strong laser–structure interaction.",
+   "where": "section 3"
+  },
+  {
+   "kind": "material",
+   "statement": "EDX shows mostly silver, about 95 weight percent.",
+   "quote": "mostly silver is detected (on the order of approximately 95 weight %)",
+   "where": "Fig. 2c"
+  },
+  {
+   "kind": "optics",
+   "statement": "Reducing laser power shrinks the voxel because the intensity threshold is fixed.",
+   "quote": "Due to the fixed intensity threshold, reducing incident laser power leads to a reduction in voxel size.",
+   "where": "Fig. 1b"
+  },
+  {
+   "kind": "material",
+   "statement": "Direct metal DLW is so far limited to noble metals because non-noble metals have unfavourable reduction potentials.",
+   "quote": "MDLW is so far limited to noble metals.",
+   "where": "section 3"
+  },
+  {
+   "kind": "optics",
+   "statement": "Strong light-metal interaction makes 3D structures harder than planar ones; shorter wavelengths may reduce destructive interference of incident and reflected waves.",
+   "quote": "This is due to the strong interaction of light with metals, e.g., due to destructive interference of incident and reflected wave.",
+   "where": "section 3"
+  },
+  {
+   "kind": "definition",
+   "statement": "Direct laser writing was first introduced in 1997 according to the review.",
+   "quote": "Direct laser writing is an established technology that was first introduced in 1997",
+   "where": "section 2"
+  },
+  {
+   "kind": "result",
+   "statement": "Silver nanowires as thin as about 150 nm were written by He et al. on a flexible PET sheet with a two-beam approach.",
+   "quote": "nanowires as small as approximately 150 nm width and a resistivity of",
+   "where": "section 4.1"
+  },
+  {
+   "kind": "result",
+   "statement": "Ishikawa et al. report silver wires with a resistivity of 5.3e-8 Ohm m, about three times bulk silver.",
+   "quote": "this is only approximately three times higher than the resistivity of bulk silver.",
+   "where": "section 4.3"
+  },
+  {
+   "kind": "result",
+   "statement": "A microheater written by Xu et al. heated the sample by more than 30 degrees C within 80 s at 1 V.",
+   "quote": "After supplying a voltage of 1 V to the microheater, the sample could be heated by more than 30 °C within 80 s.",
+   "where": "section 4.1"
+  },
+  {
+   "kind": "result",
+   "statement": "Blasco et al. reduced the laser repetition rate from 80 MHz to 100 kHz to cut local heating when writing gold-polymer wires.",
+   "quote": "reduce the repetition rate of the laser from 80 MHz down to 100 kHz (thereby reducing local heating)",
+   "where": "section 5"
+  },
+  {
+   "kind": "result",
+   "statement": "Annealing at 200 degrees C for 10 minutes greatly reduced the resistance of the gold-composite wires of Blasco et al.",
+   "quote": "The resistance reduces dramatically by a thermal annealing step (200 °C, 10 min)",
+   "where": "section 5"
+  },
+  {
+   "kind": "speed",
+   "statement": "Vyatskikh et al. wrote nickel-acrylate resist at speeds of 4 to 6 mm/s with a 780 nm femtosecond laser.",
+   "quote": "Structuring is done at speeds of 4–6 mm/s using a 780 nm femtosecond pulsed laser.",
+   "where": "section 5"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "After pyrolysis the nickel cellular solids of Vyatskikh et al. had a specific strength of 2.1 to 7.2 MPa per g/cm3 for beam diameters below 1 µm.",
+   "quote": "The specific strength of thus produced cellular solids is determined in compression tests and found to be around 2.1–7.2 MPa g",
+   "where": "section 5"
+  },
+  {
+   "kind": "result",
+   "statement": "A silver antenna for 2.87 GHz written by the authors has a resistivity less than one order of magnitude above bulk silver.",
+   "quote": "Fabricated structures have a specific resistivity less than one order of magnitude larger than bulk silver.",
+   "where": "section 4.1"
+  }
+ ],
+ "models": [],
+ "for_modules": [
+  1,
+  5,
+  14,
+  13
+ ]
+}

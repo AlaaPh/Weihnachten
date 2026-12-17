@@ -1,0 +1,3963 @@
+{
+ "W3080294962": {
+  "setup.laser": {
+   "verdict": "fix",
+   "claim": "femtosecond laser (Spectra-Physics) operating at 80 MHz repetition rate",
+   "reason": "820 nm, Mai Tai and mode-locked not in quote (cut at 'λ0 =')"
+  },
+  "setup.objective": {
+   "verdict": "fix",
+   "claim": "100x/1.4-0.7 oil (CS) objective, used in oil-immersion mode",
+   "reason": "Leica HCX PL APO not in quote"
+  },
+  "setup.scanning": {
+   "verdict": "fix",
+   "claim": "piezoelectric translation stages move the sample with respect to the focus",
+   "reason": "'focus held fixed during each point exposure' not in quote"
+  },
+  "setup.power": {
+   "verdict": "fix",
+   "claim": "laser enters the objective lens through an aperture of 5.6 mm diameter",
+   "reason": "'measured at the entrance pupil' not in quote"
+  },
+  "facts.1": {
+   "verdict": "drop",
+   "reason": "quote is a fragment with no stated content about the accumulation model"
+  },
+  "facts.2": {
+   "verdict": "drop",
+   "reason": "quote is a fragment that does not say what the Sparrow criterion gives"
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "For two-photon absorption the exposure dose is proportional to the squared intensity, Dexp ~ I^2.",
+   "reason": "one-photon dependence not in quote"
+  },
+  "facts.6": {
+   "verdict": "fix",
+   "claim": "In the simulated comparison there is a huge proximity effect for one-photon absorption despite its smaller voxel size.",
+   "reason": "wavelengths, geometry and NA not in quote"
+  },
+  "facts.7": {
+   "verdict": "drop",
+   "reason": "quote is a fragment about diffusion of oligomers; claim not carried"
+  },
+  "facts.8": {
+   "verdict": "fix",
+   "claim": "For a fixed photoresist and printing rate, the solution with the lowest power corresponds to N = 1 focus.",
+   "reason": "'multiple foci useful only when velocity is the limit' not in quote"
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "Total peak printing rate of nearly 10^7 voxels/s ('107' in the text, exponent sign/format not legible).",
+   "reason": "3x3/9 foci and 'earlier work' not in quote; exponent damaged"
+  },
+  "facts.10": {
+   "verdict": "fix",
+   "claim": "Typical peak intensity is in the range of about 1 TW/cm2 (= 10^12 W/cm2).",
+   "reason": "'give or take an order of magnitude' and 'negative-tone' not in quote"
+  },
+  "facts.11": {
+   "verdict": "fix",
+   "claim": "Pulse peak intensity depends on the average laser power P and the pulse duration tp (rest of the list cut off).",
+   "reason": "repetition rate and spot radius not in quote"
+  },
+  "facts.13": {
+   "verdict": "fix",
+   "claim": "A transmittance of the order of T = 70% is assumed.",
+   "reason": "'typical objectives' and 'power quoted before lens' not in quote"
+  },
+  "facts.14": {
+   "verdict": "fix",
+   "claim": "In the authors' earlier work at about 790 nm the measured pulse duration increased (from laser to focus).",
+   "reason": "100 fs to 1 ps and prism compensation not in quote"
+  },
+  "facts.15": {
+   "verdict": "fix",
+   "claim": "Reference resist: v = 1 m/s, threshold power 1 W, wavelength 1 um (further parameters cut off).",
+   "reason": "100 MHz, 100 fs and NA 1 not in quote"
+  },
+  "facts.16": {
+   "verdict": "drop",
+   "reason": "quote lacks the factor values; fragment"
+  },
+  "facts.17": {
+   "verdict": "drop",
+   "reason": "quote cut off, factor and wavelength-halving not given"
+  },
+  "facts.18": {
+   "verdict": "fix",
+   "claim": "Logarithmic straight lines with slope 1/2 illustrate the scaling (quantities not shown in the quote).",
+   "reason": "quantities not named in quote"
+  },
+  "facts.20": {
+   "verdict": "fix",
+   "claim": "A concentration lower by an order of magnitude than what is commonly used (material and reason not in quote).",
+   "reason": "DETC, PETA and solubility reason not in quote"
+  },
+  "facts.21": {
+   "verdict": "fix",
+   "claim": "The FOM increases with focus velocity v according to FOM ~ v^(3/2) (exponent as extracted, 'v3/2').",
+   "reason": "'DETC in PETA' and 'third-order process' not in quote"
+  },
+  "facts.22": {
+   "verdict": "drop",
+   "reason": "quote is a fragment; four/five-photon claim not carried"
+  },
+  "facts.23": {
+   "verdict": "fix",
+   "claim": "Resists were measured at Rp = 1 kHz or 200 kHz repetition rate.",
+   "reason": "figure of merit trend not in quote"
+  },
+  "facts.24": {
+   "verdict": "fix",
+   "claim": "An FOM = 1368 is reported (ref. 52) (further details cut off).",
+   "reason": "'largest', OXE/PETA, 40 um/s, NA 0.6 not in quote"
+  },
+  "facts.25": {
+   "verdict": "fix",
+   "claim": "Replacing methyl by butyl groups raised the solubility in PETA by a factor of seven (FOM of BBK follows in a cut-off sentence).",
+   "reason": "BBK FOM 905, velocity and 'largest' not in quote"
+  },
+  "facts.26": {
+   "verdict": "fix",
+   "claim": "Removing oxygen leads to pronounced proximity effects.",
+   "reason": "'loss of resolution' not in quote"
+  },
+  "facts.27": {
+   "verdict": "fix",
+   "claim": "Threshold-power variation is on the level of about +-10%.",
+   "reason": "imaging method and dots not in quote"
+  },
+  "facts.28": {
+   "verdict": "fix",
+   "claim": "An FOM above about 10^2 ('102') at focus velocities v >= 1 cm/s has been demonstrated (number of systems not in quote).",
+   "reason": "'six resist systems' not in quote; exponent damaged"
+  },
+  "facts.29": {
+   "verdict": "fix",
+   "claim": "A polymerization threshold laser power of Pth = 100 mW is given.",
+   "reason": "FOM=100 and 1 m/s not in quote"
+  },
+  "facts.30": {
+   "verdict": "fix",
+   "claim": "The total power can already be as large as 1.6 W.",
+   "reason": "4x4 array and 100 mW not in quote"
+  },
+  "facts.31": {
+   "verdict": "fix",
+   "claim": "A volume equal to 10^15 voxels would take 10^8 s (text shows '1015' and '108', exponents not legible).",
+   "reason": "1 cm3, 100 nm, 10^7/s and 'three years' not in quote; exponents damaged"
+  },
+  "facts.32": {
+   "verdict": "fix",
+   "claim": "Voxel size and volume can be changed dynamically during printing.",
+   "reason": "'two commercial instruments' not in quote"
+  },
+  "facts.33": {
+   "verdict": "fix",
+   "claim": "DETC + PETA row values 2.29e2, 1.82e-1, 1.84e-2 (units and column labels not in quote).",
+   "reason": "year and units not in quote"
+  },
+  "models.0": {
+   "verdict": "drop",
+   "reason": "quote is a fragment that does not carry the formula"
+  },
+  "models.1": {
+   "verdict": "drop",
+   "reason": "quote is a fragment that does not carry the formula"
+  },
+  "models.2": {
+   "verdict": "drop",
+   "reason": "quote is a fragment that does not carry the formula"
+  },
+  "models.3": {
+   "verdict": "drop",
+   "reason": "quote is a fragment that does not carry the formula"
+  }
+ },
+ "W3002966041": {
+  "setup.laser": {
+   "verdict": "fix",
+   "claim": "2.8 W, 80 MHz repetition rate, 90 fs pulse width at laser output",
+   "reason": "Ti:Sa, Mai Tai, 790 nm not in quote"
+  },
+  "setup.configuration": {
+   "verdict": "fix",
+   "claim": "oil-immersion objective",
+   "reason": "'inverted microscope' not in quote"
+  },
+  "setup.scanning": {
+   "verdict": "fix",
+   "claim": "two galvanometric mirrors (Cambridge Technology 6215H, 6 mm mirror diameter)",
+   "reason": "piezo z-stage and xy table not in quote"
+  },
+  "setup.speed": {
+   "verdict": "fix",
+   "claim": "focus speed 0.4 mm/s",
+   "reason": "'9 foci' not in quote"
+  },
+  "setup.power": {
+   "verdict": "fix",
+   "claim": "about 3 W out of the laser for 9 foci",
+   "reason": "quote has no 0.4 m/s"
+  },
+  "structures.1.dimensions.0": {
+   "verdict": "fix",
+   "claim": "2 um pixel side length, 8 height levels",
+   "reason": "6 mm diameter cut off in quote"
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "The sample consists of about three hundred billion voxels.",
+   "reason": "'two days' and 'more than 100 000 unit cells' not in quote"
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "Previous largest samples had around five hundred 3D unit cells, printed with commercial technology.",
+   "reason": "single focus, one day and ref. 3 not in quote"
+  },
+  "facts.5": {
+   "verdict": "drop",
+   "reason": "quote too fragmentary; galvo/piezo ranking not carried"
+  },
+  "facts.7": {
+   "verdict": "fix",
+   "claim": "Unless great care is taken, one can easily lose an order of (magnitude of power) when splitting (quote cut off).",
+   "reason": "'each focus may lack power' not in quote"
+  },
+  "facts.8": {
+   "verdict": "fix",
+   "claim": "For NA = 1.4 typical field of view diameters are in the range of 400 um.",
+   "reason": "stitching and stage errors not in quote"
+  },
+  "facts.9": {
+   "verdict": "drop",
+   "reason": "quote is a fragment; mechanism not carried"
+  },
+  "facts.10": {
+   "verdict": "fix",
+   "claim": "The pulses' spectral bandwidth is on the order of 10 nm in wavelength (consequence for the DOE cut off).",
+   "reason": "optimization, brighter beamlets not in quote"
+  },
+  "facts.11": {
+   "verdict": "fix",
+   "claim": "A rise time of about 285 ns for 1.2 mm beam diameter.",
+   "reason": "'AOM' and 'minimal' not in quote"
+  },
+  "facts.12": {
+   "verdict": "fix",
+   "claim": "Galvo mirrors are driven slightly below 2.9 kHz, the frequency at which the electronics (cuts off).",
+   "reason": "2.8 kHz and water cooling not in quote"
+  },
+  "facts.13": {
+   "verdict": "fix",
+   "claim": "About 3 x 10^11 voxels at a peak printing rate of 9 x 10^7 (text shows '1011' and '107', exponents not legible; unit cut off).",
+   "reason": "exponents damaged ('1011','107'); unit not in quote"
+  },
+  "facts.14": {
+   "verdict": "fix",
+   "claim": "A diffraction pattern at 633 nm wavelength is shown in Figure 4c.",
+   "reason": "sharp peaks and disorder not in quote"
+  },
+  "facts.15": {
+   "verdict": "fix",
+   "claim": "Some behaviour is forbidden at the level of (linear) Cauchy elasticity in chiral mechanical metamaterials (example cut off).",
+   "reason": "twist on axial compression not in quote"
+  },
+  "facts.16": {
+   "verdict": "fix",
+   "claim": "IP-Dip resist gives rise to the yellow color.",
+   "reason": "IP-S incompatibility not in quote"
+  },
+  "facts.17": {
+   "verdict": "fix",
+   "claim": "Required laser power will increase proportionally (to the number of foci, cut off).",
+   "reason": "'3 W for 9 foci' and limitation not in quote"
+  },
+  "models.0": {
+   "verdict": "fix",
+   "claim": "The volume printing rate equals the individual voxel volume times the 3D voxel printing rate.",
+   "reason": "inverse-cube not in quote"
+  }
+ },
+ "W4317889709": {
+  "setup.objective": {
+   "verdict": "fix",
+   "claim": "63x, NA 1.4",
+   "reason": "oil immersion and Immersol not in quote"
+  },
+  "setup.configuration": {
+   "verdict": "fix",
+   "claim": "DMSO is hygroscopic and blurs the resist if exposed to air too long",
+   "reason": "only DMSO hygroscopicity in quote"
+  },
+  "setup.resist": {
+   "verdict": "fix",
+   "claim": "250 g N-acetyl-D-glucosamine per litre stock solution",
+   "reason": "only 250 g NAG per litre stock in quote"
+  },
+  "setup.substrate": {
+   "verdict": "fix",
+   "claim": "substrate coated by atomic layer deposition to enable easier detection (of the interface)",
+   "reason": "170 um and aluminium oxide not in quote"
+  },
+  "setup.speed": {
+   "verdict": "fix",
+   "claim": "writing speed for non-bulky structures limited to about 50 um/s with a single (initiator)",
+   "reason": "only the ~50 um/s single-initiator limit in quote"
+  },
+  "setup.power": {
+   "verdict": "fix",
+   "claim": "rainbow stag beetle written at 1000 um/s and 90% laser power",
+   "reason": "only beetle 1000 um/s at 90% in quote"
+  },
+  "setup.post": {
+   "verdict": "fix",
+   "claim": "3D structures dried with a critical point dryer (EM CPD300, Leica)",
+   "reason": "nitrogen drying of 2D not in quote"
+  },
+  "facts.1": {
+   "verdict": "fix",
+   "claim": "Absorption exceeds the polymerization threshold only in the tight focus of a femtosecond (beam).",
+   "reason": "'all three dimensions' not in quote"
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "Higher writing speeds require higher laser power to achieve the same dose.",
+   "reason": "consequence for 2D structures not in quote"
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "Laser power of already 90% has to be applied when using Irgacure 819.",
+   "reason": "2D grid and 50 um/s not in quote"
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "Second, the sensitizer needs a triplet energy higher than that (of the initiator).",
+   "reason": "only the triplet-energy requirement in quote"
+  },
+  "facts.6": {
+   "verdict": "fix",
+   "claim": "Irgacure 369 and 819 have two-photon cross sections in the range 0.6 to 0.7 GM.",
+   "reason": "ITX 2 GM and 780 nm not in quote"
+  },
+  "facts.7": {
+   "verdict": "fix",
+   "claim": "The Rhodamine 6G reference measurement revealed 17 GM (Goeppert Mayer).",
+   "reason": "literature value 16 GM not in quote"
+  },
+  "facts.8": {
+   "verdict": "fix",
+   "claim": "Benzophenone does not show any TPA up to the maximum peak intensity of the setup.",
+   "reason": "780 nm and 'not usable' not in quote"
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "ITX has its TPA maximum at 760 nm.",
+   "reason": "369/819 maxima not in quote"
+  },
+  "facts.10": {
+   "verdict": "fix",
+   "claim": "Triplet energies: Irgacure 369 251 kJ/mol, Irgacure 819 232 kJ/mol.",
+   "reason": "ITX and benzophenone values not in quote"
+  },
+  "facts.11": {
+   "verdict": "fix",
+   "claim": "The same dose leads to stronger (polymerization with the sensitizer pair; quote cut off).",
+   "reason": "50% power example and explanation not in quote"
+  },
+  "facts.12": {
+   "verdict": "fix",
+   "claim": "The writing speed can be increased by an order of magnitude for the investigated (system).",
+   "reason": "7:1, 500 um/s, 50% not in quote"
+  },
+  "facts.13": {
+   "verdict": "drop",
+   "reason": "quote lacks speed and comparison between initiators"
+  },
+  "facts.14": {
+   "verdict": "fix",
+   "claim": "The sensitizer transfers the absorbed energy without being destroyed in general, so sensitization is expected (to work).",
+   "reason": "7:1 mixing worked not in quote"
+  },
+  "models.0": {
+   "verdict": "drop",
+   "reason": "equation cut off in quote"
+  },
+  "models.1": {
+   "verdict": "drop",
+   "reason": "quote only gives the GM unit, not the formula"
+  }
+ },
+ "W2756762276": {
+  "setup.laser": {
+   "verdict": "fix",
+   "claim": "780 nm centre wavelength",
+   "reason": "pulse length and repetition rate not in quote"
+  },
+  "setup.resist": {
+   "verdict": "fix",
+   "claim": "negative tone photoresist (name cut off)",
+   "reason": "EpoClad 50 not in quote"
+  },
+  "setup.substrate": {
+   "verdict": "fix",
+   "claim": "silica coverslips (Menzel Glaeser)",
+   "reason": "170 um not in quote"
+  },
+  "setup.speed": {
+   "verdict": "drop",
+   "reason": "quote has no number"
+  },
+  "setup.power": {
+   "verdict": "fix",
+   "claim": "6 mW to 8.6 mW (with 50 um/s)",
+   "reason": "'in front of the objective' not in quote"
+  },
+  "setup.development": {
+   "verdict": "fix",
+   "claim": "developed in mr-Dev 600, rinsed with iso(propanol)",
+   "reason": "nitrogen dry not in quote"
+  },
+  "setup.post": {
+   "verdict": "fix",
+   "claim": "dropcast onto the coverslips and baked for 10 h",
+   "reason": "120 C and post exposure bake not in quote"
+  },
+  "structures.1.dimensions.1": {
+   "verdict": "drop",
+   "reason": "transition length value cut off in quote"
+  },
+  "structures.2.dimensions.0": {
+   "verdict": "drop",
+   "reason": "final distance value cut off in quote"
+  },
+  "facts.0": {
+   "verdict": "fix",
+   "claim": "Stadium waveguides reached lengths up to 3.8 mm (bend radii down to a value cut off).",
+   "reason": "20 um and 9.1 dB not in quote"
+  },
+  "facts.1": {
+   "verdict": "drop",
+   "reason": "coupling efficiency value cut off"
+  },
+  "facts.2": {
+   "verdict": "fix",
+   "claim": "Structures have dimensions below 300 um x 300 um, the range accessible (with the setup).",
+   "reason": "'piezo stage' and the exact limit wording not in quote"
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "Loss per unit length is smaller than 0.68 dB/mm for a bend (radius cut off).",
+   "reason": "radii 40/50 um and 0.81 dB/mm not in quote"
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "Average insertion losses (11.93 +- 0.33) dB and (11.90 +- 0.39) dB (assignment to radii not in quote).",
+   "reason": "radii not in quote"
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "An outcoupling loss of 9.57 dB (rest cut off).",
+   "reason": "parallel/perpendicular and other values not in quote"
+  },
+  "facts.6": {
+   "verdict": "fix",
+   "claim": "Bend loss decreases up to R = 40 um by approximately 2 dB.",
+   "reason": "plateau, 80 um and rise not in quote"
+  },
+  "facts.7": {
+   "verdict": "fix",
+   "claim": "The dominant source of losses originates from imperfect mode (matching; quote cut off).",
+   "reason": "'matching between sections' not in quote"
+  },
+  "facts.8": {
+   "verdict": "drop",
+   "reason": "quote cut off before the fluorescence value"
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "Y-beam splitters have an insertion loss of 12 dB.",
+   "reason": "adjustable ratio and longer-is-better not in quote"
+  },
+  "facts.10": {
+   "verdict": "fix",
+   "claim": "Insertion loss is the ratio of transmitted and injected power.",
+   "reason": "max-minus-min background removal not in quote"
+  },
+  "models.0": {
+   "verdict": "fix",
+   "claim": "D = C + B*L with D the insertion loss and L the (waveguide length; rest cut off).",
+   "reason": "C and B meaning not in quote"
+  },
+  "models.1": {
+   "verdict": "drop",
+   "reason": "formula not in quote"
+  }
+ },
+ "W4400661853": {
+  "setup.laser": {
+   "verdict": "fix",
+   "claim": "80 MHz repetition rate, 820 nm centre wavelength",
+   "reason": "'mode-locked femtosecond oscillator' not in quote"
+  },
+  "setup.resist": {
+   "verdict": "fix",
+   "claim": "pentaerythritol triacrylate (PETA), 2 g, stirred in a vial",
+   "reason": "DETC amount, co-initiators and suppliers not in quote"
+  },
+  "facts.1": {
+   "verdict": "fix",
+   "claim": "With increasing DPIHFP concentration the nonlinearity changes from N=3 to N=2.",
+   "reason": "DBA behaviour and compound types not in quote"
+  },
+  "facts.2": {
+   "verdict": "fix",
+   "claim": "The bimolecular mechanism dominates over TTA, but lowers the sensitivity of printing.",
+   "reason": "conditions of dominance not in quote"
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "Bimolecular mechanisms are less efficient due to diffusion-controlled reactions, particularly in high-viscosity resins.",
+   "reason": "'fastest route' not in quote"
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "Red-shift to 849 nm with the highest calculated cross section at this wavelength, 279.7 GM.",
+   "reason": "acetonitrile not in quote"
+  },
+  "facts.6": {
+   "verdict": "fix",
+   "claim": "Three-photon absorption coefficient (2.7 +- 0.4) x 10^-79 cm^6 s^2 (second value and wavelengths not in quote).",
+   "reason": "second value and wavelengths not in quote"
+  },
+  "facts.7": {
+   "verdict": "fix",
+   "claim": "Excitation to the singlet state of DETC is a 2PA process.",
+   "reason": "unstable-singlet reasoning not in quote"
+  },
+  "facts.8": {
+   "verdict": "fix",
+   "claim": "A fast and efficient ISC rate of 2x10^10 s-1 (text '1010', exponent not legible).",
+   "reason": "T3 coupling, 18.6 cm-1 and 1e9 not in quote; exponent damaged"
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "The long lifetime of 1.5 s of T1 allows other processes to occur.",
+   "reason": "'calculated' and T3 decay not in quote"
+  },
+  "facts.10": {
+   "verdict": "fix",
+   "claim": "An energy barrier significantly decreases to 5.8 and 3.1 kcal/mol (context cut off).",
+   "reason": "48.8 kcal/mol and DBA not in quote"
+  },
+  "facts.11": {
+   "verdict": "fix",
+   "claim": "The reaction is predominantly controlled by material diffusion rather than by an (alternative; cut off).",
+   "reason": "attribution to Xue not in quote"
+  },
+  "facts.12": {
+   "verdict": "fix",
+   "claim": "Three photons of the same energy bring DETC to the T6 state.",
+   "reason": "T1-to-T6 and radical formation not in quote"
+  },
+  "facts.13": {
+   "verdict": "fix",
+   "claim": "A C-H bond dissociation energy of 17.5 kcal/mol in the T6 state.",
+   "reason": "50.5 kcal/mol in T1 and 'lowest' not in quote"
+  },
+  "facts.14": {
+   "verdict": "fix",
+   "claim": "From the T5 excited state, DETC loses its chemical (stability; quote cut off).",
+   "reason": "decomposition and explanation not in quote"
+  },
+  "facts.15": {
+   "verdict": "fix",
+   "claim": "Higher DETC concentrations are difficult to achieve due to limited solubility.",
+   "reason": "0.25/0.50 wt% and tenfold claim not in quote"
+  },
+  "facts.17": {
+   "verdict": "fix",
+   "claim": "One system operates at 800 nm with a pulse duration of 40 fs.",
+   "reason": "Ti:sapphire amplifiers and 775 nm/170 fs not in quote"
+  },
+  "models.0": {
+   "verdict": "fix",
+   "claim": "The slopes of the fits indicate the nonlinearity of the resist system.",
+   "reason": "line, double-log and N values not in quote"
+  },
+  "models.1": {
+   "verdict": "drop",
+   "reason": "formula not in quote"
+  }
+ },
+ "W3005293145": {
+  "setup.scanning": {
+   "verdict": "fix",
+   "claim": "objective moved in z-direction starting at the bottom surface of the substrate",
+   "reason": "'layer by layer' not in quote"
+  },
+  "setup.development": {
+   "verdict": "fix",
+   "claim": "developed in PGMEA",
+   "reason": "20 min and isopropanol not in quote"
+  },
+  "facts.2": {
+   "verdict": "fix",
+   "claim": "Reflection spectra range from 4.2 to 6 um with the frequency resolution set (value cut off).",
+   "reason": "8 cm-1 not in quote"
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "A Bruker Vertex 80 FTIR spectrometer was used.",
+   "reason": "variable angle accessory not in quote"
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "Angles from 0 to 15 degrees along the Gamma-X direction.",
+   "reason": "1 degree steps not in quote"
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "Spectra match very well and show sharp quadratic boundaries (matching target cut off).",
+   "reason": "'bulk bands' and polarizations not in quote"
+  },
+  "facts.6": {
+   "verdict": "fix",
+   "claim": "The resonances have broadened sufficiently to be effectively unobservable.",
+   "reason": "'lowest contrast of this experiment' not in quote"
+  },
+  "facts.7": {
+   "verdict": "fix",
+   "claim": "Surface state is a leaky resonance with Q ~ 10^3 (text 'Q ~ 103', exponent not legible); the dielectric constant is not in the quote.",
+   "reason": "epsilon 6 not in quote; exponent damaged"
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "Changing the dielectric contrast does not break the screw (symmetry).",
+   "reason": "persistence of Weyl points not in quote"
+  },
+  "models.0": {
+   "verdict": "drop",
+   "reason": "quote does not contain the formula"
+  }
+ },
+ "W2062927078": {
+  "setup.configuration": {
+   "verdict": "fix",
+   "claim": "galvo-scanner-based optical laser lithography",
+   "reason": "'dip-in' not in quote"
+  },
+  "setup.scanning": {
+   "verdict": "fix",
+   "claim": "three-dimensional dip-in (laser lithography)",
+   "reason": "galvo not in quote"
+  },
+  "structures.0.dimensions.1": {
+   "verdict": "fix",
+   "claim": "s/h = 0.05, D1/a = 0.12 fixed in all designs",
+   "reason": "d2/a = 0.04 not in quote"
+  },
+  "structures.0.dimensions.2": {
+   "verdict": "fix",
+   "claim": "h = a times a factor not legible in the text",
+   "reason": "factor lost in quote"
+  },
+  "structures.1.dimensions.0": {
+   "verdict": "drop",
+   "reason": "quote does not state the layer thickness"
+  },
+  "structures.1.dimensions.1": {
+   "verdict": "fix",
+   "claim": "layer 1: d1/a = 1.88%, D2/a = 13.4%; layer 2: d1/a = 1.34%",
+   "reason": "layer 2 D2/a not in quote"
+  },
+  "facts.0": {
+   "verdict": "drop",
+   "reason": "quote cut off before the relation"
+  },
+  "facts.1": {
+   "verdict": "fix",
+   "claim": "Parts away from the tips do not significantly influence the elastic properties.",
+   "reason": "only 'other parts do not significantly influence elastic properties' in quote"
+  },
+  "facts.2": {
+   "verdict": "fix",
+   "claim": "Pentamode metamaterials have a shear modulus G orders of magnitude smaller than their (bulk modulus, cut off).",
+   "reason": "Poisson ratio not in quote"
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "Polymer bulk modulus B0 = 5 x 10^9 Pa (text '109', exponent not legible).",
+   "reason": "density, Poisson ratio not in quote; exponent damaged"
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "Results agree to within less than 1% relative difference (quantities not in quote).",
+   "reason": "compared quantities not in quote"
+  },
+  "facts.5": {
+   "verdict": "drop",
+   "reason": "quote ends before the formula"
+  },
+  "facts.6": {
+   "verdict": "fix",
+   "claim": "A frequency corresponds to an absolute frequency of 4.3 MHz.",
+   "reason": "a/lambda = 0.5, a=40 um not in quote"
+  },
+  "facts.7": {
+   "verdict": "fix",
+   "claim": "10 x 10 x 10 = 10^3 extended fcc unit cells (text '103').",
+   "reason": "'about ten hours' not in quote"
+  },
+  "facts.8": {
+   "verdict": "drop",
+   "reason": "quote does not say what takes half a year"
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "Filling fractions of fabricated metamaterials have been as small as a few per cent.",
+   "reason": "order-of-magnitude density claim not in quote"
+  },
+  "models.0": {
+   "verdict": "drop",
+   "reason": "quote cut off before any relation"
+  },
+  "models.1": {
+   "verdict": "drop",
+   "reason": "quote ends before the formula"
+  }
+ },
+ "W2917736247": {
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "Proliferation was enhanced up to 170% with respect to hexag(onal structures; rest cut off).",
+   "reason": "Hohmann, square grids, osteoblast not in quote"
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "Epithelial cells (as named in the quote) almost doubled their cellular volume when cultured (in 3D, cut off).",
+   "reason": "fibroblasts, wheel-like scaffolds not in quote"
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "3D scaffolds increased the migratory speed of mesenchymal tumor cells.",
+   "reason": "Tayalia and woodpile not in quote"
+  },
+  "facts.6": {
+   "verdict": "fix",
+   "claim": "Cells were more likely to cross scaffold facets with lower (value cut off).",
+   "reason": "Lemma, Young's modulus not in quote"
+  },
+  "facts.7": {
+   "verdict": "fix",
+   "claim": "Two-component scaffolds with protein-repellent and protein-binding (materials).",
+   "reason": "DLW, spatial adhesion spots and cell shape not in quote"
+  }
+ },
+ "W2114725128": {
+  "facts.0": {
+   "verdict": "fix",
+   "claim": "The paper combines direct laser writing and silver chemical vapour deposition.",
+   "reason": "'3D analogues of EBL and evaporation' not in quote"
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "Photonic metamaterials were fabricated by electron-beam lithography and evaporation of metal films, both well-established 2D technologies.",
+   "reason": "'most' and 'before this work' not in quote"
+  }
+ },
+ "W4404252104": {
+  "setup.machine": {
+   "verdict": "fix",
+   "claim": "home-built new setup for multi-photon multi-focus printing",
+   "reason": "Quote names only a new multi-photon multi-focus setup; galvos, piezo, stages not in it."
+  },
+  "setup.laser": {
+   "verdict": "fix",
+   "claim": "80 MHz repetition rate, 140 fs sech2 pulses",
+   "reason": "Quote gives only repetition rate and pulse duration; Ti:Sa, 790 nm, 3.7 W absent."
+  },
+  "setup.resist": {
+   "verdict": "fix",
+   "claim": "NPI with 0.5 wt% BBK photoinitiator",
+   "reason": "Quote shows only NPI with 0.5 wt% BBK; IP-DIP and KIT synthesis not stated."
+  },
+  "setup.scanning": {
+   "verdict": "fix",
+   "claim": "two galvanometric mirrors (GX, GY) for beam steering",
+   "reason": "Quote mentions only the two galvanometric mirrors; stages not in it."
+  },
+  "setup.power": {
+   "verdict": "fix",
+   "claim": "estimated 19.5 mW per focus",
+   "reason": "Quote gives only the 19.5 mW per focus estimate; 954 mW not stated."
+  },
+  "setup.hatching_slicing": {
+   "verdict": "fix",
+   "claim": "300 nm and hatching distance 200 nm",
+   "reason": "Quote gives one pair (300 nm / hatching 200 nm), no carrier-particle values, object not named."
+  },
+  "setup.development": {
+   "verdict": "fix",
+   "claim": "2 x 5 min in IPA (PGMEA step not in quote)",
+   "reason": "Quote carries only the 2 x 5 min IPA step; PGMEA step absent."
+  },
+  "setup.post": {
+   "verdict": "fix",
+   "claim": "fume-hood drying; supercritically dried in CO2",
+   "reason": "Leica not named in quote."
+  },
+  "facts.0": {
+   "verdict": "fix",
+   "claim": "The two-photon Sparrow limit in the lateral direction is around a quarter of the free-space wavelength, 200 nm.",
+   "reason": "800 nm and NA 1.4 not in quote."
+  },
+  "facts.2": {
+   "verdict": "fix",
+   "claim": "A hundredfold increase in print rate comes with only a tenfold increase in the quantity named after \"only to a\" (text cut off).",
+   "reason": "Quote is cut off; power and the speed-before-foci conclusion not stated."
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "The PSF broadening factor of 1.77 gives an approximate (1.77)^2 = 3.13-fold decrease in peak intensity.",
+   "reason": "Quote carries only (1.77)^2 = 3.13-fold peak intensity decrease; spacing, voxel size and wavelengths not stated."
+  },
+  "facts.8": {
+   "verdict": "fix",
+   "claim": "Using M_DOE = 3 together with the MLA raises M_eff to about 300 without increasing the angular dispersion.",
+   "reason": "Quote carries only M_DOE = 3 to M_eff about 300 without more angular dispersion; 1.77% not stated."
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "The setup produces a 7 x 7 focus array (nearest-neighbour spacing value not in quote).",
+   "reason": "Quote gives a 7 x 7 array with nearest-neighbour (spacing cut off); 60 um and 600 um not stated."
+  },
+  "facts.10": {
+   "verdict": "fix",
+   "claim": "Anti-reflection coating reduced intensity reflection loss from 6.38% (uncoated) to 3.46% (one side coated).",
+   "reason": "Coating materials and thicknesses not in quote."
+  },
+  "facts.11": {
+   "verdict": "fix",
+   "claim": "The achieved precision, a fraction of the incident wavelength, is hard to improve further.",
+   "reason": "Numbers 71 nm and 50 nm not in quote."
+  },
+  "facts.12": {
+   "verdict": "fix",
+   "claim": "The average voxel size across the array was calculated as 690 nm.",
+   "reason": "Quote supports only the 690 nm average voxel size; the +/-13% is absent."
+  },
+  "facts.13": {
+   "verdict": "fix",
+   "claim": "Combined, the advance leads to a ten times increased print speed.",
+   "reason": "Quote carries only a ten-times increased print speed; 7x7 vs 3x3, 1 m/s vs 0.5 m/s not stated."
+  },
+  "facts.14": {
+   "verdict": "fix",
+   "claim": "An earlier setup printed at approximately 107 voxels/s (probably 10^7; the exponent is not legible in the text).",
+   "reason": "Only the earlier rate (text shows 107, exponent not legible) is in the quote; new rates and year absent."
+  },
+  "facts.15": {
+   "verdict": "fix",
+   "claim": "Earlier work used a scanning velocity of v = 0.145 m/s.",
+   "reason": "Quote gives only v = 0.145 m/s used earlier; 7x slower and 50 sub-jobs absent."
+  },
+  "facts.17": {
+   "verdict": "fix",
+   "claim": "Each wafer holds 415,373 carrier particles, printed in 8 hours.",
+   "reason": "Quote gives only 415,373 particles per wafer printed in 8 hours; wafer counts and totals absent."
+  },
+  "facts.18": {
+   "verdict": "fix",
+   "claim": "Coarser hatching and slicing parameters than usual were used for the particles.",
+   "reason": "Quote only says coarser hatching/slicing than usual was used; colour cause and roughening not shown."
+  },
+  "facts.19": {
+   "verdict": "fix",
+   "claim": "The substrate was afterwards rotated at 67 rps for 60 s.",
+   "reason": "Quote supports only substrate rotated at 67 rps for 60 s; PVA, 7 wt%, bake, water not stated."
+  },
+  "facts.20": {
+   "verdict": "fix",
+   "claim": "The mixture was held at 35 degC for 12 hours until the photoinitiator dissolved.",
+   "reason": "Quote shows only 35 degC for 12 hours until the photoinitiator (dissolved); stirring and materials not stated."
+  },
+  "facts.21": {
+   "verdict": "fix",
+   "claim": "The setup has already sent about 1 W of average femtosecond-laser power.",
+   "reason": "Quote only says about 1 W average femtosecond power already sent; objective, duration, damage not stated."
+  },
+  "models.0": {
+   "verdict": "fix",
+   "claim": "g is the DOE spatial period (grating constant) in the angular dispersion relation.",
+   "reason": "Quote only defines g as the DOE spatial period; formula not in it."
+  },
+  "models.2": {
+   "verdict": "fix",
+   "claim": "M is a new quantity that expresses the focus displacement.",
+   "reason": "Quote only says M is a new quantity expressing the focus displacement; formulas absent."
+  },
+  "models.3": {
+   "verdict": "drop",
+   "reason": "Quote is a fragment (Rp = 80 MHz and a pulse...); none of the formulas are in it."
+  }
+ },
+ "W4281612030": {
+  "setup.configuration": {
+   "verdict": "fix",
+   "claim": "writing at a distance of about 100 to 150 um",
+   "reason": "Quote gives only writing distance about 100 to 150 um; face-down and silver resist glass not stated."
+  },
+  "setup.resist": {
+   "verdict": "fix",
+   "claim": "2D silver resist consisting of silver perchlorate (further components cut off)",
+   "reason": "Quote is cut after silver perchlorate; water and citrate not shown."
+  },
+  "setup.substrate": {
+   "verdict": "fix",
+   "claim": "multimode fibre, 50 um core diameter (Thorlabs FG050LGA)",
+   "reason": "Quote gives only the 50 um core diameter fibre (Thorlabs FG050LGA); cladding, epoxy, wires absent."
+  },
+  "setup.scanning": {
+   "verdict": "fix",
+   "claim": "calibrated stage of the PPGT used as scale reference",
+   "reason": "Quote says only the calibrated PPGT stage is the scale reference."
+  },
+  "setup.hatching_slicing": {
+   "verdict": "fix",
+   "claim": "1.5 um slicing distance, 0.3 um hatching step",
+   "reason": "Number of slices not in quote."
+  },
+  "setup.post": {
+   "verdict": "fix",
+   "claim": "structure kept in the solution for 6 minutes in total",
+   "reason": "Quote gives only 6 minutes total in the solution; 0.8 V and purpose absent."
+  },
+  "facts.0": {
+   "verdict": "fix",
+   "claim": "After galvanisation the antenna had an ohmic resistance of 0.51 ohm.",
+   "reason": "Quote gives only R = 0.51 ohm; as-written resistance and cracks not stated."
+  },
+  "facts.1": {
+   "verdict": "fix",
+   "claim": "A 2.5D resist (for higher structures) failed to produce sufficient structures.",
+   "reason": "Quote says only that a 2.5D resist failed; overheating cause not stated."
+  },
+  "facts.2": {
+   "verdict": "fix",
+   "claim": "The voltage in the galvanic solution was set to 0.8 V.",
+   "reason": "Quote gives only 0.8 V; commercial electrolyte and surfactant absent."
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "The antenna resonance is at 2.846 GHz with a width of 6.9 MHz.",
+   "reason": "Quote gives only 6.9 MHz around 2.846 GHz; -22 dB and the 3 dB definition not stated."
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "The resonance wavelength corresponds to about 104.46 mm.",
+   "reason": "Quote gives only lambda_res about 104.46 mm; 2.87 GHz and multiple not stated."
+  },
+  "facts.7": {
+   "verdict": "fix",
+   "claim": "The numerical apertures are 0.50 for the microscope objective and 0.22 for the endoscope.",
+   "reason": "Quote gives only the two NAs; 5:1 ratio not stated."
+  },
+  "facts.8": {
+   "verdict": "fix",
+   "claim": "Almost no ODMR signal was observed from such a device (condition cut off in quote).",
+   "reason": "Quote is cut; the device lacking the DLW structure and the current-carrying conclusion are not shown."
+  },
+  "facts.9": {
+   "verdict": "drop",
+   "reason": "Quote starts mid-phrase (\"creasing distance\"); which quantity and direction is unreadable, distance sensor not stated."
+  },
+  "facts.11": {
+   "verdict": "fix",
+   "claim": "Test sample: microdiamonds with 3.5 ppm NV doping (Adamas Nanotechnologies).",
+   "reason": "Quote gives only 3.5 ppm NV doping from Adamas; 15 um size absent."
+  },
+  "models.0": {
+   "verdict": "fix",
+   "claim": "P_L = 4/(3 sqrt 3) is a factor for the maximum slope of a resonance line in the sensitivity formula.",
+   "reason": "Quote gives only P_L = 4/(3 sqrt 3) (garbled) as a factor for the maximum slope; rest of formula absent."
+  },
+  "models.1": {
+   "verdict": "fix",
+   "claim": "In the Rabi fit, y0 is the offset and Omega is the Rabi frequency.",
+   "reason": "Quote only defines y0 as offset and Omega as Rabi frequency; formula not shown."
+  }
+ },
+ "W2609416912": {
+  "setup.post": {
+   "verdict": "fix",
+   "claim": "infiltrated sample baked on a hotplate to solidify the SU8",
+   "reason": "SU8-2 and Microchem not in quote; only the infiltrated sample baked."
+  },
+  "facts.1": {
+   "verdict": "fix",
+   "claim": "The structure is put onto a grid to minimise stress from shrinkage during development.",
+   "reason": "Quote only gives stress reduction by a grid; uniform shrinkage and resist removal absent."
+  },
+  "facts.2": {
+   "verdict": "fix",
+   "claim": "A higher index contrast of 0.05 reduces bending losses.",
+   "reason": "Quote gives only reduced bending losses at delta n = 0.05; comparison to femtosecond writing absent."
+  },
+  "facts.3": {
+   "verdict": "drop",
+   "reason": "Quote is cut before the index change values; the 6e-4 to 1e-3 figures are not in it."
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "The sample length can be reduced to about half a millimetre.",
+   "reason": "Quote supports only a sample length of about half a millimetre."
+  },
+  "facts.6": {
+   "verdict": "fix",
+   "claim": "The fabrication method gives circular cross-sections of the waveguide channels.",
+   "reason": "Quote supports circular cross-sections only; comparison with femtosecond writing is not in it."
+  },
+  "facts.8": {
+   "verdict": "fix",
+   "claim": "Averaged defect coupling c_d is about 70% of c, for the phase-shifted defect 150% of c, for the straight defect 180% of c (first defect type not in quote).",
+   "reason": "Quote does not show which defect the 70% belongs to, nor the strong set."
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "A wavelength of 810 nm was used on the sample with bigger a (weak dynamic defects).",
+   "reason": "Quote supports 810 nm for the weak set only; 710 nm and the reason absent."
+  },
+  "facts.10": {
+   "verdict": "fix",
+   "claim": "Intensity decreases dramatically in the case of overlapping waveguides.",
+   "reason": "Quote only says intensity decreases dramatically with overlapping waveguides; mode mismatch and back-scatter point absent."
+  },
+  "facts.11": {
+   "verdict": "fix",
+   "claim": "In all studied defect cases no scattering into the bulk occurs.",
+   "reason": "Only no scattering into the bulk is carried; going around/through the defect is cut off."
+  },
+  "facts.12": {
+   "verdict": "fix",
+   "claim": "The losses are mainly absorption and bending losses.",
+   "reason": "Quote says only losses are mainly absorption and bending; exponential decay absent."
+  },
+  "facts.13": {
+   "verdict": "fix",
+   "claim": "The simulations used the OptiBPM software (Optiwave), which relies on the beam propagation method.",
+   "reason": "Quote supports OptiBPM beam propagation method only; agreement with measurement absent."
+  },
+  "models.0": {
+   "verdict": "fix",
+   "claim": "Light propagation in waveguide systems is described by the paraxial Helmholtz equation.",
+   "reason": "Quote names the paraxial Helmholtz equation; the written equation is not in it."
+  },
+  "models.1": {
+   "verdict": "fix",
+   "claim": "Due to the vector potential the coupling c acquires an additional phase, the Peierls phase.",
+   "reason": "Quote says only that the coupling gains an extra phase (Peierls phase) from the vector potential; formula absent."
+  },
+  "models.3": {
+   "verdict": "fix",
+   "claim": "The evolution operator U(Z) describes how the light intensity evolves in the coupled waveguide system within a period Z.",
+   "reason": "Quote says only that U(Z) describes the intensity evolution within a period Z; exponential form absent."
+  }
+ },
+ "W2964123204": {
+  "setup.power": {
+   "verdict": "fix",
+   "claim": "reference power 50 mW (average, at the backfocal aperture of 7.3 mm diameter)",
+   "reason": "Quote gives only the 50 mW reference at the backfocal aperture; 65% and 37% absent."
+  },
+  "facts.0": {
+   "verdict": "fix",
+   "claim": "Bulk IP-Dip cubes of two exposure doses show thermal length-expansion coefficients of +5e-5 per K and +9e-5 per K (which dose gives which is not in the quote).",
+   "reason": "Quote gives +5e-5 and +9e-5 per K without the 60% and 40% factors or which is which."
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "The two-component lattice has an average effective thermal length-expansion coefficient of -5e-5 per K (second value in brackets also -5e-5).",
+   "reason": "Quote shows -5e-5 per K for both values; 20 K and 10 K not stated."
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "In the two-component sample the modulus of the expansion coefficient is 25% larger along y than along x.",
+   "reason": "Cause (fabrication imperfections) not in quote."
+  },
+  "facts.7": {
+   "verdict": "fix",
+   "claim": "For a temperature difference of about 20 K, relative length changes of about 1e-3 are expected.",
+   "reason": "Quote gives only relative length change about 1e-3 for 20 K; pixel remark absent."
+  },
+  "facts.10": {
+   "verdict": "fix",
+   "claim": "Calculation shows the sign of the effective expansion coefficient reverses around an expansion coefficient of component B of about +5e-5 per K.",
+   "reason": "A fixed at +4e-5 not in quote."
+  },
+  "models.0": {
+   "verdict": "fix",
+   "claim": "For sufficiently pronounced rotations the crossing points move towards each other and the effective thermal length-expansion of the micro-lattice becomes negative.",
+   "reason": "Quote supports only that sufficiently pronounced rotations move crossing points together, giving negative expansion."
+  }
+ },
+ "W3041580974": {
+  "setup.machine": {
+   "verdict": "fix",
+   "claim": "a custom-built setup was used first for the DLW attempt",
+   "reason": "Only the custom-built setup is in the quote; commercial 780 nm result absent."
+  },
+  "setup.resist": {
+   "verdict": "fix",
+   "claim": "0.2 g/mL tBuPEG in the resist",
+   "reason": "Quote is cut after 0.2 g/mL tBuPEG; solvent, bisTAD, MW absent."
+  },
+  "setup.power": {
+   "verdict": "fix",
+   "claim": "10 mW measured at the entrance pupil of the objective",
+   "reason": "Quote gives only 10 mW at the entrance pupil; threshold only in a different quote."
+  },
+  "setup.development": {
+   "verdict": "drop",
+   "reason": "Quote is cut right after \"After development in\"; acetonitrile not stated."
+  },
+  "facts.0": {
+   "verdict": "fix",
+   "claim": "Crosslinking occurs via multiphoton absorption without the need for any photoinitiator.",
+   "reason": "Quote supports only multiphoton absorption without need for a photoinitiator."
+  },
+  "facts.1": {
+   "verdict": "fix",
+   "claim": "Different laser wavelengths ranging from 700 to 1000 nm were screened.",
+   "reason": "780 nm commercial result not in this quote."
+  },
+  "facts.2": {
+   "verdict": "fix",
+   "claim": "DLW was also successful at 780 nm center wavelength.",
+   "reason": "Quote says 780 nm center worked but not that it was a commercial system."
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "The writing conditions were above the threshold of about 8 to 9 mW.",
+   "reason": "Quote only carries threshold of about 8-9 mW; 100 um/s and 10 mW absent."
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "A cube threshold of 8.3 mW was found, in good agreement with the line-pattern threshold values.",
+   "reason": "Quote carries 8.3 mW agreeing with line threshold values; 7.5-9.1 mW range absent."
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "The writing relies on an underlying multiphoton absorption process, a prerequisite for (high-resolution 3D structures; text cut off).",
+   "reason": "Quote only says an underlying multiphoton process is a prerequisite; threshold nonlinearity inference not shown."
+  },
+  "facts.6": {
+   "verdict": "drop",
+   "reason": "Quote says only that blanks were subjected to DLW conditions; the outcome is absent."
+  },
+  "facts.7": {
+   "verdict": "fix",
+   "claim": "Structures collapsed upon drying (Figure S14).",
+   "reason": "Quote says only that something collapsed upon drying; objects and imaging absent."
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "Structures completely vanished within 24 h.",
+   "reason": "Quote only says completely vanished within 24 h; ropes, water, 37 C absent."
+  },
+  "facts.10": {
+   "verdict": "fix",
+   "claim": "Structures written at higher laser powers were erased completely after 36 h.",
+   "reason": "Pillars not named in the quote."
+  },
+  "facts.12": {
+   "verdict": "fix",
+   "claim": "The dense cuboids showcased a better stability, related to crosslinking density (text cut off).",
+   "reason": "Quote is cut; power-to-crosslinking link and faster low-power degradation not stated."
+  },
+  "facts.13": {
+   "verdict": "drop",
+   "reason": "Quote is cut off after \"laser powers during the lithographic writing process allowed\"; no definite fact."
+  },
+  "facts.14": {
+   "verdict": "fix",
+   "claim": "A support structure was added underneath the pillars of the boxing rings.",
+   "reason": "Quote supports a support structure under the pillars of the boxing rings; purpose not shown."
+  }
+ },
+ "W2909984121": {
+  "setup.machine": {
+   "verdict": "fix",
+   "claim": "setup modified to include a 640 nm laser diode",
+   "reason": "Quote gives only the 640 nm laser diode modification; home-built not stated."
+  },
+  "setup.laser": {
+   "verdict": "fix",
+   "claim": "pulses with a center wavelength of 820 nm",
+   "reason": "Quote supports only pulses centred at 820 nm; Ti:Sa, mode-locking, cw diode absent."
+  },
+  "setup.resist": {
+   "verdict": "fix",
+   "claim": "copolymer with 14 mol% STP, Mn 6100 g/mol, dissolved in acetophenone",
+   "reason": "Quote gives 14 mol% STP, Mn 6100 g/mol, dissolved in aceto(phenone); MMA and 40 wt% absent."
+  },
+  "setup.development": {
+   "verdict": "fix",
+   "claim": "washed away by development in toluene (followed by a further step not in quote)",
+   "reason": "Quote ends at \"toluene followed by\"; IPA and nitrogen not shown."
+  },
+  "facts.1": {
+   "verdict": "fix",
+   "claim": "The order of nonlinearity was found to be 1.84, in agreement with the expected two-photon behaviour.",
+   "reason": "Quote has no mention of super-pulsing or threshold method."
+  },
+  "facts.2": {
+   "verdict": "fix",
+   "claim": "Above approximately 0.3 mW depletion power the threshold power decreases again (attribution cut off in quote).",
+   "reason": "Attribution is cut off in the quote."
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "Depletion light arriving more than 4 us after the excitation light (result cut off in quote).",
+   "reason": "Quote only says depletion light arrived > 4 us after excitation; the effect and network-time interpretation not shown."
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "The thinnest lines with excitation alone had an FWHM of around 55 nm.",
+   "reason": "Quote supports only about 55 nm FWHM written at an excitation power (value cut); 104 nm and 0.69 mW absent."
+  },
+  "facts.8": {
+   "verdict": "fix",
+   "claim": "The diffraction limit for the employed setup is 207 nm.",
+   "reason": "Quote gives only the 207 nm diffraction limit; Abbe criterion, wavelength and NA absent."
+  },
+  "facts.10": {
+   "verdict": "fix",
+   "claim": "Grains on the order of 30-40 nm are found; their origin remains unclear.",
+   "reason": "Quote has only grains of 30-40 nm of unclear origin; limiting thin lines not stated."
+  },
+  "facts.12": {
+   "verdict": "drop",
+   "reason": "Quote is cut off (\"it was possible to write through a region that has\"); re-formation of STP not stated."
+  }
+ },
+ "W2092878684": {
+  "setup.post": {
+   "verdict": "fix",
+   "claim": "metallised by high-vacuum electron-beam evaporation of silver",
+   "reason": "Quote supports only metallisation by high-vacuum e-beam evaporation of silver; SiO2, 65 deg, azimuths absent."
+  },
+  "facts.2": {
+   "verdict": "fix",
+   "claim": "The maximum figure of merit FOM = Re(n)/Im(n) is 1.3.",
+   "reason": "Comparison to double-fishnet metamaterials not in quote."
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "The surface normal and the axis of evaporation include a fixed angle of 65 degrees.",
+   "reason": "Quote gives only the 65 degree angle; the purpose is not stated."
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "During evaporation the azimuth angle is brought to four different positions so that the SU-8 side walls are coated as well.",
+   "reason": "Bare substrate is not in the quote."
+  },
+  "facts.7": {
+   "verdict": "fix",
+   "claim": "The overall structure lacks inversion symmetry along the optical axis (surface normal).",
+   "reason": "Quote supports only lack of inversion symmetry; reflectance/transmittance consequence absent."
+  },
+  "models.0": {
+   "verdict": "drop",
+   "reason": "Quote is cut off (\"connected via\"); the matrix relation is not in it."
+  },
+  "models.1": {
+   "verdict": "fix",
+   "claim": "The effective metamaterial parameters are retrieved by exactly matching the complex reflectance (further matching quantities cut off).",
+   "reason": "Quote cut after \"exactly matching the complex reflectance\"; transmittance, slab and numerical result absent."
+  }
+ },
+ "W4408414727": {
+  "facts.0": {
+   "verdict": "fix",
+   "claim": "Product dimensions range from nanometres to centimetres.",
+   "reason": "Quote gives only the nm-to-cm product dimension range."
+  },
+  "facts.11": {
+   "verdict": "fix",
+   "claim": "The authors state that, to their knowledge, the cited work is the first description of MP3DL (work not named in quote).",
+   "reason": "Quote does not name Maruo et al. or 1997."
+  },
+  "facts.12": {
+   "verdict": "fix",
+   "claim": "The cited article introduces the dip-in approach (authors not named in quote).",
+   "reason": "Quote does not name Bueckmann or the year."
+  },
+  "facts.13": {
+   "verdict": "fix",
+   "claim": "The cited work presents high-throughput parallelized MP3DL using a static diffractive optical element (authors not named in quote).",
+   "reason": "Quote does not name Hahn et al."
+  }
+ },
+ "W4417326929": {
+  "setup.power": {
+   "verdict": "fix",
+   "claim": "100 % laser power = 68 mW at the entrance pupil of the 63x objective",
+   "reason": "Quote gives only the 100 % = 68 mW reference, not the 1.5x factor or the 20/35 % thresholds."
+  },
+  "setup.hatching_slicing": {
+   "verdict": "fix",
+   "claim": "parallel lines 100 nm apart",
+   "reason": "Quote gives only parallel lines 100 nm apart; z adjustment and top-surface-only are not stated."
+  },
+  "structures.3.dimensions.0": {
+   "verdict": "fix",
+   "claim": "step height = about 230 nm",
+   "reason": "Quote gives the step height only; its cause (self-interference, dip-in) is not in it."
+  },
+  "facts.1": {
+   "verdict": "fix",
+   "claim": "Thermal techniques for photon-gas potentials are, because they rely on thermal effects, limited in spatial resolution to a few micrometres.",
+   "reason": "Quote says thermal techniques are limited to a few micrometres; that DLW avoids this is not stated."
+  },
+  "facts.2": {
+   "verdict": "fix",
+   "claim": "The voxel radius in the DLW process is about 50 nm.",
+   "reason": "Quote only gives the DLW voxel radius of about 50 nm; the role as lateral extent of the path-length change is not in the fragment."
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "The slope of the printed potential wall is 36 nm/50 nm = 0.72, of order one, which exceeds the slopes of the other techniques the authors cite.",
+   "reason": "Quote gives 36 nm/50 nm = 0.72 and that it exceeds the other slopes; the values 0.014 and 0.092 are not in it."
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "The empty cavity has a finesse of about 105 as printed in the text (probably 10^5; the exponent is not legible).",
+   "reason": "Quote has no wavelength range (570 to 600 nm) and the exponent of the finesse is damaged."
+  },
+  "facts.6": {
+   "verdict": "fix",
+   "claim": "The coating transmits more than 80 % of the light of the pump laser.",
+   "reason": "Quote does not state the 532 nm pump wavelength."
+  },
+  "facts.7": {
+   "verdict": "fix",
+   "claim": "Ethylene glycol has a refractive index of 1.44, creating a refractive index difference to the polymer.",
+   "reason": "Quote gives only ethylene glycol 1.44 and an index difference; IP-Dip 1.55, 0.11 and 580 nm are not in it."
+  },
+  "facts.8": {
+   "verdict": "drop",
+   "reason": "Quote is a fragment with no number; 475 nm and 36 nm are not in it."
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "Printed polymer structures do not deform or damage the underlying Bragg layers, preserving the high cavity finesse.",
+   "reason": "Quote does not say the polymer can be removed to reuse the mirror."
+  },
+  "facts.12": {
+   "verdict": "fix",
+   "claim": "The authors observe mode splitting two orders of magnitude larger than earlier work, due to the higher spatial resolution.",
+   "reason": "Quote gives only splitting two orders of magnitude larger due to higher spatial resolution; the 50 GHz figure and steeper walls are not in it."
+  },
+  "facts.13": {
+   "verdict": "fix",
+   "claim": "The reflection of the writing laser on the dielectric coating causes self-interference in the focus.",
+   "reason": "Quote gives only that reflection of the writing laser on the coating causes self-interference in the focus; the 230 nm steps and dip-in are not in it."
+  },
+  "facts.14": {
+   "verdict": "fix",
+   "claim": "In the dip-in configuration the photoresist serves directly as the immersion medium of the objective.",
+   "reason": "Quote does not say the structure is written upside down."
+  },
+  "facts.15": {
+   "verdict": "fix",
+   "claim": "The working distance of the Plan-Apochromat 63x/1.4 oil objective is 360 um.",
+   "reason": "Quote gives only 360 um (the objective working distance); the substrate-thinning procedure is not in it."
+  },
+  "facts.17": {
+   "verdict": "fix",
+   "claim": "The polymerization threshold is at 20 % laser power in the dip-in configuration and at 35 % in the immersion configuration.",
+   "reason": "Quote gives only the thresholds of 20 % (dip-in) and 35 % (immersion); 1.5x, 68 mW and the reason are not in it."
+  },
+  "facts.18": {
+   "verdict": "fix",
+   "claim": "The mirrors are brought close to each other to reach a low longitudinal mode number q of about 10.",
+   "reason": "Quote gives only a low q of about 10; 580 nm and 2 um are not in it."
+  },
+  "models.0": {
+   "verdict": "fix",
+   "claim": "The first term of the photon mode energy equation is the rest mass energy, the ground state energy in the cavity.",
+   "reason": "Quote only says the first term is the rest-mass/ground-state energy; the equation is not in it."
+  },
+  "models.1": {
+   "verdict": "drop",
+   "reason": "Quote only announces the formula; the formula is not in it."
+  },
+  "models.3": {
+   "verdict": "fix",
+   "claim": "SSH chain band structure: two bands with a band gap of size 2|Ji-Jo|.",
+   "reason": "Quote supports only two bands with a gap of 2|Ji-Jo|; band width and topological phases are not in it."
+  }
+ },
+ "W4311455492": {
+  "facts.0": {
+   "verdict": "fix",
+   "claim": "Short and intense laser pulses with intensities in the range of 1 TW/cm2 are typically required for two-photon absorption.",
+   "reason": "Quote does not mention matching one-photon cross sections."
+  },
+  "facts.1": {
+   "verdict": "fix",
+   "claim": "Without any nonlinearity, exposure dose accumulates essentially everywhere for complex large three-dimensional objects.",
+   "reason": "Quote says dose accumulates essentially everywhere; it does not say volumetric printing is impossible."
+  },
+  "facts.2": {
+   "verdict": "fix",
+   "claim": "The tails of the focus asymptotically have a Lorentzian rather than Gaussian shape.",
+   "reason": "Quote does not say the tails are along the optical axis."
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "The authors nickname such processes (effectively two-photon-like) \"(1+1)-photon absorption\".",
+   "reason": "Quote only gives the nickname; cw sources are not in it."
+  },
+  "facts.6": {
+   "verdict": "fix",
+   "claim": "A cited work (Ref. 32) has recently obtained 2 um printed line widths.",
+   "reason": "Quote only says Ref. 32 obtained 2 um line widths; the coating with photoinitiator and removal of the limit are not in it."
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "In recent two-step absorption examples the lifetime of the triplet intermediate state has been shown to be 100 us or below.",
+   "reason": "Quote gives only triplet lifetimes of 100 us or below; the sensitivity and speed trade-off is not in it."
+  },
+  "facts.10": {
+   "verdict": "fix",
+   "claim": "The lifetime of the latent merocyanine state can exceed 5 s.",
+   "reason": "Quote says only that the lifetime can exceed 5 s; the five-orders comparison and spiropyran are not in it."
+  },
+  "facts.11": {
+   "verdict": "fix",
+   "claim": "These bimolecular processes are also proportional to the square of the local light intensity.",
+   "reason": "Quote gives only that these bimolecular processes scale with the square of the local intensity; triplet-triplet annihilation and diffusion limitation are not in it."
+  },
+  "facts.14": {
+   "verdict": "fix",
+   "claim": "Some printers achieve printing rates of merely a few hundred voxels/s.",
+   "reason": "Quote does not name filament extruders or tabletop printers."
+  },
+  "facts.16": {
+   "verdict": "fix",
+   "claim": "The smallest published voxel sizes range down to almost 1 um.",
+   "reason": "Quote does not name triplet-triplet-annihilation printing."
+  },
+  "facts.17": {
+   "verdict": "fix",
+   "claim": "One-color two-step absorption at 405 nm has led to the smallest voxel sizes.",
+   "reason": "Quote says only that this led to the smallest voxel sizes; best resolution and surpassing two-photon are not in it."
+  },
+  "facts.19": {
+   "verdict": "fix",
+   "claim": "A print took 1 h 50 min in total, giving an estimated scan speed of 2.5 mm/s.",
+   "reason": "Quote gives only 1 h 50 min and 2.5 mm/s; intensity, power, 637 nm are not in it."
+  },
+  "facts.20": {
+   "verdict": "fix",
+   "claim": "A print was made with a focus scan speed of 21 mm/s.",
+   "reason": "Quote gives only the 21 mm/s scan speed; 561 nm and the intensity are not in it."
+  },
+  "facts.22": {
+   "verdict": "fix",
+   "claim": "The exponent can also be smaller than two and approach unity from above.",
+   "reason": "Quote gives only that the exponent can be below two and approach unity; cause and proximity effect are not in it."
+  },
+  "facts.23": {
+   "verdict": "fix",
+   "claim": "Oxygen spatially confines the polymerized volume, improving the 3D printing resolution.",
+   "reason": "Quote does not say oxygen quenching raises the threshold power."
+  },
+  "facts.24": {
+   "verdict": "fix",
+   "claim": "If a diffusing species is involved, the effective excitation profile is no longer solely determined by the laser focus.",
+   "reason": "Quote only says the effective excitation profile is no longer solely set by the laser focus."
+  },
+  "facts.25": {
+   "verdict": "fix",
+   "claim": "Intensities for (1+1)-photon printing are much lower than the peak intensities of order 1012 W/cm2 (probably 10^12; exponent not legible) in two-photon nanoprinting.",
+   "reason": "Quote gives only the two-photon value of order 1012 W/cm2 (exponent damaged) and that (1+1) values are much lower; 10^1 to 10^5 is not in it."
+  },
+  "facts.26": {
+   "verdict": "fix",
+   "claim": "State-of-the-art light-emitting diodes are capable of emitting about 100 W/cm2.",
+   "reason": "Quote does not say it is insufficient for some approaches."
+  },
+  "facts.28": {
+   "verdict": "fix",
+   "claim": "A cited approach reduced the voxel size by about a factor of two with respect to the diffraction barrier along all three spatial directions.",
+   "reason": "Quote gives a factor of two along all three directions relative to the diffraction barrier; STED-inspired two-photon and the volume factor are not in it."
+  },
+  "facts.29": {
+   "verdict": "fix",
+   "claim": "Typical triplet-state lifetimes are on the order of micro- and milliseconds.",
+   "reason": "Quote gives only micro- to millisecond triplet lifetimes; the STED comparison is not in it."
+  },
+  "models.1": {
+   "verdict": "fix",
+   "claim": "One-color two-step absorption rate: rate ~ I^2",
+   "reason": "Quote supports rate ~ I^2 only; the exponent caveat is not in it."
+  }
+ },
+ "W3126261169": {
+  "setup.machine": {
+   "verdict": "fix",
+   "claim": "operated at 780 nm with an inverted microscope",
+   "reason": "Quote gives only 780 nm and an inverted microscope; SLM, home-built, Axio Observer are not in it."
+  },
+  "setup.laser": {
+   "verdict": "fix",
+   "claim": "80 MHz pulsed laser",
+   "reason": "Quote gives only an 80 MHz pulsed laser; Ti:Sa Chameleon Ultra VIS is not in it."
+  },
+  "setup.resist": {
+   "verdict": "fix",
+   "claim": "0.4 M AgClO4 added to a solution (composition of the solution not in the quote)",
+   "reason": "Quote gives only 0.4 M AgClO4 added to a solution; the gelatine composition is not in it."
+  },
+  "setup.substrate": {
+   "verdict": "fix",
+   "claim": "170 um thick, 30 mm diameter",
+   "reason": "Quote does not state BK7 glass."
+  },
+  "setup.scanning": {
+   "verdict": "fix",
+   "claim": "piezo-electrical stages",
+   "reason": "Quote gives piezo-electrical stages only; the acousto-optical modulator is not in it."
+  },
+  "setup.speed": {
+   "verdict": "fix",
+   "claim": "up to 20 um/s",
+   "reason": "Quote shows only 20 um/s; the 1 um/s value has no unit in it and the split by structure type is not stated."
+  },
+  "setup.development": {
+   "verdict": "fix",
+   "claim": "rinsed with distilled water",
+   "reason": "Quote does not mention dropping fresh material."
+  },
+  "structures.1.dimensions.0": {
+   "verdict": "drop",
+   "reason": "Quote is cut off before the diameter value."
+  },
+  "facts.0": {
+   "verdict": "fix",
+   "claim": "The smallest reproducible helix pitch is 2 um.",
+   "reason": "Quote gives only the 2 um pitch; the 500 lines/mm statement is not in it."
+  },
+  "facts.1": {
+   "verdict": "fix",
+   "claim": "Feature sizes were nearly equal, approximately 760 nm.",
+   "reason": "Quote says feature sizes were nearly equal at about 760 nm; the toppled helix, lateral/axial split and spherical voxel are not in it."
+  },
+  "facts.4": {
+   "verdict": "drop",
+   "reason": "Quote is a fragment giving only approximately 670 nm; what it measures and its attribution are not in it."
+  },
+  "facts.5": {
+   "verdict": "drop",
+   "reason": "Quote is cut off before the peak-to-valley value."
+  },
+  "facts.6": {
+   "verdict": "fix",
+   "claim": "Structures consist of almost 100 wt% silver close to their surface.",
+   "reason": "Quote gives only almost 100 wt% silver close to the surface; 99 wt% inside is not in it."
+  },
+  "facts.7": {
+   "verdict": "fix",
+   "claim": "FIB cross-sections show an average material density of 95 %.",
+   "reason": "Quote gives only a material density of 95 %; pore diameter of 27 nm and amorphous silver are not in it."
+  },
+  "facts.8": {
+   "verdict": "drop",
+   "reason": "Quote is a fragment too incomplete to carry the claim."
+  },
+  "facts.10": {
+   "verdict": "drop",
+   "reason": "Quote has speed approximately 1 with no unit and no 20 um/s or compact-structure statement."
+  },
+  "facts.11": {
+   "verdict": "fix",
+   "claim": "A measured resistance was on the order of 1.9 kOhm.",
+   "reason": "Quote gives only a resistance of the order of 1.9 kOhm; wire dimensions and no annealing are not in it."
+  },
+  "facts.12": {
+   "verdict": "fix",
+   "claim": "Specific resistivity was on the order of 3.3e-5 Ohm m (bulk silver value not legible in the quote).",
+   "reason": "Quote gives only 3.3e-5 Ohm m; the no-annealing condition is not in it and the bulk value is cut off."
+  },
+  "facts.13": {
+   "verdict": "fix",
+   "claim": "The resistivity approached 6.7e-6 Ohm m after three hours (heating temperature not in the quote).",
+   "reason": "Quote does not give the 50 degC temperature."
+  },
+  "facts.14": {
+   "verdict": "fix",
+   "claim": "Left-circularly polarised light was strongly suppressed.",
+   "reason": "Quote gives only strong suppression of left-circular light; the right-circular behaviour is not in it."
+  },
+  "facts.15": {
+   "verdict": "fix",
+   "claim": "Laser-induced photoreduction forms the building blocks by nucleation, growth and agglomeration.",
+   "reason": "Quote does not mention multiphoton reduction of a metal precursor."
+  },
+  "models.0": {
+   "verdict": "fix",
+   "claim": "R is the measured resistance and L is the length of the wire.",
+   "reason": "Quote defines R and L only; the formula and A are not in it."
+  }
+ },
+ "W2495124490": {
+  "setup.laser": {
+   "verdict": "fix",
+   "claim": "frequency-doubled femtosecond fiber laser, 780 nm center wavelength",
+   "reason": "Quote gives only a frequency-doubled femtosecond fiber laser at 780 nm; Menlo, AOM and the 561 nm cw laser are not in it."
+  },
+  "setup.resist": {
+   "verdict": "fix",
+   "claim": "PETA monomer with 3 wt% Irgacure 819 photoinitiator",
+   "reason": "Quote gives only PETA with 3 wt% Irgacure 819; PMMA, acetone and 7:3 are not in it."
+  },
+  "facts.0": {
+   "verdict": "fix",
+   "claim": "Nanodiamonds containing NV centers are spun onto a 5 um thick layer of a negative-tone photoresist.",
+   "reason": "Quote gives only nanodiamonds spun onto a 5 um thick resist layer; solidity reason and one-plane position are not in it."
+  },
+  "facts.1": {
+   "verdict": "fix",
+   "claim": "Most high-end photoresists for 3D optical laser lithography are liquid.",
+   "reason": "Quote only says most high-end resists are liquid; the new solid low-background resist is not in it."
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "The background fluorescence count rate from the photoresist is 1000 counts/s.",
+   "reason": "Quote gives only 1000 counts/s; the dark count rate and the factor six are not in it."
+  },
+  "facts.4": {
+   "verdict": "drop",
+   "reason": "Quote is cut off before saying what does not expose the resist."
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "The foci are aligned by scanning 100 nm diameter gold beads through them.",
+   "reason": "Quote gives only scanning 100 nm gold beads through the foci; scattered-light detection and multi-day stability are not in it."
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "Simulated best values are obtained for waveguide radii between 200 nm and 300 nm.",
+   "reason": "Quote gives only the 200 to 300 nm best radii; the NV band and reasoning are not in it."
+  },
+  "facts.12": {
+   "verdict": "fix",
+   "claim": "A deteriorated value of g2(0) = 0.62 is obtained in the case described.",
+   "reason": "Quote gives only the deteriorated g2(0) = 0.62; the 0.21 value and orthogonal ports are not in it."
+  },
+  "facts.13": {
+   "verdict": "fix",
+   "claim": "The collection efficiency is roughly estimated at around 30 %.",
+   "reason": "Quote gives only about 30 %; the count rates are not in it."
+  },
+  "facts.14": {
+   "verdict": "fix",
+   "claim": "PETA was mixed with the PMMA solution using a volume ratio of 7:3.",
+   "reason": "Quote gives only PETA mixed with the PMMA solution at 7:3 by volume; acetone and solidification are not in it."
+  },
+  "models.0": {
+   "verdict": "fix",
+   "claim": "Collection efficiency = flux of light leaving the arc waveguides towards the glass substrate divided by the total flux leaving the overall surface of the simulation.",
+   "reason": "Quote does not mention a PML."
+  },
+  "models.1": {
+   "verdict": "fix",
+   "claim": "The collection efficiency was estimated as about 30 %.",
+   "reason": "Quote gives only about 30 %; the count rates and four ports are not in it."
+  }
+ },
+ "W4321185906": {
+  "setup.objective": {
+   "verdict": "fix",
+   "claim": "63x, NA 1.4",
+   "reason": "Quote gives 63x, NA 1.4 only; oil Immersol 518F is not in it."
+  },
+  "setup.configuration": {
+   "verdict": "fix",
+   "claim": "oil immersion, beam focused into the resist through the substrate",
+   "reason": "Quote gives focusing through the substrate with immersion oil; the coverslip sandwich is not in it."
+  },
+  "setup.resist": {
+   "verdict": "fix",
+   "claim": "CDA-SH methacrylate and CDA-SH 4-pentenoate (cellulose diacetate modified with methacrylate or 4-pentenoate and thiol groups)",
+   "reason": "Quote gives only the two CDA derivatives and their functionalities; concentrations, DMF, and absence of initiator are not in it."
+  },
+  "setup.substrate": {
+   "verdict": "fix",
+   "claim": "substrate coated on its top side with a thin aluminium oxide layer by atomic layer deposition",
+   "reason": "Quote gives the aluminium oxide ALD coating only; 170 um coverslip is not in it."
+  },
+  "setup.speed": {
+   "verdict": "fix",
+   "claim": "100 um/s at 100 % laser power",
+   "reason": "Quote gives 100 um/s at 100 % power for the case described; the 20 um/s methacrylate split and which resist is not in it."
+  },
+  "setup.power": {
+   "verdict": "fix",
+   "claim": "methacrylate: 80 % laser power at 20 um/s for (c); further value cut off",
+   "reason": "Quote gives 20 um/s and 80 % for (c); the 4-pentenoate 100 % and the 40 % grid are not in it."
+  },
+  "setup.development": {
+   "verdict": "fix",
+   "claim": "methacrylate: DMF 10 min, acetone 75 min, isopropanol 5 min",
+   "reason": "Quote covers the methacrylate routine only."
+  },
+  "structures.0.dimensions.0": {
+   "verdict": "fix",
+   "claim": "feature size down to 230 nm",
+   "reason": "Quote gives feature size down to 230 nm in 2D; resist is not stated."
+  },
+  "structures.0.dimensions.1": {
+   "verdict": "fix",
+   "claim": "feature size around 220 nm",
+   "reason": "Quote gives a similar feature size of around 220 nm; the resist is not stated."
+  },
+  "facts.0": {
+   "verdict": "drop",
+   "reason": "Quote is a fragment; initiator-free thiol-ene, yellowing, migration and toxicity are not in it."
+  },
+  "facts.2": {
+   "verdict": "fix",
+   "claim": "The degree of substitution is 0.2 for methacrylic groups as well as for 4-pentenoate groups.",
+   "reason": "Quote gives 0.2 for methacrylic and 4-pentenoate groups only; thiol degree and equal amounts are not in it."
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "The period (shelf life after mixing) is about one day, hence the resists are applied for DLW within the same day.",
+   "reason": "Quote gives only the one-day period and same-day use; thermal polymerization and frozen storage are not in it."
+  },
+  "facts.4": {
+   "verdict": "drop",
+   "reason": "Quote is cut off before the reason for discarding the solvents."
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "DMSO attacks the polymer, showing a degeneration of the structures.",
+   "reason": "Quote supports only that DMSO attacks the polymer; DMF behaviour and choice are not in it."
+  },
+  "facts.6": {
+   "verdict": "fix",
+   "claim": "Viscosity also has an impact on the diffusion of the radicals, influencing the achievable resolution.",
+   "reason": "Quote supports only that viscosity affects radical diffusion and resolution."
+  },
+  "facts.7": {
+   "verdict": "fix",
+   "claim": "Concentrations up to 140 g/l are a good trade-off for handling and fabrication (lower bound and resist not in the quote).",
+   "reason": "Quote shows only an upper value of 140 g/l being a good trade-off; 100 g/l and 50 g/l are not in it."
+  },
+  "facts.8": {
+   "verdict": "drop",
+   "reason": "Quote is a fragment without the 230 nm value or the compared work."
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "The resist tends to form small unintended filaments between features in close proximity.",
+   "reason": "Quote gives only unintended filaments between features in close proximity; methacrylate, sharper lines and film are not in it."
+  },
+  "facts.10": {
+   "verdict": "fix",
+   "claim": "The photoresist is irradiated with 254 nm and 365 nm light for 20 minutes.",
+   "reason": "Quote gives only 254 and 365 nm for 20 minutes; amounts, lamp and distance are not in it."
+  },
+  "facts.11": {
+   "verdict": "fix",
+   "claim": "The resists are separated for 20 minutes in a centrifuge.",
+   "reason": "Quote does not say the purpose is removing undissolved particles."
+  }
+ },
+ "W4205128508": {
+  "setup.power": {
+   "verdict": "fix",
+   "claim": "waveguide core at 75 %, surroundings at 32 % close to the polymerization threshold",
+   "reason": "Quote gives waveguide at 75 % and surroundings at 32 % near the threshold; 55 mW and the 30 % threshold are not in it."
+  },
+  "setup.development": {
+   "verdict": "fix",
+   "claim": "PGMEA for a minute",
+   "reason": "Quote shows only PGMEA (partly cut) for a minute."
+  },
+  "setup.post": {
+   "verdict": "fix",
+   "claim": "UV exposure with an Omnicure S2000 with 95 % iris opening (duration not in the quote)",
+   "reason": "Quote does not give the 60 s duration or the curing purpose."
+  },
+  "structures.0.dimensions.3": {
+   "verdict": "fix",
+   "claim": "alpha = 40 and 50 degrees (third angle not legible)",
+   "reason": "Quote shows 40 and 50 degrees only; alpha = 0 is not in it."
+  },
+  "facts.0": {
+   "verdict": "fix",
+   "claim": "The next-nearest-neighbour coupling in an array of waveguides can naturally be negative.",
+   "reason": "Quote does not say identical unmodulated waveguides."
+  },
+  "facts.1": {
+   "verdict": "drop",
+   "reason": "Quote is a cut-off fragment that cannot carry the claim."
+  },
+  "facts.2": {
+   "verdict": "fix",
+   "claim": "The couplings (c3 and c4) are close to zero for angles alpha < 40 degrees.",
+   "reason": "Quote gives only c3 and c4 close to zero for angles below 40 degrees; c2 statements are not in it."
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "Non-orthogonality has to be taken into account (context cut off in the quote).",
+   "reason": "Quote only says non-orthogonality has to be taken into account."
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "The diffraction is proportional to |c1 + 4c2| in the case given.",
+   "reason": "Quote gives only the |c1+4c2| proportionality; the edge case and the reversal are not in it."
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "The smallest possible value of c2/c1 is -1/4.",
+   "reason": "Quote gives only the smallest possible c2/c1 of -1/4; the conditions are not in it."
+  },
+  "facts.6": {
+   "verdict": "drop",
+   "reason": "Quote is cut off at \"agree with the cor-\" and does not name the model."
+  },
+  "facts.7": {
+   "verdict": "fix",
+   "claim": "The surrounding area is written at LaserPower 32 %, close to the polymerization threshold.",
+   "reason": "Quote gives only the surroundings written at LaserPower 32 % close to the polymerization threshold; the 0.006 contrast is not in it."
+  }
+ },
+ "W2948855060": {
+  "setup.resist": {
+   "verdict": "fix",
+   "claim": "2 wt% Irgacure 369 photoinitiator and 20 wt% propylene carbonate",
+   "reason": "Quote gives only 2 wt% Irgacure 369 and 20 wt% propylene carbonate; the anthracene-dimer PEG-400 crosslinker is not in it."
+  },
+  "facts.0": {
+   "verdict": "fix",
+   "claim": "Two-photon absorption is proportional to the square of the optical intensity.",
+   "reason": "Quote gives only that two-photon absorption scales with the square of the intensity."
+  },
+  "facts.2": {
+   "verdict": "fix",
+   "claim": "Mechanical properties of DLW structures can be tuned by careful adjustment of the writing parameters (laser power and scan speed).",
+   "reason": "Quote says properties can be tuned by adjusting writing parameters, not only to a limited extent."
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "A PEG linker (Mn = 400 g/mol) was inserted between the functionalities.",
+   "reason": "Quote gives only the PEG linker of Mn 400 g/mol; the shortest-length statement is not in it."
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "The molar extinction coefficient of the anthracene monomer at this wavelength was merely 1 % of its maximum at 364 nm.",
+   "reason": "Quote gives only the 1 % extinction coefficient versus 364 nm; chloroform, 16 h and full conversion are not in it."
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "Microexplosions occurred with high frequency in the resist that contained the anthracene dimer (preceding context cut off).",
+   "reason": "Quote says microexplosions occurred with high frequency in the resist containing the anthracene dimer, not the monomer."
+  },
+  "facts.6": {
+   "verdict": "fix",
+   "claim": "The addition of PETA increased the density of crosslinks and thus the stability of the fabricated structures.",
+   "reason": "Quote gives only that PETA increased crosslink density and stability; 60/80 wt% and the stiffness claims are not in it."
+  },
+  "facts.8": {
+   "verdict": "fix",
+   "claim": "After 1 h of heating, 67 % of the initial absorbance of the anthracene monomer could be recovered.",
+   "reason": "Quote gives only 67 % absorbance recovery after 1 h of heating; 160 degC and the cleavage suggestion are not in it."
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "Blank samples displayed an average fluorescence intensity of less than 1 % of that of the anthracene-containing samples directly after writing.",
+   "reason": "Quote does not say the value was taken as the lowest reachable."
+  },
+  "facts.14": {
+   "verdict": "fix",
+   "claim": "Only after 20 h of irradiation is a significant change in hardness H observed.",
+   "reason": "Quote gives only that a significant change in H appears after 20 h; induction period and further rise are not in it."
+  },
+  "facts.15": {
+   "verdict": "fix",
+   "claim": "There was barely any change in the mechanical properties of the blank samples after irradiation.",
+   "reason": "Quote gives only barely any change in blank samples; the interpretation is not in it."
+  },
+  "facts.16": {
+   "verdict": "fix",
+   "claim": "A linear relationship between the changes in these properties is observed.",
+   "reason": "Quote gives only a linear relationship between changes in the properties; normalization and read-out use are not in it."
+  },
+  "facts.17": {
+   "verdict": "drop",
+   "reason": "Quote is a fragment whose subject is cut off and does not mention nanoindentation, creep or nanoDMA."
+  },
+  "models.0": {
+   "verdict": "fix",
+   "claim": "The complex modulus E* is a combination of the storage modulus E' and the loss modulus E''.",
+   "reason": "Quote gives only that E* combines E' and E''; trends and E'<E'' are not in it."
+  }
+ },
+ "W4389625805": {
+  "facts.0": {
+   "verdict": "fix",
+   "claim": "3D printing builds structures by locally adding material in small volume elements called voxels.",
+   "reason": "Quote does not mention subtractive methods."
+  }
+ },
+ "W2022855675": {
+  "setup.configuration": {
+   "verdict": "fix",
+   "claim": "configuration: dip-in: the objective lens is immersed in the photoresist",
+   "reason": "Silicon chip is not in the quote."
+  },
+  "setup.substrate": {
+   "verdict": "fix",
+   "claim": "substrate: photonic chip with a 450 nm layer of stoichiometric silicon nitride",
+   "reason": "Quote gives only 450 nm stoichiometric silicon nitride deposited; oxidized silicon wafer not stated."
+  },
+  "setup.scanning": {
+   "verdict": "fix",
+   "claim": "scanning: the DLW system is aligned relative to the waveguides",
+   "reason": "Sample stage and alignment markers are not in the quote."
+  },
+  "setup.hatching_slicing": {
+   "verdict": "fix",
+   "claim": "hatching_slicing: the 3D body is cut into slices less than a voxel size apart, which are then filled up",
+   "reason": "Rectangular spiral is not in the quote."
+  },
+  "setup.post": {
+   "verdict": "fix",
+   "claim": "post: for structures like disk resonators, drying is carried out using a Leica instrument",
+   "reason": "Quote names only drying with a Leica instrument for disk resonators; nitrogen and critical point drying not shown."
+  },
+  "structures.0.dimensions.5": {
+   "verdict": "fix",
+   "claim": "160 um long (printed 'mm', micro sign lost)",
+   "reason": "Two tapered input sections are not in the quote."
+  },
+  "structures.1.dimensions.0": {
+   "verdict": "fix",
+   "claim": "cross-section 1.233 (printed 'mm2', micro sign lost; unit probably um^2)",
+   "reason": "Quote gives 1.233 mm2 only; the 1.2 x 3 split is not stated."
+  },
+  "structures.2.dimensions.2": {
+   "verdict": "fix",
+   "claim": "designed gap resonator to waveguide = 500 nm",
+   "reason": "Touching in SEM is not in the quote."
+  },
+  "facts.0": {
+   "verdict": "fix",
+   "claim": "The photoresist is designed such that single photons from the writing laser cannot be absorbed.",
+   "reason": "Only the single-photon part is in the quote."
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "Alignment of the writing system to the nanophotonic circuit reaches submicrometer accuracy.",
+   "reason": "Markers from the first lithography step are not in the quote."
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "The surface roughness (root mean square) is 5 nm, well below the wavelength of the photonic circuit.",
+   "reason": "AFM and telecom wavelength are not in the quote."
+  },
+  "facts.6": {
+   "verdict": "fix",
+   "claim": "Free-standing DLW structures show good mechanical stability and do not collapse.",
+   "reason": "Repeated measurements or mechanical shock not in the quote."
+  },
+  "facts.7": {
+   "verdict": "fix",
+   "claim": "The loss is about 1 dB per taper, in fair agreement with the numerical predictions.",
+   "reason": "The 2 dB total is not in the quote."
+  },
+  "facts.8": {
+   "verdict": "fix",
+   "claim": "A broadband insertion loss of approximately 2 dB per facet is observed.",
+   "reason": "TE-like mode and longer, higher bridges not in the quote."
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "The extracted net rotation efficiency is above 75% across the (laser tuning range; range not legible in the quote).",
+   "reason": "Wavelength range of the laser is not in the quote."
+  },
+  "facts.10": {
+   "verdict": "fix",
+   "claim": "A net rotation efficiency above 90% is reached, in close agreement with the FDTD simulations.",
+   "reason": "95% FDTD value and 'better device' are not in the quote."
+  },
+  "facts.11": {
+   "verdict": "fix",
+   "claim": "A net rotation efficiency of around 95% is predicted.",
+   "reason": "Longer rotators and FDTD are not in the quote."
+  },
+  "facts.12": {
+   "verdict": "fix",
+   "claim": "A refractive index of 1.444 is assumed for the oxidized silicon layer.",
+   "reason": "Quote gives only the 1.444 index of the oxidized silicon layer."
+  },
+  "facts.13": {
+   "verdict": "fix",
+   "claim": "For mode A critical coupling is observed and the resonator quality factor is around 1000.",
+   "reason": "The explanation for the low Q is not in the quote."
+  },
+  "facts.14": {
+   "verdict": "fix",
+   "claim": "Writing takes approximately 40 min, depending on the actual length of the polymer part.",
+   "reason": "The quote does not say what is written in 40 min."
+  },
+  "facts.16": {
+   "verdict": "fix",
+   "claim": "The time is roughly 2 h per device.",
+   "reason": "Quote does not name the structure or DLW."
+  },
+  "facts.17": {
+   "verdict": "fix",
+   "claim": "Insertion loss is below 2 dB per facet.",
+   "reason": "Planar-to-3D and 1550 nm are not in the quote."
+  },
+  "facts.15": {
+   "verdict": "drop",
+   "reason": "Quote does not say what the 20-min exposure writes."
+  }
+ },
+ "W4300865658": {
+  "setup.configuration": {
+   "verdict": "fix",
+   "claim": "configuration: oil immersion",
+   "reason": "Focus position is not in this quote."
+  },
+  "setup.resist": {
+   "verdict": "fix",
+   "claim": "resist: LC ink with components of 16.4, 32.8 and 49.2 wt% plus a phenylbis(...) photoinitiator",
+   "reason": "Component identities, 1.2 wt% and 0.4 wt% not in quote."
+  },
+  "setup.substrate": {
+   "verdict": "fix",
+   "claim": "substrate: surfaces coated with polyimide layers enabling vertical alignment",
+   "reason": "Glass cell and 30 um spacers not in the quote."
+  },
+  "setup.speed": {
+   "verdict": "fix",
+   "claim": "speed: 5 mm/s (with laser power 32.5 mW)",
+   "reason": "Range 3 to 9 and 'for actuators' are not in the quote."
+  },
+  "setup.power": {
+   "verdict": "fix",
+   "claim": "power: varied from 22.5 to 35 mW, with the scanning speed varied from 3 to (upper value not in quote)",
+   "reason": "32.5 mW for actuators is not in this quote."
+  },
+  "setup.post": {
+   "verdict": "fix",
+   "claim": "post: UV irradiation (380-390 nm, 14.5 mW/cm2) for 30 min",
+   "reason": "Dye diffusion overnight and nitrogen drying not in quote."
+  },
+  "structures.1.dimensions.0": {
+   "verdict": "fix",
+   "claim": "simple cubic blocks = 50 x 50 x 10 um3",
+   "reason": "Raman use is not in the quote."
+  },
+  "facts.2": {
+   "verdict": "fix",
+   "claim": "Quote shows the acrylate double-bond stretching band at 1635 cm-1.",
+   "reason": "Confocal Raman not in the quote."
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "A degree of conversion from 0.68 to 0.80 was observed as the laser power was varied (details not in the quote).",
+   "reason": "30 mW, fixed 5 mm/s and speed effect not in the quote."
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "The effective Young's modulus of microblocks varied only within a small range from 15.4 to 17.6 MPa.",
+   "reason": "27.5 mW and 5-9 mm/s not in the quote."
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "An effective modulus of 35.3 MPa was obtained for one condition, in contrast to the 15.4-17.6 MPa range.",
+   "reason": "Conditions and attribution are not in the quote."
+  },
+  "facts.6": {
+   "verdict": "fix",
+   "claim": "A 10% increase in degree of conversion was observed for some samples (example in the paper).",
+   "reason": "Only a 10% DOC increase for some samples is in the quote."
+  },
+  "facts.7": {
+   "verdict": "fix",
+   "claim": "Severe shrinkage (about 49%) of the 3D structures was observed.",
+   "reason": "Cause of shrinkage is not in the quote."
+  },
+  "facts.8": {
+   "verdict": "fix",
+   "claim": "The dye concentration was limited to 2.5 wt%.",
+   "reason": "Reasons above 2.5 wt% are not in the quote."
+  },
+  "facts.11": {
+   "verdict": "fix",
+   "claim": "At 270 degC the 3D grippers reached their maximum (quantity cut off in the quote).",
+   "reason": "Recovery on cooling and reference gripper not in the quote."
+  },
+  "facts.12": {
+   "verdict": "fix",
+   "claim": "The angle gradually decreases from 51 to 10 degrees.",
+   "reason": "LED current and power density are not in the quote."
+  },
+  "facts.13": {
+   "verdict": "fix",
+   "claim": "An increase of 65% in L was achieved for LC with Azo1 (compared with another case not in the quote).",
+   "reason": "27% comparison is not in the quote."
+  },
+  "facts.14": {
+   "verdict": "fix",
+   "claim": "Increases in L of 11% and 22%, respectively, were obtained (dyes and irradiation conditions not in the quote).",
+   "reason": "Dye names, wavelength and intensity not in the quote."
+  },
+  "facts.15": {
+   "verdict": "fix",
+   "claim": "Photoactuation was driven by red light (622 nm, 3.5 W/cm2).",
+   "reason": "Sudan Blue II and the 18% are not in the quote."
+  },
+  "facts.16": {
+   "verdict": "fix",
+   "claim": "Response times were 35 ms for LC with Azo1 and 70 ms for LC with Azo2 and (rest cut off).",
+   "reason": "Only the first two times are in the quote."
+  },
+  "facts.18": {
+   "verdict": "fix",
+   "claim": "An amplitude of 84.8% was reached, similar to the monofunctional LC.",
+   "reason": "Green-only and blue-only conditions are not in the quote."
+  },
+  "facts.0": {
+   "verdict": "drop",
+   "reason": "Quote is too fragmentary and lacks 'absorb strongly' and the printing wavelength."
+  },
+  "facts.1": {
+   "verdict": "drop",
+   "reason": "Quote does not say what the 60 degC value refers to."
+  },
+  "facts.9": {
+   "verdict": "drop",
+   "reason": "Quote does not say which dyes absorb at 438 nm."
+  },
+  "facts.10": {
+   "verdict": "drop",
+   "reason": "Quote does not name the dye with 569 nm maximum."
+  }
+ },
+ "W3155887592": {
+  "setup.scanning": {
+   "verdict": "fix",
+   "claim": "scanning: piezo-stitching combined with galvo scanning inside each block and layer",
+   "reason": "Stage stitching between blocks is not in this quote."
+  },
+  "facts.1": {
+   "verdict": "fix",
+   "claim": "A symmetry bandgap is defined as a wave vector-dependent frequency range along a high-symmetry line (or at a high-symmetry point).",
+   "reason": "Quote ends before the rest of the definition."
+  },
+  "facts.2": {
+   "verdict": "fix",
+   "claim": "Only a single unit cell of the woodpile environment is required on each side of the slab.",
+   "reason": "Purpose (keeping the localization) is not in the quote."
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "The Q factor is reduced to about 10^2.",
+   "reason": "Deliberate symmetry breaking is not in the quote."
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "A laser power of 60% (about 33 mW on the entrance lens of the objective) was used.",
+   "reason": "Scan speed is not in the quote."
+  },
+  "facts.11": {
+   "verdict": "fix",
+   "claim": "The structure is stitched from 4 x 4 angled blocks using stage stitching for larger travel distance.",
+   "reason": "The 1 mm2 footprint is not in the quote."
+  }
+ },
+ "W4281637763": {
+  "setup.power": {
+   "verdict": "fix",
+   "claim": "power: constant laser power of roughly 40 mW",
+   "reason": "'Filling the entrance pupil' is not in the quote."
+  },
+  "setup.hatching_slicing": {
+   "verdict": "fix",
+   "claim": "hatching_slicing: slicing distance 0.1 um",
+   "reason": "Hatching distance is not in the quote."
+  },
+  "setup.development": {
+   "verdict": "fix",
+   "claim": "development: 20 min in propylene glycol (monomethyl ether acetate)",
+   "reason": "Only 20 min in propylene glycol (...) is in the quote."
+  },
+  "structures.0.dimensions.0": {
+   "verdict": "fix",
+   "claim": "structures range from 50 um (CIN) to 100 um (AIR); quantity not named",
+   "reason": "Quote does not call it footprint."
+  },
+  "structures.1.dimensions.0": {
+   "verdict": "fix",
+   "claim": "structures range from 50 um (CIN) to 100 um (AIR); quantity not named",
+   "reason": "Quote does not call it footprint."
+  },
+  "facts.1": {
+   "verdict": "fix",
+   "claim": "The predicted topography for a radially symmetric chirped print is only 0.46 um from the print.",
+   "reason": "1.49 um comparison and 'rmse' not in the quote."
+  },
+  "facts.2": {
+   "verdict": "fix",
+   "claim": "Two correction loops reduced the rmse from 4.04 um to 0.33 um.",
+   "reason": "Best case and 0.72 um after one loop not in the quote."
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "Shrinkage depends on the degree of polymerization and thus on the laser intensity used for printing.",
+   "reason": "Mass conservation and negative tone not in the quote."
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "The effect leads to a local heightening of the exposure dose.",
+   "reason": "Only the local heightening of dose is in the quote."
+  },
+  "facts.6": {
+   "verdict": "fix",
+   "claim": "Structure deviations of up to 30% are cited from another work.",
+   "reason": "Cause (bulging and shrinkage) not in the quote."
+  },
+  "facts.8": {
+   "verdict": "fix",
+   "claim": "Data can sum up to several additional GB, depending on (the structure).",
+   "reason": "Per-coordinate intensity values not in the quote."
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "The default polymerization threshold is Pthresh = 50% of maximal power.",
+   "reason": "7.0 um width is not in the quote."
+  },
+  "facts.11": {
+   "verdict": "fix",
+   "claim": "Parameters can be estimated by fabricating and measuring individual voxels.",
+   "reason": "Line writing for diffusion range not in the quote."
+  },
+  "facts.12": {
+   "verdict": "fix",
+   "claim": "Fitting changed the exposure widths from sigma_xy = 0.5 um and sigma_z = 1.5 um to roughly 0.41 um and 2.15 um.",
+   "reason": "Aspect ratios and cross-linking widths not in the quote."
+  },
+  "facts.14": {
+   "verdict": "fix",
+   "claim": "The deviation is roughly 23%, slightly improved to 21% by the first-generation correction.",
+   "reason": "8% after second correction not in the quote."
+  },
+  "facts.15": {
+   "verdict": "fix",
+   "claim": "The algorithm is currently fundamentally limited to 2.5D structures due to its mathematical working principle.",
+   "reason": "Vertical edges statement not in the quote."
+  },
+  "models.0": {
+   "verdict": "fix",
+   "claim": "Exposure is approximated by convolving the target with a Gaussian function.",
+   "reason": "Binarization and 3D Gaussian focus not in the quote."
+  },
+  "models.1": {
+   "verdict": "fix",
+   "claim": "m_cl is calculated as the convolution of pc_exp with a second Gaussian distribution f_cl(x,y,z).",
+   "reason": "FWHM and radical diffusion not in the quote."
+  },
+  "models.2": {
+   "verdict": "fix",
+   "claim": "A linear mapping transfers the cross-linking to shrinkage.",
+   "reason": "Equation form is not in the quote."
+  },
+  "facts.4": {
+   "verdict": "drop",
+   "reason": "Quote is a fragment: 'capillary effects ... also lead to'."
+  }
+ },
+ "W2401083485": {
+  "setup.resist": {
+   "verdict": "fix",
+   "claim": "resist: IP-Dip (Nanoscribe), n = 1.52",
+   "reason": "Negative tone not in the quote."
+  },
+  "setup.post": {
+   "verdict": "fix",
+   "claim": "post: the base is converted into a solid polymer block by writing through the substrate",
+   "reason": "IP-L 780 and NA 0.5 not in the quote."
+  },
+  "facts.0": {
+   "verdict": "fix",
+   "claim": "The Fibonacci sequence is generated by the substitution rule A -> AB, B -> A, starting from A.",
+   "reason": "Spectrum types are not in the quote."
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "One structure type shows prominent peaks with up to 50% reflectance, the other a homogeneous response over the whole spectral range.",
+   "reason": "Quote does not name the structure types."
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "More than 90% of the incoming light is below the critical angle (40.2 degrees).",
+   "reason": "7.5 degree half opening is not in the quote."
+  },
+  "facts.6": {
+   "verdict": "fix",
+   "claim": "Features in transmittance normal to the substrate appear blue-shifted by approximately 70 nm.",
+   "reason": "Ellipsoidal voxel cause and comparison direction not in the quote."
+  },
+  "facts.7": {
+   "verdict": "fix",
+   "claim": "The former reaches 80% while the latter hardly exceeds 30% (structures not named in the quote).",
+   "reason": "Structure names and direction not in the quote."
+  },
+  "facts.8": {
+   "verdict": "fix",
+   "claim": "Mean free paths: 103 um Thue-Morse, 73 um random, 67 um Rudin-Shapiro.",
+   "reason": "Fibonacci value 236 um and 1.7 um not in the quote."
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "The experimental exponent for Fibonacci is vFI = 0.28 +- 0.021.",
+   "reason": "Only vFI = 0.28 is in the quote."
+  },
+  "facts.10": {
+   "verdict": "fix",
+   "claim": "The effective width for Rudin-Shapiro structures levels at around 33 um.",
+   "reason": "50 um threshold not in the quote."
+  },
+  "facts.11": {
+   "verdict": "fix",
+   "claim": "With modulation the transmitted light is primarily confined to the point of excitation.",
+   "reason": "Modulation values and other cases not in the quote."
+  },
+  "facts.12": {
+   "verdict": "fix",
+   "claim": "The extracted effective widths are converged to within 1% at the used resolution.",
+   "reason": "Mesh, size and exponents not in the quote."
+  },
+  "facts.4": {
+   "verdict": "drop",
+   "reason": "Quote does not say which structure shows the 2.2 um reflection."
+  },
+  "models.1": {
+   "verdict": "drop",
+   "reason": "Quote is cut off before the ratio value."
+  }
+ },
+ "W2968882160": {
+  "setup.resist": {
+   "verdict": "fix",
+   "claim": "resist: nanodiamonds dispersed within the resist EpoClad",
+   "reason": "EpoClad 50 only partly legible; supplier and nanodiamond details not in the quote."
+  },
+  "setup.configuration": {
+   "verdict": "fix",
+   "claim": "configuration: lithography from the side of the substrate",
+   "reason": "Solid film is not in the quote."
+  },
+  "setup.post": {
+   "verdict": "fix",
+   "claim": "post: in the nanodiamond suspension, water is exchanged by gamma-butyrolactone (GBL)",
+   "reason": "'Before mixing' is not in the quote."
+  },
+  "facts.0": {
+   "verdict": "fix",
+   "claim": "Loss coefficients are smaller than 0.81 dB/mm.",
+   "reason": "Earlier paper and 10 dB total not in the quote."
+  },
+  "facts.1": {
+   "verdict": "fix",
+   "claim": "The number of nanodiamonds in waveguides follows a Poissonian distribution.",
+   "reason": "Picking waveguides with exactly one is not in the quote."
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "The beta-factor is around 15% for one propagation direction.",
+   "reason": "'Maximum' and position dependence not in the quote."
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "Approximately 8% of the emitted photons would be collected (case cut off in the quote).",
+   "reason": "Planar membrane and NA 1.3 not in the quote."
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "The position uncertainty of the magnetometer is on the order of 1 um in the waveguide's (cross section).",
+   "reason": "'Set by cross section' not in the quote."
+  },
+  "facts.7": {
+   "verdict": "fix",
+   "claim": "For a waveguide-integrated nanodiamond, T2 is about 1.4 us and T2* about 74 ns.",
+   "reason": "1.5 us bare value and no-degradation conclusion not in the quote."
+  },
+  "facts.8": {
+   "verdict": "fix",
+   "claim": "The detected Rabi oscillations show a coherence time of 0.9 us.",
+   "reason": "Decay and bare nanodiamond comparison not in the quote."
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "Lifetimes of 33.6 ns and 5.28 ns differ strongly (assignment not in the quote).",
+   "reason": "Quote does not say which lifetime belongs to which."
+  },
+  "facts.10": {
+   "verdict": "fix",
+   "claim": "A ratio is well centred around unity (median 0.978).",
+   "reason": "Autofluorescence conclusion cut off; quantity not named."
+  },
+  "facts.11": {
+   "verdict": "fix",
+   "claim": "Equal mass ratios of the suspension and EpoClad 50 were mixed.",
+   "reason": "Stirring time and speed not in the quote."
+  },
+  "facts.12": {
+   "verdict": "fix",
+   "claim": "A pulse of 50 us duration is coupled to the waveguide.",
+   "reason": "Role as spin initialization pulse and green not in the quote."
+  },
+  "models.1": {
+   "verdict": "fix",
+   "claim": "In the formula, dnu is the FWHM of the dip and C is the dip depth.",
+   "reason": "Formula, P and R definition not in the quote."
+  },
+  "structures.0.dimensions.0": {
+   "verdict": "drop",
+   "reason": "Quote does not say that 40 um is a bend radius."
+  },
+  "facts.6": {
+   "verdict": "drop",
+   "reason": "Quote contains no sensitivity value."
+  },
+  "models.0": {
+   "verdict": "drop",
+   "reason": "Quote gives no alpha, gamma or formula."
+  }
+ },
+ "W2804338975": {
+  "setup.resist": {
+   "verdict": "fix",
+   "claim": "resist: pentaerythritol tetrakis(3-mercaptopropionate), divinyl adipate, propylene carbonate",
+   "reason": "Only three resist components are in the quote."
+  },
+  "setup.substrate": {
+   "verdict": "fix",
+   "claim": "substrate: glass, after activation immersed 1 h in 0.5 mM 3-(trimethoxysilyl)propyl methacrylate in toluene",
+   "reason": "Plasma and 'silanized' not exact; only activation then silane immersion."
+  },
+  "setup.development": {
+   "verdict": "fix",
+   "claim": "development: 1 M ethanolamine in DMF at 50 C",
+   "reason": "20 h not in this quote."
+  },
+  "facts.0": {
+   "verdict": "fix",
+   "claim": "The non-linear curing occurs solely in the focus of a femtosecond pulsed laser beam (the voxel).",
+   "reason": "True freeform fabrication not in the quote."
+  },
+  "facts.1": {
+   "verdict": "fix",
+   "claim": "Images showed a continuous decrease in density until complete removal after 20 hours.",
+   "reason": "Reagent, temperature and IP-L 780 result not in the quote."
+  },
+  "facts.2": {
+   "verdict": "fix",
+   "claim": "The thiol-ene based macroscopic test object was fully cleaved after seven hours.",
+   "reason": "Only the seven-hour cleavage of the thiol-ene macroscopic object is in the quote."
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "A reduced Young's modulus of 7.09 +- 3.37 MPa and hardness of 1.24 +- 0.63 MPa was determined (sample and direction not in the quote).",
+   "reason": "SLA and z direction not in the quote."
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "A reduced Young's modulus of 4.14 +- 0.42 MPa and hardness of 0.73 +- 0.10 MPa was obtained (sample and direction not in the quote).",
+   "reason": "SLA, xy-plane and scatter comparison not in the quote."
+  },
+  "facts.6": {
+   "verdict": "fix",
+   "claim": "Thiol-ene networks have no C-C bonded backbone, with almost solely thioether bonds in addition to the (linker groups).",
+   "reason": "Acrylate comparison and aminolysis not in the quote."
+  },
+  "facts.7": {
+   "verdict": "fix",
+   "claim": "The data support the assumption that cleavage is based on aminolysis of ester bonds.",
+   "reason": "Quote calls it an assumption supported by data."
+  },
+  "facts.8": {
+   "verdict": "fix",
+   "claim": "The movement of the stage between writing windows causes fragile structural elements to shift.",
+   "reason": "Only stage movement shifting fragile elements is in the quote."
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "The rope bridge model was under clear internal stress.",
+   "reason": "Bending details not in the quote."
+  },
+  "facts.10": {
+   "verdict": "fix",
+   "claim": "Support structures can be avoided by increasing the writing speed.",
+   "reason": "'Sometimes' and the reason are not in the quote."
+  },
+  "facts.12": {
+   "verdict": "fix",
+   "claim": "Complex support structures may require smaller slicing and hatching distances and adaptation of the laser power in z direction.",
+   "reason": "Quote has no shrinkage-adapted object option."
+  },
+  "facts.13": {
+   "verdict": "fix",
+   "claim": "Different laser powers for the bridge have a significant impact on dimensional stability after cleavage.",
+   "reason": "Slicing, hatching and angle adjustments not in the quote."
+  },
+  "facts.15": {
+   "verdict": "fix",
+   "claim": "Pyrogallol was added to prevent self-initiated radical thiol-ene conjugation.",
+   "reason": "Shelf life not in the quote."
+  },
+  "facts.3": {
+   "verdict": "drop",
+   "reason": "Quote is cut off before the time."
+  }
+ },
+ "W2265329769": {
+  "setup.machine": {
+   "verdict": "fix",
+   "claim": "machine: dip-in direct laser writing (ref. 18)",
+   "reason": "Glass substrate and companion paper not in the quote."
+  },
+  "facts.0": {
+   "verdict": "fix",
+   "claim": "The figure of merit (bulk to shear modulus ratio) can realistically be made as large as about 1,000.",
+   "reason": "'Calibrated by printed structures' not in the quote."
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "Increasing the overlap volume will stabilize the structures, yet at the same time (rest not in the quote).",
+   "reason": "Quote is cut off before the trade-off and says overlap volume."
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "Results are nearly identical even for a single unit cell.",
+   "reason": "Bulk properties conclusion not in the quote."
+  },
+  "facts.4": {
+   "verdict": "drop",
+   "reason": "Quote is cut off before any claim."
+  },
+  "facts.6": {
+   "verdict": "drop",
+   "reason": "Quote is a fragment without the Poisson values or diamond constituent."
+  }
+ },
+ "W2094340281": {
+  "facts.0": {
+   "verdict": "fix",
+   "claim": "Direct laser writing and holographic lithography are suitable for fabricating 3D photonic crystal templates for the visible and near-infrared.",
+   "reason": "'Complementary and compatible' is not in the quote."
+  }
+ },
+ "W7171776515": {
+  "setup.objective": {
+   "verdict": "fix",
+   "claim": "63x, NA 1.4",
+   "reason": "Zeiss not in quote"
+  },
+  "setup.hatching_slicing": {
+   "verdict": "fix",
+   "claim": "slicing 0.1 µm, hatching 0.1 µm along x",
+   "reason": "DeScribe not in quote"
+  },
+  "facts.2": {
+   "verdict": "fix",
+   "claim": "The term 2.5D structure refers to structures that can be represented mathematically by a single 2D matrix.",
+   "reason": "Quote gives only a single 2D matrix; height entries not stated"
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "An approach allows the prediction of arbitrary 2.5D structures based on seven physical parameters.",
+   "reason": "Quote does not say simplified, earlier, or Lang et al."
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "Average errors could be reduced by 50 to 80 % (in earlier work).",
+   "reason": "Yang et al., two-photon lithography, lenses and lines not in quote"
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "The deforming processes (i.e. shrinkage) are not completed while fabricating.",
+   "reason": "Consequence for in-process monitoring not in quote"
+  },
+  "facts.7": {
+   "verdict": "fix",
+   "claim": "Changing the laser power in a certain range leads approximately only to a change of the average structure height.",
+   "reason": "Hatching and slicing effect not in quote"
+  },
+  "facts.8": {
+   "verdict": "fix",
+   "claim": "Polarization effects are shown to be on the scale of nanometers, much smaller than the accuracy of the model.",
+   "reason": "Circular polarization and neglecting polarization not in quote"
+  },
+  "facts.10": {
+   "verdict": "fix",
+   "claim": "The image treatment leads to a resolution of 0.391 µm for further treatment.",
+   "reason": "Image size, 128 x 128 and confocal resolution not in quote"
+  },
+  "facts.11": {
+   "verdict": "drop",
+   "reason": "Quote is an unlabeled table fragment; structure and before/after assignment not determinable"
+  },
+  "facts.12": {
+   "verdict": "drop",
+   "reason": "Quote is an unlabeled table fragment; structure assignment not determinable"
+  },
+  "facts.13": {
+   "verdict": "fix",
+   "claim": "The correlation coefficient increased from 0.27 between target and uncorrected print to 0.88 between target and corrected print.",
+   "reason": "Structure name and 84 % rmse drop not in quote"
+  },
+  "facts.14": {
+   "verdict": "fix",
+   "claim": "The correction reduces the initial rmse from 3.67 µm to 0.9 µm while increasing the correlation from 0.78 to 0.87.",
+   "reason": "Logo, training data and direct correction not named in quote"
+  },
+  "facts.15": {
+   "verdict": "fix",
+   "claim": "A minimum of the rmse is obtained at the second iteration step while the correlation coefficient undergoes a steady decrease.",
+   "reason": "Cause (edge and flank artefacts) not in quote"
+  },
+  "facts.16": {
+   "verdict": "fix",
+   "claim": "Only for the correlation coefficient does the direct-correction approach show slightly higher values.",
+   "reason": "Quote only says direct correction has slightly higher correlation"
+  },
+  "facts.17": {
+   "verdict": "fix",
+   "claim": "Without varied DLW parameters, the root mean square error was reduced by 74 % to 93 %.",
+   "reason": "Quote gives only the 74-93 % figure"
+  },
+  "facts.18": {
+   "verdict": "fix",
+   "claim": "The study is currently restricted to a single device and resin.",
+   "reason": "Other lasers, devices and resins consequences not in quote"
+  },
+  "facts.20": {
+   "verdict": "fix",
+   "claim": "Development used PGMEA for 20 minutes, then isopropanol for five minutes (dry gently with nitrogen).",
+   "reason": "Manufacturer instruction not in quote"
+  },
+  "models.0": {
+   "verdict": "drop",
+   "reason": "Quote gives no formula, only that the mechanism is analogous to Lang et al."
+  },
+  "models.1": {
+   "verdict": "drop",
+   "reason": "Quote does not contain the loss function"
+  }
+ },
+ "W7220454349": {
+  "setup.laser": {
+   "verdict": "drop",
+   "reason": "Quote lacks cw, Nd:YVO4, 2.2 W and Verdi"
+  },
+  "setup.configuration": {
+   "verdict": "drop",
+   "reason": "Quote does not mention resist sandwiched between substrate and window"
+  },
+  "setup.resist": {
+   "verdict": "fix",
+   "claim": "10 mM perylene (other components not in quote)",
+   "reason": "Quote lists only perylene"
+  },
+  "setup.substrate": {
+   "verdict": "drop",
+   "reason": "Quote lacks the 3 nm iridium layer"
+  },
+  "setup.scanning": {
+   "verdict": "fix",
+   "claim": "galvanometric mirrors",
+   "reason": "AOM not in quote"
+  },
+  "setup.power": {
+   "verdict": "fix",
+   "claim": "15 mW at the entrance pupil at 100 % printing power",
+   "reason": "60-80 % tuning not in quote"
+  },
+  "setup.development": {
+   "verdict": "fix",
+   "claim": "acetone for 2 min, then isopropyl alcohol (duration not in quote)",
+   "reason": "Isopropyl alcohol duration not in quote"
+  },
+  "facts.1": {
+   "verdict": "fix",
+   "claim": "The voxel axial extension is approximately 300 nm, depending on (parameters not shown in quote).",
+   "reason": "Laser power as dependency is not shown"
+  },
+  "facts.2": {
+   "verdict": "drop",
+   "reason": "Quote fragment does not say what has the nonlinear relation or confinement"
+  },
+  "facts.3": {
+   "verdict": "drop",
+   "reason": "Quote fragment lacks the conversion product and the rest of the claim"
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "The writing speed is increased up to 100 µm/s (cause not in quote).",
+   "reason": "Oxygen scavenger and subject not in quote"
+  },
+  "facts.5": {
+   "verdict": "drop",
+   "reason": "Quote lacks cw, 2.2 W and femtosecond comparison"
+  },
+  "facts.6": {
+   "verdict": "drop",
+   "reason": "Quote lacks PTOEP, DMI and photochemical deoxygenation"
+  },
+  "facts.7": {
+   "verdict": "fix",
+   "claim": "A lifetime increased from (670±6) ns (final value not in quote).",
+   "reason": "Final value 1746 ns and PTOEP not in quote"
+  },
+  "facts.8": {
+   "verdict": "fix",
+   "claim": "The triplet energy of Erythrosine B is 1.89 eV.",
+   "reason": "Perylene 1.53 eV not in quote"
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "An emission maximum is at 474 nm (Fig. S4).",
+   "reason": "S1 energy and weak upconverted emission not in quote"
+  },
+  "facts.10": {
+   "verdict": "fix",
+   "claim": "The quenching constant by DIPEA is (2.24 ± 0.03) × 10^? (exponent and unit not legible in the text).",
+   "reason": "Exponent and unit cut off; diffusion control not in quote"
+  },
+  "facts.11": {
+   "verdict": "fix",
+   "claim": "The reduction potential Ered(Ni) for Ni2+ + 2 e- is -0.48 V.",
+   "reason": "SCE reference, radical anion and two-donor claim not in quote"
+  },
+  "facts.12": {
+   "verdict": "fix",
+   "claim": "A quantity of the printed material is found to be (96 ± 3) % (quantity not shown in quote).",
+   "reason": "Density, FIB and pores not in quote"
+  },
+  "facts.13": {
+   "verdict": "fix",
+   "claim": "Printing efficiency changes after 60 min, with a most probable cause not shown in the quote.",
+   "reason": "Slight degradation and cause not fully in quote"
+  },
+  "facts.14": {
+   "verdict": "fix",
+   "claim": "Saturation magnetization MS = (486±...) (remainder and unit not in quote).",
+   "reason": "Uncertainty, unit and literature value cut off"
+  },
+  "facts.15": {
+   "verdict": "fix",
+   "claim": "The remanence is about 11 % of MS.",
+   "reason": "Saturation field 200 mT and bulk comparison not in quote"
+  },
+  "facts.16": {
+   "verdict": "fix",
+   "claim": "A saturation field (M ≥ 0.95 MS) of only 50 mT is given (object not shown in quote).",
+   "reason": "200 mT and domain wall pinning not in quote"
+  },
+  "facts.17": {
+   "verdict": "fix",
+   "claim": "A structure is estimated to have a value of 1 % to 2 % (quantity not shown in quote).",
+   "reason": "Lift height and NV magnetometry not in quote"
+  },
+  "facts.18": {
+   "verdict": "drop",
+   "reason": "Quote is a fragment: does not name lasers or tests"
+  },
+  "models.0": {
+   "verdict": "drop",
+   "reason": "Quote does not contain the relation or K_SV definition"
+  },
+  "models.1": {
+   "verdict": "drop",
+   "reason": "Quote does not contain the potential relation or 1.09 V"
+  }
+ },
+ "W2492031483": {
+  "setup.machine": {
+   "verdict": "fix",
+   "claim": "SLM-based DLW setup",
+   "reason": "Home-built, 4-f imaging not in quote"
+  },
+  "setup.resist": {
+   "verdict": "fix",
+   "claim": "IP-L (negative-tone, radical-initiated, liquid, Nanoscribe)",
+   "reason": "Quote names only IP-L"
+  },
+  "setup.substrate": {
+   "verdict": "fix",
+   "claim": "170 µm thick round glass, 30 mm diameter",
+   "reason": "Cleaning agents not in quote"
+  },
+  "setup.speed": {
+   "verdict": "fix",
+   "claim": "100 µm/s, constant",
+   "reason": "Quote says constant 100 µm/s, not for most experiments only"
+  },
+  "setup.development": {
+   "verdict": "fix",
+   "claim": "IP-L: isopropanol 20 min, then a subsequent step",
+   "reason": "Only IP-L isopropanol 20 min shown"
+  },
+  "setup.post": {
+   "verdict": "fix",
+   "claim": "SU-8 50 spin-coated 3000 rpm 30 s (40 µm film)",
+   "reason": "Only SU-8 spin coating shown"
+  },
+  "setup.scanning": {
+   "verdict": "fix",
+   "claim": "two-focus writing, one focus trailing the other along the writing direction by Δy",
+   "reason": "Single-focus and delay not in quote"
+  },
+  "facts.1": {
+   "verdict": "fix",
+   "claim": "The focal intensity distribution has a FWHM of about 400 nm, yet broadening is seen on scales well beyond this.",
+   "reason": "IP-G not in quote"
+  },
+  "facts.2": {
+   "verdict": "fix",
+   "claim": "Broadening shows a quick rise to a maximum within a few milliseconds and a slow decay within several hundreds of milliseconds.",
+   "reason": "IP-G not in quote"
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "The damage threshold is approximately 100 % above the reference power.",
+   "reason": "Only the damage threshold statement is in quote"
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "Small power fluctuations typically observed in DLW affect the broadening b only negligibly.",
+   "reason": "1.5x power and slight decrease not in quote"
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "Broadening drops toward small writing speeds and is rather constant above about 60 µm/s up to 500 µm/s.",
+   "reason": "Fixed 20 ms delay and maximum-tested remark not in quote"
+  },
+  "facts.6": {
+   "verdict": "fix",
+   "claim": "Galvanometer-based DLW systems typically reach writing speeds of several tens of millimetres per second.",
+   "reason": "Only the speed of galvanometer systems is in quote"
+  },
+  "facts.8": {
+   "verdict": "fix",
+   "claim": "There is a threshold behaviour of the photoresist: only above a certain radical generation rate does a solid structure evolve.",
+   "reason": "Oxygen quenching and crosslinking not in quote"
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "The H+ ion is much smaller than the radicals of radical polymerization and thus more mobile.",
+   "reason": "Oxygen independence not in quote"
+  },
+  "facts.10": {
+   "verdict": "fix",
+   "claim": "The polymerization reaction is safely assumed to have mostly terminated before about 2 ms.",
+   "reason": "100 µm/s and conclusion not in quote"
+  },
+  "facts.11": {
+   "verdict": "fix",
+   "claim": "The local temperature increase in ultra-short pulse DLW is found relevant only at very high illumination intensities.",
+   "reason": "Low-to-moderate intensities in this work not in quote"
+  },
+  "facts.15": {
+   "verdict": "fix",
+   "claim": "For both IP-G and IP-L the diffusion constant approaches approximately the same value for small line separations.",
+   "reason": "Larger D in IP-L at large separations not in quote"
+  },
+  "models.0": {
+   "verdict": "fix",
+   "claim": "A well crosslinked structure is assumed to form wherever a radical generation rate threshold Rth is exceeded.",
+   "reason": "Formulas not in quote"
+  },
+  "models.1": {
+   "verdict": "fix",
+   "claim": "The broadening is b = wt/wl, given in simplified form neglecting inhibitor diffusion (formula not in quote).",
+   "reason": "Formula not in quote"
+  },
+  "models.2": {
+   "verdict": "fix",
+   "claim": "The momentary radical amount at position 1 when the trailing focus passes is the sum of contributions from point sources diffusing into half-space.",
+   "reason": "Kernel and time integral not in quote"
+  },
+  "models.3": {
+   "verdict": "fix",
+   "claim": "The inhibition rate is proportional to the inhibitor concentration and increases the effective threshold rate.",
+   "reason": "Formula and R_O2 not in quote"
+  }
+ },
+ "W3088184302": {
+  "setup.resist": {
+   "verdict": "fix",
+   "claim": "resist based on pentaerythritol triacrylate (PETA)",
+   "reason": "Quote only mentions PETA-based resist"
+  },
+  "setup.speed": {
+   "verdict": "fix",
+   "claim": "5 mm/s",
+   "reason": "Only 5 mm/s in quote"
+  },
+  "setup.power": {
+   "verdict": "fix",
+   "claim": "40 mW at the back focal plane",
+   "reason": "Only 40 mW in quote"
+  },
+  "setup.development": {
+   "verdict": "fix",
+   "claim": "hydrogel in 1:1 water/2-propanol, lastly stored in water",
+   "reason": "MIBK step not in quote"
+  },
+  "setup.post": {
+   "verdict": "fix",
+   "claim": "put on a hot plate for 2 min at 50 °C to reduce the (solvent)",
+   "reason": "Drop-casting not in quote"
+  },
+  "structures.0.dimensions.0": {
+   "verdict": "fix",
+   "claim": "25 (unit and remaining dimensions not in quote)",
+   "reason": "Only 25 appears; rest cut off"
+  },
+  "structures.1.dimensions.1": {
+   "verdict": "fix",
+   "claim": "around 150 (unit not legible in quote)",
+   "reason": "Unit cut off; one writing field not in quote"
+  },
+  "facts.0": {
+   "verdict": "fix",
+   "claim": "The association constant is Ka > 10^4 M^-1 (shown as \"104\" in the text, exponent not clearly legible).",
+   "reason": "Exponent damaged; adamantane/cyclodextrin and no crosslinker not in quote"
+  },
+  "facts.1": {
+   "verdict": "fix",
+   "claim": "The Young modulus was 7 kPa (open cross-links), which then increased (value not in quote).",
+   "reason": "23 kPa and PBS not in quote"
+  },
+  "facts.2": {
+   "verdict": "fix",
+   "claim": "A time constant of 28.0 ± 1.7 s (mean and SD) was found for an average of multiple blocks.",
+   "reason": "Adding 1-AdCA and size dependence not in quote"
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "Swelling of the hydrogel gave a positive displacement of about 2.5 (unit not legible in quote).",
+   "reason": "Unit cut off; 1-AdCA not in quote"
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "There is a linear relation between the displacement and the resulting force.",
+   "reason": "-242 nN per um not in quote"
+  },
+  "facts.7": {
+   "verdict": "fix",
+   "claim": "Contraction forces are increased by 74 ± 41 nN.",
+   "reason": "Timing relative to stretch not in quote"
+  },
+  "facts.8": {
+   "verdict": "fix",
+   "claim": "Contraction forces change by -69 ± 57 nN.",
+   "reason": "Timing relative to release not in quote"
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "4 to 24 % equibiaxial stretch did not induce different (responses).",
+   "reason": "Beam displacement range not in quote"
+  },
+  "facts.10": {
+   "verdict": "fix",
+   "claim": "After around 30 min, the displacement stabilized again.",
+   "reason": "Quote says displacement stabilized"
+  },
+  "facts.11": {
+   "verdict": "fix",
+   "claim": "A laser power of 40 mW at the back focal plane was used.",
+   "reason": "TPETA walls and 2 mm/s not in quote"
+  },
+  "facts.12": {
+   "verdict": "fix",
+   "claim": "A scanning speed of 2 mm/s was used for the fabrication.",
+   "reason": "TPETA walls not in quote"
+  },
+  "facts.13": {
+   "verdict": "fix",
+   "claim": "30 mW at the back focal plane and a scanning speed of 2 mm/s were used.",
+   "reason": "PETA beams not in quote"
+  },
+  "facts.14": {
+   "verdict": "fix",
+   "claim": "For this fabrication step a laser power of 40 mW at the back focal plane was used.",
+   "reason": "Hydrogel, 5 mm/s not in quote"
+  },
+  "facts.15": {
+   "verdict": "fix",
+   "claim": "The concentration of the inclusion complex is about 60 mM.",
+   "reason": "Only the 60 mM complex concentration in quote"
+  },
+  "facts.17": {
+   "verdict": "fix",
+   "claim": "E_TPETA = 12.7 × 10^3 (shown as \"103\" in the text, exponent not clearly legible; unit not in quote).",
+   "reason": "Exponent damaged (\"103\"); unit not in quote"
+  },
+  "models.0": {
+   "verdict": "fix",
+   "claim": "Walls are treated as Hooke springs with a given spring constant.",
+   "reason": "COMSOL and linear elastic not in quote"
+  }
+ },
+ "W1972519959": {
+  "setup.machine": {
+   "verdict": "fix",
+   "claim": "DLW setup with a Spectra-Physics MaiTai HP Ti:sapphire oscillator",
+   "reason": "Home-built not in quote"
+  },
+  "setup.resist": {
+   "verdict": "fix",
+   "claim": "PETTA monomer containing 350 ppm MEHQ inhibitor",
+   "reason": "Only PETTA and MEHQ in quote"
+  },
+  "facts.0": {
+   "verdict": "fix",
+   "claim": "Q-factors as large as 10^4 (shown as \"104\", exponent not clearly legible) were found around 770 nm.",
+   "reason": "Exponent damaged (\"104\"); tapered fibre not in quote"
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "A clear antibunching dip is observed reaching g2(0) = 0.31 ± 0.04.",
+   "reason": "Single NV and background correction not in quote"
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "g2(0) = 0.37 ± 0.13 (standard error), showing single-photon character.",
+   "reason": "Waveguide nanodiamond context not in quote"
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "Count rates of 29,000/s can be reached after passing a 50/50 beam splitter.",
+   "reason": "Waveguide end and filtering not in quote"
+  },
+  "facts.8": {
+   "verdict": "fix",
+   "claim": "0.25 wt% of the photoinitiator 7-diethylamino-3-thenoylcoumarin was added.",
+   "reason": "Nanodiamond stirring not in quote"
+  },
+  "facts.11": {
+   "verdict": "fix",
+   "claim": "To tune the resonator, a 405 nm laser was focused on its rim.",
+   "reason": "Permanent shift and unknown cause not in quote"
+  }
+ },
+ "W3177292372": {
+  "setup.objective": {
+   "verdict": "fix",
+   "claim": "63x, NA 1.15 (Zeiss LD C-Apochromat)",
+   "reason": "Water immersion and authors own use not in quote"
+  },
+  "setup.resist": {
+   "verdict": "fix",
+   "claim": "continuous 3D platinum line running over a PETA (structure)",
+   "reason": "Platinum salt solution not in quote"
+  },
+  "facts.1": {
+   "verdict": "fix",
+   "claim": "Focus speeds of about half a meter per second at sub-micrometer voxel sizes have been reported.",
+   "reason": "Galvanometric scanners not in quote"
+  },
+  "facts.2": {
+   "verdict": "fix",
+   "claim": "Speeds approaching the vacuum velocity of light are possible (method not in quote).",
+   "reason": "Projection-based temporal focusing not in quote"
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "In DLW a supporting material is usually not needed.",
+   "reason": "Layer-by-layer comparison and floating part not in quote"
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "Polymers have n = 1.5 and none exceeds n = 1.7.",
+   "reason": "Photonic-bandgap limitation not in quote"
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "A photoresist for fused silica glass contained 32.5 vol% (of an unspecified component).",
+   "reason": "Rapp group, silica nanopowder and binder not in quote"
+  },
+  "facts.6": {
+   "verdict": "fix",
+   "claim": "The binder consisted of 40 vol% hydroxyethyl methacrylate and 60 vol% (remainder cut off).",
+   "reason": "TMPETA not in quote"
+  },
+  "facts.8": {
+   "verdict": "fix",
+   "claim": "A conductivity of 1.7 × 10^3 S/m (shown as \"103\", exponent not clearly legible) has been measured from a PCA polymer.",
+   "reason": "Exponent damaged (\"103\"); fs laser and Agarwal not in quote"
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "Positioning errors for the different materials have been on the 100 nm level.",
+   "reason": "Lamont and microfluidic printer not in quote"
+  },
+  "facts.10": {
+   "verdict": "fix",
+   "claim": "Seven liquids, including five photoresists and two solvents, were used.",
+   "reason": "Mayer, reusable chamber and commercial printer not in quote"
+  },
+  "facts.11": {
+   "verdict": "fix",
+   "claim": "Printing is prone to optical aberrations, leading to distortions of the (printed structures).",
+   "reason": "Quote only says prone to optical aberrations leading to distortions"
+  },
+  "facts.13": {
+   "verdict": "fix",
+   "claim": "A coefficient could be changed by about a factor of two.",
+   "reason": "IP-Dip, thermal expansion and Qu not in quote"
+  },
+  "facts.14": {
+   "verdict": "fix",
+   "claim": "Depending on the photoresist, the Young modulus can be changed by more than a factor of three.",
+   "reason": "Lemma and laser power not in quote"
+  },
+  "facts.15": {
+   "verdict": "fix",
+   "claim": "A refractive-index difference of up to Δn = 0.01 is reported for IP-Dip.",
+   "reason": "Exposure dose and Dottermusch not in quote"
+  },
+  "facts.16": {
+   "verdict": "fix",
+   "claim": "A bi-material structure acts as a valve by changing the temperature between 45 °C and (second value cut off).",
+   "reason": "Tube, 20 C and factor 2.5 not in quote"
+  },
+  "facts.17": {
+   "verdict": "fix",
+   "claim": "IP-Dip is used for high resolution.",
+   "reason": "IP-S low shrinkage and fiber facet not in quote"
+  },
+  "facts.18": {
+   "verdict": "fix",
+   "claim": "Two different photoresists (IP-S and IP-Dip) with different (properties) were used.",
+   "reason": "Achromatic micro-optics not in quote"
+  },
+  "facts.19": {
+   "verdict": "drop",
+   "reason": "Quote fragment does not mention gap, metal line or PETA support"
+  }
+ },
+ "W2852331378": {
+  "setup.laser": {
+   "verdict": "fix",
+   "claim": "femtosecond pulses at 780 nm center wavelength",
+   "reason": "Frequency-doubled Er fibre laser not in quote"
+  },
+  "setup.resist": {
+   "verdict": "fix",
+   "claim": "crosslinker mixed with 6.2 mmol PETA and 1.5 mmol Irgacure 369",
+   "reason": "Mol percentages and silane names not in quote"
+  },
+  "setup.speed": {
+   "verdict": "fix",
+   "claim": "1 mm/s to 10 mm/s",
+   "reason": "Only 1 to 10 mm/s in quote"
+  },
+  "setup.power": {
+   "verdict": "fix",
+   "claim": "5 mW at 50 µm/s",
+   "reason": "Lines/woodpiles and 12.5 mW not in quote"
+  },
+  "facts.0": {
+   "verdict": "fix",
+   "claim": "The linewidth achievable with ISEA is close to 300 nm, while a narrower one is achieved otherwise.",
+   "reason": "165 nm PETA value not in quote"
+  },
+  "facts.1": {
+   "verdict": "fix",
+   "claim": "The presence of 2.5 mol% PETA reduced the linewidth.",
+   "reason": "170 nm not in quote"
+  },
+  "facts.2": {
+   "verdict": "fix",
+   "claim": "MSEA is a low-viscous liquid.",
+   "reason": "Widths and attribution not in quote"
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "The writing conditions are close to the photopolymerization threshold.",
+   "reason": "50 µm/s and 5 mW not in quote"
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "An observation was made when the PETA concentration is above 2.5 mol%.",
+   "reason": "Outcome (not cleavable) not in quote"
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "Using a pure silane crosslinker resulted in non-detailed (structures).",
+   "reason": "Deformed and need for PETA not in quote"
+  },
+  "facts.8": {
+   "verdict": "fix",
+   "claim": "All degradation experiments were conducted with saturated solutions in MeOH.",
+   "reason": "Chemicals and temperatures not in quote"
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "Something disappeared completely after 20 min.",
+   "reason": "MSEA, Eiffel tower, solvent and 10 min state not in quote"
+  }
+ },
+ "W3217729868": {
+  "setup.resist": {
+   "verdict": "fix",
+   "claim": "photoinitiator supporting two-step absorption, a scavenger and a triacrylate",
+   "reason": "Benzil not in quote"
+  },
+  "facts.2": {
+   "verdict": "fix",
+   "claim": "~100 µW from a continuous-wave 405 nm laser diode was used for 3D nanoprinting.",
+   "reason": "Femtosecond comparison not in quote"
+  }
+ },
+ "W4285181267": {
+  "setup.objective": {
+   "verdict": "fix",
+   "claim": "63x/NA 1.4 for printing cubes",
+   "reason": "25x/NA 0.8 not in quote"
+  },
+  "setup.resist": {
+   "verdict": "fix",
+   "claim": "Nanoscribe IP-Dip",
+   "reason": "IP-S not in quote"
+  },
+  "setup.speed": {
+   "verdict": "fix",
+   "claim": "2 cm/s laser-focus speed",
+   "reason": "30 mm/s and structure assignment not in quote"
+  },
+  "setup.power": {
+   "verdict": "fix",
+   "claim": "18 to 28 mW in steps of 1 mW",
+   "reason": "20 to 30 mW for cubes not in quote"
+  },
+  "setup.hatching_slicing": {
+   "verdict": "fix",
+   "claim": "200 nm slicing and hatching distance for the cubes",
+   "reason": "quote covers the two cubes only, not buckyball/benchy"
+  },
+  "setup.development": {
+   "verdict": "fix",
+   "claim": "further developed in acetone or PGMEA",
+   "reason": "re-immersion in resist not in quote"
+  },
+  "facts.0": {
+   "verdict": "fix",
+   "claim": "The OCT source has a nominal FWHM bandwidth of 135 nm and a coherence length of 3.1 um in air.",
+   "reason": "superluminescent diode and 845 nm centre not in quote"
+  },
+  "facts.1": {
+   "verdict": "fix",
+   "claim": "The OCT beam uses a reduced nominal numerical aperture, an effective NA of 0.22 instead of the 1.4 used for laser printing.",
+   "reason": "confocal gating rationale and under-filling not in quote"
+  },
+  "facts.2": {
+   "verdict": "fix",
+   "claim": "With this choice the OCT axial field of view (imaging depth) is up to 1 mm.",
+   "reason": "lateral resolution 1.9 um and NA independence of axial resolution not in quote"
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "Hann windowing increases the axial FWHM of the OCT point-spread function to 2.7 um.",
+   "reason": "2.1 um unwindowed value and side-lobe reason not in quote"
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "The OCT resolves a centre-to-centre line spacing of 2.2 um (456.1 lp/mm).",
+   "reason": "USAF group/element and Abbe comparison not in quote"
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "A volume scan consists of 500 x 500 A-scans with 40 us per A-scan.",
+   "reason": "volume, 10 s/20 s times and interruption idea not in quote"
+  },
+  "facts.6": {
+   "verdict": "fix",
+   "claim": "The OCT system reaches a maximum sensitivity of 105 dB.",
+   "reason": "refractive-index detectability not in quote"
+  },
+  "facts.7": {
+   "verdict": "fix",
+   "claim": "The aged photoresist shows a surprisingly large density of refractive-index inhomogeneities compared with fresh photoresist.",
+   "reason": "five years, oligomer/thermal explanation not in quote"
+  },
+  "facts.8": {
+   "verdict": "fix",
+   "claim": "In an OCT volume of old resist a total of 761 scattering centres with diameters between 2.5 and 12.5 um were observed.",
+   "reason": "volume 320x320x150 um3 not in quote"
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "In simulations the scatterers disturb the focus only at intensity levels of 10^-7 to 10^-8 relative to the focus peak intensity.",
+   "reason": "negligibility and indirect effects not in quote"
+  },
+  "facts.10": {
+   "verdict": "fix",
+   "claim": "The refractive index of the fused-silica substrate is 1.4525 at 845 nm.",
+   "reason": "IP-Dip index 1.510 not in quote"
+  },
+  "facts.11": {
+   "verdict": "fix",
+   "claim": "The polymer refractive index is observed to saturate around n = 1.545.",
+   "reason": "dependence on writing power and ex-situ agreement not in quote"
+  },
+  "facts.12": {
+   "verdict": "fix",
+   "claim": "Acetone-developed structures show an exponential-like decay of OCT intensity, with a tendency for a decreasing decay constant at increasing laser power.",
+   "reason": "undeveloped and PGMEA behaviour not in quote"
+  },
+  "facts.13": {
+   "verdict": "fix",
+   "claim": "In the modelling the transition width is assumed to increase exponentially from 0.4 um to 1 um.",
+   "reason": "physical cause (swelling/diffusion) not in quote"
+  },
+  "facts.14": {
+   "verdict": "fix",
+   "claim": "With a 25x/NA 0.8 objective the undeveloped cubes are essentially not visible in OCT.",
+   "reason": "smeared-out profile interpretation not in quote"
+  },
+  "facts.15": {
+   "verdict": "fix",
+   "claim": "Evaluating thinner plates is problematic because plate bending occurs at lower thicknesses.",
+   "reason": "SEM agreement and 3.1 um minimum not in quote"
+  },
+  "facts.16": {
+   "verdict": "fix",
+   "claim": "Cross-hatching results in a non-uniform distribution of the refractive index between the slicing layers.",
+   "reason": "uni-directional cubes, sidewall contrast and SEM not in quote"
+  },
+  "facts.17": {
+   "verdict": "fix",
+   "claim": "Bragg backscattering requires the period of modulation to equal half the wavelength of the light within the photoresist.",
+   "reason": "280 nm, 20 nm sensitivity and 1e-3 not in this quote"
+  },
+  "facts.18": {
+   "verdict": "fix",
+   "claim": "The amplitude of the periodic refractive-index modulation is estimated to be of the order of 10^-3.",
+   "reason": "proximity effect and parameter dependence not in quote"
+  },
+  "models.0": {
+   "verdict": "fix",
+   "claim": "The polymer refractive index is deduced by comparing measured OCT intensities to Fresnel equation.",
+   "reason": "substrate index and monomer calibration not in quote"
+  },
+  "models.1": {
+   "verdict": "fix",
+   "claim": "Transition model with a width w and an exponential parameter e that smooths the profile n(z) proportional to +-z^e.",
+   "reason": "n0, n1, TMM and spectral averaging not in quote"
+  },
+  "models.2": {
+   "verdict": "fix",
+   "claim": "Bragg backscattering: the period of modulation must equal half the wavelength of the light within the photoresist.",
+   "reason": "280 nm figure (needs index) not in quote"
+  }
+ },
+ "W2157402283": {
+  "setup.laser": {
+   "verdict": "fix",
+   "claim": "femtosecond pulses centered around 810 nm (Spectra Physics Mai Tai HP)",
+   "reason": "circular polarization and second beam not in quote"
+  },
+  "setup.resist": {
+   "verdict": "fix",
+   "claim": "0.25 wt% DETC dissolved in the monomer pentaerythritol tetraacrylate",
+   "reason": "MEHQ inhibitor not in quote"
+  },
+  "setup.power": {
+   "verdict": "fix",
+   "claim": "STED-DLW optimum excitation powers are 31% higher than regular DLW; powers quoted in front of the objective lens",
+   "reason": "mW values and 50 mW depletion not in quote"
+  },
+  "setup.configuration": {
+   "verdict": "fix",
+   "claim": "laser tightly focused into the volume of a photoresist, usually on a glass substrate",
+   "reason": "NA 1.4 not in quote"
+  },
+  "structures.2.dimensions.0": {
+   "verdict": "fix",
+   "claim": "center-to-center distance of the lines = 200 nm",
+   "reason": "175 nm not in quote"
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "The axial resolution is at least 2.5 times worse than the lateral resolution.",
+   "reason": "NA 1.4 and index 1.5 not in quote"
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "Feature dimensions around 80 nm, about ten times smaller than the exposure wavelength, are reported.",
+   "reason": "threshold method and commercial system not in quote"
+  },
+  "facts.7": {
+   "verdict": "fix",
+   "claim": "With minimum axial feature sizes of roughly 250 nm, 3D DLW has not yet become a nano-technology.",
+   "reason": "100 nm border not in quote"
+  },
+  "facts.8": {
+   "verdict": "fix",
+   "claim": "Smallest published woodpile rod spacings: a = 600 nm (near-infrared femtosecond pulses) and a = 500 nm (520 nm femtosecond pulses).",
+   "reason": "450 nm CW work not in quote"
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "Five photoinitiators exhibit fluorescence efficiencies of <0.1%, about 0.2%, about 0.3%, <0.1% and about 0.3% (cited).",
+   "reason": "quote lists five initiators without names; \"common\" and \"poor for STED\" not stated"
+  },
+  "facts.13": {
+   "verdict": "fix",
+   "claim": "Approaches apply a second laser mode that locally and reversibly disables resist polymerization.",
+   "reason": "volume-reduction statement and \"all approaches\" not in quote"
+  },
+  "facts.14": {
+   "verdict": "fix",
+   "claim": "The depletion-beam phase mask occupies about 50% of the entrance pupil area.",
+   "reason": "phase shift, axial/lateral effect not in quote"
+  },
+  "facts.15": {
+   "verdict": "fix",
+   "claim": "Both beams are chopped with 3% duty cycle at 4 kHz using acousto-optic modulators.",
+   "reason": "rationale not in quote"
+  },
+  "facts.17": {
+   "verdict": "fix",
+   "claim": "A woodpile with a = 375 nm gives an axial center-to-center distance of 509 nm.",
+   "reason": "regular vs STED comparison and 373 nm not in quote"
+  },
+  "facts.19": {
+   "verdict": "fix",
+   "claim": "The optical spectra show a pronounced stop band with a minimum transmittance of 3.5%.",
+   "reason": "52 layers not in quote"
+  },
+  "facts.20": {
+   "verdict": "fix",
+   "claim": "Polymer clusters result from dose accumulation due to adjacent line exposures.",
+   "reason": "200 nm, regular DLW and bridging/proximity effect not in quote"
+  },
+  "facts.21": {
+   "verdict": "fix",
+   "claim": "The line structure is slightly below the two-photon Abbe criterion of about 205 nm.",
+   "reason": "175 nm and clean 200 nm grating not in quote"
+  },
+  "facts.22": {
+   "verdict": "fix",
+   "claim": "Air gaps inside the polymer structures were filled with ZnO via standard atomic-layer deposition.",
+   "reason": "purpose (FIB shape preservation) not in quote"
+  },
+  "facts.23": {
+   "verdict": "fix",
+   "claim": "A time-consuming layer-by-layer fashion (cited work) led to only 4 and 9 layers, respectively.",
+   "reason": "350/250 nm, e-beam, Sandia not in quote"
+  },
+  "models.0": {
+   "verdict": "fix",
+   "claim": "Abbe lateral resolution: d_lateral = lambda / (2 NA)",
+   "reason": "two-photon sqrt(2) factor not in quote"
+  },
+  "models.1": {
+   "verdict": "fix",
+   "claim": "Axial Abbe limit: d_axial = 2.5 * d_lateral, about 510 nm",
+   "reason": "NA 1.4 and index 1.5 not in quote"
+  }
+ },
+ "W2911971520": {
+  "setup.machine": {
+   "verdict": "fix",
+   "claim": "Nanoscribe Photonic Professional GT with an integrated microfluidic chamber",
+   "reason": "\"home-built\" holder not in quote"
+  },
+  "setup.configuration": {
+   "verdict": "fix",
+   "claim": "oil immersion, focusing through a thin glass window into the liquid chamber",
+   "reason": "170 um not in quote"
+  },
+  "setup.resist": {
+   "verdict": "fix",
+   "claim": "PETA with 2% (w/w) Irgacure 819 photoinitiator",
+   "reason": "fluorescent resist additives not in quote"
+  },
+  "setup.substrate": {
+   "verdict": "fix",
+   "claim": "round glass window, 10 mm diameter, 170 um thick, on the opposite side of the chamber",
+   "reason": "silanization not in quote"
+  },
+  "setup.speed": {
+   "verdict": "fix",
+   "claim": "typically 1.5 cm/s writing velocity (with 34.5 mW)",
+   "reason": "1 cm/s for fluorescent resists not in quote"
+  },
+  "setup.power": {
+   "verdict": "fix",
+   "claim": "42.5 mW for the deepest marker layer, decreasing linearly to 35 mW",
+   "reason": "34.5 mW and top-layer location not in quote"
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "In tests the critical overpressure of the window was usually found to be larger than 3 bar.",
+   "reason": "quote says larger than 3 bar, not \"failed at about 3 bar\""
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "The pressure controller is never set to an overpressure exceeding 2 bar.",
+   "reason": "relief valve not in quote"
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "With a flow restrictor the flow rate increase is from 1.44 to 3.46 ul/s, a factor of 2.4.",
+   "reason": "restrictor dimensions not in quote"
+  },
+  "facts.10": {
+   "verdict": "fix",
+   "claim": "The tubings add a swept volume of 388 ul, giving about 463 ul for the whole system.",
+   "reason": "0.5 ml per injection and comparison not in quote"
+  },
+  "facts.12": {
+   "verdict": "fix",
+   "claim": "The viscous nonfluorescent photoresist is injected at 2000 mbar for 120 s.",
+   "reason": "QD and dye resist parameters not in quote"
+  },
+  "models.0": {
+   "verdict": "fix",
+   "claim": "Pressure drop through tubing follows Hagen-Poiseuille: deltaP = 8 * Vdot * eta * l / (pi * r^4).",
+   "reason": "sixteen-fold and resistor analogy not in quote"
+  }
+ },
+ "W2990946087": {
+  "setup.speed": {
+   "verdict": "fix",
+   "claim": "1 um/s (one-time scanning) for the structures in Figure 2",
+   "reason": "100 um/s for monopole not in this quote"
+  },
+  "facts.0": {
+   "verdict": "fix",
+   "claim": "Metal ions are photoreduced to metal atoms by electron transfer from a photoreducing agent to the metal ion.",
+   "reason": "multiphoton, nucleation and aggregation not in quote"
+  },
+  "facts.2": {
+   "verdict": "fix",
+   "claim": "Metal DLW has comparably low writing speeds of a few micrometers to a few hundreds of micrometers per second.",
+   "reason": "causal explanation not in quote"
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "Silver lines separated by 600 nm were shown in a scanning electron micrograph.",
+   "reason": "lateral resolution figure not in quote"
+  },
+  "facts.6": {
+   "verdict": "fix",
+   "claim": "The surface roughness is in the range of half of the wavelength, indicating strong laser-structure interaction.",
+   "reason": "3D monopole and \"rougher\" not in quote"
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "Metal direct laser writing is so far limited to noble metals.",
+   "reason": "reduction-potential reason not in quote"
+  },
+  "facts.10": {
+   "verdict": "fix",
+   "claim": "Strong interaction of light with metals, e.g. destructive interference of incident and reflected wave.",
+   "reason": "3D vs planar and shorter wavelengths not in quote"
+  },
+  "facts.12": {
+   "verdict": "fix",
+   "claim": "Nanowires as small as approximately 150 nm width were reported.",
+   "reason": "He et al., PET sheet and two-beam not in quote"
+  },
+  "facts.13": {
+   "verdict": "fix",
+   "claim": "The resistivity is only approximately three times higher than that of bulk silver.",
+   "reason": "Ishikawa and 5.3e-8 Ohm m not in quote"
+  },
+  "facts.14": {
+   "verdict": "fix",
+   "claim": "After supplying 1 V to the microheater, the sample could be heated by more than 30 C within 80 s.",
+   "reason": "attribution to Xu et al. not in quote"
+  },
+  "facts.15": {
+   "verdict": "fix",
+   "claim": "The laser repetition rate is reduced from 80 MHz to 100 kHz, reducing local heating.",
+   "reason": "Blasco and gold-polymer wires not in quote"
+  },
+  "facts.16": {
+   "verdict": "fix",
+   "claim": "Resistance reduces dramatically by a thermal annealing step (200 C, 10 min).",
+   "reason": "Blasco and gold-composite not in quote"
+  },
+  "facts.17": {
+   "verdict": "fix",
+   "claim": "Structuring is done at speeds of 4-6 mm/s using a 780 nm femtosecond pulsed laser.",
+   "reason": "Vyatskikh and nickel-acrylate not in quote"
+  },
+  "facts.18": {
+   "verdict": "fix",
+   "claim": "Cellular solids have a specific strength of around 2.1-7.2 MPa g (unit text truncated in the quote, presumably MPa per g/cm3).",
+   "reason": "pyrolysis, beam diameter and unit not legible in quote"
+  },
+  "facts.19": {
+   "verdict": "fix",
+   "claim": "Fabricated structures have a specific resistivity less than one order of magnitude larger than bulk silver.",
+   "reason": "2.87 GHz silver antenna not in quote"
+  }
+ },
+ "W2913285742": {
+  "setup.resist": {
+   "verdict": "fix",
+   "claim": "N-isopropylacrylamide with 40 mg N,N-methylenebis(acrylamide) and 10 mg lithium (photoinitiator; other amounts cut off)",
+   "reason": "400 mg, LAP name, 450 uL ethylene glycol not in quote"
+  },
+  "setup.substrate": {
+   "verdict": "fix",
+   "claim": "substrate treated with 3-(trimethoxysilyl)propyl methacrylate (1 mM in toluene) for one hour and rinsed",
+   "reason": "coverslip and purpose not in quote"
+  },
+  "setup.power": {
+   "verdict": "fix",
+   "claim": "30 mW and 37.5 mW (respectively), post 40 mW",
+   "reason": "back focal plane and crosslink assignment not in quote"
+  },
+  "setup.development": {
+   "verdict": "fix",
+   "claim": "developed in a 1:1 mixture of MIBK and isopropanol",
+   "reason": "acetone/water not in this quote"
+  },
+  "setup.post": {
+   "verdict": "fix",
+   "claim": "structures transferred into water for further development and storage",
+   "reason": "drying rationale not in quote; \"No post-\" cut off"
+  },
+  "structures.1.dimensions.0": {
+   "verdict": "drop",
+   "reason": "quote ends before giving any height value"
+  },
+  "structures.2.dimensions.0": {
+   "verdict": "fix",
+   "claim": "beam lengths 30 um to 60 um",
+   "reason": "120 um extreme case not in quote"
+  },
+  "facts.0": {
+   "verdict": "fix",
+   "claim": "NIPAM to Mbis at 14:1 was found to be a good compromise.",
+   "reason": "writability/responsiveness reason not in quote"
+  },
+  "facts.1": {
+   "verdict": "drop",
+   "reason": "quote lacks the subject (which concentrations); too fragmentary"
+  },
+  "facts.2": {
+   "verdict": "drop",
+   "reason": "quote lacks the condition; too fragmentary"
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "On heating, the Young's modulus increased by an order of magnitude.",
+   "reason": "temperatures not in quote"
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "Something (subject cut off) occurs exclusively in the narrow regime between 32 C and 33 C.",
+   "reason": "28-43 C and subject not in quote"
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "The hydrogel shrunk by a factor of 3 upon increasing the temperature.",
+   "reason": "\"in height\" and re-swelling not in quote"
+  },
+  "facts.6": {
+   "verdict": "fix",
+   "claim": "An area increased by more than a factor of 2.5.",
+   "reason": "\"open channel\" and 45 C not in quote"
+  },
+  "facts.7": {
+   "verdict": "fix",
+   "claim": "Gray-tone lithography refers to gradually changing the material (properties).",
+   "reason": "\"continuously varying exposure dose\" not in quote"
+  },
+  "facts.8": {
+   "verdict": "drop",
+   "reason": "quote cut off after \"If more fixed crosslinks between the\""
+  },
+  "facts.9": {
+   "verdict": "drop",
+   "reason": "quote gives only the dose change, not the order-of-magnitude results"
+  },
+  "facts.10": {
+   "verdict": "drop",
+   "reason": "quote lacks subject; global heating time not in quote"
+  },
+  "facts.11": {
+   "verdict": "fix",
+   "claim": "Using a two-photon process effectively squares the (intensity profile).",
+   "reason": "suppression of tails not in quote"
+  },
+  "facts.12": {
+   "verdict": "fix",
+   "claim": "Temperature rose from room temperature to about 32 C in a neighbouring region, a comparably small rise.",
+   "reason": "pillar 40-45 C and 100 um not in quote"
+  },
+  "facts.13": {
+   "verdict": "drop",
+   "reason": "quote is a fragment with no statement"
+  },
+  "models.0": {
+   "verdict": "fix",
+   "claim": "The model uses linear Cauchy elasticity; geometrical nonlinearities are considered important.",
+   "reason": "COMSOL, volumetric stress and materials A/B not in quote"
+  },
+  "models.1": {
+   "verdict": "fix",
+   "claim": "Young's modulus E_A = 1 kPa and E_B = 11 kPa were obtained.",
+   "reason": "alpha and Poisson ratio not in quote"
+  }
+ },
+ "W3108499107": {
+  "setup.machine": {
+   "verdict": "fix",
+   "claim": "commercial 3D laser printer (Photonic Professional GT, Nanoscribe)",
+   "reason": "home-built multi-focus printer not in quote"
+  },
+  "setup.objective": {
+   "verdict": "fix",
+   "claim": "numerical aperture NA = 1.4 (multi-focus setup)",
+   "reason": "40x/Zeiss and 25x NA 0.8 not in this quote"
+  },
+  "setup.resist": {
+   "verdict": "fix",
+   "claim": "IP-Dip (Nanoscribe GmbH) with a 40x objective lens",
+   "reason": "IP-S and 150 um not in quote"
+  },
+  "setup.scanning": {
+   "verdict": "fix",
+   "claim": "laser foci scanned with a peak velocity of 0.4 m/s",
+   "reason": "3x3 foci and 10^7 voxels/s not in quote"
+  },
+  "setup.hatching_slicing": {
+   "verdict": "fix",
+   "claim": "slicing distance 300 nm (preceding 200 nm presumably hatching)",
+   "reason": "Nanoscribe values not in quote; hatching label cut off"
+  },
+  "facts.1": {
+   "verdict": "fix",
+   "claim": "Printing the N = 27 sample, with more than 105 unit cells (exponent not legible in text, probably 10^5), takes about 30 h.",
+   "reason": "exponent of 10^5 not legible (105)"
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "The number of unit cells in the metamaterial is >105 (exponent not legible, probably 10^5).",
+   "reason": "two-orders claim not in quote; exponent not legible"
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "Shrinkage in the axial direction was 10% and in the lateral xy-directions 9.9%.",
+   "reason": "twist of 10 degrees and axial-strain analogy not in quote"
+  },
+  "facts.5": {
+   "verdict": "drop",
+   "reason": "quote is a cut-off fragment about the hatching procedure"
+  },
+  "facts.6": {
+   "verdict": "fix",
+   "claim": "Constituent material assumed with Young's modulus E = 2.6 GPa.",
+   "reason": "Poisson ratio not in quote"
+  },
+  "facts.7": {
+   "verdict": "fix",
+   "claim": "The simple model gives a twist angle per axial strain around 8-12 deg per percent.",
+   "reason": "comparison with earlier work not in quote"
+  },
+  "facts.8": {
+   "verdict": "fix",
+   "claim": "In the stacking of opposite-handed blocks the total torque is zero.",
+   "reason": "only-middle-twists and no sliding boundary not in quote"
+  },
+  "facts.9": {
+   "verdict": "drop",
+   "reason": "quote is a fragment (\"it becomes quite prominent at\")"
+  },
+  "models.0": {
+   "verdict": "fix",
+   "claim": "The behavior of phi(N) is determined by only two parameters.",
+   "reason": "formula and energy terms not in quote"
+  },
+  "models.1": {
+   "verdict": "fix",
+   "claim": "phi(N) starts proportional to N for N << Nc and exhibits a maximum at N = (value cut off in quote).",
+   "reason": "decay as 1/N not in quote"
+  }
+ },
+ "W2967106612": {
+  "setup.machine": {
+   "verdict": "fix",
+   "claim": "custom-made setup",
+   "reason": "tunable wavelength and Nanoscribe use not in quote"
+  },
+  "setup.laser": {
+   "verdict": "fix",
+   "claim": "femtosecond oscillator with center wavelengths ranging from 800 to 900 nm",
+   "reason": "Ti:sapphire and 900/700 nm not in quote"
+  },
+  "setup.resist": {
+   "verdict": "fix",
+   "claim": "30 mg monomer and 1.5 mg Ivocerin",
+   "reason": "diacrylate, DMF 30 uL not in quote"
+  },
+  "setup.power": {
+   "verdict": "fix",
+   "claim": "writing threshold around 6-7 mW",
+   "reason": "8 mW and 10 mW cleavage not in this quote"
+  },
+  "facts.0": {
+   "verdict": "fix",
+   "claim": "75% of monomer had undergone cleavage after 30 min.",
+   "reason": "365 nm and solution conditions not in quote"
+  },
+  "facts.1": {
+   "verdict": "fix",
+   "claim": "Upon red-shifting the wavelength, only 25% and 22% of the monomer were cleaved.",
+   "reason": "385/410 nm, LED, 30 min assignment not in quote"
+  },
+  "facts.2": {
+   "verdict": "fix",
+   "claim": "The photoinitiation wavelength must exceed 400 nm for one-photon (absorption).",
+   "reason": "800 nm two-photon equivalent not in quote"
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "Best results were observed when using Ivocerin at a concentration of 4-5 wt%.",
+   "reason": "PETA and 900 nm not in quote"
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "Two-photon cleavage needed around 10 mW, a relatively high power.",
+   "reason": "attribution to low cross-section cut off in quote"
+  },
+  "facts.6": {
+   "verdict": "fix",
+   "claim": "Higher powers (14-20 mW) were needed.",
+   "reason": "PETA control and micro-explosions not in quote"
+  },
+  "facts.8": {
+   "verdict": "fix",
+   "claim": "Cleaving was done with the structures immersed in solvent (DMSO).",
+   "reason": "heat dissipation and fragment dissolving not in quote"
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "Some shrinkage can be observed after development.",
+   "reason": "cause (solvent during cleaving) not in quote"
+  },
+  "facts.10": {
+   "verdict": "fix",
+   "claim": "Ivocerin (lambda max = 408 nm) is used for dental materials.",
+   "reason": "germanium-based and novelty not in quote"
+  }
+ },
+ "W2990480108": {
+  "structures.1.dimensions.0": {
+   "verdict": "fix",
+   "claim": "scale bar = 20 um (structures treated with NaHCO3, K2CO3 or KF)",
+   "reason": "Asian temple and silane not in quote"
+  },
+  "facts.0": {
+   "verdict": "fix",
+   "claim": "DLW polymerizes a liquid resist only in the region close to the most intense spot of a focused laser beam.",
+   "reason": "\"usually through two-photon absorption\" not in quote"
+  },
+  "facts.1": {
+   "verdict": "fix",
+   "claim": "The probability (of two-photon absorption) increases quadratically as the intensity increases.",
+   "reason": "confinement and voxel naming not in quote"
+  },
+  "facts.3": {
+   "verdict": "fix",
+   "claim": "The resolution is roughly one quarter of the free-space wavelength in the lateral direction.",
+   "reason": "axial value, Sparrow, oil immersion, attribution not in quote"
+  },
+  "facts.4": {
+   "verdict": "fix",
+   "claim": "Printing has also been demonstrated with readily available 405 and 532 nm continuous-wave lasers.",
+   "reason": "only 405/532 nm CW demonstration is in quote"
+  },
+  "facts.5": {
+   "verdict": "fix",
+   "claim": "Feature resolutions down to the submicron range (around 100 nm) are reported.",
+   "reason": "piezoelectric stage condition not in quote"
+  },
+  "facts.6": {
+   "verdict": "fix",
+   "claim": "A typical DLW photoresist consists of a two-photon initiator and monomer(s) with multiple polymerizable end-groups.",
+   "reason": "development step not in quote"
+  },
+  "facts.7": {
+   "verdict": "fix",
+   "claim": "DLW applications often require tri- or tetrafunctional crosslinkers (e.g. PETA) to fabricate structures with fine details.",
+   "reason": "crosslink density and bifunctional statement not in quote"
+  },
+  "facts.8": {
+   "verdict": "fix",
+   "claim": "Such resins typically produce materials with low shrinkage and favourable mechanical properties.",
+   "reason": "resin types and permanent shapes not in quote"
+  },
+  "facts.9": {
+   "verdict": "fix",
+   "claim": "Lines with lateral resolution down to 300 nm were successfully fabricated.",
+   "reason": "Zieger, DTT conditions not in quote"
+  },
+  "facts.10": {
+   "verdict": "fix",
+   "claim": "The approach allowed resolutions down to 165 nm.",
+   "reason": "Grafe, PETA, methanol 2 h not in quote"
+  },
+  "facts.11": {
+   "verdict": "fix",
+   "claim": "The sample was heated to 105 C in furfuryl alcohol, triggering the retro-Diels-Alder reaction.",
+   "reason": "Adzima, 2012 and removal of unexposed material not in quote"
+  },
+  "facts.12": {
+   "verdict": "fix",
+   "claim": "Ivocerin was used as photoinitiator upon exposure to a 900 nm laser.",
+   "reason": "Batchelor and 700 nm cleaving not in quote"
+  },
+  "facts.13": {
+   "verdict": "fix",
+   "claim": "Cleavage took 5 h at 4 mg/mL enzyme and 118 h at physiological enzyme concentration.",
+   "reason": "GelMA, MMP-2, collagenase not in quote"
+  },
+  "facts.15": {
+   "verdict": "fix",
+   "claim": "The absorption of the photoinitiator and the photo-labile crosslinker must not overlap.",
+   "reason": "consequence for radical formation not in quote"
+  },
+  "facts.16": {
+   "verdict": "fix",
+   "claim": "Hydrogels tend to be mechanically weak.",
+   "reason": "limit on cell scaffolds not in quote"
+  }
+ }
+}

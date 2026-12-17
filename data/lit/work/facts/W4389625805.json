@@ -1,0 +1,39 @@
+{
+ "id": "W4389625805",
+ "title": "The physics of 3D printing with light",
+ "teaches": "Only the abstract and key points are available. The review frames light-based 3D printing as adding material voxel by voxel and compares optical routes from interference lithography to focus scanning. Its key physical point is that each voxel needs a minimum light energy, so printing more voxels per second needs more power.",
+ "setup": null,
+ "structures": [],
+ "facts": [
+  {
+   "kind": "definition",
+   "statement": "3D printing realizes structures by locally adding material in small volume elements called voxels, unlike subtractive methods such as etching or milling.",
+   "quote": "locally adding material in small volume elements called voxels",
+   "where": "Abstract"
+  },
+  {
+   "kind": "dose",
+   "statement": "Forming a given voxel requires a certain light energy, so a higher voxel rate means higher light power.",
+   "quote": "requires delivering a certain light energy; therefore, increasing the number of voxels printed per unit time requires increasing light power.",
+   "where": "Key points"
+  },
+  {
+   "kind": "optics",
+   "statement": "Multi-photon or two-colour two-step absorption is often needed to localize excitation in 3D because ordinary one-photon absorption does not always suffice.",
+   "quote": "such as multi-photon absorption or two-colour two-step absorption are needed to sufficiently localize the excitation in 3D space.",
+   "where": "Key points"
+  },
+  {
+   "kind": "result",
+   "statement": "All current light-based printing modes are described as approximations of an ideal single-shot exposure with a tailored 3D light pattern.",
+   "quote": "can be seen as approximations of an ideal light exposure scheme in which a tailored 3D pattern of light exposes an ink in a single shot.",
+   "where": "Key points"
+  }
+ ],
+ "models": [],
+ "for_modules": [
+  1,
+  2,
+  13
+ ]
+}

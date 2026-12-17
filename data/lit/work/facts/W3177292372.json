@@ -1,0 +1,176 @@
+{
+ "id": "W3177292372",
+ "title": "Multi-material multi-photon 3D laser micro- and nanoprinting",
+ "teaches": "This review sorts out which materials can be written by multi-photon laser printing (polymers, metals, glass, proteins, responsive gels and elastomers) and how several of them end up in one structure, either by switching photoresists between exposures or by varying the exposure of a single resist. It also explains why sequential multi-resist printing is hard: aberrations from refractive-index steps, alignment, and adhesion between dissimilar materials. A learner gets a map of what has been printed and which process limits matter.",
+ "setup": {
+  "objective": {
+   "value": "water-immersion 63x, NA 1.15 (Zeiss LD C-Apochromat), used by the authors for their own platinum-on-PETA structures",
+   "quote": "(Zeiss, LD C-Apochromat 63x/1.15). The metal can also be"
+  },
+  "resist": {
+   "value": "PETA as insulating polymer scaffold, then aqueous ammonium tetrachloroplatinate for Pt lines (authors' own example)",
+   "quote": "A continuous 3D platinum line running over a PETA"
+  }
+ },
+ "structures": [
+  {
+   "name": "Platinum line over a PETA bridge",
+   "purpose": "Shows an electrically conductive metal line guided into the third dimension by a polymer support.",
+   "geometry": "A polymer (PETA) bridge is written first on glass; the surface is then exposed to aqueous platinum salt and a continuous platinum line is written running over the bridge, and also underneath it, laser entering through the glass substrate.",
+   "dimensions": [],
+   "how_written": "Two steps: PETA structure written and developed, then immersed in ammonium tetrachloroplatinate and a Pt line printed by multi-photon reduction.",
+   "figure": "Fig. 5g"
+  },
+  {
+   "name": "Insulated microcable",
+   "purpose": "An isolated metal wire on a polymer support for use in electrolytic environments.",
+   "geometry": "A metal (Pt) line on a PETA structure with a small gap between metal and polymer caused by polymer shrinkage.",
+   "dimensions": [],
+   "how_written": "Same two-step PETA then Pt multi-photon reduction process.",
+   "figure": "Fig. 5f"
+  },
+  {
+   "name": "Microhand gripper with two differently aligned LCE stripes",
+   "purpose": "Reproducible optically driven gripper for small objects.",
+   "geometry": "Liquid-crystal elastomer stripes with two different director orientations plus passive IP-Dip nails.",
+   "dimensions": [
+    {
+     "what": "size of each LCE stripe",
+     "value": "20 x 200 x 20 um3",
+     "quote": "Each stripe has a size of 20 × 200 × 20 μm3."
+    }
+   ],
+   "how_written": "Multi-material printing of LCE and IP-Dip (work of Wiersma group cited by the review).",
+   "figure": "Fig. 4d"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "speed",
+   "statement": "Multi-photon printing reaches rates up to about ten million voxels per second (as cited by the review).",
+   "quote": "up to about ten million voxels per second6.",
+   "where": "Introduction"
+  },
+  {
+   "kind": "speed",
+   "statement": "With galvanometric mirror scanners the review cites focus speeds of about half a meter per second at sub-micrometer voxel sizes.",
+   "quote": "half a meter per second at sub-micrometer voxel sizes have",
+   "where": "Multi-photon 3D laser printing"
+  },
+  {
+   "kind": "speed",
+   "statement": "Projection-based temporal focusing allows scanning of the illumination at speeds approaching the vacuum velocity of light.",
+   "quote": "approaching the vacuum velocity of light is possible by",
+   "where": "Multi-photon 3D laser printing"
+  },
+  {
+   "kind": "definition",
+   "statement": "Unlike layer-by-layer methods, DLW usually needs no supporting material for overhangs, because the printed part floats in liquid monomer.",
+   "quote": "a supporting material is usually not needed to",
+   "where": "Multi-photon 3D laser printing"
+  },
+  {
+   "kind": "material",
+   "statement": "Polymers have refractive indices around 1.5 and none exceeds 1.7, which limits photonic-bandgap and tight waveguide designs.",
+   "quote": "n = 1.5 and no polymer exceeds n = 1.7. While such values",
+   "where": "Glasses"
+  },
+  {
+   "kind": "material",
+   "statement": "A fused-silica photoresist from the Rapp group contained 32.5 vol% silica nanopowder in a photocurable binder.",
+   "quote": "fused silica glass67. Their photoresist contained 32.5 vol%",
+   "where": "Glasses"
+  },
+  {
+   "kind": "material",
+   "statement": "The binder was 40 vol% hydroxyethyl methacrylate and 60 vol% trimethylolpropane ethoxylate triacrylate crosslinker.",
+   "quote": "consisting of 40 vol% hydroxyethyl methacrylate and 60",
+   "where": "Glasses"
+  },
+  {
+   "kind": "post",
+   "statement": "After printing the silica composite, structures were sintered at temperatures up to 1300 C to obtain pure silica glass.",
+   "quote": "were sintered at temperatures up 1 300 °C to obtain pure",
+   "where": "Glasses"
+  },
+  {
+   "kind": "material",
+   "statement": "A conducting polymer pattern from a pyrrole-3-carboxylic acid polymer written by femtosecond laser had a measured conductivity of 1.7e3 S/m (Agarwal et al.).",
+   "quote": "1.7 × 103 Sm−1 has been measured from a PCA polymer",
+   "where": "Conductive polymers"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "Positioning errors between materials in a microfluidic multi-material printer (Lamont et al.) were at the 100 nm level.",
+   "quote": "errors for the different materials have been on the 100 nm",
+   "where": "Methods and systems"
+  },
+  {
+   "kind": "result",
+   "statement": "A reusable microfluidic chamber in a commercial printer (Mayer et al.) handled seven liquids: five photoresists and two solvents.",
+   "quote": "including five photoresists and two solvents, were used.",
+   "where": "Methods and systems"
+  },
+  {
+   "kind": "optics",
+   "statement": "Refractive-index steps between already printed materials distort the laser focus, shifting the position and size of later voxels.",
+   "quote": "prone to optical aberrations, leading to distortions of the",
+   "where": "Multiple material properties from multiple photoresists"
+  },
+  {
+   "kind": "definition",
+   "statement": "Varying the exposure dose in a single resist to change material properties is called gray-tone lithography.",
+   "quote": "This approach has also been coined gray-tone lithography.",
+   "where": "Multiple material properties from a single photoresist"
+  },
+  {
+   "kind": "dose",
+   "statement": "In IP-Dip, changing the local exposure dose by about a factor two changed the thermal expansion coefficient by about a factor of two (Qu et al.).",
+   "quote": "coefficient could be changed by about a factor of two. In",
+   "where": "Single photoresist"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "Depending on the resist, Young's modulus of printed polymers can change by more than a factor of three with laser power (Lemma et al.).",
+   "quote": "Depending on the used photoresist (see legend), the Young’s modulus can be changed by more than a factor of three",
+   "where": "Fig. 6b"
+  },
+  {
+   "kind": "optics",
+   "statement": "Dottermusch et al. found the refractive index of IP-Dip changes by up to 0.01 with exposure dose.",
+   "quote": "IP-Dip. A refractive-index difference of up to ∆n = 0.01",
+   "where": "Single photoresist"
+  },
+  {
+   "kind": "material",
+   "statement": "In a bi-material pNIPAM tube valve (Hippler et al.), switching temperature between 45 C and 20 C changed the tube cross section by a factor of 2.5.",
+   "quote": "as a valve. By changing the temperature between 45°C and",
+   "where": "Stimuli-responsive microrobotics"
+  },
+  {
+   "kind": "material",
+   "statement": "IP-Dip is used where high resolution is needed and IP-S where low shrinkage is needed, e.g. for optics printed on a fiber facet (Gissibl et al. cited).",
+   "quote": "(IP-Dip used for high resolution) and focusing",
+   "where": "Optics and photonics"
+  },
+  {
+   "kind": "material",
+   "statement": "Two resists with different refractive index, IP-S and IP-Dip, were combined to make achromatic micro-optics (Schmid et al. cited).",
+   "quote": "two different photoresists (IP-S and IP-Dip) with different",
+   "where": "Optics and photonics"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "Polymer shrinkage left a small gap between a printed metal line and its PETA support.",
+   "quote": "developed due to polymer shrinkage. Such electrically",
+   "where": "Microelectronics"
+  }
+ ],
+ "models": [],
+ "for_modules": [
+  14,
+  5,
+  12,
+  10
+ ]
+}

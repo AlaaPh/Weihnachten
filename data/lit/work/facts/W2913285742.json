@@ -1,0 +1,189 @@
+{
+ "id": "W2913285742",
+ "title": "Controlling the shape of 3D microstructures by temperature and light",
+ "teaches": "A water-based pNIPAM resist lets DLW write hydrogel microstructures that shrink and stiffen above the lower critical solution temperature. Changing the exposure dose while writing (gray-tone lithography) changes the crosslink density, so a single resist yields regions with strongly different responses; bi-material beams then bend on heating. A simple linear-elastic finite-element model reproduces the shapes, and a focused femtosecond laser can heat one structure locally.",
+ "setup": {
+  "machine": {
+   "value": "commercial Nanoscribe Photonic Professional GT",
+   "quote": "(Photonic Professional GT, Nanoscribe GmbH) with a 25 × , NA = 0.8 oil"
+  },
+  "objective": {
+   "value": "25x, NA 0.8, oil immersion",
+   "quote": "(Photonic Professional GT, Nanoscribe GmbH) with a 25 × , NA = 0.8 oil"
+  },
+  "resist": {
+   "value": "pNIPAM resist: 400 mg N-isopropylacrylamide, 40 mg N,N'-methylenebis(acrylamide), 10 mg LAP in 450 uL ethylene glycol",
+   "quote": "N-isopropylacrylamide, 40 mg N,N′-methylenebis(acrylamide) and 10 mg lithium"
+  },
+  "substrate": {
+   "value": "coverslip treated with 3-(trimethoxysilyl)propyl methacrylate (1 mM in toluene) for one hour for adhesion",
+   "quote": "(trimethoxysilyl)propyl methacrylate (1 mM in toluene) for one hour and rinsed"
+  },
+  "speed": {
+   "value": "1 mm/s constant",
+   "quote": "constant at 1 mm/s. After writing, the structures were rinsed with acetone and"
+  },
+  "power": {
+   "value": "30 mW (less crosslinked beam) and 37.5 mW (more crosslinked beam), post 40 mW, at the back focal plane",
+   "quote": "30 mW (37.5 mW), respectively, and the post with 40 mW. The scanning speed was"
+  },
+  "development": {
+   "value": "rinsed in acetone, then transferred to water; PETA tubes developed in 1:1 MIBK and isopropanol",
+   "quote": "developed in a 1:1 mixture of methyl isobutyl keton (MIBK) and isopropanol."
+  },
+  "post": {
+   "value": "no post-curing; kept in water to avoid drying of the hydrogel",
+   "quote": "subsequently transferred into water for further development and storage. No post-"
+  }
+ },
+ "structures": [
+  {
+   "name": "pNIPAM hydrogel block",
+   "purpose": "Test body for AFM measurement of Young's modulus and swelling versus temperature.",
+   "geometry": "Solid rectangular block written on the glass substrate, probed with an AFM cantilever and a line scan from glass to block top.",
+   "dimensions": [],
+   "how_written": "Written in the pNIPAM resist (dimensions of the block are not stated in the text).",
+   "figure": "Fig. 1"
+  },
+  {
+   "name": "PETA microchannel with pNIPAM valves",
+   "purpose": "Rigid tubes whose opening is controlled by hydrogel valves.",
+   "geometry": "Tube written in PETA resist with alignment markers; a pNIPAM torus is written inside the tube; a second design adds an inner tube and two pNIPAM tori that close the channel completely when swollen.",
+   "dimensions": [
+    {
+     "what": "height of the pNIPAM torus inside the tube",
+     "value": "20 um",
+     "quote": "torus (colored in gray) was written inside the tube at a height of"
+    }
+   ],
+   "how_written": "Two steps: PETA tubes first, developed, dried; then pNIPAM resist drop-cast and the torus written, aligned through the markers and the interface finder; washed in acetone and developed in water.",
+   "figure": "Fig. 2"
+  },
+  {
+   "name": "Bi-material beam on a central pillar",
+   "purpose": "Hetero-microstructure that bends on heating because the two halves have different crosslink density.",
+   "geometry": "A central pillar on the glass with a beam attached; the beam consists of a low-dose (less crosslinked, strongly responding) and a high-dose (more crosslinked, weakly responding) part side by side; the beam is straight at 20 C and curved at 45 C.",
+   "dimensions": [
+    {
+     "what": "beam lengths tested",
+     "value": "30 um to 60 um, extreme case 120 um",
+     "quote": "actuation of structures with beam lengths (L) from 30 µm to 60"
+    }
+   ],
+   "how_written": "Gray-tone lithography: the less crosslinked beam at 30 mW, the more crosslinked at 37.5 mW, the post at 40 mW, scan speed 1 mm/s.",
+   "figure": "Fig. 3"
+  },
+  {
+   "name": "Segmented hetero-beam",
+   "purpose": "Complex actuation (S-shapes and more) from alternating dose segments.",
+   "geometry": "Beam in which the two thermoelastic materials alternate N = 2, 3, 4 times along its length, with low and high dose swapped after each part.",
+   "dimensions": [],
+   "how_written": "Local exposure dose varied along the beam.",
+   "figure": "Fig. 4"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "material",
+   "statement": "The hydrogel resist uses NIPAM with the crosslinker Mbis at a molar ratio of 14 to 1, found to be a compromise between writability and responsiveness.",
+   "quote": "of NIPAM 14:1 Mbis to be a good compromise.",
+   "where": "Results"
+  },
+  {
+   "kind": "material",
+   "statement": "Large crosslinker concentration makes arbitrary 3D structures easy to write; very small concentration makes writing hard.",
+   "quote": "concentrations, one can easily write arbitrary 3D structures.",
+   "where": "Results"
+  },
+  {
+   "kind": "material",
+   "statement": "With very small crosslinker content one can hardly write 3D structures.",
+   "quote": "hardly write 3D structures at all. The resulting material responds",
+   "where": "Results"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "Heating pNIPAM from 22 C to 43 C passes the LCST and raises the measured Young's modulus by an order of magnitude.",
+   "quote": "Young’s modulus increased by an order of magnitude.",
+   "where": "Fig. 1b"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "Non-crosslinked pNIPAM transitions almost entirely between 32 and 33 C, but here the crosslinked material's transition spreads from 28 to 43 C.",
+   "quote": "exclusively in the narrow regime between 32 °C and 33 °C.",
+   "where": "Results"
+  },
+  {
+   "kind": "result",
+   "statement": "The hydrogel block shrank by a factor of 3 in height on heating and re-swelled to its original height on cooling.",
+   "quote": "shrunk by a factor of 3 upon increasing the temperature and",
+   "where": "Fig. 1c"
+  },
+  {
+   "kind": "result",
+   "statement": "The open channel area of the valve design increased by more than 2.5 times at 45 C.",
+   "quote": "area increased by more than a factor of 2.5.",
+   "where": "Fig. 2b"
+  },
+  {
+   "kind": "definition",
+   "statement": "Gray-tone lithography means gradually changing material properties by continuously varying the exposure dose during writing.",
+   "quote": "gray-tone lithography refers to gradually changing the material",
+   "where": "Results"
+  },
+  {
+   "kind": "dose",
+   "statement": "Higher exposure dose gives higher crosslinking density, a smaller thermal response and stiffer material; lower dose gives stronger shrinking.",
+   "quote": "If more ﬁxed crosslinks between the",
+   "where": "Results"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "The thermal expansion coefficient and the Young's modulus both change by one order of magnitude when the writing power changes from 30 mW to 37.5 mW.",
+   "quote": "increasing the exposure dose from 30 mW to 37.5 mW.",
+   "where": "Results"
+  },
+  {
+   "kind": "speed",
+   "statement": "Heating by a global temperature change takes seconds, whereas a focused femtosecond laser heats locally; the paper estimates relaxation of 50 to 100 ms after switching the laser off.",
+   "quote": "be in the range of 50–100 ms (see Supplementary Fig. 3 for more",
+   "where": "Local stimulation"
+  },
+  {
+   "kind": "optics",
+   "statement": "Two-photon absorption squares the intensity profile of the focus and suppresses long intensity tails, especially axially.",
+   "quote": "Using a two-photon process effectively squares the",
+   "where": "Local stimulation"
+  },
+  {
+   "kind": "result",
+   "statement": "At the illuminated pillar the calculated temperature is 40 to 45 C, above the LCST; neighbours 100 um away rose from 24 C to about 32 C.",
+   "quote": "(room temperature) to about 32 °C and thus, a comparably small",
+   "where": "Local stimulation"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "Free-hanging hydrogel beams do not sag because the water-filled structure has a density close to that of the surrounding medium.",
+   "quote": "the density of the microstructure and surrounding media",
+   "where": "Complex actuation"
+  }
+ ],
+ "models": [
+  {
+   "what": "Linear Cauchy elasticity with thermal volumetric stress",
+   "statement": "Finite elements (COMSOL) solve linear elastic Cauchy mechanics with geometrical nonlinearity; the temperature response enters as a volumetric stress; two materials A and B are fitted to the simple bi-material beam.",
+   "quote": "linear Cauchy elasticity. Importantly, geometrical nonlinearities"
+  },
+  {
+   "what": "Fitted material constants for low and high dose",
+   "statement": "E_A = 1 kPa, E_B = 11 kPa; alpha_A = -1e-2 per K, alpha_B = -1e-3 per K; Poisson ratio 0.4 for both (A = lower dose, B = higher dose).",
+   "quote": "In this way, we obtained a Young’s modulus of EA = 1 kPa and EB = 11 kPa and a"
+  }
+ ],
+ "for_modules": [
+  4,
+  10,
+  14,
+  5
+ ]
+}

@@ -1,0 +1,209 @@
+{
+ "id": "W7220454349",
+ "title": "Direct Laser Writing of Ferromagnetic Nickel Utilizing the Principle of Sensitized Triplet-Triplet Annihilation Upconversion",
+ "teaches": "A resist for printing metallic nickel by direct laser writing is built from three coupled photochemical steps: removal of dissolved oxygen, triplet-triplet annihilation upconversion that gives a nonlinear response with a continuous-wave laser, and photoreduction of nickel ions. The paper gives the resist recipe, the writing parameters, and the density and magnetic properties of the printed 2.5D nickel structures, which show pinning effects not seen in bulk nickel.",
+ "setup": {
+  "machine": {
+   "value": "home-built DLW setup",
+   "quote": "For DLW, a self built setup is used. The laser"
+  },
+  "laser": {
+   "value": "continuous-wave Nd:YVO4, 532 nm, up to 2.2 W (Coherent Verdi V-2)",
+   "quote": "length of 532 nm and an average power of up to"
+  },
+  "objective": {
+   "value": "NA 1.4 oil immersion",
+   "quote": "focused onto the substrate with a NA 1.4 oil"
+  },
+  "configuration": {
+   "value": "oil immersion objective focusing onto the substrate; resist sandwiched between coated substrate and glass window",
+   "quote": "immersion objective. Scanning of the laser fo-"
+  },
+  "resist": {
+   "value": "10 mM perylene, 100 µM Erythrosine B, 1 mM NiCl2·6H2O, 574 mM DIPEA in DMI",
+   "quote": "The final resist contains 10 mM perylene,"
+  },
+  "substrate": {
+   "value": "glass sputtered with a 3 nm iridium layer",
+   "quote": "a glass substrate is sputtered with a"
+  },
+  "scanning": {
+   "value": "galvanometric mirrors; AOM for power",
+   "quote": "cus is enabled by galvanometric mirrors."
+  },
+  "speed": {
+   "value": "100 µm/s for the structures in Fig. 4",
+   "quote": "of the structures in Fig. 4 is 100 µm s−1 . We"
+  },
+  "power": {
+   "value": "15 mW at the entrance pupil at 100 % printing power; tuned to 60-80 %",
+   "quote": "vide 15 mW power at the entrance pupil of the microscope objective at 100 % printing power."
+  },
+  "development": {
+   "value": "acetone 2 min, isopropyl alcohol 1 min",
+   "quote": "acetone for 2 min and isopropyl alcohol for"
+  },
+  "post": {
+   "value": "nitrogen flow drying",
+   "quote": "dried using a flow of gaseous nitrogen."
+  }
+ },
+ "structures": [
+  {
+   "name": "2.5D nickel structures (logo, ring segment array)",
+   "purpose": "Proof-of-concept nickel prints to show spatially confined nickel deposition.",
+   "geometry": "Flat (2.5D) nickel layers on the iridium-coated glass: a university logo and an array of ring segments, built layer by layer.",
+   "dimensions": [],
+   "how_written": "Focused cw 532 nm beam scanned by galvo mirrors at 100 um/s in a sealed resist cell.",
+   "figure": "Fig. 4"
+  },
+  {
+   "name": "Nickel microdots",
+   "purpose": "Arrays of dots for vibrating sample magnetometry and scanning NV magnetometry.",
+   "geometry": "Cylindrical flat dots of nickel, about 10 um in diameter and 0.6 um high, in an array.",
+   "dimensions": [
+    {
+     "what": "diameter and height of the simulated ideal dot, matching the microdots",
+     "value": "10 µm diameter, 0.6 µm height",
+     "quote": "dot (10 µm diameter, 0.6 µm height) predict a"
+    }
+   ],
+   "how_written": "Layered growth of nickel by cw DLW.",
+   "figure": "Fig. 5"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "optics",
+   "statement": "The voxel often has a lateral diameter below 100 nm.",
+   "quote": "ameter lower than 100 nm and an axial exten-",
+   "where": "Introduction"
+  },
+  {
+   "kind": "optics",
+   "statement": "The voxel axial extension is about 300 nm, depending on parameters such as laser power.",
+   "quote": "sion of approximately 300 nm, depending on",
+   "where": "Introduction"
+  },
+  {
+   "kind": "definition",
+   "statement": "The photoreaction is confined to the voxel because of a nonlinear, mostly quadratic, relation between laser intensity and polymerization threshold.",
+   "quote": "to a nonlinear (mostly quadratic) relationship",
+   "where": "Introduction"
+  },
+  {
+   "kind": "definition",
+   "statement": "Sensitized triplet-triplet annihilation upconversion converts two low-energy excitations into one high-energy excitation, giving a quadratic intensity dependence without femtosecond lasers.",
+   "quote": "the conversion of two low-energy excitations",
+   "where": "Introduction"
+  },
+  {
+   "kind": "speed",
+   "statement": "Adding an oxygen scavenger to protect triplet states raises the writing speed up to 100 um/s.",
+   "quote": "creases the writing speed up to 100 µm s−1 .",
+   "where": "Introduction"
+  },
+  {
+   "kind": "optics",
+   "statement": "The writing laser is a continuous-wave 532 nm source with up to 2.2 W average power, not a femtosecond laser; it excites the photosensitizer.",
+   "quote": "length of 532 nm and an average power of up to",
+   "where": "DLW setup"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "Photochemical deoxygenation in DMI raised the PTOEP phosphorescence by more than 43-fold within 5 min of irradiation.",
+   "quote": "increased by more than 43-fold within 5 min of",
+   "where": "Results"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "The PTOEP excited-state lifetime rose from 670 ns to 1746 ns after 5 min irradiation, showing falling oxygen concentration.",
+   "quote": "lifetime increased from (670±6) ns (Fig. S2) be-",
+   "where": "Results"
+  },
+  {
+   "kind": "optics",
+   "statement": "Erythrosine B triplet energy is 1.89 eV, above the 1.53 eV of perylene, allowing triplet energy transfer.",
+   "quote": "state (ET1 (Erythrosine B) = 1.89 eV) 31 is suf-",
+   "where": "Results"
+  },
+  {
+   "kind": "optics",
+   "statement": "The perylene S1 energy is 2.76 eV, and weak upconverted emission was found with a maximum at 474 nm.",
+   "quote": "at 474 nm (Fig. S4). However, it is suggested",
+   "where": "Results"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "The quenching of perylene by DIPEA has a rate constant of about 2.24e9 per M per s, suggesting diffusion control, so donor concentration matters.",
+   "quote": "quenching constant of kqDIPEA = (2.24 ± 0.03) ×",
+   "where": "Results"
+  },
+  {
+   "kind": "material",
+   "statement": "The reduction potential of Ni2+ to Ni is -0.48 V vs SCE; the reduced perylene radical anion can reduce nickel cations, needing two donor molecules per Ni(0).",
+   "quote": "of Ered (Ni) = −0.48 V (Ni2+ + 2 e–",
+   "where": "Results"
+  },
+  {
+   "kind": "material",
+   "statement": "The printed nickel has a density of 96 +/- 3 percent from FIB cross-sections, with pores of 50-200 nm.",
+   "quote": "the printed material is found to be (96 ± 3) %.",
+   "where": "Results"
+  },
+  {
+   "kind": "result",
+   "statement": "Printing efficiency degrades slightly after 60 min, probably from consumption of Ni2+ ions.",
+   "quote": "ciency after 60 min, which is most probably due",
+   "where": "Results"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "Saturation magnetization of the printed nickel is 486 +/- 91 kA/m, close to the literature value of 480 kA/m.",
+   "quote": "tained saturation magnetization of MS = (486±",
+   "where": "Ferromagnetic characteristics"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "The hysteresis loop shows a saturation field of about 200 mT and remanence of about 11 % of MS, unlike bulk nickel.",
+   "quote": "remanence of about 11 % of MS . These val-",
+   "where": "Ferromagnetic characteristics"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "A simulated ideal nickel dot saturates at only 50 mT, so the measured 200 mT indicates domain wall pinning at gaps and cavities.",
+   "quote": "saturation field (M ≥ 0.95 · MS ) of only 50 mT.",
+   "where": "Ferromagnetic characteristics"
+  },
+  {
+   "kind": "result",
+   "statement": "Scanning NV magnetometry at 500 nm lift height estimated remanence of one structure to be 1 to 2 %.",
+   "quote": "ture to be 1 % to 2 % (see Fig. S7). This",
+   "where": "NV magnetometry"
+  },
+  {
+   "kind": "result",
+   "statement": "A 780 nm pulsed laser added to test plasmonic trapping gave no noticeable improvement; 1040 nm 450 fs pulses to test two-photon sensitization formed no metal particles.",
+   "quote": "structures printed with this setup did not show",
+   "where": "Methods"
+  }
+ ],
+ "models": [
+  {
+   "what": "Stern-Volmer quenching of perylene lifetime",
+   "statement": "tau0/tau = 1 + K_SV [Q] and K_SV = kq * tau0.",
+   "quote": "To extract the quenching rate kq the relation 3"
+  },
+  {
+   "what": "Excited-state reduction potential of perylene",
+   "statement": "E*red = Ered(1/2) + E(0,0), with E(0,0) approximated by the S1 energy; gives 1.09 V for per/per radical anion.",
+   "quote": "perylene in the S1 state is approximated as 33"
+  }
+ ],
+ "for_modules": [
+  5,
+  2,
+  3,
+  6
+ ]
+}

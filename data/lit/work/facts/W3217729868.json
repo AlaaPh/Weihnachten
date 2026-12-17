@@ -1,0 +1,28 @@
+{
+"id": "W3217729868",
+"title": "Two-step absorption instead of two-photon absorption in 3D nanoprinting",
+"teaches": "Direct laser writing needs an optical nonlinearity so that polymerization happens only in the focus. Two-photon absorption is the usual source of it, but a photoinitiator that absorbs in two successive steps through a long-lived intermediate state gives the same quadratic dependence on intensity. This lets a cheap continuous-wave diode laser replace the femtosecond laser. Only the abstract and figure titles of this paper are in the supplied text.",
+"setup": {
+"laser": {"value": "continuous-wave semiconductor laser diode, 405 nm", "quote": "we use ~100 μW optical power from an inexpensive, compact continuous-wave semiconductor laser diode emitting at 405 nm wavelength."},
+"power": {"value": "about 100 uW optical power", "quote": "we use ~100 μW optical power from an inexpensive, compact continuous-wave semiconductor laser diode emitting at 405 nm wavelength."},
+"resist": {"value": "photoinitiator supporting two-step absorption (benzil per figure titles), a scavenger and a triacrylate", "quote": "We present a photoresist system based on a photoinitiator supporting two-step absorption, a scavenger and a well-established triacrylate."}
+},
+"structures": [
+{"name": "Woodpile structure",
+ "purpose": "Test structure printed with the two-step-absorption resist and imaged in 3D by electron microscopy of cross sections.",
+ "geometry": "Woodpile photonic-crystal type structure of stacked rod layers; only a rendering of one with a = 300 nm is mentioned, the geometry is not described in the supplied text.",
+ "dimensions": [
+  {"what": "parameter a of the rendered woodpile", "value": "a = 300 nm", "quote": "Three-dimensional volume rendering of a woodpile structure with a  = 300 nm."}
+ ],
+ "how_written": "Not stated in the supplied text.",
+ "figure": "Supplementary Video 1"}
+],
+"facts": [
+{"kind": "optics", "statement": "Under suitable conditions two-step absorption has the same quadratic nonlinearity in intensity as two-photon absorption.", "quote": "Under suitable conditions, two-step absorption shows the same quadratic optical nonlinearity as two-photon absorption.", "where": "Abstract"},
+{"kind": "definition", "statement": "The quadratic nonlinearity of two-photon absorption is what concentrates optical excitation in space in 3D laser nanoprinting.", "quote": "The quadratic optical nonlinearity arising from two-photon absorption provides the crucial spatial concentration of optical excitation in three-dimensional (3D) laser nanoprinting", "where": "Abstract"},
+{"kind": "result", "statement": "3D nanostructures were printed with about 100 uW from a 405 nm continuous-wave laser diode instead of a femtosecond laser.", "quote": "we use ~100 μW optical power from an inexpensive, compact continuous-wave semiconductor laser diode emitting at 405 nm wavelength.", "where": "Abstract"},
+{"kind": "material", "statement": "The resist consists of a two-step-absorption photoinitiator, a scavenger and a triacrylate.", "quote": "We present a photoresist system based on a photoinitiator supporting two-step absorption, a scavenger and a well-established triacrylate.", "where": "Abstract"}
+],
+"models": [],
+"for_modules": [2, 5, 6, 1]
+}

@@ -1,0 +1,61 @@
+{
+"id": "W4317889709",
+"title": "Utilizing the Sensitization Effect for Direct Laser Writing in a Novel Photoresist Based on the Chitin Monomer N-acetyl-D-glucosamine",
+"teaches": "A resist made from a methacrylated sugar monomer can be written by DLW with ordinary commercial photoinitiators, but only slowly. Adding a small amount of a second molecule that absorbs two photons well and hands its energy to the initiator (a sensitizer) lets the same laser power polymerize more, so writing speed rises by about a factor of ten. The paper also shows how two-photon cross sections are measured with an open-aperture z-scan and how a structure's quality depends on dose, set by speed and power together.",
+"setup": {
+ "machine": {"value": "Nanoscribe Photonic Professional GT", "quote": "All structures are printed with a Photonic Professional GT (Nanoscribe GmbH, Germany) operating at"},
+ "laser": {"value": "780 nm; 57.8 mW is 100 % power", "quote": "a wavelength of 780 nm with a laser power of 57.8 mW (= 100%)."},
+ "objective": {"value": "63x, NA 1.4, oil immersion (Immersol 518F)", "quote": "AG, Germany) between the objective (63×, NA = 1.4) and the bottom of the substrate."},
+ "configuration": {"value": "oil immersion, beam focused through the substrate into the resist; resist sandwiched under a second coverslip because DMSO is hygroscopic", "quote": "This is done because DMSO is hygroscopic with the detrimental effect of blurring the resist if it is exposed to air too long."},
+ "resist": {"value": "methacrylated N-acetyl-D-glucosamine (MANAG), 250 g/l in DMSO, with 0.05 M photoinitiator stock (Irgacure 369, Irgacure 819, ITX, or 3:1 Irg369:ITX, 7:1 Irg819:ITX)", "quote": "Subsequently, stock solution is added until a concentration of 250 g NAG per liter stock solution"},
+ "substrate": {"value": "170 um glass coverslip coated with a thin aluminium oxide layer by ALD to find the interface", "quote": "using atomic layer deposition (R-200 Standard, Picosun Oy., Finland) to enable easier detection of the"},
+ "speed": {"value": "10 to 1000 um/s depending on structure (lines 10, grids 20 to 50, sensitized grid 500, beetle 1000)", "quote": "writing speed for non-bulky structures is limited to ≈ 50 µm/s using a single"},
+ "power": {"value": "30 to 90 % of 57.8 mW depending on structure", "quote": "as photoinitiator. (c) A 3D model of a rainbow stag beetle written at 1000 µm/s and 90% laser power in"},
+ "development": {"value": "90 min DMSO, then 10 min acetone", "quote": "After printing the samples are developed for 90 min in DMSO and subsequently for 10 min in acetone."},
+ "post": {"value": "2D structures blow-dried with nitrogen; 3D structures critical point dried (Leica EM CPD300)", "quote": "The printed 3D structures are dried using a critical point dryer (EM CPD300, Leica Microsystems GmbH, Germany)."}
+},
+"structures": [
+ {"name": "2D lines", "purpose": "Measure resolution and feature size of the NAG resist.",
+  "geometry": "Parallel single lines on the substrate with about 1 um spacing resolved and line widths near 500 nm.",
+  "dimensions": [
+   {"what": "lateral resolution", "value": "about 1 um", "quote": "reveal a lateral resolution of about 1 µm and a feature size of around 500 nm"},
+   {"what": "feature size", "value": "around 500 nm", "quote": "reveal a lateral resolution of about 1 µm and a feature size of around 500 nm"}
+  ],
+  "how_written": "10 um/s, 30 % laser power, Irgacure 369.", "figure": "Fig. 2a"},
+ {"name": "2D grid", "purpose": "Compare structure quality for single initiator, sensitizer and initiator-sensitizer pairs.",
+  "geometry": "A square grid of crossing single lines on the substrate.",
+  "dimensions": [],
+  "how_written": "Single-initiator Irgacure 819 grid needed 50 um/s at 90 %; sensitized pair gave lines at 40 % and a grid at 500 um/s and 50 %.", "figure": "Fig. 2b, Fig. 4"},
+ {"name": "Rainbow stag beetle model", "purpose": "Show a complex 3D architecture is possible.",
+  "geometry": "A miniaturised 3D model of a rainbow stag beetle, taken from a free 3D model.",
+  "dimensions": [],
+  "how_written": "1000 um/s at 90 % laser power with Irgacure 369.", "figure": "Fig. 2c"},
+ {"name": "Free-standing arch", "purpose": "Show free-standing 3D structures are possible.",
+  "geometry": "Two skewed (slanted) pillars capped by a horizontal architrave.",
+  "dimensions": [],
+  "how_written": "100 um/s at 30 % laser power with Irgacure 819.", "figure": "Fig. 2d"}
+],
+"facts": [
+ {"kind": "resolution", "statement": "The authors cite typical DLW feature size below 100 nm and resolution (smallest distance between two features) below 500 nm, depending on the setup.", "quote": "feasible feature size and resolution (i.e. smallest distance between two features) below 100 nm and 500 nm, respectively", "where": "Introduction"},
+ {"kind": "optics", "statement": "Because two-photon absorption is non-linear, absorption exceeds the polymerization threshold only in the tight focus of the femtosecond beam, which confines polymerization in all three dimensions.", "quote": "consequence the absorption exceeds the polymerization threshold only in the tight focus of a femtosecond", "where": "Introduction"},
+ {"kind": "material", "statement": "The degree of methacrylation of the monomer is about 1.5 by elemental analysis, so networks are a mix of linear polymer and crosslinked network.", "quote": "synthesized MANAG indicate a value of about 1.5.", "where": "Section 2.1"},
+ {"kind": "dose", "statement": "Higher writing speeds need higher laser power to keep the same dose, so no well defined 2D structures form at much higher speed with a single initiator.", "quote": "Since higher writing speeds require higher laser power to achieve the same dose,", "where": "Section 2.2"},
+ {"kind": "speed", "statement": "With a single photoinitiator a 2D grid at 50 um/s already needs 90 % laser power with Irgacure 819.", "quote": "laser power of already 90% (see Methods) has to be applied when using Irgacure 819.", "where": "Section 2.2"},
+ {"kind": "optics", "statement": "A sensitizer must absorb two photons more strongly than the initiator at the writing wavelength, and have a higher triplet energy so energy transfers to the initiator and the sensitizer is regenerated.", "quote": "Second, the sensitizer needs a triplet energy, which is higher than that", "where": "Section 2.3"},
+ {"kind": "optics", "statement": "Measured at 780 nm, the two-photon cross section of ITX is 2 GM, higher than 0.6 to 0.7 GM for Irgacure 369 and 819.", "quote": "than the TPCS for Irgacure 369 and 819 which are both in the range of 0.6 to 0.7 GM,", "where": "Section 2.3"},
+ {"kind": "optics", "statement": "Rhodamine 6G reference gave 17 GM in the z-scan against a literature value of 16 GM.", "quote": "reveals a value of 17 GM (Goeppert Mayer) in good accordance with the", "where": "Section 2.3"},
+ {"kind": "optics", "statement": "Benzophenone showed no two-photon absorption at 780 nm up to the maximum peak intensity of the setup, so it is not usable as sensitizer.", "quote": "BP does not show any TPA up to the maximum peak intensity of our setup and is therefore", "where": "Section 2.3"},
+ {"kind": "optics", "statement": "Two-photon absorption maxima: ITX 760 nm, Irgacure 369 at 670 nm, Irgacure 819 at 600 nm, so ITX is nearer the 780 nm writing wavelength.", "quote": "ITX possesses its TPA maximum at 760 nm while Irgacure 369 and 819 reach", "where": "Section 2.3"},
+ {"kind": "optics", "statement": "Triplet energies: Irgacure 369 251 kJ/mol, Irgacure 819 232 kJ/mol, ITX 257 kJ/mol, benzophenone 289 kJ/mol (values from a reference cited by the authors).", "quote": "369 and Irgacure 819 possess a triplet energy of 251 kJ/mol and 232 kJ/mol [34], respectively, thus", "where": "Section 2.3"},
+ {"kind": "dose", "statement": "At the same dose the sensitizer-initiator pair polymerizes more strongly than initiator alone (50 % power overexposed the pair but suited pure Irgacure 369), explained by better light utilization.", "quote": "This clearly shows that the same dose leads to stronger", "where": "Section 2.4"},
+ {"kind": "speed", "statement": "With 7:1 Irgacure 819 to ITX, a grid was written at 500 um/s and 50 % power, an order of magnitude faster than the single-initiator limit of about 50 um/s.", "quote": "Thus, the writing speed can be increased by an order of magnitude for the investigated", "where": "Section 2.4"},
+ {"kind": "dose", "statement": "At 20 um/s and 30 % power raised lines appear with Irgacure 369 and with the 3:1 pair, but almost none with ITX alone.", "quote": "raised lines can be clearly seen at a laser power of 30% and a writing speed", "where": "Section 2.4"},
+ {"kind": "kinetics", "statement": "The sensitizer is not destroyed when it transfers energy, so even a small addition is expected to work; 7:1 mixing worked.", "quote": "just transfers the absorbed energy without being destroyed in general, it is expected that the sensitization", "where": "Section 2.4"},
+ {"kind": "speed", "statement": "Many other photoresists can be printed at several mm/s or faster, much faster than this NAG resist.", "quote": "photoresists, which can be printed at several mm/s or even faster [15].", "where": "Section 2.3"}
+],
+"models": [
+ {"what": "open-aperture z-scan transmittance for two-photon absorption", "statement": "T = 1 - beta I0 L / (2^(3/2) (1 + z^2/z0^2)), with beta the two-photon absorption coefficient, I0 peak intensity at focus, L sample thickness, z0 diffraction length.", "quote": "the measured normalized transmittance curve by fitting with the equation T = 1 −"},
+ {"what": "two-photon cross section from absorption coefficient", "statement": "TPCS = beta h nu 10^3 / (N_A c), with h nu photon energy, N_A Avogadro constant, c concentration; unit Goeppert Mayer (GM).", "quote": "All results are given in the common unit Goeppert Mayer (GM)."}
+],
+"for_modules": [2, 5, 10, 4]
+}

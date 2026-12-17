@@ -1,0 +1,148 @@
+{
+ "id": "W2804338975",
+ "title": "A Subtractive Photoresist Platform for Micro- and Macroscopic 3D Printed Structures",
+ "teaches": "Describes a thiol-ene resist, made by mixing commercial chemicals, that works for both DLW and stereolithography and whose printed network is dissolved by ethanolamine in DMF at 50 C. A learner sees how such a removable resist serves as a chemically removable support so that a long micro rope bridge can be printed in two writing windows without warping. It also shows that cleavage time differs between DLW (20 h) and SLA (7 h) objects and that stitching and support need adjusted slicing, hatching and power.",
+ "setup": {
+  "resist": {
+   "value": "thiol-ene resist: pentaerythritol tetrakis(3-mercaptopropionate) with divinyl adipate, photoinitiator phenylbis(2,4,6-trimethylbenzoyl)phosphine oxide, inhibitor pyrogallol, vinylphosphonic acid, solvents acetophenone and propylene carbonate",
+   "quote": "pentaerythritol terakis(3-mercaptopropionate) (3.70 g, 7.67 mmol, 0.50 eq), divinyl adipate (3.00 g, 15.13 mmol, 1 eq) and 3.94 mL of propylene carbonate were added."
+  },
+  "substrate": {
+   "value": "glass, plasma activated and silanized with 3-(trimethoxysilyl)propyl methacrylate (0.5 mM in toluene, 1 h)",
+   "quote": "Immediately following the activation, the glass substrates were immersed in a 0.5 mM 3-(trimethoxysilyl)propyl methacrylate solution in toluene for 1 h."
+  },
+  "development": {
+   "value": "cleavage in 1 M ethanolamine in DMF at 50 C (20 h for microscopic structures)",
+   "quote": "The micro- and macro-printed structures were immersed in 1 M ethanolamine solution in DMF at 50°C for the photoresist composition shown in Figure 2a."
+  }
+ },
+ "structures": [
+  {
+   "name": "Rope bridge with cleavable support",
+   "purpose": "Demonstrates a freely suspended (flying) feature in DLW: a bridge too long for one writing window, held by a removable thiol-ene support block until the two halves are joined.",
+   "geometry": "Rope bridge model split in the middle into two parts that overlap slightly; a block of the cleavable thiol-ene resist temporarily fixes the two parts, and the middle boards of the bridge are slightly elongated to connect to it. After cleavage only the bridge written in standard resist remains.",
+   "dimensions": [
+    {
+     "what": "bridge length",
+     "value": "400 um (the text prints '400 m', micro sign lost)",
+     "quote": "A rope bridge model with a length of 400 m was utilized to demonstrate"
+    }
+   ],
+   "how_written": "Two halves in standard resist IP-L 780 across writing windows plus a support block in thiol-ene resist; covalent bonds form between unreacted thiol groups and acrylates of the standard resist.",
+   "figure": "Fig. 4c,d"
+  },
+  {
+   "name": "DLW test objects (lines, woodpile-like structure, layer, block)",
+   "purpose": "Compare the cleavable resist with a standard resist and test selective removal.",
+   "geometry": "Simple lines, a woodpile-like structure, a single layer and a solid block; dimensions not given in the text.",
+   "dimensions": [],
+   "how_written": "Direct laser writing of the thiol-ene resist.",
+   "figure": "Fig. 3a"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "definition",
+   "statement": "In DLW the non-linear curing happens only in the focus of a femtosecond pulsed laser beam, called the voxel, which allows true freeform 3D fabrication.",
+   "quote": "The non-linear curing process of the photoresist is solely occurring in the focus of a femtosecond pulsed laser beam (the voxel)",
+   "where": "Introduction"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "Microscopic DLW structures of the thiol-ene resist were completely removed after 20 hours in 1 M ethanolamine in DMF at 50 C; acrylate IP-L 780 structures were unaffected.",
+   "quote": "The recorded images indicated a continuous decrease in density until complete removal after 20 hours",
+   "where": "Results"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "The SLA-printed thiol-ene test object was fully cleaved after seven hours, versus 20 hours for DLW objects, attributed to higher crosslink density and homogeneity in DLW.",
+   "quote": "The thiol-ene based macroscopic test object was fully cleaved after seven hours",
+   "where": "Results"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "A water-permeable ionic variant (diallyldimethylammonium chloride) was fully cleaved in aqueous 1 M ethanolamine at 50 C after 60 hours, but it was not usable for DLW.",
+   "quote": "Full cleavage of the water permeable network occurred after",
+   "where": "Results"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "SLA-printed thiol-ene material measured along z has reduced Young's modulus 7.09 +/- 3.37 MPa and hardness 1.24 +/- 0.63 MPa.",
+   "quote": "A reduced Young’s modulus of 7.09±3.37 MPa and a hardness of 1.24±0.63 MPa was determined",
+   "where": "Results, nanoindentation"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "Measured in the xy-plane along z, the SLA-printed material has reduced Young's modulus 4.14 +/- 0.42 MPa and hardness 0.73 +/- 0.10 MPa, a smaller scatter.",
+   "quote": "obtaining a reduced Young’s modulus of 4.14±0.42 MPa and a hardness of 0.73±0.10 MPa.",
+   "where": "Results, nanoindentation"
+  },
+  {
+   "kind": "material",
+   "statement": "Thiol-ene step-growth networks have almost only thioether bonds besides linker groups, whereas (meth)acrylate chain-growth resins have a C-C backbone that cannot be cleaved by aminolysis.",
+   "quote": "networks without a C-C bonded backbone with almost solely thioether bonds in addition to the",
+   "where": "Results"
+  },
+  {
+   "kind": "material",
+   "statement": "Cleavage proceeds by aminolysis of ester bonds.",
+   "quote": "The obtained data support the assumption of a cleavage, based on aminolysis of ester bonds",
+   "where": "Results"
+  },
+  {
+   "kind": "result",
+   "statement": "Writing without a support exceeds the writing window for long objects; moving the stage between windows shifts fragile elements, and the bridge printed in IP-L 780 without support was under clear internal stress.",
+   "quote": "The movement of the stage between different writing windows causes fragile structural elements to shift.",
+   "where": "Results, Fig. 4c"
+  },
+  {
+   "kind": "result",
+   "statement": "Without support, the standard-resist rope bridge showed strong bending during printing, giving separated, deformed, upward bent parts.",
+   "quote": "the rope bridge model was under clear internal stress.",
+   "where": "Fig. 4c"
+  },
+  {
+   "kind": "result",
+   "statement": "Supports can sometimes be avoided by writing faster so that unconnected parts have no time to diffuse.",
+   "quote": "support structures can be avoided by increasing the writing speed giving non-",
+   "where": "Results"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "SEM analysis showed only slight, insignificant shrinkage of the support element.",
+   "quote": "SEM analysis of the supportive element revealed slight, insignificant shrinkage.",
+   "where": "Results, Fig. 4d"
+  },
+  {
+   "kind": "result",
+   "statement": "Complex support structures may need smaller slicing and hatching distances, laser power adapted along z, or an object modified to account for shrinkage.",
+   "quote": "However, complex support structures may require smaller slicing and hatching distances, adaptation of the laser power in z direction",
+   "where": "Results"
+  },
+  {
+   "kind": "dose",
+   "statement": "Laser power used for the bridge strongly affects the dimensional stability after cleavage; slicing and hatching distance and hatching angle were also adjusted to reduce warping.",
+   "quote": "Different laser powers employed for the fabrication of the bridge have a significant impact on the dimensional stability of the structures after cleavage",
+   "where": "Results, Fig. S14"
+  },
+  {
+   "kind": "optics",
+   "statement": "Multi-photon polymerization benefits from high penetration depth and is less affected by already cured resist than SLA.",
+   "quote": "Multi-photon polymerization techniques benefit from high penetration depths and are less affected by already cured photoresist",
+   "where": "Results"
+  },
+  {
+   "kind": "material",
+   "statement": "Pyrogallol is added to extend shelf life by preventing self-initiated thiol-ene reaction.",
+   "quote": "pyrogallol was added to prevent self-initiated radical thiol-ene conjugation.",
+   "where": "Results"
+  }
+ ],
+ "models": [],
+ "for_modules": [
+  5,
+  11,
+  15,
+  12
+ ]
+}

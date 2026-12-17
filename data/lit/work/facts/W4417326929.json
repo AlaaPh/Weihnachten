@@ -1,0 +1,269 @@
+{
+ "id": "W4417326929",
+ "title": "3D micro-printing: An enabling technique for arbitrary potential landscapes for photonic quantum-gases",
+ "teaches": "Polymer structures written by direct laser writing on a dielectric cavity mirror act as potential landscapes for a photon gas in a dye-filled micro-cavity, because the polymer raises the local optical path length. The paper shows how the height, lateral size and spacing of printed pillars set the potential depth and the tunnel coupling. It also compares dip-in writing, which suffers from self-interference at the mirror coating, with immersion writing through the substrate, which gives smooth curved surfaces.",
+ "setup": {
+  "machine": {
+   "value": "Nanoscribe Photonic Professional GT",
+   "quote": "For the DLW-process the commercial DLW-system Photonic Professional GT (Nano- scribe ) is used."
+  },
+  "objective": {
+   "value": "63x, NA 1.4, oil (Zeiss Plan-Apochromat)",
+   "quote": "which in our case is 360 µm (Plan-Apochromat 63×/1.4 Oil DIC, Zeiss)."
+  },
+  "configuration": {
+   "value": "dip-in for flat structures, oil immersion through the substrate for curved structures",
+   "quote": "For the flat structures, we have used the dip-in configuration for the DLW process. For curved structures, we have to switch to the immersion configuration."
+  },
+  "resist": {
+   "value": "IP-Dip (Nanoscribe)",
+   "quote": "For all polymer structures, the photoresist IP-Dip (Nanoscribe ) is used."
+  },
+  "substrate": {
+   "value": "dielectric Bragg mirror of the photon BEC micro-cavity",
+   "quote": "we use specifically coated dielectric mirrors for the photon BEC micro-cavity as a substrate on which the polymeric structures"
+  },
+  "scanning": {
+   "value": "piezoelectric actuators move the substrate in all three dimensions",
+   "quote": "The structures were written by moving the substrate only with piezoelectric actuators relative to the focal point of the objective."
+  },
+  "speed": {
+   "value": "100 µm/s",
+   "quote": "A laser intensity 1.5 times the polymerization threshold at a writing speed of 100 µm/s is used."
+  },
+  "power": {
+   "value": "1.5 x polymerization threshold; 100 % = 68 mW at the entrance pupil; threshold 20 % (dip-in) or 35 % (immersion)",
+   "quote": "Here, a laser power of 100% refers to a laser intensity of 68 mW at the entrance pupil of the 63× focusing objective of the DLW system."
+  },
+  "hatching_slicing": {
+   "value": "parallel lines 100 nm apart, z adjusted per point, only the top surface written",
+   "quote": "The writing trajectory follows parallel lines with a line distance of 100 nm."
+  },
+  "development": {
+   "value": "PGMEA 20 min, isopropanol 20 min",
+   "quote": "developing the sample in PGMEA (Propylenglycolmonomethyletheracetat, CAS:108-65-6) and isopropanol each for 20 min"
+  },
+  "post": {
+   "value": "nitrogen blow drying",
+   "quote": "isopropanol each for 20 min and blow drying the sample with a nitrogen gun."
+  }
+ },
+ "structures": [
+  {
+   "name": "Box potential",
+   "purpose": "A flat polymer plateau on the cavity mirror that confines the photon gas laterally in a box with steep walls.",
+   "geometry": "A square polymer plateau with vertical side walls and a flat top, printed on the Bragg mirror; only the top surface layer is written (a thin shell, written as parallel lines).",
+   "dimensions": [
+    {
+     "what": "edge length",
+     "value": "10 µm",
+     "quote": "we first fabricate a box potential with an edge length of 10 µm."
+    },
+    {
+     "what": "height (inferred from potential depth)",
+     "value": "about 475 nm",
+     "quote": "we infer the height of this polymer structure hS to be around 475 nm."
+    }
+   ],
+   "how_written": "Parallel lines 100 nm apart in dip-in configuration, z position following the desired height and substrate tilt; only the top surface layer is written.",
+   "figure": "Fig. 1"
+  },
+  {
+   "name": "Double-well pillar pair",
+   "purpose": "Two tunnel-coupled micro-potentials whose coupling is tuned by the centre-to-centre distance.",
+   "geometry": "Two circular polymer pillars next to each other on the mirror, each radius small enough to bind one mode; the distance d between centres is varied, and the pillars touch at d = 1.2 um.",
+   "dimensions": [
+    {
+     "what": "pillar radius",
+     "value": "0.6 µm",
+     "quote": "The radius of the pillars is chosen at r = 0.6 µm such that only one mode is bound"
+    },
+    {
+     "what": "centre distance at which pillars touch",
+     "value": "1.2 µm",
+     "quote": "one can notice a slight kink at 1.2 µm, the distance where the pillars touch"
+    }
+   ],
+   "how_written": "Dip-in DLW of flat pillars on the dielectric mirror.",
+   "figure": "Fig. 2"
+  },
+  {
+   "name": "SSH chain of pillars",
+   "purpose": "A one-dimensional Su-Schrieffer-Heeger lattice for photons to show a band gap and topological edge states.",
+   "geometry": "A row of 20 coupled pillar sites with two sites per unit cell; the coupling inside a cell (Ji) and between cells (Jo) is set by the distance between pillars.",
+   "dimensions": [
+    {
+     "what": "number of sites",
+     "value": "20 sites, two per unit cell",
+     "quote": "Su-Schrieffer-Heeger (SSH) chain [20,21] consisting of 20 sites (two sites per unit cell),"
+    }
+   ],
+   "how_written": "Dip-in DLW of flat pillars; both a trivial and a non-trivial arrangement were printed.",
+   "figure": "Fig. 3"
+  },
+  {
+   "name": "Isotropic paraboloid",
+   "purpose": "A curved harmonic potential that needs smooth height variation.",
+   "geometry": "A paraboloid height profile hs(x,y) printed on the mirror; in dip-in it shows height steps, in immersion configuration it is smooth.",
+   "dimensions": [
+    {
+     "what": "step height from self-interference in dip-in",
+     "value": "about 230 nm",
+     "quote": "The steps have a height of ≈ 230 nm similar to the ones observed in Ref. [22]."
+    }
+   ],
+   "how_written": "Top surface written with z following the parabola; immersion configuration through the thinned mirror substrate for smooth surfaces.",
+   "figure": "Fig. 4"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "definition",
+   "statement": "DLW here is a lithography method based on two-photon absorption: only in the focal volume is the field strong enough to excite a photoinitiator by two-photon absorption and start polymerization.",
+   "quote": "Only in the focal volume is the field strength high enough to excite a photoinitiator molecule via two-photon absorption",
+   "where": "Introduction"
+  },
+  {
+   "kind": "resolution",
+   "statement": "Thermal techniques for photon-gas potentials are limited in spatial resolution to a few micrometres, which DLW avoids.",
+   "quote": "Because these techniques are based on thermal effects, they are limited in their spatial resolution to a few micrometers",
+   "where": "Introduction"
+  },
+  {
+   "kind": "resolution",
+   "statement": "The lateral extent over which the optical path length changes is set by the voxel radius, given as about 50 nm.",
+   "quote": "the radius of the voxel in the DLW-process which is ≈ 50 nm and",
+   "where": "Sec. 2.1"
+  },
+  {
+   "kind": "optics",
+   "statement": "The slope of the printed potential wall is about 36 nm per 50 nm = 0.72, versus 0.014 for a thermal expansion layer and 0.092 for mirror milling as cited by the authors.",
+   "quote": "36 nm/50 nm = 0.72, i.e. of order one, which exceeds the slopes",
+   "where": "Sec. 2.1"
+  },
+  {
+   "kind": "optics",
+   "statement": "Comparison slopes: thermal expansion layer 50 nm over 3.6 um = 0.014 and milling of the mirror substrate 230 nm over 2.5 um = 0.092.",
+   "quote": "thermal expansion layer reaches 50 nm/3.6 µm = 0.014 [8], milling of the mirror substrate 230 nm/2.5 µm = 0.092 [13]",
+   "where": "Sec. 2.1"
+  },
+  {
+   "kind": "optics",
+   "statement": "The mirror coating gives an empty-cavity finesse of about 10^5 (printed as 105 in the extracted text) between 570 and 600 nm.",
+   "quote": "with a finesse of about 105 for the empty cavity at the wavelength range",
+   "where": "Sec. 2"
+  },
+  {
+   "kind": "optics",
+   "statement": "The coating transmits more than 80 % of the 532 nm pump light.",
+   "quote": "transmitting more than 80% of the light of the pump laser with",
+   "where": "Sec. 2"
+  },
+  {
+   "kind": "optics",
+   "statement": "The refractive index of IP-Dip is 1.55 and of ethylene glycol 1.44 near 580 nm, a difference of 0.11, so the polymer is an attractive potential.",
+   "quote": "ethylene glycol of 1.44 creating a refractive index difference of",
+   "where": "Methods"
+  },
+  {
+   "kind": "optics",
+   "statement": "A polymer structure of about 475 nm height raises the cavity optical path length locally by about 36 nm.",
+   "quote": "the optical path length of the cavity is locally increased by",
+   "where": "Sec. 2.1"
+  },
+  {
+   "kind": "optics",
+   "statement": "Printed polymer does not deform or damage the underlying Bragg layers, so the cavity finesse is kept, and the polymer can be removed to reuse the mirror.",
+   "quote": "These polymer structures do not deform or damage the underlying Bragg layers, preserving the high cavity finesse.",
+   "where": "Sec. 2"
+  },
+  {
+   "kind": "result",
+   "statement": "At the touching point of two pillars the coupling rate is about 1.5 THz.",
+   "quote": "At this contact point we obtain a coupling rate of about J ≈ 1.5 THz,",
+   "where": "Sec. 2.2"
+  },
+  {
+   "kind": "result",
+   "statement": "In the tapered regime (pillars overlapping) a coupling of about 2 THz was measured at a centre distance of 0.8 um.",
+   "quote": "we observe experimentally a coupling of J ≈ 2 THz at a distance of d = 0.8 µm.",
+   "where": "Sec. 2.2"
+  },
+  {
+   "kind": "result",
+   "statement": "Earlier works reached mode splittings up to about 50 GHz; the printed pillars give splittings two orders of magnitude larger because of the higher resolution and steeper walls.",
+   "quote": "we observe mode splitting two orders of magnitude larger due to the higher spatial resolution",
+   "where": "Sec. 2.2"
+  },
+  {
+   "kind": "result",
+   "statement": "In the dip-in configuration the dielectric coating reflects the writing laser, producing self-interference in the focus and discrete steps in the written height of about 230 nm.",
+   "quote": "the reflection of the writing laser on the dielectric coating causes self-interference in the focus.",
+   "where": "Sec. 2.4"
+  },
+  {
+   "kind": "definition",
+   "statement": "In dip-in configuration the photoresist is itself the immersion medium of the objective and the structure is written upside down on the mirror.",
+   "quote": "In the dip-in configuration, the photoresist serves directly as the immersion medium of the objective",
+   "where": "Sec. 2.4"
+  },
+  {
+   "kind": "optics",
+   "statement": "In immersion configuration the working distance must exceed substrate thickness plus structure height; here 360 um, so most of the mirror substrate is removed from the back by sanding and polishing.",
+   "quote": "which in our case is 360 µm (Plan-Apochromat 63×/1.4 Oil DIC, Zeiss).",
+   "where": "Sec. 2.4"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "Surfaces written in immersion configuration deviate from the programmed design by at most about 100 nm.",
+   "quote": "We find a maximum deviation of about 100 nm between design and measured surface [18].",
+   "where": "Sec. 2.4"
+  },
+  {
+   "kind": "dose",
+   "statement": "The writing power was set 1.5 times the polymerization threshold; the threshold was 20 % of full power in dip-in and 35 % in immersion because of the reflection from the dielectric coating (100 % = 68 mW at the entrance pupil).",
+   "quote": "For the dip-in configuration the polymerization threshold is at a laser power of 20% while for the immersion configuration it is at 35%",
+   "where": "Methods"
+  },
+  {
+   "kind": "result",
+   "statement": "The photon-gas cavity has low longitudinal mode number q about 10 at cut-off wavelength 580 nm, giving a mirror distance of about 2 um.",
+   "quote": "each other to reach a low q ≈ 10",
+   "where": "Sec. 2"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "The piezo stage can tilt-correct the substrate during writing because it moves in all three dimensions.",
+   "quote": "The piezoelectric actuators can move in all three dimensions, which allows us to correct for the tilt",
+   "where": "Methods"
+  }
+ ],
+ "models": [
+  {
+   "what": "Mode energy of a photon in a dye cavity (massive 2D particle in a potential)",
+   "statement": "E = m_ph c_n^2 + hbar^2 k_r^2 / (2 m_ph) + V(x,y), with c_n = c/n, rest energy hbar*omega_cut = hbar c_n q pi / D0.",
+   "quote": "The first term in Eq. (1) is the rest mass energy or the ground state energy in the cavity"
+  },
+  {
+   "what": "Potential from a printed polymer height profile",
+   "statement": "V(x,y) = m_ph c_n^2 * hs(x,y) * dn / (D0 * n), with hs the polymer height, dn the index difference polymer minus dye solution, D0 mirror distance.",
+   "quote": "The resulting potential for the photon gas is given by"
+  },
+  {
+   "what": "Coupling strength from mode splitting of a double well",
+   "statement": "Symmetric and antisymmetric modes have energies E0 - J and E0 + J, so J equals half the frequency splitting, J = dnu/2.",
+   "quote": "directly measure the coupling strength in frequency units as half the frequency differ- ence"
+  },
+  {
+   "what": "SSH chain band structure",
+   "statement": "Band structure spans 2|Ji+Jo| with a gap of 2|Ji-Jo|; topologically trivial for Ji>Jo, non-trivial for Jo>Ji with edge states.",
+   "quote": "two bands with a band gap of size 2 |Ji − Jo |."
+  }
+ ],
+ "for_modules": [
+  9,
+  7,
+  14,
+  13
+ ]
+}

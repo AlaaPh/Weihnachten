@@ -1,0 +1,164 @@
+{
+ "id": "W3041580974",
+ "title": "Shining Light on Poly(ethylene glycol): From Polymer Modification to 3D Laser Printing of Water Erasable Microstructures",
+ "teaches": "Introduces a photoinitiator-free PEG resist crosslinked by a bifunctional triazolinedione under multiphoton exposure; the written microstructures hydrolyze away in neutral water at 37 C. A learner sees how writing power sets crosslink density and hence erasure time, how a threshold power separates writing from no writing, and why collapsed structures on drying and detachment from the substrate matter for such soft hydrogel-like structures.",
+ "setup": {
+  "machine": {
+   "value": "custom-built laser setup for screening; a commercial DLW system also worked at 780 nm",
+   "quote": "3D microstructures via DLW was attempted. First, a custom-built"
+  },
+  "laser": {
+   "value": "100 fs pulses, 700 nm center wavelength, 80 MHz repetition rate",
+   "quote": "using 100 fs laser pulses at 700 nm center wavelength, 80 MHz"
+  },
+  "resist": {
+   "value": "0.2 g/mL tBuPEG 10 000 in MeCN with 20 wt% bisTAD, photoinitiator-free",
+   "quote": "Thus, a drop of the resist (0.2 g mL−1 tBuPEG"
+  },
+  "substrate": {
+   "value": "glass substrate",
+   "quote": "simple 2D lines were patterned onto a glass substrate at different"
+  },
+  "speed": {
+   "value": "100 um/s",
+   "quote": "PEG photoresist were obtained at a writing speed of 100 µm s−1"
+  },
+  "power": {
+   "value": "10 mW average, just above threshold of about 8 to 9 mW; powers measured at the entrance pupil of the objective",
+   "quote": "laser output (i.e., 10 mW, measured at the entrance pupil of the"
+  },
+  "development": {
+   "value": "acetonitrile (line patterns)",
+   "quote": "tailored acrylate-based photoresists.[16c] After development in"
+  }
+ },
+ "structures": [
+  {
+   "name": "Boxing ring",
+   "purpose": "Test structure for writing TAD-PEG and watching its erasure in water.",
+   "geometry": "Box-like ring frame with pillars and ropes written at varying laser power, and a support structure underneath the pillars to keep it attached to the substrate; counts and exact layout of pillars and ropes not stated.",
+   "dimensions": [
+    {
+     "what": "footprint and height",
+     "value": "15 x 15 x 5 um3",
+     "quote": "(15 × 15 × 5 µm3, cf. Figure 3a) and cuboids (8 × 8 × 8 µm3) were"
+    }
+   ],
+   "how_written": "Moving the laser voxel through the resist; pillars at constant 10 mW, ropes and support at varying power.",
+   "figure": "Fig. 3a-d"
+  },
+  {
+   "name": "Cuboid",
+   "purpose": "Dense block used to test erasure kinetics versus laser power.",
+   "geometry": "Solid cube-shaped block, side 8 um.",
+   "dimensions": [
+    {
+     "what": "edge length",
+     "value": "8 x 8 x 8 um3",
+     "quote": "(15 × 15 × 5 µm3, cf. Figure 3a) and cuboids (8 × 8 × 8 µm3) were"
+    }
+   ],
+   "how_written": "Written at powers from 7.5 mW to 9.1 mW.",
+   "figure": "Fig. S17"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "material",
+   "statement": "Crosslinking of PEG occurs by photoinduced reaction of a bifunctional triazolinedione with ether backbone; no photoinitiator is needed under multiphoton exposure.",
+   "quote": "multiphoton absorption without the need for any photoinitiator,",
+   "where": "Conclusion"
+  },
+  {
+   "kind": "optics",
+   "statement": "Different laser wavelengths from 700 to 1000 nm were screened for writing 2D lines; 780 nm also worked on a commercial DLW system.",
+   "quote": "different laser wavelengths (ranging from 700 to 1000 nm) and",
+   "where": "Results"
+  },
+  {
+   "kind": "optics",
+   "statement": "DLW also worked at 780 nm center wavelength on a commercial system.",
+   "quote": "to mention that DLW was also successful at 780 nm center",
+   "where": "Results"
+  },
+  {
+   "kind": "dose",
+   "statement": "Best lines were written at 100 um/s with 10 mW, just above a threshold of about 8 to 9 mW.",
+   "quote": "above the threshold energy of ≈8–9 mW). These conditions are",
+   "where": "Results"
+  },
+  {
+   "kind": "dose",
+   "statement": "For cubes, no writing happened below 8.3 mW, consistent with the line-pattern threshold; cubes were written from 7.5 to 9.1 mW.",
+   "quote": "8.3 mW, which is in good agreement with the threshold values",
+   "where": "Results, Fig. S17"
+  },
+  {
+   "kind": "dose",
+   "statement": "The threshold behaviour with power shows nonlinearity of crosslinking, i.e. a multiphoton process, a prerequisite for high-resolution 3D structures.",
+   "quote": "lying multiphoton absorption process, which is a prerequisite to",
+   "where": "Results"
+  },
+  {
+   "kind": "result",
+   "statement": "Blank solutions of only the crosslinker or only PEG did not write under the DLW conditions.",
+   "quote": "tBuPEG were subjected to the applied DLW conditions.",
+   "where": "Results"
+  },
+  {
+   "kind": "result",
+   "statement": "3D blocks and boxing rings collapsed upon drying, so structures must stay immersed; they were visualized by autofluorescence at 405 nm.",
+   "quote": "collapsed upon drying (Figure S14b,c, Supporting Information).",
+   "where": "Results"
+  },
+  {
+   "kind": "result",
+   "statement": "Structures were imaged in development by laser scanning microscopy using autofluorescence with 405 nm excitation.",
+   "quote": "(LSM) through the samples’ autofluorescence upon 405 nm",
+   "where": "Results"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "In water at 37 C the ropes of boxing rings vanished within 24 h.",
+   "quote": "time and completely vanished within 24 h (refer to Figure 3d",
+   "where": "Results, Fig. 3d"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "Pillars written at higher laser power were erased completely after 36 h.",
+   "quote": "at higher laser powers—were erased completely after 36 h. As",
+   "where": "Results"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "Dense cuboids resisted hydrolysis best, but were wiped out after 48 h.",
+   "quote": "diffusion of water, but eventually were also wiped out after 48 h",
+   "where": "Results, Fig. S17"
+  },
+  {
+   "kind": "dose",
+   "statement": "Higher writing power gives more densely crosslinked material, so low-power structures degrade faster.",
+   "quote": "crosslinking density. The dense cuboids showcased a better",
+   "where": "Results"
+  },
+  {
+   "kind": "dose",
+   "statement": "Changing laser power during writing modulates degradation kinetics without altering the resist.",
+   "quote": "laser powers during the lithographic writing process allowed",
+   "where": "Results"
+  },
+  {
+   "kind": "result",
+   "statement": "A support structure under the pillars of the boxing rings was added so structures stay attached while swelling.",
+   "quote": "port structure underneath the pillars of the boxing rings. More-",
+   "where": "Results"
+  }
+ ],
+ "models": [],
+ "for_modules": [
+  5,
+  11,
+  4,
+  14
+ ]
+}

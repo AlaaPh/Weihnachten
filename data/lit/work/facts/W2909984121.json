@@ -1,0 +1,159 @@
+{
+ "id": "W2909984121",
+ "title": "STED-Inspired Laser Lithography Based on Photoswitchable Spirothiopyran Moieties",
+ "teaches": "A one-component resist whose photochromic side groups switch between a closed form and an open form lets a second wavelength undo the first, which is the lithographic equivalent of STED. Overlaying a doughnut-like depletion focus at 640 nm on the 820 nm writing focus thinned lines to about 31 nm. The paper shows what limits real super-resolution: swelling, grain size and line stability.",
+ "setup": {
+  "machine": {
+   "value": "home-built DLW setup with added 640 nm diode laser for depletion",
+   "quote": "here modified to include a 640 nm laser diode. The employed mi-"
+  },
+  "laser": {
+   "value": "excitation: mode-locked Ti:Sapphire oscillator, femtosecond pulses at 820 nm; depletion: cw laser diode at 640 nm",
+   "quote": "pulses with a center wavelength of 820 nm. This wavelength is well"
+  },
+  "objective": {
+   "value": "numerical aperture 1.4",
+   "quote": "croscope objective lens has a numerical aperture of 1.4. First, 3D mi-"
+  },
+  "resist": {
+   "value": "copolymer of methyl methacrylate and spirothiopyran-functionalized methacrylate, 14 mol% STP, Mn 6100 g/mol, 40 wt% in acetophenone",
+   "quote": "gree of 14 mol% STP and a Mn of 6100 g mol-1, dissolved in aceto-"
+  },
+  "scanning": {
+   "value": "3D piezo stage scanning the sample against a fixed laser focus",
+   "quote": "exposed serially by using a 3D piezo stage to scan the sample posi-"
+  },
+  "development": {
+   "value": "toluene, then isopropyl alcohol, blown dry with nitrogen",
+   "quote": "photoresist was washed away by development in toluene followed by"
+  }
+ },
+ "structures": [
+  {
+   "name": "Line grating",
+   "purpose": "Test of resolution (minimum distance between features) with and without depletion.",
+   "geometry": "Parallel single lines written on glass with a set period; periods of 400 nm (above the diffraction limit) and 175 nm (below) were shown. At 175 nm lines resolve only with the depletion beam on, but microbridges form between lines.",
+   "dimensions": [
+    {
+     "what": "grating period (resolved without depletion)",
+     "value": "400 nm",
+     "quote": "periods a above this limit, in the depicted case a = 400 nm, could be"
+    },
+    {
+     "what": "diffraction limit of the setup",
+     "value": "207 nm",
+     "quote": "the diffraction limit of 207 nm (for the employed setup) feature clearly separated lines."
+    }
+   ],
+   "how_written": "Lines written with excitation beam, depletion beam with half-space phase mask optionally on.",
+   "figure": "Figure 6"
+  },
+  {
+   "name": "Thinned single line",
+   "purpose": "Shows linewidth reduction by the depletion beam.",
+   "geometry": "A single polymer line whose lower part is written with the depletion laser on, giving a narrower line.",
+   "dimensions": [
+    {
+     "what": "linewidth FWHM with depletion",
+     "value": "31.2 nm",
+     "quote": "shows a full width at half maximum (FWHM) of 31.2 nm."
+    }
+   ],
+   "how_written": "Excitation 820 nm Gaussian focus with a 640 nm depletion focus with a line of zero intensity.",
+   "figure": "Figure 5"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "definition",
+   "statement": "The photoswitch is the spirothiopyran: two-photon absorption at 820 nm opens SP to the merocyanine MC form, and 640 nm light closes it again.",
+   "quote": "two-photon absorption at 820 nm. The reverse photoisomerization (MC to SP) takes place upon irradiation at 640 nm.",
+   "where": "Figure 1"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "Effective order of nonlinearity of writing measured from the threshold under super-pulsing was 1.84, consistent with two-photon behaviour.",
+   "quote": "was found to be 1.84, in agreement with the expected two-photon",
+   "where": "Results"
+  },
+  {
+   "kind": "dose",
+   "statement": "Above about 0.3 mW depletion power the writing threshold falls again, which the authors attribute to parasitic one-photon absorption of the depletion laser.",
+   "quote": "mately 0.3 mW, the threshold power decreases again, which we at-",
+   "where": "Results"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "The depletion laser had no effect when its light arrived more than 4 us after the excitation light (an upper limit of the network formation time).",
+   "quote": "the depletion light arrived > 4 µs after the excitation light (see Figure",
+   "where": "Results"
+  },
+  {
+   "kind": "resolution",
+   "statement": "Smallest line width with depletion was typically 30 to 35 nm FWHM, 31.2 nm in the shown case.",
+   "quote": "order of 30 nm to 35 nm. In the depicted case, the FWHM linewidth",
+   "where": "Figure 5"
+  },
+  {
+   "kind": "resolution",
+   "statement": "Without depletion the FWHM was 104 nm at 0.69 mW (50% above threshold); the thinnest lines with excitation alone were about 55 nm close to threshold.",
+   "quote": "showed a FWHM of around 55 nm, written with an excitation power",
+   "where": "Results"
+  },
+  {
+   "kind": "dose",
+   "statement": "The 55 nm lines were written at 0.46 mW excitation power, close to the threshold.",
+   "quote": "of 0.46 mW, close to the threshold. However, at such low excitation",
+   "where": "Results"
+  },
+  {
+   "kind": "resolution",
+   "statement": "Feature size was reduced by nearly a factor of two using depletion.",
+   "quote": "nearly a factor of two by employing depletion. Limiting factors",
+   "where": "Results"
+  },
+  {
+   "kind": "optics",
+   "statement": "The diffraction limit for the setup (820 nm, NA 1.4) given by a two-photon-modified Abbe criterion is 207 nm.",
+   "quote": "the diffraction limit of 207 nm (for the employed setup) feature clearly separated lines.",
+   "where": "Figure 6"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "Strong swelling of the crosslinked network during development makes neighbouring lines touch, leaving microbridges in dense gratings.",
+   "quote": "The structure quality suffers from swelling-induced microbridging.",
+   "where": "Figure 6"
+  },
+  {
+   "kind": "material",
+   "statement": "The crosslinked resist has an inherent graininess with grain sizes of 30-40 nm, limiting thin lines.",
+   "quote": "on the order of 30-40 nm. The origin of these grains remains unclear",
+   "where": "Results"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "Structures show shrinkage because unused material inside them is washed out during development.",
+   "quote": "tures show shrinkage because unused material initially also resided",
+   "where": "Results"
+  },
+  {
+   "kind": "definition",
+   "statement": "Reversibility: it was possible to write through a region previously irradiated with depletion light, so the depletion light re-forms STP.",
+   "quote": "ii) it was possible to write through a region that has",
+   "where": "Figure 4"
+  }
+ ],
+ "models": [
+  {
+   "what": "Scaling of linewidth with depletion power in STED-like lithography",
+   "statement": "FWHM of the line is proportional to 1/sqrt(depletion power).",
+   "quote": "The FWHM approximately scales with the inverse square root of"
+  }
+ ],
+ "for_modules": [
+  13,
+  2,
+  5,
+  12
+ ]
+}

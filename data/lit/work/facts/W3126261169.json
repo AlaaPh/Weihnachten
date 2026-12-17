@@ -1,0 +1,198 @@
+{
+ "id": "W3126261169",
+ "title": "Photosensitive Material Enabling Direct Fabrication of Filigree 3D Silver Microstructures via Laser-Induced Photoreduction",
+ "teaches": "This letter replaces a polymer resist with a gelatine solution of silver perchlorate, so that two-photon photoreduction writes 3D silver structures directly. It reports the recipe, a home-built writing setup with piezo stages, slow writing speeds, and the achieved feature size, roughness, density and resistivity. Helix arrays serve as a test structure whose circular dichroism shows the structures are of good quality.",
+ "setup": {
+  "machine": {
+   "value": "home-built SLM-based DLW setup with inverted microscope (Axio Observer, Zeiss)",
+   "quote": "operated at a wavelength of 780 nm and an inverted"
+  },
+  "laser": {
+   "value": "Ti:Sa Chameleon Ultra VIS (Coherent), 80 MHz, 780 nm",
+   "quote": "The setup was built around an 80 MHz pulsed"
+  },
+  "objective": {
+   "value": "NA 1.4, 63x, Leica (oil immersion not stated)",
+   "quote": "aperture objective lens (NA = 1.4, 63x, Leica). The filigree"
+  },
+  "resist": {
+   "value": "0.4 M AgClO4 in a gelatine solution (0.5 g gelatine in 10 ml water)",
+   "quote": "solution 0.4 M AgClO4 (Sigma Aldrich) was added and"
+  },
+  "substrate": {
+   "value": "BK7 glass plates, 170 µm thick, 30 mm diameter",
+   "quote": "thickness and diameter of 170 μm and 30 mm, respectively,"
+  },
+  "scanning": {
+   "value": "piezo-electrical stages; power set with an acousto-optical modulator",
+   "quote": "with piezo-electrical stages at speeds of approximately 1"
+  },
+  "speed": {
+   "value": "about 1 µm/s for filigree structures, up to 20 µm/s for compact ones",
+   "quote": "20 μm/s. Typically, a few milliwatts of laser power were"
+  },
+  "power": {
+   "value": "a few milliwatts (point of measurement not stated)",
+   "quote": "20 μm/s. Typically, a few milliwatts of laser power were"
+  },
+  "development": {
+   "value": "rinsed with distilled water after dropping fresh material on the sample",
+   "quote": "Subsequently, the sample was rinsed with distilled water"
+  },
+  "post": {
+   "value": "gently blow-dried with nitrogen",
+   "quote": "and gently blow-dried using nitrogen gas."
+  }
+ },
+ "structures": [
+  {
+   "name": "Silver helix array (C4 geometry)",
+   "purpose": "A chiral metamaterial for the mid-infrared that transmits one circular polarization and suppresses the other.",
+   "geometry": "Square unit cell with four helices (C4 symmetry). Each helix has a phase shift of pi/2 relative to its direct neighbour in the cell, which avoids linear birefringence. Left-handed and right-handed sets were made.",
+   "dimensions": [
+    {
+     "what": "helix diameter and pitch",
+     "value": "3 µm each",
+     "quote": "a diameter and pitch of 3 μm. Within the unit cell, each of"
+    },
+    {
+     "what": "phase shift between neighbouring helices",
+     "value": "pi/2",
+     "quote": "the helices had a phase shift of π/2 with respect to its direct"
+    },
+    {
+     "what": "array footprint",
+     "value": "150 x 150 µm2",
+     "quote": "measurements had a footprint of 150 ×150 μm².The"
+    }
+   ],
+   "how_written": "Written voxel path in 3D with piezo stages, top-down.",
+   "figure": "Fig. 4"
+  },
+  {
+   "name": "Silver bridge for resistivity",
+   "purpose": "A wire across a gap between sputtered silver electrodes to measure resistivity with four-point probing.",
+   "geometry": "A 3D wire bridging two electrodes about 90 µm apart, 10 µm high, about 1 µm in diameter.",
+   "dimensions": [
+    {
+     "what": "bridge diameter",
+     "value": "about 1 µm",
+     "quote": "bridge across the gap. The bridge had a diameter of"
+    }
+   ],
+   "how_written": "Written across the gap between two electrodes on a glass plate.",
+   "figure": null
+  }
+ ],
+ "facts": [
+  {
+   "kind": "resolution",
+   "statement": "The smallest reproducible helix pitch is 2 µm, which the authors state corresponds to an axial resolution of 500 lines/mm.",
+   "quote": "The smallest reproducible helix pitch is of 2 μm,",
+   "where": "Fig. 2"
+  },
+  {
+   "kind": "resolution",
+   "statement": "Lateral and axial feature sizes of a toppled helix were about equal, near 760 nm, so the voxel is nearly spherical.",
+   "quote": "feature sizes were nearly equal (approximately 760 nm).",
+   "where": "Fig. 2d"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "Contour accuracy of the helix diameter is about plus/minus 100 nm.",
+   "quote": "found it to be in the order of ± 100 nm with a",
+   "where": "Fig. 2"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "Mean roughness of the helix is about plus/minus 30 nm.",
+   "quote": "mean roughness of approximately ± 30 nm.",
+   "where": "Fig. 2"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "Closed layer-written surfaces show a wave-like topography with an average pitch of about 670 nm, attributed to the same mechanism as laser-induced periodic surface structures.",
+   "quote": "approximately 670 nm was observed. This can be",
+   "where": "Fig. 2c, e"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "The peak-to-valley deviation of flat surfaces is about plus/minus 150 nm.",
+   "quote": "a peak-to-valley deviation of the flat surface of",
+   "where": "Fig. 2"
+  },
+  {
+   "kind": "material",
+   "statement": "Structures contain about 99 wt% silver inside and nearly 100 wt% close to the surface.",
+   "quote": "consist of almost 100 wt% silver close to their surface.",
+   "where": "Fig. 3"
+  },
+  {
+   "kind": "material",
+   "statement": "FIB cross-sections show an average material density of 95% with an average pore diameter of 27 nm, and mostly amorphous silver.",
+   "quote": "average material density of 95% with an average pore",
+   "where": "Fig. 3c"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "Upward writing is not possible because already written parts block the beam, so structures are written top-down.",
+   "quote": "possible with this approach because the pre-written",
+   "where": "section on structures"
+  },
+  {
+   "kind": "dose",
+   "statement": "The usable power window is very narrow, typically a few tens of microwatts.",
+   "quote": "exceedingly small (typically, a few tens of microwatts)",
+   "where": "section on material density"
+  },
+  {
+   "kind": "speed",
+   "statement": "Filigree structures were written at about 1 µm/s, compact ones up to 20 µm/s.",
+   "quote": "with piezo-electrical stages at speeds of approximately 1",
+   "where": "Methods"
+  },
+  {
+   "kind": "result",
+   "statement": "Without annealing, a 90 µm long, 1 µm diameter wire had a resistance of about 1.9 kOhm.",
+   "quote": "measured to be on the order of 1.9 kΩ, which is almost",
+   "where": "section on conductivity"
+  },
+  {
+   "kind": "result",
+   "statement": "Specific resistivity without annealing is about 3.3e-5 Ohm m (bulk silver 1.6e-8 Ohm m).",
+   "quote": "model, was on the order of 3.3 × 10−5 Ωm (bulk silver: 1.6 ×",
+   "where": "section on conductivity"
+  },
+  {
+   "kind": "result",
+   "statement": "Heating at 50 degrees C for three hours lowered the resistivity to 6.7e-6 Ohm m.",
+   "quote": "it approached 6.7 × 10−6 Ωm after three hours. This value",
+   "where": "section on conductivity"
+  },
+  {
+   "kind": "optics",
+   "statement": "Left-circularly polarised light is strongly suppressed by the helix arrays while right-circular light passes over a broad range.",
+   "quote": "left-circularly polarised light was strongly suppressed (blue",
+   "where": "Fig. 4"
+  },
+  {
+   "kind": "definition",
+   "statement": "Laser-induced photoreduction forms the building block by nucleation, growth and agglomeration after multiphoton reduction of metal precursor.",
+   "quote": "nucleation, growth, and agglomeration (Fig. 1)8–18. Some",
+   "where": "introduction"
+  }
+ ],
+ "models": [
+  {
+   "what": "Resistivity from a measured wire",
+   "statement": "rho = R*A/L, with R the measured resistance, L the wire length and A its cross-sectional area.",
+   "quote": "where R is the measured resistance, L is the length of the"
+  }
+ ],
+ "for_modules": [
+  5,
+  14,
+  13,
+  7
+ ]
+}

@@ -1,0 +1,248 @@
+{
+ "id": "W2157402283",
+ "title": "Three-dimensional direct laser writing inspired by stimulated-emission-depletion microscopy",
+ "teaches": "Regular DLW is limited by diffraction: the closest two exposures can sit is set by Abbe's criterion, adjusted for two-photon absorption, and the axial limit is worse than the lateral one. Adding a second, continuous-wave laser that switches off polymerization (stimulated emission depletion) shrinks the exposed volume, mostly along the axis. The authors show this with woodpile crystals and line gratings written next to their regular-DLW counterparts, and explain why the quantum yield of the photoinitiator matters for choosing it.",
+ "setup": {
+  "laser": {
+   "value": "femtosecond pulses near 810 nm (Spectra Physics Mai Tai HP), circularly polarized; second beam continuous-wave 532 nm (Millennia Xs)",
+   "quote": "optical femtosecond pulses (Spectra Physics, Mai Tai HP) cen-tered at around 810-nm wavelength"
+  },
+  "objective": {
+   "value": "Leica HCX PL APO, NA 1.4",
+   "quote": "objective (Leica HCX PL APO, NA = 1.4) to polymerize a photoresist within the focal vol-"
+  },
+  "resist": {
+   "value": "0.25 wt% DETC in pentaerythritol tetraacrylate, with 300-400 ppm MEHQ inhibitor",
+   "quote": "The photoresist used in our present work consists of 0.25% wt DETC dissolved in the monomer pentaerythritol tetraacrylate"
+  },
+  "speed": {
+   "value": "100 um/s constant scan velocity",
+   "quote": "For all structures a constant scan velocity of 100 µm/s is used."
+  },
+  "power": {
+   "value": "regular DLW optimum 7.4-8.3 mW (a = 250-450 nm); STED-DLW 31% higher, plus 50 mW depletion; quoted before the objective entrance pupil",
+   "quote": "The optimum excitation powers for STED-DLW are 31% higher. All powers are quoted in front of the microscope-objective-lens’"
+  },
+  "development": {
+   "value": "2-propanol, then rinsed in acetone and water",
+   "quote": "all photoresist structures are developed in 2-propanol and rinsed in acetone and water."
+  },
+  "configuration": {
+   "value": "beams focused into the resist on a glass substrate through an NA 1.4 objective",
+   "quote": "In essence, a laser is very tightly focused into the volume of a photoresist (usually on a glass substrate)."
+  }
+ },
+ "structures": [
+  {
+   "name": "Woodpile photonic crystal (regular and STED-DLW)",
+   "purpose": "Test structure to compare resolution of regular DLW and STED-DLW; its Bragg stop bands show the structure quality.",
+   "geometry": "Layers of parallel rods; the second layer is rotated by 90 degrees to the first, the third parallel to the first but shifted by half the rod spacing, the fourth shifted likewise relative to the second. Four layers make one axial period c. Written here with c/a set for fcc (square root of 2) and enlarged by 28% to pre-compensate shrinkage. 24 layers, 20 x 20 um footprint.",
+   "dimensions": [
+    {
+     "what": "lateral rod spacing range",
+     "value": "450 nm down to 250 nm",
+     "quote": "a = 450 nm down to a = 250 nm, each with 20 µm × 20µm"
+    },
+    {
+     "what": "layers",
+     "value": "24 layers in the axial direction",
+     "quote": "footprint and 24 layers in the axial direction."
+    }
+   ],
+   "how_written": "Rods written line by line with a constant scan velocity of 100 um/s; layers stacked; excitation power varied in 1% steps around the optimum.",
+   "figure": "Fig. 3"
+  },
+  {
+   "name": "Tall STED-DLW woodpile",
+   "purpose": "Show that aberrations do not spoil the interior of a thick STED-DLW structure.",
+   "geometry": "Woodpile with rod spacing 350 nm and 52 layers, opened by focused-ion-beam milling to view the interior.",
+   "dimensions": [
+    {
+     "what": "layers, height and rod spacing",
+     "value": "6.4 um total height, a = 350 nm",
+     "quote": "a total height of 6.4 µm) and a = 350 nm made by STED-DLW after subsequent"
+    }
+   ],
+   "how_written": "STED-DLW with 50 mW depletion power.",
+   "figure": "Fig. 5"
+  },
+  {
+   "name": "Line grating",
+   "purpose": "Test of lateral resolution: parallel lines with variable center-to-center distance.",
+   "geometry": "Simple gratings of parallel polymer lines on the substrate, period a, written with a donut-shaped depletion mode.",
+   "dimensions": [
+    {
+     "what": "line period shown separated with STED-DLW",
+     "value": "175 nm and 200 nm",
+     "quote": "The center-to-center distance of the lines is a = 200 nm"
+    }
+   ],
+   "how_written": "Excitation power, depletion power and focus z-position relative to the substrate interface varied; depletion power 50 mW.",
+   "figure": "Fig. 6"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "definition",
+   "statement": "The tiny volume in which the resist is sufficiently exposed is called the voxel, by analogy with the pixel.",
+   "quote": "This tiny volume element is often referred to as the “voxel” in analogy to the pixel (picture element).",
+   "where": "Introduction"
+  },
+  {
+   "kind": "optics",
+   "statement": "Abbe's lateral resolution in microscopy is wavelength divided by twice the numerical aperture.",
+   "quote": "Abbe found the lateral resolution to be dlateral = λ /(2NA) with the numerical aperture NA.",
+   "where": "Introduction"
+  },
+  {
+   "kind": "dose",
+   "statement": "Two-photon absorption narrows the Abbe limit because the exposure dose follows the squared intensity rather than the intensity.",
+   "quote": "exposure dose is proportional to the squared intensity rather than the intensity itself.",
+   "where": "Introduction"
+  },
+  {
+   "kind": "resolution",
+   "statement": "For NA 1.4 and 810 nm the two-photon Abbe limit for the smallest center-to-center distance is about 205 nm laterally.",
+   "quote": "dlateral = λ /(2NA · 2) ≈ 205 nm for the lateral direction, where NA = 1.4 is the numerical",
+   "where": "Introduction"
+  },
+  {
+   "kind": "resolution",
+   "statement": "The axial resolution is at least 2.5 times worse than the lateral one for NA 1.4 and resist index around 1.5.",
+   "quote": "is at least 2.5 times worse than the lateral resolution.",
+   "where": "Introduction"
+  },
+  {
+   "kind": "resolution",
+   "statement": "Putting the maximum intensity close to the polymerization threshold gives lateral feature sizes around 80 nm with a commercial system, as the paper reports.",
+   "quote": "dimensions around 80 nm (i.e., about ten times smaller than the exposure wavelength of typi-",
+   "where": "Introduction"
+  },
+  {
+   "kind": "dose",
+   "statement": "Working close to threshold makes the process sensitive to laser fluctuations.",
+   "quote": "going closer to the threshold makes the fabrication process more sensitive to laser fluctuations.",
+   "where": "Introduction"
+  },
+  {
+   "kind": "resolution",
+   "statement": "Minimum axial feature sizes of roughly 250 nm mean 3D DLW is still micro- rather than nano-technology, with the border set at 100 nm.",
+   "quote": "with minimum axial feature sizes of roughly 250 nm 3D DLW has not even yet become a “nano-",
+   "where": "Introduction"
+  },
+  {
+   "kind": "resolution",
+   "statement": "Smallest published lateral woodpile rod spacings before this work: 600 nm (near-infrared femtosecond) and 500 nm (520 nm femtosecond); the paper also cites 450 nm with 532 nm continuous-wave exposure.",
+   "quote": "a = 600 nm using near-infrared femtosecond pulses [30], a = 500 nm using 520-nm wavelength femtosecond pulses [31],",
+   "where": "Section 3"
+  },
+  {
+   "kind": "material",
+   "statement": "Common photoinitiators have fluorescence quantum efficiencies of only about 0.1 to 0.3 percent, which makes them poor for stimulated-emission depletion.",
+   "quote": "exhibit efficiencies of < 0.1%, ≈ 0.2%, ≈ 0.3%, < 0.1%, and ≈ 0.3%, respectively [25].",
+   "where": "Section 2"
+  },
+  {
+   "kind": "material",
+   "statement": "Fluorescence quantum efficiency in ethanol: 15% for ITX and 3% for DETC (measured by the authors' group).",
+   "quote": "We have measured [25] a fluorescence quantum efficiency of 15% for ITX and 3% for DETC in ethanol solution.",
+   "where": "Section 2"
+  },
+  {
+   "kind": "material",
+   "statement": "Molar extinction coefficients: 930 L/mol/cm for ITX and 40550 L/mol/cm for DETC.",
+   "quote": "cients of 930 L/mol/cm for ITX and 40550 L/mol/cm for DETC.",
+   "where": "Section 2"
+  },
+  {
+   "kind": "definition",
+   "statement": "In STED-inspired lithography a second laser of different color (depletion laser) returns excited initiator molecules to the ground state by stimulated emission before they can start polymerization.",
+   "quote": "via stimulated emission (SE) induced by a second laser of a different color.",
+   "where": "Section 2"
+  },
+  {
+   "kind": "definition",
+   "statement": "All these approaches use a second laser mode that locally and reversibly disables polymerization, which reduces the effective polymerization volume below the diffraction-governed volume.",
+   "quote": "apply a second laser mode that locally and re-versibly disables the resist polymerization.",
+   "where": "Section 2"
+  },
+  {
+   "kind": "optics",
+   "statement": "The depletion focus is made by a phase mask giving a 180 degree phase shift in the beam center, covering about 50% of the objective pupil area; it reduces the elongated excitation focus axially and adds a ring laterally.",
+   "quote": "occupies about 50% of the entrance pupil area.",
+   "where": "Section 3"
+  },
+  {
+   "kind": "dose",
+   "statement": "Both beams are chopped at 4 kHz with a 3% duty cycle so the depletion beam exposes the resist less while keeping high depletion power during the on-state.",
+   "quote": "both beams are chopped with 3% duty cycle at 4 kHz frequency using acousto-optic modulators",
+   "where": "Section 3"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "Woodpile c/a was raised by 28% in writing to compensate expected shrinkage.",
+   "quote": "pensate for the anticipated shrinkage, the c/a ratio is further increased by 28% in the writ-",
+   "where": "Section 3"
+  },
+  {
+   "kind": "resolution",
+   "statement": "With regular DLW the smallest woodpile reached an axial center-to-center distance of 509 nm, close to the axial Abbe criterion of 510 nm; with STED-DLW 373 nm, below the limit.",
+   "quote": "have a = 375 nm, resulting in daxial = 34 c = 43 · 2a · 1.28 = 509 nm, which",
+   "where": "Section 3"
+  },
+  {
+   "kind": "result",
+   "statement": "Aspect ratio (height/width) of rods falls from 2.5 without depletion to about 1.6 at larger depletion power.",
+   "quote": "the aspect ratio decreases from 2.5 at zero depletion power to a level of about 1.6 at larger depletion powers.",
+   "where": "Fig. 4"
+  },
+  {
+   "kind": "result",
+   "statement": "The 52-layer STED-DLW woodpile shows a stop band with minimum transmittance of 3.5%.",
+   "quote": "Fig. 5(b) shows the corresponding optical spectra with a pronounced stop band and a minimum transmittance of 3.5%.",
+   "where": "Fig. 5"
+  },
+  {
+   "kind": "dose",
+   "statement": "With regular DLW at 200 nm line spacing, dose accumulation from adjacent line exposures produces polymer clusters bridging the gaps (proximity effect).",
+   "quote": "These clusters result from dose accumulation due to the adjacent line expo-",
+   "where": "Section 4"
+  },
+  {
+   "kind": "resolution",
+   "statement": "STED-DLW gives a clean line grating at 200 nm period and still separated elevated lines at 175 nm, slightly below the two-photon Abbe criterion of about 205 nm.",
+   "quote": "Obviously, this structure is slightly below the two-photon Abbe criterion of dlateral ≈ 205 nm.",
+   "where": "Section 4"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "Polymer rods in the woodpile were filled with ZnO by atomic-layer deposition so that focused-ion-beam milling and electron imaging would not alter the rod shape.",
+   "quote": "we have filled the air gaps inside of the polymer structures with ZnO via standard atomic-layer deposition",
+   "where": "Section 3"
+  },
+  {
+   "kind": "resolution",
+   "statement": "Woodpiles with 350 nm and 250 nm rod spacing made by electron-beam lithography (Sandia group, cited) had only 4 and 9 layers.",
+   "quote": "in a time-consuming layer-by-layer fashion [33], leading to only 4 and 9 layers, respectively.",
+   "where": "Section 3"
+  }
+ ],
+ "models": [
+  {
+   "what": "Abbe lateral resolution",
+   "statement": "d_lateral = lambda / (2 NA); with two-photon absorption divide further by sqrt(2), giving about 205 nm for lambda 810 nm and NA 1.4",
+   "quote": "Abbe found the lateral resolution to be dlateral = λ /(2NA) with the numerical aperture NA."
+  },
+  {
+   "what": "Axial Abbe limit",
+   "statement": "d_axial = 2.5 * d_lateral, about 510 nm for NA 1.4, resist index around 1.5",
+   "quote": "The Abbe formula for the axial direction becomes daxial = 2.5 · dlateral ≈ 510 nm."
+  }
+ ],
+ "for_modules": [
+  13,
+  10,
+  2,
+  5
+ ]
+}

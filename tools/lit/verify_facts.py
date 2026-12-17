@@ -31,6 +31,8 @@ def found(quote, plain, dehyphenated):
     return q in plain or q in dehyphenated or q.replace("-", "") in dehyphenated.replace("-", "")
 
 stats, out, bad_examples = Counter(), [], []
+second_file = ROOT / "data" / "lit" / "facts-second-reader.json"
+second = json.loads(second_file.read_text(encoding="utf-8")) if second_file.exists() else {}
 for f in sorted((src / "facts").glob("*.json")):
     try:
         e = json.loads(f.read_text(encoding="utf-8"))
@@ -64,13 +66,33 @@ for f in sorted((src / "facts").glob("*.json")):
         structures.append(s)
     facts = [x for x in e.get("facts") or [] if keep(x, "fact")]
     models = [x for x in e.get("models") or [] if keep(x, "model")]
+    # A second reader compared every claim with its quote (brief: dlw-facts-verify.js) and
+    # narrowed the claims that said more than the quote, or dropped them:
+    # data/lit/facts-second-reader.json, keyed by paper id and by the position of the item here.
+    def second_reader(key, item, field):
+        verdict = second.get(pid, {}).get(key)
+        if not verdict:
+            return True
+        if verdict["verdict"] == "drop":
+            stats["dropped by the second reader"] += 1
+            return False
+        item[field] = verdict["claim"]
+        item["narrowed"] = True
+        stats["narrowed by the second reader"] += 1
+        return True
+
+    setup = {k: v for k, v in setup.items() if second_reader(f"setup.{k}", v, "value")}
+    for i, s in enumerate(structures):
+        s["dimensions"] = [d for j, d in enumerate(s["dimensions"]) if second_reader(f"structures.{i}.dimensions.{j}", d, "value")]
+    facts = [x for i, x in enumerate(facts) if second_reader(f"facts.{i}", x, "statement")]
+    models = [x for i, x in enumerate(models) if second_reader(f"models.{i}", x, "statement")]
     p = papers[pid]
     out.append({"id": pid, "doi": p["doi"], "title": p["title"], "authors": p["authors"], "year": p["year"], "venue": p["venue"],
                 "group": p["group"], "teaches": e.get("teaches"), "setup": setup or None, "structures": structures,
                 "facts": facts, "models": models, "modules": [m for m in e.get("for_modules") or [] if isinstance(m, int) and 1 <= m <= 16]})
     stats["papers"] += 1
 out.sort(key=lambda p: (-(p["year"] or 0), p["title"]))
-data = {"made": "readers' extracts from open-access full texts; every quote checked by tools/lit/verify_facts.py", "papers": out}
+data = {"made": "readers' extracts from open-access full texts; every quote found in the paper's text by tools/lit/verify_facts.py; every claim compared with its quote by a second reader", "papers": out}
 (ROOT / "data" / "facts.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
 (ROOT / "data" / "facts.js").write_text(
     "window.DLW_DATA = window.DLW_DATA || {};\nwindow.DLW_DATA.facts = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")

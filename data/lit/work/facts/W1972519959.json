@@ -1,0 +1,180 @@
+{
+ "id": "W1972519959",
+ "title": "Three-dimensional quantum photonic elements based on single nitrogen vacancy-centres in laser-written microstructures",
+ "teaches": "The paper shows that nanodiamonds hosting nitrogen-vacancy centres can be stirred into an acrylate resist and written with two-photon lithography, so that emitters sit inside disc resonators and arc waveguides. It gives the writing power, speed and development steps used, and measures resonator quality factor and single-photon statistics. A learner sees how a functional additive changes a standard DLW recipe without changing the process.",
+ "setup": {
+  "machine": {
+   "value": "home-built DLW setup",
+   "quote": "The DLW setup consists of a Ti:sapphire oscillator (Spectra- Physics MaiTai HP) delivering 100 fs pulses centred around 810 nm."
+  },
+  "laser": {
+   "value": "Ti:sapphire oscillator, 100 fs pulses, centred at 810 nm",
+   "quote": "delivering 100 fs pulses centred around 810 nm."
+  },
+  "objective": {
+   "value": "Leica HCX PL APO 100x, NA 1.40-0.70, oil immersion",
+   "quote": "through an oil-immersion lens (Leica HCX PL APO 100x/1.40-0.70 OIL CS)."
+  },
+  "resist": {
+   "value": "PETTA monomer with 350 ppm MEHQ inhibitor, 0.25 wt% 7-diethylamino-3-thenoylcoumarin, 2 wt% ethanol-based nanodiamond suspension",
+   "quote": "The new photoresist is based on the monomer pentaerythritol tetraacrylate (PETTA) which contains 350 ppm monomethyl ether hydroquinone as inhibitor."
+  },
+  "scanning": {
+   "value": "3D piezo stage (PI P-527.3CL) moves the sample",
+   "quote": "The sample is moved with a 3D piezo stage (PI P-527.3CL)."
+  },
+  "speed": {
+   "value": "50 um/s",
+   "quote": "The writing was performed with 6 mW av- erage writing power and at 50 µm/s scan velocity."
+  },
+  "power": {
+   "value": "6 mW average writing power",
+   "quote": "The writing was performed with 6 mW av- erage writing power and at 50 µm/s scan velocity."
+  },
+  "development": {
+   "value": "isopropyl alcohol 30 min, then acetone 30 min",
+   "quote": "The samples were developed in isopropyl alcohol for 30 minutes, afterwards in acetone for 30 minutes,"
+  },
+  "post": {
+   "value": "supercritical drying (Leica CPD030)",
+   "quote": "and finally dried super-critically (Leica CPD030)."
+  }
+ },
+ "structures": [
+  {
+   "name": "Microdisc resonator on a stem",
+   "purpose": "Whispering-gallery resonator that hosts nanodiamond NV centres.",
+   "geometry": "A flat circular disc standing on a central cylindrical stem; light circulates near the disc rim.",
+   "dimensions": [
+    {
+     "what": "disc diameter",
+     "value": "20 um",
+     "quote": "disc resonators with a disc diameter of 20 µm and a disc thickness of approximately 1.2 µm on a stem with diameter 10 µm"
+    },
+    {
+     "what": "disc thickness",
+     "value": "about 1.2 um",
+     "quote": "disc resonators with a disc diameter of 20 µm and a disc thickness of approximately 1.2 µm on a stem with diameter 10 µm"
+    },
+    {
+     "what": "stem diameter",
+     "value": "10 um",
+     "quote": "disc resonators with a disc diameter of 20 µm and a disc thickness of approximately 1.2 µm on a stem with diameter 10 µm"
+    }
+   ],
+   "how_written": "Written in the nanodiamond resist at 6 mW and 50 um/s.",
+   "figure": "Figures 1b, 2, 3"
+  },
+  {
+   "name": "Arc waveguide beside a disc resonator",
+   "purpose": "Guides light and single photons from the resonator to accessible ends via evanescent coupling.",
+   "geometry": "A curved (arc) polymer wire placed close to the disc rim, both ends free for collection.",
+   "dimensions": [
+    {
+     "what": "waveguide width",
+     "value": "1.8 um",
+     "quote": "arc waveguides from the same material with a width of 1.8 µm and a length of 40 µm were built."
+    },
+    {
+     "what": "waveguide length",
+     "value": "40 um",
+     "quote": "arc waveguides from the same material with a width of 1.8 µm and a length of 40 µm were built."
+    }
+   ],
+   "how_written": "Same resist and parameters as the disc.",
+   "figure": "Figures 4, 5"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "result",
+   "statement": "Resonator Q-factors up to about 10^4 were measured near 770 nm, using a tapered fibre.",
+   "quote": "We found Q-factors as large as 104 at a wavelength of around 770 nm",
+   "where": "Results; Figure 2"
+  },
+  {
+   "kind": "result",
+   "statement": "Measured free spectral range of 6.5 nm matches the expected 6.4 nm for a 20 um disc.",
+   "quote": "The observed free spectral range of 6.5 nm of the resonator corresponds well to the expected value of 6.4 nm",
+   "where": "Results"
+  },
+  {
+   "kind": "optics",
+   "statement": "The expected free spectral range was derived geometrically assuming a refractive index of 1.5 for the polymer.",
+   "quote": "expected value of 6.4 nm for a disc with diameter 20 µm derived from geometrical considerations assuming an index of refraction of 1.5.",
+   "where": "Results"
+  },
+  {
+   "kind": "result",
+   "statement": "A single NV centre in a disc showed antibunching with g2(0) = 0.31 without background correction.",
+   "quote": "A clear antibunching dip is observed reaching a value of g (2) (0) = 0.31 ± 0.04",
+   "where": "Results; Figure 3"
+  },
+  {
+   "kind": "result",
+   "statement": "Light collected from a nanodiamond inside a waveguide gave g2(0) = 0.37, single-photon character.",
+   "quote": "is g (2) (0) = 0.37 ± 0.13 (standard error) showing the single-photon character",
+   "where": "Results; Figure 4"
+  },
+  {
+   "kind": "result",
+   "statement": "Waveguide end detection gave about 29,000 counts per second after a beam splitter and filtering.",
+   "quote": "can yield count rates of 29, 000 /s after passing a 50/50 beam splitter",
+   "where": "Results"
+  },
+  {
+   "kind": "material",
+   "statement": "The resist itself fluoresces near 630 nm, and this peak bleaches with long excitation.",
+   "quote": "The peak at approximately 630 nm stems from fluorescence of the photoresist and bleaches after long excitation.",
+   "where": "Results; Figure 3"
+  },
+  {
+   "kind": "material",
+   "statement": "The nanodiamonds were type 1b with a median diameter of 25 nm.",
+   "quote": "Nanodiamonds were of type 1b and had a median diameter of 25 nm (Microdiamant AG).",
+   "where": "Methods"
+  },
+  {
+   "kind": "material",
+   "statement": "The photoinitiator was 0.25 wt% 7-diethylamino-3-thenoylcoumarin and 2 wt% nanodiamond suspension was stirred in overnight.",
+   "quote": "Next, 0.25 % wt of the photoinitiator 7-diethylamino-3-thenoylcoumarin were added.",
+   "where": "Methods"
+  },
+  {
+   "kind": "material",
+   "statement": "NV centres stayed photostable after exposure to the writing laser.",
+   "quote": "The nanodiamonds contain NV-centres which are photostable even after exposure by the DLW laser.",
+   "where": "Results"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "Dimensions of the structures were taken from scanning electron micrographs.",
+   "quote": "Spatial dimensions of the fabricated structures were extracted from scanning electron micrographs.",
+   "where": "Methods"
+  },
+  {
+   "kind": "result",
+   "statement": "A 405 nm laser focused on the disc rim permanently shifts resonator modes; the cause is not understood.",
+   "quote": "To tune the resonator, a 405 nm laser was focussed on its rim.",
+   "where": "Supplement"
+  },
+  {
+   "kind": "definition",
+   "statement": "The one-step scheme needs no elaborate clean-room environment.",
+   "quote": "scheme is easy to implement and requires no elaborate clean-room environ- ment.",
+   "where": "Discussion"
+  }
+ ],
+ "models": [
+  {
+   "what": "Background correction of g2 for uncorrelated background",
+   "statement": "g_ab = (a^2 g_a + b^2 + 2ab) / (a+b)^2, with emitter intensity a and background intensity b.",
+   "quote": "(2) a2 ga(2) + b2 + 2ab"
+  }
+ ],
+ "for_modules": [
+  5,
+  14,
+  6
+ ]
+}

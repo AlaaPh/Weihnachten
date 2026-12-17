@@ -1,0 +1,47 @@
+{
+ "id": "W2114725128",
+ "title": "Photonic metamaterials by direct laser writing and silver chemical vapour deposition",
+ "teaches": "Shows that direct laser writing can serve as the 3D counterpart of electron-beam lithography when it is paired with silver chemical vapour deposition as the counterpart of metal evaporation. A planar test structure of elongated split-ring resonators was built and measured, and its optical spectra matched theory. The paper also teaches that extracting effective parameters from such a structure requires bi-anisotropy to be taken into account. Only the abstract is available in the text file.",
+ "setup": null,
+ "structures": [
+  {
+   "name": "Planar split-ring resonator test structure",
+   "purpose": "Optical test sample for a metamaterial made by DLW plus silver CVD.",
+   "geometry": "A planar array of elongated split-ring resonators made as a polymer template by direct laser writing and then coated with silver by chemical vapour deposition. Details of the unit cell are not in the available text.",
+   "dimensions": [],
+   "how_written": "Direct laser writing of a template followed by silver chemical vapour deposition.",
+   "figure": "Figure 2"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "definition",
+   "statement": "The paper combines direct laser writing and silver chemical vapour deposition, described as the 3D analogues of electron-beam lithography and evaporation.",
+   "quote": "a combination of direct laser writing 8 , 9 and silver chemical vapour deposition 10 , 11",
+   "where": "Abstract"
+  },
+  {
+   "kind": "result",
+   "statement": "The measured optical response of a planar test structure of elongated split-ring resonators agreed well with theory.",
+   "quote": "The optical characterization of a planar test structure composed of elongated split-ring resonators is in good agreement with theory.",
+   "where": "Abstract"
+  },
+  {
+   "kind": "result",
+   "statement": "Retrieving effective optical parameters showed that bi-anisotropy is important for this structure.",
+   "quote": "Retrieval of the effective optical parameters reveals the importance of bi-anisotropy.",
+   "where": "Abstract"
+  },
+  {
+   "kind": "result",
+   "statement": "Most photonic metamaterials before this work were made by electron-beam lithography and metal evaporation, which are 2D technologies.",
+   "quote": "fabricated by electron-beam lithography and evaporation of metal films, both of which are well-established two-dimensional (2D) technologies.",
+   "where": "Abstract"
+  }
+ ],
+ "models": [],
+ "for_modules": [
+  14,
+  5
+ ]
+}

@@ -197,7 +197,20 @@
     }
     if (!n) { lab[0] = [-2, -2, 0]; lab[1] = [2, 2, 1]; sample[0] = [-2, -2, 0]; sample[1] = [2, 2, 1]; }
     if (!n) { ob[0] = [0, 0]; ob[1] = [0, 0]; }
-    P.lab = lab; P.sample = sample; P.origins = ob;
+    // Where written things are seen from the beam until the job ends: each exposure, at every
+    // stage position that follows it (after a stage move, what was written slides away).
+    const env = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]];
+    let sx0 = Infinity, sy0 = Infinity, sx1 = -Infinity, sy1 = -Infinity;
+    for (k = n - 1; k >= 0; k--) {
+      const ox = P.org[2 * k], oy = P.org[2 * k + 1], rw = P.dim[4 * k], rh = P.dim[4 * k + 1];
+      if (ox < sx0) sx0 = ox; if (ox > sx1) sx1 = ox; if (oy < sy0) sy0 = oy; if (oy > sy1) sy1 = oy;
+      for (let q = 0; q < 2; q++) {
+        const X = q ? P.B : P.A, x = X[3 * k], y = X[3 * k + 1], z = zs * X[3 * k + 2];
+        grow(env, x - sx1, y - sy1, z, rw, rh); grow(env, x - sx0, y - sy0, z, rw, rh);
+      }
+    }
+    if (!n) { env[0] = lab[0].slice(); env[1] = lab[1].slice(); }
+    P.lab = lab; P.sample = sample; P.origins = ob; P.envelope = env;
     P.maxW = maxW || 2 * minW; P.maxH = maxH || 2 * minH; P.thin = isFinite(thin) ? thin : null;
     P.ghost = [ghostW, ghostH];
     return P;
@@ -272,7 +285,7 @@
     };
   }
   const FRAGMENT_LOOK = [
-    "uniform vec3 uLatent; uniform vec3 uGlow; uniform vec3 uOver; uniform vec3 uChar; uniform vec3 uGhost; uniform float uSolid; uniform float uSpot;",
+    "uniform vec3 uLatent; uniform vec3 uGlow; uniform vec3 uOver; uniform vec3 uChar; uniform vec3 uGhost; uniform float uSolid; uniform float uSpot; uniform float uFlip;",
     "varying float vDeveloped; varying vec3 vPlace;",
   ].join("\n");
 
@@ -291,6 +304,23 @@
         .replace("#include <opaque_fragment>", "outgoingLight = mix( uLatent * 0.34 + totalDiffuse * 0.42, outgoingLight, max( vDeveloped, uSolid ) );\n#include <opaque_fragment>");
     };
     mat.customProgramCacheKey = function () { return "pl-solid"; };
+    return mat;
+  }
+
+  // polymer hardened by an over-exposed pass, on the dose surface: dark, with glowing specks
+  function burntMaterial(stage, shared) {
+    const mat = window.Stage3D.materials.polymer({ roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    mat.onBeforeCompile = function (shader) {
+      Object.assign(shader.uniforms, shared);
+      shader.vertexShader = shader.vertexShader
+        .replace("void main() {", "varying vec3 vPlace;\nvoid main() {")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPlace = position;");
+      shader.fragmentShader = shader.fragmentShader
+        .replace("void main() {", "uniform vec3 uOver; uniform vec3 uChar; uniform float uSpot;\nvarying vec3 vPlace;\nvoid main() {")
+        .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb = uChar;")
+        .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\nvec3 lnQ = vPlace * uSpot;\ntotalEmissiveRadiance += uOver * smoothstep( 0.1, 0.55, sin( lnQ.x ) * sin( lnQ.y + 1.7 ) * sin( lnQ.z + 0.6 ) + 0.25 * sin( lnQ.x * 2.3 + lnQ.z ) );");
+    };
+    mat.customProgramCacheKey = function () { return "pl-burnt"; };
     return mat;
   }
 
@@ -377,6 +407,7 @@
           .replace("#include <begin_vertex>", "vec3 transformed = lnPlace;");
         shader.fragmentShader = shader.fragmentShader
           .replace("void main() {", FRAGMENT_LOOK + "\n" + cut + "\nvoid main() {\n" + [
+            "if ( vPlace.z * uFlip < 0.0 ) discard;                                    // below the surface is glass: nothing hardens there",
             "bool lnInside = uBoxOn > 0.5 && all( greaterThan( vPlace, uBox0 ) ) && all( lessThan( vPlace, uBox1 ) );",
             "if ( lnInside && ( uBoxOn < 1.5 || vHeat < 0.03 ) ) discard;",
             "float lnUnder = step( 0.5, vKind.x ) * step( vKind.x, 1.5 ), lnOver = step( 1.5, vKind.x );",
@@ -438,6 +469,11 @@
   };
   const MODES = ["writing", "dose", "developed"];
   const MODE_NAMES = { writing: "Writing", dose: "Dose", developed: "Developed" };
+  const MODE_HINTS = {
+    writing: "The path as the focus writes it: every line with the cross-section its dose gives it",
+    dose: "The surface on which the dose of all exposures so far, added up, reaches the threshold",
+    developed: "What is left on the glass after development",
+  };
   const MODE_OF = { write: "writing", writing: "writing", dose: "dose", developed: "developed", develop: "developed" };
   const DEV_SECONDS = 4.2;       // the screen time of the development
   const HOT_SECONDS = 0.3;      // how long freshly exposed resist glows on screen
@@ -449,7 +485,7 @@
       this._handlers = {};
       this._loadId = 0; this._disposed = false; this._waiters = [];
       this.stage = null; this.result = null; this.job = null; this.report = []; this.developed = null; this.script = null;
-      this.mode = MODE_OF[this.options.phase] || "writing"; this.writeMode = this.mode === "dose" ? "dose" : "writing";
+      this.mode = "writing"; this.writeMode = "writing";
       this.u = 0; this.dev = 0; this.speed = +this.options.speed > 0 ? +this.options.speed : 1;
       this.reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
       this._dom(typeof target === "string" ? (document.getElementById(target) || document.querySelector(target)) : target);
@@ -490,6 +526,8 @@
         slider.type = "range"; slider.min = "0"; slider.max = "1000"; slider.step = "1"; slider.value = "0";
         this.clock = el("output", "", label, "0 s");
         on(slider, "input", () => { this.pause(); this.seek(slider.value / 1000); });
+        on(slider, "pointerdown", () => { this._dragging = true; });
+        ["pointerup", "pointercancel", "blur"].forEach((type) => on(slider, type, () => { this._dragging = false; }));
       }
       this.chips = {};
       if (has("views")) {
@@ -497,7 +535,7 @@
         group.setAttribute("role", "group"); group.setAttribute("aria-label", "What to show");
         MODES.forEach((mode) => {
           const b = this.chips[mode] = el("button", "", group, MODE_NAMES[mode]);
-          b.type = "button"; b.dataset.view = mode; b.setAttribute("aria-pressed", "false");
+          b.type = "button"; b.dataset.view = mode; b.setAttribute("aria-pressed", "false"); b.title = MODE_HINTS[mode];
           on(b, "click", () => { this.setPhase(mode); });
         });
       }
@@ -547,6 +585,9 @@
       await parts();
       if (id !== this._loadId || this._disposed) return this;
       this._teardown();
+      // where the story starts: options.phase, or the finished print for a visitor who asked for reduced motion
+      this.mode = MODE_OF[this.reduced ? o.still : o.phase] || (this.reduced ? "developed" : "writing");
+      this.writeMode = this.mode === "dose" ? "dose" : "writing";
       const Sim = window.PrintSim;
       // the objective and the resist: each brings the other when only one is given
       let objective = o.objective, resist = o.resist;
@@ -616,7 +657,7 @@
         if (this.stage.goal) this._view0 = { azimuth: this.stage.goal.azimuth, elevation: this.stage.goal.elevation, flip: this.flip };
         this.stage.dispose(); this.stage = null;
       }
-      this.field = null; this.iso = null; this.isoWashed = null; this.halo = null; this.frame = null; this.developed = null;
+      this.field = null; this.iso = null; this.isoWashed = null; this.isoOver = null; this.halo = null; this.frame = null; this.developed = null;
       this.job = null; this.P = null; this.map = null; this.report = [];
       this.msg.hidden = true; this.msg.textContent = "";
       this.hudClock.textContent = ""; this.hudSmall.textContent = ""; this.hudKey.textContent = "";
@@ -632,7 +673,15 @@
       this.flip = flip;
 
       // what has to fit in the picture: everything the beam reaches, in the frame of the beam
-      const L = P.lab, mxy = Math.max(3 * job.optics.w0, P.maxW);
+      // (when the stage moves: also what was written before, as long as it stays reasonably near)
+      let L = P.lab;
+      const mxy = Math.max(3 * job.optics.w0, P.maxW);
+      let wide = false;
+      if (P.moves) {
+        const E = P.envelope, de = Math.hypot(E[1][0] - E[0][0], E[1][1] - E[0][1]), dl = Math.hypot(L[1][0] - L[0][0], L[1][1] - L[0][1]) + 2 * mxy;
+        if (de <= 5 * dl) { L = E; wide = true; }
+        else { const cx = (L[0][0] + L[1][0]) / 2, cy = (L[0][1] + L[1][1]) / 2, hx = 0.8 * (L[1][0] - L[0][0] + 2 * mxy), hy = 0.8 * (L[1][1] - L[0][1] + 2 * mxy); L = [[cx - hx, cy - hy, L[0][2]], [cx + hx, cy + hy, L[1][2]]]; }
+      }
       const ex = L[1][0] - L[0][0] + 2 * mxy, ey = L[1][1] - L[0][1] + 2 * mxy;
       const top = Math.max(L[1][2], P.maxH);                                  // the highest point above the substrate
       const d = Math.max(Math.hypot(ex, ey), 2.2 * top, 12 * job.optics.w0);
@@ -643,15 +692,13 @@
       // the whole sample, where it lies when the job has ended (it differs when the stage moved)
       const S = P.sample, n = P.n, endO = n ? [P.org[2 * n - 2], P.org[2 * n - 1]] : [0, 0];
       const sd = Math.max(Math.hypot(S[1][0] - S[0][0] + 2 * mxy, S[1][1] - S[0][1] + 2 * mxy), d);
-      this.fitAll = { size: [sd, fitH], target: [(S[0][0] + S[1][0]) / 2 - endO[0], (S[0][1] + S[1][1]) / 2 - endO[1], zs * fitH * 0.24] };
+      this.fitAll = wide ? fit : { size: [sd, fitH], target: [(S[0][0] + S[1][0]) / 2 - endO[0], (S[0][1] + S[1][1]) / 2 - endO[1], zs * fitH * 0.24] };
       this.D = o.duration > 0 ? +o.duration : clamp(2.6 + 1.15 * Math.sqrt((job.timeline || []).filter(function (e) { return e.kind === "write"; }).length), 4, 14);
       const map = this.map = timeMap(job, this.D);
       for (let k = 0; k < n; k++) { P.dim[4 * k + 2] = map.uOf(P.t0[k]); P.dim[4 * k + 3] = map.uOf(P.t1[k]); }
       this._glides();
 
-      const still = this.reduced;
-      if (still && !this._stillSet) { this._stillSet = true; this.mode = MODE_OF[o.still] || "developed"; if (this.mode !== "developed") this.writeMode = this.mode; }
-      const startDeveloped = this.mode === "developed";
+      const still = this.reduced, startDeveloped = this.mode === "developed";
       this.u = still || startDeveloped ? 1 : 0;
       this.dev = startDeveloped && (still || !o.autoplay) ? 1 : 0;
       const view = Object.assign({}, this._view0 && this._view0.flip === flip ? this._view0 : {}, o.view || {});
@@ -689,9 +736,7 @@
       // ---- the region of the dose field
       this._region();
       // ---- the ring of the interface finder
-      const ring = [];
-      for (let i = 0; i < 64; i++) ring.push(new T.Vector3(Math.cos(i / 64 * 2 * Math.PI), Math.sin(i / 64 * 2 * Math.PI), 0));
-      this.ring = new T.LineLoop(new T.BufferGeometry().setFromPoints(ring), new T.LineBasicMaterial({ color: new T.Color(S3.look.glow), transparent: true, opacity: 0, depthWrite: false }));
+      this.ring = new T.Mesh(new T.RingGeometry(0.84, 1, 72), new T.MeshBasicMaterial({ color: new T.Color(S3.look.glow).multiplyScalar(2.4), transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide }));
       this.ring.visible = false; this.ring.renderOrder = 40;
       stage.scene.add(this.ring);
 
@@ -751,15 +796,15 @@
       if (o.box === false || !P.n) return;
       const maxCells = clamp(+o.maxCells || 400000, 8000, 2500000);
       let f;
-      if (Array.isArray(o.box)) f = Sim.field(job, { box: o.box, maxCells: maxCells });
+      if (Array.isArray(o.box)) f = Sim.field(job, { box: o.box, maxCells: maxCells, maxSide: 400 });
       else {
-        f = Sim.field(job, { box: job.fieldBox, maxCells: maxCells });
+        f = Sim.field(job, { box: job.fieldBox, maxCells: maxCells, maxSide: 400 });
         const fine = P.thin || 0.6 * job.optics.w0;          // the finest line, or the focus when no line hardens alone
         if (Math.max(f.cell[0], f.cell[1]) > fine / 2) {
           // cells of less than half the finest line: how large may the box be?
           const c = fine / 2.4, full = job.fieldBox;
           const zr = Math.min(full[1][2] - full[0][2], 60 * 1.5 * c);
-          const nz = Math.max(8, Math.ceil(zr / (1.5 * c)) + 1), nxy = Math.min(160, Math.floor(Math.sqrt(maxCells / nz)));
+          const nz = Math.max(8, Math.ceil(zr / (1.5 * c)) + 1), nxy = Math.min(400, Math.floor(Math.sqrt(Math.min(maxCells, 300000) / nz)));
           const side = c * (nxy - 1);
           // around the exposure nearest to the middle of the job, preferring what is low
           const mx = (full[0][0] + full[1][0]) / 2, my = (full[0][1] + full[1][1]) / 2;
@@ -773,7 +818,7 @@
           const sx = Math.min(side, full[1][0] - full[0][0]), sy = Math.min(side, full[1][1] - full[0][1]);
           const x0 = clamp(at[0] - sx / 2, full[0][0], full[1][0] - sx), y0 = clamp(at[1] - sy / 2, full[0][1], full[1][1] - sy);
           const sub = [[x0, y0, full[0][2]], [x0 + sx, y0 + sy, full[0][2] + zr]];
-          f = Sim.field(job, { box: sub, maxCells: maxCells });
+          f = Sim.field(job, { box: sub, maxCells: Math.min(maxCells, 300000), maxSide: 400 });
           this.subBox = true;
         }
       }
@@ -914,7 +959,7 @@
         this.dev = animate ? 0 : 1; this._devReady = false; this._devAt = NaN;
         if (animate && st && !st.playing) st.play();
       }
-      if (st && this.P && this.P.moves) st.setView(mode === "developed" ? this.fitAll : this.fit);
+      if (st && this.P && this.P.moves && this.fitAll !== this.fit) st.setView(mode === "developed" ? this.fitAll : this.fit);
       this._chips();
       this._emit("phase", { phase: this.phase, view: mode });
       this._kick();
@@ -963,7 +1008,7 @@
       this._pending = pending;
       if (pending) this._kick();
     }
-    _surface(data, what) {
+    _surface(data, what, washed) {
       const f = this.field, st = this.stage, t = now();
       if (!this.iso) {
         this.iso = st.isosurface(data, f.dims, 1, f.box, { material: this.solid });
@@ -971,12 +1016,29 @@
       } else this.iso.update(data, 1);
       this._isoCost = now() - t; this._isoAt = now(); this._isoStale = false; this._isoShows = what;
       if (what === "dose") this._haloStale = true;
+      // where an over-exposed pass hardened the resist, the surface is marked as damaged
+      const over = f.over, n = f.data.length, dose = f.data;
+      let any = false;
+      if (over) {
+        const b = this._overShow = this._overShow && this._overShow.length === n ? this._overShow : new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+          const d = dose[i];
+          if (d < 1) b[i] = d; else if (over[i] && !(washed && washed[i] > 0)) { b[i] = d; any = true; } else b[i] = 0;
+        }
+        if (any) {
+          if (!this.isoOver) {
+            this.isoOver = st.isosurface(b, f.dims, 1, f.box, { material: burntMaterial(st, this.shared), castShadow: false });
+            this.isoOver.object.scale.z = this.zs;
+          } else this.isoOver.update(b, 1);
+        }
+      }
+      this._hasOver = any;
     }
     // the shell at half the threshold dose: where the light has been, without hardening anything yet
     _shell() {
       const f = this.field, st = this.stage, T = st.THREE, t = now();
       if (!this.halo) {
-        this.haloMat = new T.MeshStandardMaterial({ color: new T.Color("#ffe9b8"), roughness: 0.55, metalness: 0, transparent: true, opacity: 0.17, depthWrite: false, side: T.DoubleSide });
+        this.haloMat = new T.MeshStandardMaterial({ color: new T.Color("#ffe9b8"), roughness: 0.55, metalness: 0, transparent: true, opacity: 0.24, depthWrite: false, side: T.DoubleSide });
         this.halo = st.isosurface(f.data, f.dims, 0.5, f.box, { material: this.haloMat, castShadow: false, receiveShadow: false });
         this.halo.object.scale.z = this.zs; this.halo.object.renderOrder = 5;
       } else this.halo.update(f.data, 0.5);
@@ -991,7 +1053,7 @@
       // for a smooth surface: the real dose around what stays, with what washes away taken out (and the other way round)
       const a = this._keptShow = this._keptShow && this._keptShow.length === n ? this._keptShow : new Float32Array(n);
       for (let i = 0; i < n; i++) a[i] = washed[i] > 0 ? 0 : data[i];
-      this._surface(a, "developed");
+      this._surface(a, "developed", washed);
       if (dev.stats.washedVolume > 0) {
         const w = this._washedShow = this._washedShow && this._washedShow.length === n ? this._washedShow : new Float32Array(n);
         for (let i = 0; i < n; i++) w[i] = kept[i] > 0 ? 0 : data[i];
@@ -1057,7 +1119,7 @@
         focus = [focus[0], focus[1], zs * this.H * 0.55 * (1 - ease(Math.min(1, s / 0.7)))];
         power = 0.3;
         if (s > 0.62) {
-          const q = (s - 0.62) / 0.38, r = this.fit.size[0] * (0.03 + 0.14 * q);
+          const q = (s - 0.62) / 0.38, r = Math.min(this.fit.size[0], 60 * this.job.optics.w0) * (0.03 + 0.16 * q);
           this.ring.position.set(focus[0], focus[1], zs * 0.002 * this.fit.size[0]);
           this.ring.scale.set(r, r, 1);
           this.ring.material.opacity = 0.9 * (1 - q) * (1 - q);
@@ -1085,6 +1147,7 @@
       pu.uBoxOn.value = this.field && this.mode !== "writing" && this.iso ? (developed && this._isoShows === "developed" ? 1 : 2) : 0;
       if (this.iso) { this.iso.object.visible = isoOn; this.iso.object.castShadow = developed; }
       if (this.halo) { this.halo.object.visible = this.mode === "dose" && this._isoShows === "dose"; this.halo.object.position.set(-o[0], -o[1], 0); }
+      if (this.isoOver) { this.isoOver.object.visible = isoOn && this._hasOver; this.isoOver.object.position.set(-o[0], -o[1], 0); }
       this.paths.object.castShadow = developed;
       if (this.isoWashed) {
         const on = developed && this._hasWashed && this._isoShows === "developed" && wash < 0.999;
@@ -1102,10 +1165,9 @@
       }
 
       // ---- words: the status line, the clock, the slider, the events
-      const line = entry && u < 1 ? entry.line : null;
+      const line = entry && u < 1 ? this._lineOf(entry.event, entry.line) : null;
       this._words(t, entry, writing, developed, dev);
-      if (this.slider && document.activeElement !== this.slider) this.slider.value = String(Math.round(u * 1000));
-      else if (this.slider && Math.abs(this.slider.value / 1000 - u) > 0.002) this.slider.value = String(Math.round(u * 1000));
+      if (this.slider && !this._dragging) { const v = String(Math.round(u * 1000)); if (this.slider.value !== v) this.slider.value = v; }
       const sent = u.toFixed(5) + this.mode + (developed ? dev.toFixed(3) : "");
       if (sent !== this._sent) {
         this._sent = sent;
@@ -1115,6 +1177,11 @@
       st.invalidate();
     }
 
+    // the line of the main script that an event belongs to (inside an included file: the include line)
+    _lineOf(event, fallback) {
+      const e = this.P.events[event];
+      return e && e.mainLine != null ? e.mainLine : fallback == null ? null : fallback;
+    }
     _words(t, entry, writing, developed, dev) {
       const st = this.stage, job = this.job, P = this.P, u = this.u;
       let text, dot = "accent", key;
@@ -1127,7 +1194,7 @@
             const s = this.developed.stats;
             text = s.keptVolume > 0 ? "developed: " + fmtVol(s.keptVolume) + " of polymer stay" + (this.subBox ? " in the box" : "") : "developed: nothing stays on the glass";
             if (s.washedParts > 0) text += ", " + plural(s.washedParts, "loose part") + " washed away";
-            else if (P.under && s.keptVolume > 0) text += "";
+            if (s.overVolume > 0 && s.keptVolume > 0) text += ", " + fmtVol(s.overVolume) + " damaged by over-exposure";
           } else text = "developed" + (P.under ? ": lines below the threshold are gone" : "");
           dot = dev < 1 ? "resist" : "accent";
         }
@@ -1136,10 +1203,10 @@
         if (key !== this._key) text = (this.mode === "dose" ? "dose above the threshold" : "written") + ": " + (job.segments.length ? plural(job.segments.length, "segment") : plural(job.dots.length, "point")) + ", still in the liquid";
         dot = "resist";
       } else if (writing >= 0) {
-        const s = P.src[writing], isDot = P.dot[writing] === 1;
-        key = "w" + (isDot ? "d" : "s") + s.line + "|" + num(s.power) + "|" + (isDot ? s.exposure : s.speed) + s.state;
+        const s = P.src[writing], isDot = P.dot[writing] === 1, ln = this._lineOf(s.event, s.line);
+        key = "w" + (isDot ? "d" : "s") + ln + "|" + num(s.power) + "|" + (isDot ? s.exposure : s.speed) + s.state;
         if (key !== this._key) {
-          text = (isDot ? "exposing a point" : "writing") + (s.line != null ? " · line " + s.line : "") + " · " + num(s.power) + " %" + (isDot ? " · " + num(s.exposure) + " ms" : " · " + num(s.speed) + " µm/s");
+          text = (isDot ? "exposing a point" : "writing") + (ln != null ? " · line " + ln : "") + " · " + num(s.power) + " %" + (isDot ? " · " + num(s.exposure) + " ms" : " · " + num(s.speed) + " µm/s");
           if (s.state === "under") text += " · below the threshold";
           else if (s.state === "over") text += " · above the damage limit";
         }
@@ -1152,7 +1219,7 @@
           else if (entry.kind === "stage") text = e && e.type === "zdrive" ? "the z-drive moves the objective by " + fmtLen(e.by) : "the stage moves the sample" + (e && e.from && e.to ? " by " + fmtLen(Math.hypot(e.to[0] - e.from[0], e.to[1] - e.from[1])) : "") + "; the beam stays";
           else if (entry.kind === "wait") text = "waiting" + (e && e.seconds ? " " + fmtTime(e.seconds) : "");
           else text = "jump, laser off";
-          if (entry.line != null && entry.kind !== "jump") text += " · line " + entry.line;
+          if (entry.line != null && entry.kind !== "jump") text += " · line " + this._lineOf(entry.event, entry.line);
         }
         dot = entry.kind === "interface" ? "glow" : "mute";
       } else { key = "idle"; text = "ready"; dot = "mute"; }
@@ -1165,6 +1232,7 @@
         el("b", "", this.hudClock, clock);
         this.hudClock.appendChild(document.createTextNode(" of " + fmtTime(job.duration)));
         if (this.clock) this.clock.textContent = clock;
+        if (this.slider) this.slider.setAttribute("aria-valuetext", clock + " of " + fmtTime(job.duration) + " on the job clock");
       }
       if (!this._smallSet) {
         this._smallSet = true;

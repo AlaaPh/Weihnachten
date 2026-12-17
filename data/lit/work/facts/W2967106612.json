@@ -1,0 +1,140 @@
+{
+ "id": "W2967106612",
+ "title": "Two in One: Light as a Tool for 3D Printing and Erasing at the Microscale",
+ "teaches": "A resist containing a photolabile o-nitrobenzyl ether crosslinker can be written by two-photon polymerization at 900 nm and selectively cleaved by a second two-photon scan at 700 nm. This gives subtractive control inside a printed block and removal of single parts of multi-material structures. The wavelengths for writing and cleaving have to be chosen so that the writing wavelength does not trigger the cleavage. Cleaving in solvent avoids the debris and rough walls of ablation.",
+ "setup": {
+  "machine": {
+   "value": "custom-made femtosecond setup with tunable wavelength (writing at 900 nm, cleaving at 700 nm); a commercial Nanoscribe setup for the IP-L 780 wire bonds",
+   "quote": "were fabricated using a custom-made setup, allowing for"
+  },
+  "laser": {
+   "value": "Ti:sapphire oscillator femtosecond pulses, center wavelength tuned 800-900 nm (900 nm used for writing, 700 nm for cleaving)",
+   "quote": "lator, with center wavelengths ranging from 800 to 900 nm"
+  },
+  "resist": {
+   "value": "diacrylate o-nitrobenzyl ether monomer plus Ivocerin photoinitiator in DMF: 30 mg monomer, 1.5 mg Ivocerin, 30 uL DMF",
+   "quote": "for both components (30 mg monomer and 1.5 mg Ivocerin in"
+  },
+  "speed": {
+   "value": "100 um/s for optimum writing",
+   "quote": "speed of 100 µm s−1 and a laser power of 8 mW."
+  },
+  "power": {
+   "value": "8 mW for optimum writing (threshold about 6-7 mW); about 10 mW average for cleavage",
+   "quote": "to be around 6–7 mW and optimum writing was achieved at a"
+  },
+  "scanning": {
+   "value": "cleaving lines at 20 um/s focus speed and 10 mW at 700 nm",
+   "quote": "fashion at 20 µm s−1 focus speed and 10 mW laser power."
+  }
+ },
+ "structures": [
+  {
+   "name": "Block with erased channels and text",
+   "purpose": "Demonstrates two-photon erasing of fine features inside a previously written block.",
+   "geometry": "Solid rectangular block 15 x 15 x 5 um written at 900 nm. A second scan at 700 nm cleaves a 3 x 3 um block-shaped cavity, a 1 um diameter tunnel bent by 90 degrees with exit holes on side faces, crosses, or the digits 123 inside the block. The erased voids are open to the surface only for channels.",
+   "dimensions": [
+    {
+     "what": "block size",
+     "value": "15 x 15 x 5 um^3",
+     "quote": "Examples of removed features inside previously written micrometric 15 × 15 × 5 μm3 blocks using a 700 nm femtosecond laser."
+    },
+    {
+     "what": "tunnel diameter and cleaved block",
+     "value": "1 um diameter tunnel, 3 x 3 um^3 block",
+     "quote": "a) 3 × 3 µm3 block, b) 90° 1 µm diameter tunnel, and c) simple text “123.”"
+    }
+   ],
+   "how_written": "Block written at 900 nm, developed, then features cleaved by a second scan at 700 nm with the sample in DMSO.",
+   "figure": "Figure 2"
+  },
+  {
+   "name": "Wire-bond array on sacrificial patches",
+   "purpose": "Shows removal of one single wire bond from an array of IP-L 780 structures by cleaving its ONB support patches.",
+   "geometry": "Array of square ONB-resist patches (5 x 5 um^2) written at 900 nm. Wire bonds of IP-L 780 resist connect parallel pairs of patches as bridges anchored on top. Cleaving the two patches under one bond leaves it unattached so it is washed away.",
+   "dimensions": [
+    {
+     "what": "patch size",
+     "value": "5 x 5 um^2",
+     "quote": "detail, an array of 5 × 5 µm2 patches were written"
+    }
+   ],
+   "how_written": "Patches in ONB resist at 900 nm, then wire bonds with IP-L 780 on a Nanoscribe setup, then 700 nm scan on the patches.",
+   "figure": "Figure 3"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "result",
+   "statement": "The ONB cleavage by one-photon light is fast at 365 nm in solution (75% cleaved after 30 min).",
+   "quote": "75% of monomer having undergone cleavage after 30 min.",
+   "where": "one-photon NMR study"
+  },
+  {
+   "kind": "result",
+   "statement": "Under red-shifted LED light only 25% (385 nm) and 22% (410 nm) of the monomer cleaved in 30 min, so one-photon cleavage is far weaker above 385 nm.",
+   "quote": "wavelength was red shifted, with only 25% and 22% cleaved",
+   "where": "one-photon NMR study"
+  },
+  {
+   "kind": "optics",
+   "statement": "To avoid cleaving the ONB group during writing, the photoinitiation wavelength must exceed 400 nm for one-photon absorption, equal to 800 nm for two-photon absorption.",
+   "quote": "photoinitiation wavelength must exceed 400 nm for one-photon",
+   "where": "Results"
+  },
+  {
+   "kind": "material",
+   "statement": "With the model resist PETA the best results used Ivocerin at 4-5 wt% at 900 nm center wavelength.",
+   "quote": "observed when using Ivocerin at a concentration of 4–5 wt%",
+   "where": "Results"
+  },
+  {
+   "kind": "dose",
+   "statement": "The writing threshold of the ONB resist at 900 nm was around 6-7 mW.",
+   "quote": "to be around 6–7 mW and optimum writing was achieved at a",
+   "where": "Results"
+  },
+  {
+   "kind": "dose",
+   "statement": "Two-photon cleavage needed about 10 mW average power, which the authors attribute to the low two-photon absorption cross-section of ONB.",
+   "quote": "around 10 mW. This relatively high power might be due to the",
+   "where": "Results"
+  },
+  {
+   "kind": "dose",
+   "statement": "The non-cleavable PETA control needed 14-20 mW in the same erase scan and showed micro-explosions and debris.",
+   "quote": "higher powers were needed (14–20 mW). More importantly,",
+   "where": "Results"
+  },
+  {
+   "kind": "resolution",
+   "statement": "Erased lines had a lateral linewidth of around 500 nm.",
+   "quote": "linewidth of around 500 nm was achieved. In addition, the fluo-",
+   "where": "Results"
+  },
+  {
+   "kind": "material",
+   "statement": "Cleaving was done with the structures immersed in DMSO, which dissipates heat and dissolves the low-molecular-weight fragments.",
+   "quote": "structures immersed in solvent (DMSO). On the one hand, the",
+   "where": "Results"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "Solvent present during cleaving causes some shrinkage of the block after development.",
+   "quote": "some shrinkage can be observed after development. Addition-",
+   "where": "Results"
+  },
+  {
+   "kind": "material",
+   "statement": "Ivocerin is a germanium-based visible-light initiator with lambda max of 408 nm used in dental materials and not previously used in multiphoton systems.",
+   "quote": "(λmax = 408 nm) for dental materials",
+   "where": "Results"
+  }
+ ],
+ "models": [],
+ "for_modules": [
+  5,
+  14,
+  11
+ ]
+}

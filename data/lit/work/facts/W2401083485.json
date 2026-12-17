@@ -1,0 +1,188 @@
+{
+ "id": "W2401083485",
+ "title": "Spatial correlations and optical properties in three-dimensional deterministic aperiodic structures",
+ "teaches": "A cubic polymer lattice built from planes spaced by two lengths lA and lB, arranged in Fibonacci, Thue-Morse, Rudin-Shapiro or random order, shows how the type of spatial correlation sets reflectance, transmittance and how light spreads. The structures are made by DLW as perforated planes in IP-Dip, on a base that takes up shrinkage, and are measured in the infrared. The paper also shows micro-mirrors written next to a structure to probe the direction parallel to the substrate.",
+ "setup": {
+  "machine": {
+   "value": "Photonic Professional, Nanoscribe (commercial)",
+   "quote": "Samples are fabricated with a commercial direct laser writing system (Photonics Professional, Nanoscribe"
+  },
+  "objective": {
+   "value": "NA 1.3, 100x, Carl Zeiss",
+   "quote": "using a microscope lens of NA = 1.3 (100x) by Carl Zeiss."
+  },
+  "speed": {
+   "value": "200 um/s",
+   "quote": "GmbH) at a speed of 200 μ m/s using a microscope lens of NA"
+  },
+  "resist": {
+   "value": "IP-Dip (Nanoscribe), negative tone, n = 1.52",
+   "quote": "photoresist (IP-DIP by Nanoscribe GmbH, n = 1.52) is developed successively in PGMEA and isopro-"
+  },
+  "development": {
+   "value": "PGMEA then isopropanol, 10 min each",
+   "quote": "is developed successively in PGMEA and isopro- panol for 10 minutes each."
+  },
+  "post": {
+   "value": "second DLW step: structure immersed in IP-L 780 and the base converted to solid polymer by writing through the substrate with an air objective (NA 0.5), for filling the base",
+   "quote": "we convert the base into a solid polymer block by writing through the"
+  }
+ },
+ "structures": [
+  {
+   "name": "3D deterministic aperiodic lattice (Fibonacci, Thue-Morse, Rudin-Shapiro, random)",
+   "purpose": "Photonic structures with a chosen spectrum of spatial correlations, to study reflectance, transmittance and light transport.",
+   "geometry": "Start from a simple cubic crystal. Sequence letters A and B are assigned to the successive intervals between (100) planes and likewise for (010) and (001); intervals labelled A get length lA, those labelled B length lB, with lB/lA equal to the golden mean 1.618 (canonical Fibonacci). Only planes are solidified, with perforations so the developer can wash out unsolidified resist; the result is polymer in air (n = 1.55 polymer to air). Structures stand on a base that allows uniform shrinkage.",
+   "dimensions": [
+    {
+     "what": "short interval lA",
+     "value": "0.84 um",
+     "quote": "lA = 0.84 μ m and lB = lA·τ ≃ 1.359 μ m we choose the smallest possible values"
+    },
+    {
+     "what": "long interval lB",
+     "value": "1.359 um",
+     "quote": "lA = 0.84 μ m and lB = lA·τ ≃ 1.359 μ m we choose the smallest possible values"
+    },
+    {
+     "what": "footprint",
+     "value": "about 70 um",
+     "quote": "All structures under investigation have the same footprint of about 70 μ m and are fabricated on top of a base"
+    },
+    {
+     "what": "thickness for reflectance comparison",
+     "value": "73 um",
+     "quote": "The results for structures of identical thickness d = 73 μ m are shown in Fig. 2 a–d."
+    },
+    {
+     "what": "thickness range for transport study",
+     "value": "13 um up to 170 um",
+     "quote": "we fabricate a set of structures with increasing thickness from 13 μ m up to 170 μ m."
+    },
+    {
+     "what": "zero-modulation lattice constant",
+     "value": "lA = lB = 1.1 um",
+     "quote": "For lA = lB = 1.1 μ m, hence for zero modulation strength, we obtain a simple cubic photonic crys-"
+    },
+    {
+     "what": "weak modulation (+-10%)",
+     "value": "lA = 0.99 um, lB = 1.21 um",
+     "quote": "to ± 10% (lA = 0.99 μ m, lB = 1.21 μ m) results in a pattern covering substantial parts of the sample surface"
+    }
+   ],
+   "how_written": "Solidifying all aperiodically arranged {100} planes in negative-tone resist; planes contain perforations for development.",
+   "figure": "Fig. 1"
+  },
+  {
+   "name": "Micro-optical TIR mirrors",
+   "purpose": "Redirect light to travel parallel to the substrate through the structure.",
+   "geometry": "Cubes cut in half along a surface diagonal, working by total internal reflection; one pair of half cubes (bottom-to-side) and a second (side-to-top), placed either side of the aperiodic structure.",
+   "dimensions": [
+    {
+     "what": "half-cube side lengths",
+     "value": "70 um and 80 um",
+     "quote": "The side lengths of the half cubes are 70 μ m and 80 μ m for the bottom-to-side and the side-to-top mirrors, respectively."
+    }
+   ],
+   "how_written": "Fabricated next to the structures in a single DLW step.",
+   "figure": "Fig. 1c"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "definition",
+   "statement": "The Fibonacci, Thue-Morse and Rudin-Shapiro sequences are generated by substitution rules and correspond to pure-point, singularly-continuous and absolutely-continuous spectra respectively.",
+   "quote": "Iteratively applying the rule ωFI:A→ AB, B→ A starting from the letter A one obtains the",
+   "where": "Introduction"
+  },
+  {
+   "kind": "material",
+   "statement": "Structures are built on a base so the polymer can shrink uniformly during development.",
+   "quote": "allowing for uniform shrinkage of the polymer during the development step (Fig. 1).",
+   "where": "Experimental section"
+  },
+  {
+   "kind": "resolution",
+   "statement": "lA = 0.84 um and lB about 1.359 um are the smallest values possible for this lithographic system; they were chosen to shift the spectral response to shorter wavelengths.",
+   "quote": "for our lithographic system in order to shift the spectral response to shorter wavelengths.",
+   "where": "Experimental section"
+  },
+  {
+   "kind": "result",
+   "statement": "Fibonacci structures show reflectance peaks up to 50 percent while Rudin-Shapiro and random structures give a homogeneous response with only minor peaks.",
+   "quote": "nent peaks with up to 50% reflectance, the latter shows a homogenous response over the whole spectral",
+   "where": "Fig. 2"
+  },
+  {
+   "kind": "optics",
+   "statement": "The fundamental reflection of the Fibonacci structure lies at 2.2 um wavelength.",
+   "quote": "reflection (λ = 2.2 μ m) can be well",
+   "where": "Fig. 2"
+  },
+  {
+   "kind": "optics",
+   "statement": "Micro-mirrors rely on total internal reflection; with a 7.5 degree half opening angle over 90 percent of the light is below the critical angle of 40.2 degrees.",
+   "quote": "more than 90% of the incoming light is below the critical angle (θc = 40.2°).",
+   "where": "Experimental section"
+  },
+  {
+   "kind": "optics",
+   "statement": "The ellipsoidal voxel of DLW makes the directions normal and parallel to the substrate inequivalent in average refractive index; gaps normal to the substrate are blue-shifted about 70 nm relative to parallel.",
+   "quote": "mittance normal to the substrate appear blue-shifted by approximately 70 nm and the spectral features",
+   "where": "Fig. 2e"
+  },
+  {
+   "kind": "optics",
+   "statement": "Transmittance parallel to the substrate reaches 80 percent for Fibonacci while Rudin-Shapiro hardly exceeds 30 percent.",
+   "quote": "former reaches 80% while the latter hardly exceeds 30%.",
+   "where": "Fig. 2"
+  },
+  {
+   "kind": "optics",
+   "statement": "Mean free path against scattering out of the structure at 1.7 um is 236 um for Fibonacci, 103 um Thue-Morse, 73 um random and 67 um Rudin-Shapiro.",
+   "quote": "(lTM = 103 μ m, lRand = 73 μ m and lRS = 67 μ m, see Supplementary Fig. S1).",
+   "where": "Results"
+  },
+  {
+   "kind": "optics",
+   "statement": "Effective beam width follows w_eff = z^v; exponents were vRS 0.01, vRand 0.06, vTM 0.12 and vFI 0.28 experimentally.",
+   "quote": "(vFI = 0.28 ± 0.021). These findings might illustrate the consequences of different eigenmodes associated",
+   "where": "Fig. 4a"
+  },
+  {
+   "kind": "optics",
+   "statement": "Below a structure height of about 50 um the lattice types cannot be told apart in effective width; above it they diverge, with Rudin-Shapiro levelling at about 33 um.",
+   "quote": "tive width for Rudin-Shapiro structures levels at around ωeff = 33 μ m we find monotonically increasing",
+   "where": "Fig. 4a"
+  },
+  {
+   "kind": "optics",
+   "statement": "With modulation lB/lA at the canonical value (+-23.65 percent) light stays near the excitation point; at +-10 percent it spreads over much of the sample; with zero modulation the structure hardly changes the light.",
+   "quote": "modulation) the transmitted light is primarily confined to the point of excitation.",
+   "where": "Fig. 3"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "FDTD simulations at 68 nm mesh, structure 33 x 33 x 130 um^3, converge effective widths to within 1 percent and reproduce the exponents (vFI 0.30, vTM 0.15, vRand 0.07).",
+   "quote": "extracted effective widths are converged to within 1% at this resolution.",
+   "where": "Numerical section"
+  }
+ ],
+ "models": [
+  {
+   "what": "Growth law of effective width",
+   "statement": "w_eff = z^v with exponent v depending on lattice type.",
+   "quote": "exponent of a power-law relation ωeff = zv in order to quantitatively compare the different lattice types."
+  },
+  {
+   "what": "Golden mean ratio of interval lengths",
+   "statement": "lB/lA = tau = (1 + sqrt 5)/2, about 1.618.",
+   "quote": "We choose the ratio of the two different lengths to equal"
+  }
+ ],
+ "for_modules": [
+  14,
+  12,
+  5
+ ]
+}

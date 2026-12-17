@@ -1,0 +1,251 @@
+{
+ "id": "W2022855675",
+ "title": "Hybrid 2D-3D optical devices for integrated optics by direct laser writing",
+ "teaches": "Direct laser writing can add free-standing 3D polymer parts, such as bridge waveguides, a twisted polarization rotator and a disk resonator, on top of a finished planar silicon-nitride photonic chip. The paper shows how the writing system is aligned to the chip, how a solid body is built from slices filled with a spiral path, and what voxel size, surface roughness and optical loss come out. It is a worked example of dip-in writing on an opaque substrate. In the extracted text the micro sign of lengths such as 30 um is often printed as mm; the scale bars and context show micrometres.",
+ "setup": {
+  "machine": {
+   "value": "Nanoscribe Photonic Professional (commercial)",
+   "quote": "In a second lithography step, the nanoscribe Photonic Professional"
+  },
+  "resist": {
+   "value": "Nanoscribe IP-Dip, liquid dip-in photoresist",
+   "quote": "liquid dip-in photoresist (Nanoscribe IP Dip). A computer-controlled"
+  },
+  "configuration": {
+   "value": "dip-in: objective immersed in the photoresist, writing on top of an opaque silicon chip",
+   "quote": "the objective lens of the writing system is immersed in the photoresist."
+  },
+  "substrate": {
+   "value": "pre-fabricated Si3N4 photonic chip (450 nm silicon nitride on oxidized silicon wafer)",
+   "quote": "of 450 nm stoichiometric silicon nitride is subsequently deposited by"
+  },
+  "scanning": {
+   "value": "computer-controlled sample stage; writing system aligned to chip with alignment markers",
+   "quote": "of the waveguides (Figure 1c), the DLW system is aligned relative to"
+  },
+  "hatching_slicing": {
+   "value": "3D body cut into slices less than one voxel apart, each slice filled with a rectangular spiral",
+   "quote": "than a voxel size apart from each other. These slices are then filled up"
+  },
+  "development": {
+   "value": "mr-Dev 600 then IPA",
+   "quote": "developed with mr-Dev 600 and IPA successively. Typically, we"
+  },
+  "post": {
+   "value": "nitrogen blow-dry; critical point drying (Leica EM CPD030) for delicate parts such as disks",
+   "quote": "tures like disk resonators, however, drying is carried out using a Leica"
+  }
+ },
+ "structures": [
+  {
+   "name": "Polymer 3D bridge waveguide on a Si3N4 chip",
+   "purpose": "Carries light from one planar silicon-nitride waveguide through a free-standing polymer waveguide and back into a second planar waveguide, to measure insertion loss of planar-3D transitions.",
+   "geometry": "Rectangular polymer waveguide that starts on the chip over an inverted silicon-nitride taper, is itself tapered in width and height, then rises on a smooth transition curve into a free-standing arch spanning the gap between two facing nitride tapers and descends again on the other side.",
+   "dimensions": [
+    {
+     "what": "polymer taper length (printed 'mm', micro sign lost)",
+     "value": "30 um taper length",
+     "quote": "we use a tapering length of 30 mm from a starting"
+    },
+    {
+     "what": "polymer width over the taper (printed 'mm', micro sign lost)",
+     "value": "3 um to 4 um",
+     "quote": "width of 3 mm to the final width of 4 mm. The waveguide height is"
+    },
+    {
+     "what": "polymer height over the taper (printed 'mm', micro sign lost)",
+     "value": "5 um to 6 um",
+     "quote": "tapered from 5 mm to 6 mm over the same length. From the FDTD"
+    },
+    {
+     "what": "gaps and central heights of the longer bridges (printed 'mm', micro sign lost)",
+     "value": "gaps 110 um and 170 um, central heights 20 um and 30 um",
+     "quote": "110 mm and 170 mm and a central height of 20 mm and 30 mm,"
+    },
+    {
+     "what": "silicon nitride taper tip width",
+     "value": "50 nm",
+     "quote": "50 nm, limited by the resolution of the electron-beam writer. The"
+    },
+    {
+     "what": "reference polymer waveguide length (printed 'mm', micro sign lost)",
+     "value": "160 um including two tapered input sections",
+     "quote": "The fabricated waveguide is 160 mm long,"
+    }
+   ],
+   "how_written": "Sliced less than one voxel apart and each slice filled with a rectangular spiral; written in about 40 min depending on length.",
+   "figure": "Fig. 2"
+  },
+  {
+   "name": "Twisted-waveguide polarization rotator",
+   "purpose": "Rotates linear polarization on the chip by letting a waveguide mode follow a cross-section that is twisted along the propagation direction, converting TM-like to TE-like light.",
+   "geometry": "Free-standing polymer waveguide of rectangular cross-section with large aspect ratio, joined at both ends to the nitride waveguides through the tapered transitions of the bridge. The rectangle is twisted gradually along its length: one end is 3 high (single TM-like mode), the other end is 1.2 high, and the guided mode turns with the cross-section.",
+   "dimensions": [
+    {
+     "what": "cross-section area (printed 'mm2', micro sign lost; about 1.2 by 3)",
+     "value": "1.2 x 3 um^2 as printed '1.233 mm2'",
+     "quote": "The final design has a cross-section of 1.233 mm2 and is"
+    },
+    {
+     "what": "twist length (printed 'mm', micro sign lost)",
+     "value": "100 um",
+     "quote": "twisted along a length of 100 mm (Figure 3). Eigenmode simulations"
+    },
+    {
+     "what": "minimum length for optimal performance from FDTD (printed 'mm', micro sign lost)",
+     "value": "80 um",
+     "quote": "of 80 mm is found to be necessary for optimal performance of the"
+    }
+   ],
+   "how_written": "Same slice-and-spiral writing; polymer section written within a 20-min exposure.",
+   "figure": "Fig. 3"
+  },
+  {
+   "name": "Polymer microdisk resonator coupled to a bridge waveguide",
+   "purpose": "Whispering-gallery-mode resonator that couples to the on-chip circuit through a 3D bridge waveguide written below the disk rim.",
+   "geometry": "Free-standing thin polymer disk on a central pedestal, written above a bridge waveguide that follows the disk rim for half a circumference to lengthen the coupling; spacers written by DLW stabilize the gap; the bridge guides only a TM-like mode and joins the nitride waveguide without inverse taper.",
+   "dimensions": [
+    {
+     "what": "disk diameter and thickness (printed 'mm', micro sign lost; Fig. 5 scale bars are in um)",
+     "value": "diameter 30 um, thickness 2 um",
+     "quote": "of 30 mm and a nominal thickness of 2 mm, supported by a central"
+    },
+    {
+     "what": "pedestal diameter (printed 'mm', micro sign lost)",
+     "value": "7 um",
+     "quote": "pedestal with a diameter of 7 mm. The bridge waveguide is again"
+    },
+    {
+     "what": "designed gap resonator to waveguide",
+     "value": "500 nm (structures were found to touch in SEM)",
+     "quote": "guide is designed to be 500 nm, but from scanning electron micro-"
+    },
+    {
+     "what": "bridge waveguide height and width (printed 'mm', micro sign lost)",
+     "value": "height 3 um, width 1.2 um",
+     "quote": "has a height of 3 mm and a width of 1.2 mm, such that it only guides a"
+    }
+   ],
+   "how_written": "Disk and bridge waveguide written in a single DLW step, roughly 2 h per device; critical point drying used.",
+   "figure": "Fig. 5"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "definition",
+   "statement": "The resist is designed so single photons of the writing laser are not absorbed; only two-photon absorption starts polymerization.",
+   "quote": "The photoresist is designed such that single photons from the writing laser cannot be absorbed,",
+   "where": "Materials and Methods"
+  },
+  {
+   "kind": "definition",
+   "statement": "Because polymerization has a threshold, only the volume inside an iso-intensity surface given by the resist threshold (the voxel) is polymerized.",
+   "quote": "‘voxel’) given by the threshold intensity of the resist is polymerized.",
+   "where": "Materials and Methods"
+  },
+  {
+   "kind": "resolution",
+   "statement": "Typical voxels in this setup are ellipsoids with a lateral diameter of 200 nm.",
+   "quote": "up, typical voxels are ellipsoids with a lateral diameter of 200 nm and",
+   "where": "Materials and Methods"
+  },
+  {
+   "kind": "resolution",
+   "statement": "The typical voxel axial diameter is 500 nm.",
+   "quote": "an axial diameter of 500 nm.",
+   "where": "Materials and Methods"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "Alignment of the writing system to the nanophotonic circuit using markers made in the first lithography step reaches submicrometer accuracy.",
+   "quote": "the nanophotonic circuit with submicrometer accuracy. Since the chip",
+   "where": "Materials and Methods"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "Surface roughness of developed polymer structures measured by AFM is about 5 nm rms, small against the telecom wavelength.",
+   "quote": "square roughness of 5 nm, well below the wavelength of the photonic",
+   "where": "Materials and Methods"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "Free-standing DLW structures stayed mechanically stable and did not collapse after repeated measurements or mechanical shock.",
+   "quote": "tures show good mechanical stability and do not collapse even after",
+   "where": "Materials and Methods"
+  },
+  {
+   "kind": "result",
+   "statement": "A 3D bridge waveguide measured in contact with the substrate gave a transmission loss of 2 dB, about 1 dB insertion loss per taper.",
+   "quote": "1 dB per taper, in fair agreement with the numerical predictions",
+   "where": "Results, 3D bridge waveguides"
+  },
+  {
+   "kind": "result",
+   "statement": "For the TE-like mode a broadband insertion loss of about 2 dB per facet is observed for the longer and higher bridges.",
+   "quote": "broadband insertion loss of approximately 2 dB per facet is observed",
+   "where": "Results, Fig. 2c"
+  },
+  {
+   "kind": "result",
+   "statement": "The polarization rotator reaches net rotation efficiency above 75% across the whole tuning range of the laser (1510 to 1620 nm).",
+   "quote": "From the measurements, we extract net rotation efficiency above 75% across the",
+   "where": "Results, Polarization rotators"
+  },
+  {
+   "kind": "result",
+   "statement": "The better rotator device reaches above 90% net rotation efficiency, close to the FDTD value of 95%.",
+   "quote": "above 90%, in close agreement to the FDTD simulations mentioned",
+   "where": "Results, Polarization rotators"
+  },
+  {
+   "kind": "result",
+   "statement": "FDTD predicts about 95% net rotation efficiency for longer rotators.",
+   "quote": "is predicted to be around 95%.",
+   "where": "Results, Polarization rotators"
+  },
+  {
+   "kind": "optics",
+   "statement": "Refractive indices assumed in the mode simulation: 1.444 for the oxidized silicon layer and 1.54 for the exposed DLW resist.",
+   "quote": "Assuming refractive indices of 1.444 for the oxidized silicon layer",
+   "where": "Results, Polarization rotators"
+  },
+  {
+   "kind": "result",
+   "statement": "The microdisk resonator has a quality factor of about 1000 at critical coupling for mode A; low because disk and waveguide touch and the surface is rough.",
+   "quote": "For mode A, we observe critical coupling, the quality factor of the resonator is around 1000.",
+   "where": "Fig. 6 caption"
+  },
+  {
+   "kind": "speed",
+   "statement": "The polymer waveguide section for a bridge is written in about 40 minutes.",
+   "quote": "approximately 40 min, depending on the actual length of the polymer",
+   "where": "Results, 3D bridge waveguides"
+  },
+  {
+   "kind": "speed",
+   "statement": "The polymer polarization rotator is written within a 20-minute exposure.",
+   "quote": "20-min exposure. In these circuits, the laser light is coupled into",
+   "where": "Results, Polarization rotators"
+  },
+  {
+   "kind": "speed",
+   "statement": "A disk resonator with its bridge waveguide takes roughly 2 hours of DLW per device.",
+   "quote": "roughly 2 h per device. To couple to the TM mode, we do not use",
+   "where": "Results, Microdisk resonators"
+  },
+  {
+   "kind": "result",
+   "statement": "Insertion loss from planar to 3D bridge waveguide is below 2 dB per facet at 1550 nm.",
+   "quote": "Insertion loss is below 2 dB per facet at a",
+   "where": "Conclusions"
+  }
+ ],
+ "models": [],
+ "for_modules": [
+  14,
+  8,
+  4,
+  3,
+  9
+ ]
+}

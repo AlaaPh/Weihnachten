@@ -89,7 +89,7 @@ const FLOATING = "LaserPower 50\nScanSpeed 10000\n-2.5 1 1.5\n2.5 1 1.5\nWrite\n
       check("(a) seek(1), Developed: a surface that is not empty stays on the glass", r.a.triangles > 100 && r.a.kept > 0 && r.a.washed === 0 && r.a.phase === "developed" && r.a.pressed === "true", r.a);
       check("(e) the bar on the post stays, the floating bar is washed away", r.e.standingKept >= 1 && r.e.floatingKept === 0 && r.e.floatingWashed >= 1 && r.e.stats.washedParts === 1 && r.e.washedTriangles > 0, r.e);
       check("(e) the report names the loose part", r.e.report.indexOf("Loose parts") >= 0, r.e.report);
-      check("(d) the woodpile has 42 rods and a dose surface", r.d.segments === 42 && r.d.triangles > 1000 && r.d.sub === false, r.d);
+      check("(d) the woodpile has 30 rods and a dose surface", r.d.segments === 30 && r.d.triangles > 1000 && r.d.sub === false, r.d);
       check("(b) the dose series has one line below the threshold and one over-exposed, and says so", r.b.under === 1 && r.b.over === 1 && /below threshold/.test(r.b.key) && /over-exposed/.test(r.b.key), r.b);
     }
     await context.close();
@@ -181,6 +181,15 @@ const FLOATING = "LaserPower 50\nScanSpeed 10000\n-2.5 1 1.5\n2.5 1 1.5\nWrite\n
       await three.setPhase("developed");
       out.startDeveloped = { phase: three.phase, fraction: three.fraction, kept: three.developed && three.developed.stats.keptVolume, controls: three.controls.hidden };
       three.dispose(); one.dispose();
+      // loop: after the development the story starts again; develop: false: it stops when the writing ends
+      const loop = await PrintLab.player(box("loop"), { script: LINE, height: 160, loop: true, speed: 8, duration: 2, controls: [] });
+      let wasDeveloped = false;
+      loop.on("phase", (e) => { if (e.phase === "developed") wasDeveloped = true; });
+      out.loop = await wait(() => wasDeveloped && loop.phase === "write" && loop.fraction > 0 && loop.playing, 15000);
+      loop.dispose();
+      const plain = await PrintLab.player(box("plain"), { script: LINE, height: 160, develop: false, speed: 8, duration: 2, controls: ["play"] });
+      out.plain = await wait(() => plain.fraction === 1 && !plain.playing, 8000) && plain.phase === "write";
+      plain.dispose();
       out.allGone = document.querySelectorAll("canvas, .pl, .s3d").length;
       return out;
     }, { LINE, FLOATING });
@@ -204,6 +213,7 @@ const FLOATING = "LaserPower 50\nScanSpeed 10000\n-2.5 1 1.5\n2.5 1 1.5\nWrite\n
     check("load() after an error draws the new job; dip-in turns the sample over", r.reload.job && r.reload.flip === true && r.reload.cardGone && r.reload.webgl && r.reload.halfAngle === 67 && r.dip.kept > 0 && r.dip.triangles > 100, [r.reload, r.dip]);
     check("dispose() removes the player and frees the element", r.disposed.canvases === 1 && r.disposed.empty === 0 && r.disposed.stage === null && r.allGone === 0, [r.disposed, r.allGone]);
     check("phase: \"developed\" starts on the finished print; controls: [] shows none", r.startDeveloped.phase === "developed" && r.startDeveloped.fraction === 1 && r.startDeveloped.kept > 0 && r.startDeveloped.controls === true, r.startDeveloped);
+    check("loop: true starts again after the development; develop: false stops when the writing ends", r.loop && r.plain, [r.loop, r.plain]);
     check("the player page: no console errors, no failed requests", errors.length === 0, errors.slice(0, 4));
     await page.close();
   }
@@ -244,7 +254,7 @@ const FLOATING = "LaserPower 50\nScanSpeed 10000\n-2.5 1 1.5\n2.5 1 1.5\nWrite\n
       await moved.seek(0); const x0 = moved.substrate.object.position.x;
       await moved.seek(1); const x1 = moved.substrate.object.position.x;
       out.slide = x0 - x1;
-      out.fit = [moved.fit.size[0], moved.fitAll.size[0]];
+      out.fit = [moved.fit.size[0], moved.fitAll.size[0], moved.P.envelope[0][0], moved.P.envelope[1][0]];
       const kinds = {}; moved.job.timeline.forEach((e) => { kinds[e.kind] = (kinds[e.kind] || 0) + 1; });
       out.kinds = kinds;
       // the status line names the stage move and the interface finder
@@ -272,7 +282,7 @@ const FLOATING = "LaserPower 50\nScanSpeed 10000\n-2.5 1 1.5\n2.5 1 1.5\nWrite\n
     check("50 000 segments load in a few seconds (" + Math.round(r.load) + " ms)", r.segments === 50000 && r.load < 6000, r.load);
     check("50 000 segments: one frame costs " + r.apply.toFixed(2) + " ms of JavaScript and the scene has " + r.meshes + " objects", r.apply < 4 && r.meshes < 16 && r.calls < 40, [r.apply, r.meshes, r.calls]);
     check("a job too large for a fine field gets a framed box, and the caption says so", r.sub === true && r.frame && r.resolved !== false && r.box[0] < 30 && /framed box/.test(r.caption) && r.kept > 0, [r.sub, r.frame, r.resolved, r.dims, r.box, r.kept, r.develop]);
-    check("a stage move slides the sample under the beam", r.moves === true && Math.abs(r.slide - 20) < 1e-6 && r.fit[1] > r.fit[0] + 10, [r.moves, r.slide, r.fit]);
+    check("a stage move slides the sample under the beam, and what was written stays in view", r.moves === true && Math.abs(r.slide - 20) < 1e-6 && r.fit[0] > 24 && r.fit[2] < -22 && r.fit[3] > 2, [r.moves, r.slide, r.fit]);
     check("the status line names stage moves and the interface finder", /stage moves the sample by 10 µm/.test(r.said) && /finding the interface/.test(r.said) && /writing · line 6/.test(r.said), r.said);
     check("box: [[..], [..]] is used as given; polymer that leaves it counts as attached", r.boxed.sub === true && r.boxed.frame && r.boxed.kept > 0 && r.boxed.washed === 0, r.boxed);
     check("box: false draws tubes only and switches the Dose view off", r.tubes.field === null && r.tubes.phase === "developed" && r.tubes.dose === true, r.tubes);

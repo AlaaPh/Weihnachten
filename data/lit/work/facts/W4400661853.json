@@ -1,0 +1,152 @@
+{
+ "id": "W4400661853",
+ "title": "Two- and three-photon processes during photopolymerization in 3D laser printing",
+ "teaches": "The paper uses quantum-chemical calculations together with threshold-power measurements to explain how the photoinitiator DETC makes radicals in a PETA resist. Without a co-initiator, radicals come from absorption of three photons at about 800 nm (two-photon singlet excitation, then triplet-triplet absorption), which gives a threshold power that scales with exposure time with exponent about 3. With an onium-salt co-initiator the scaling drops to about 2, while an amine co-initiator does not change it. A learner sees why the nonlinearity order of a resist depends on its chemistry and why this matters for printing sensitivity.",
+ "setup": {
+  "laser": {
+   "value": "mode-locked femtosecond oscillator, 80 MHz repetition rate, 820 nm centre wavelength",
+   "quote": "working at 𝑅𝑅𝑃𝑃 = 80 MHz repetition rate and 𝜆𝜆 = 820 nm center"
+  },
+  "objective": {
+   "value": "Leica HCX PL APO 100x/1.4-0.7 Oil CS, oil-immersion mode",
+   "quote": "a microscope lens (Leica HCX PL APO 100x/1.4-0.7 Oil CS) for beam focussing"
+  },
+  "resist": {
+   "value": "PETA monomer with DETC (30 umol per 2 g PETA), optionally DBA or DPIHFP co-initiator; DETC from Exciton, PETA from Sigma-Aldrich",
+   "quote": "pentaerythritol triacrylate (PETA; 2 g) in a vial under constant stirring"
+  },
+  "development": {
+   "value": "acetone",
+   "quote": "forms a visible polymer dot22 after development with acetone is then defined"
+  }
+ },
+ "structures": [],
+ "facts": [
+  {
+   "kind": "kinetics",
+   "statement": "Pure DETC in PETA shows a three-photon (N about 3) dependence of the polymerization threshold on exposure time, as reported earlier.",
+   "quote": "As previously reported, pure DETC shows N~3 scaling22. No changes in scaling after the addition of the DBA",
+   "where": "Results, Fig. 4"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "Adding the onium salt DPIHFP changes the nonlinearity of the resist from N=3 to N=2 as its concentration rises, while the amine DBA leaves it at N=3 at any concentration.",
+   "quote": "With increasing concentration of DPIHFP, the nonlinearity changes from N=3 to N=2.",
+   "where": "Fig. 4 caption"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "Bimolecular initiation depends on exposure time and co-initiator concentration; at long exposures or high DPIHFP content it dominates over triplet-triplet absorption but lowers printing sensitivity.",
+   "quote": "the bimolecular mechanism dominates over TTA, however, it lowers the sensitivity of printing",
+   "where": "Results"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "Triplet-triplet absorption is the fastest route to radicals, whereas bimolecular routes are slowed by diffusion, especially in viscous resins.",
+   "quote": "bimolecular mechanisms are less efficient due to diffusion-controlled reactions, particularly in high-viscosity resins25",
+   "where": "Results"
+  },
+  {
+   "kind": "optics",
+   "statement": "Calculated 2PA spectrum of DETC in PETA peaks at 800 nm, consistent with its observed efficiency in 3D laser nanoprinting.",
+   "quote": "2PA spectrum in PETA, with absorption peak at 800 nm, agrees well with the observed",
+   "where": "Results"
+  },
+  {
+   "kind": "optics",
+   "statement": "In acetonitrile the calculated 2PA peak of DETC is red-shifted to 849 nm with a cross section of 279.7 GM.",
+   "quote": "red-shift to 849 nm with the highest calculated cross section at this wavelength of 279.7 GM",
+   "where": "Results"
+  },
+  {
+   "kind": "optics",
+   "statement": "Z-scan of DETC in acetonitrile gave three-photon absorption coefficients of 2.7e-79 cm6 s2 at 775 nm and 6.7e-79 cm6 s2 at 800 nm.",
+   "quote": "(2.7 ± 0.4) x 10-79 cm6 s2 and",
+   "where": "Results, Fig. 3"
+  },
+  {
+   "kind": "optics",
+   "statement": "Calculated pure singlet-singlet 3PA of DETC would reach very high, unstable singlet states, so excitation to the singlet state is a 2PA process.",
+   "quote": "Therefore,excitation to the singlet state of DETC is a 2PA process",
+   "where": "Results"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "After 2PA, S1 couples most strongly to T3 (spin-orbit coupling 18.6 cm-1), giving an intersystem crossing rate of 2e10 s-1, versus 1e9 s-1 for direct S1 to T1.",
+   "quote": "resulting in a fast and efficient ISC rate of 2x1010 s-1",
+   "where": "Results, Table 1"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "The triplet T1 state of DETC has a calculated lifetime of 1.5 s, and T3 decays to T1 by internal conversion at 1e11 s-1.",
+   "quote": "The long lifetime of 1.5 s of T1 allows other processes to occur.",
+   "where": "Results"
+  },
+  {
+   "kind": "material",
+   "statement": "Hydrogen abstraction from the amine DBA is blocked from the ground state of DETC (barrier 48.8 kcal/mol in acetonitrile) but the barrier falls to 5.8 kcal/mol in the T1 state.",
+   "quote": "energy barrier significantly decreases up to 5.8 and 3.1 kcal/mol",
+   "where": "Results"
+  },
+  {
+   "kind": "material",
+   "statement": "The authors attribute the absence of two-photon scaling with DBA to diffusion control of the reaction, citing a result by Xue et al.",
+   "quote": "is predominantly controlled by material diffusion rather than by an",
+   "where": "Results"
+  },
+  {
+   "kind": "result",
+   "statement": "DETC with three photons of the same energy is calculated to reach the T6 state via T1 to T6 triplet-triplet absorption, which leads to radical formation without co-initiator.",
+   "quote": "DETC by three photons of the same energy, transition of DETC to T6 state",
+   "where": "Results, Fig. 6"
+  },
+  {
+   "kind": "material",
+   "statement": "The lowest C-H bond dissociation energy (17.5 kcal/mol) occurs in the T6 state, versus 50.5 kcal/mol in T1.",
+   "quote": "i.e. 17.5 kcal/mol in T6 state",
+   "where": "Results, Fig. 7"
+  },
+  {
+   "kind": "material",
+   "statement": "From the T5 state upward, DETC becomes prone to decompose into radicals, which explains one-component initiation and third-order dependence.",
+   "quote": "starting from the T5 excited state, DETC loses its chemical",
+   "where": "Results"
+  },
+  {
+   "kind": "material",
+   "statement": "DETC works well at only 0.25 and 0.50 wt% because its solubility in PETA limits higher concentrations; other initiators need about ten times more for similar efficiency.",
+   "quote": "Higher DETC concentrations are difficult to achieve due to limited solubility of",
+   "where": "Introduction"
+  },
+  {
+   "kind": "definition",
+   "statement": "The laser polymerization threshold power is the lowest power that still forms a visible polymer dot at a given exposure time.",
+   "quote": "The lowest laser power, which still forms a visible polymer dot22 after development with acetone",
+   "where": "Methods"
+  },
+  {
+   "kind": "optics",
+   "statement": "Z-scan used two Ti:sapphire amplifiers: 800 nm with 40 fs pulses and 775 nm with 170 fs pulses.",
+   "quote": "operating at 800 nm with a pulse duration of 40 fs",
+   "where": "Methods"
+  }
+ ],
+ "models": [
+  {
+   "what": "Threshold power scaling with exposure time for N-photon initiation",
+   "statement": "Threshold power P_th versus exposure time t_exp is a straight line on a double-logarithmic plot whose slope indicates the nonlinearity N; DETC alone gives N about 3, DETC with DPIHFP tends to N=2.",
+   "quote": "The slopes of the fits indicate the nonlinearity of the resist system."
+  },
+  {
+   "what": "Bond dissociation energy",
+   "statement": "BDE(A-B) = dH_AB minus (dH_A + dH_B), enthalpies of the parent molecule and the two radicals.",
+   "quote": "enthalpy values of respective optimized doublet-spin radicals"
+  }
+ ],
+ "for_modules": [
+  2,
+  4,
+  5,
+  10
+ ]
+}

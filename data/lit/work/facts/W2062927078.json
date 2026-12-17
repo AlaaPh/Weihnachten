@@ -1,0 +1,138 @@
+{
+ "id": "W2062927078",
+ "title": "Pentamode Metamaterials with Independently Tailored Bulk Modulus and Mass Density",
+ "teaches": "Pentamode metamaterials are lattices of cones touching tip to tip on a diamond lattice, so they resist compression but hardly shear. Because stress sits only at the thin touching tips, the tip diameter sets the bulk modulus while the thick parts of the cones set the mass density, and the two can be tuned separately. The paper computes this with finite elements, checks it against phonon band structures, and shows polymer samples made by dip-in galvo-scanner direct laser writing. It also states how many unit cells could be written in a day, which shows the speed limit of serial writing.",
+ "setup": {
+  "machine": {
+   "value": "Nanoscribe GmbH, Photonic Professional GT",
+   "quote": "scribe GmbH, Photonic Professional GT). Details of this"
+  },
+  "configuration": {
+   "value": "dip-in, galvo-scanner based",
+   "quote": "in galvo-scanner-based optical laser lithography (Nano-"
+  },
+  "scanning": {
+   "value": "galvo scanner",
+   "quote": "a = 40 µm using state-of-the-art three-dimensional dip-"
+  }
+ },
+ "structures": [
+  {
+   "name": "Modified pentamode metamaterial",
+   "purpose": "Lets bulk modulus and mass density be set independently by separating the thin load-bearing tips from the thick mass-carrying cone parts.",
+   "geometry": "Double cones (needle-like, conical elements) whose thin tips touch each other at the points of a diamond lattice, set within a face-centered cubic unit cell of lattice constant a. The touching region has small diameter d1; each cone widens to a large diameter D2 away from the tips. Changing D2 adds mass in the outer conical regions without changing the tip shape. A small ratio d1/a (a few per cent) gives negligible shear modulus.",
+   "dimensions": [
+    {
+     "value": "a = 40 µm (fcc lattice constant of fabricated samples)",
+     "quote": "a = 40 µm using state-of-the-art three-dimensional dip-"
+    },
+    {
+     "value": "s/h = 0.05, D1/a = 0.12, d2/a = 0.04 fixed in all designs",
+     "quote": "we fix the parameters s/h = 0.05, D1 /a = 0.12,"
+    },
+    {
+     "value": "double-cone length h = a times square root of 3 over 4 (printed as h = a with the root sign lost in the text)",
+     "quote": "the double-cone length h is given by h = a"
+    }
+   ],
+   "how_written": "Dip-in galvo-scanner laser lithography; up to about 10 x 10 x 10 extended fcc unit cells in ten hours.",
+   "figure": "Fig. 1 and Fig. 4"
+  },
+  {
+   "name": "Pentamode laminate heterostructure",
+   "purpose": "Alternating layers with equal bulk modulus but different mass density, giving an anisotropic dynamic mass density.",
+   "geometry": "Stack of layers, each exactly one extended fcc pentamode lattice constant thick; layer 1 and layer 2 differ in D2/a (and slightly in d1/a) so that bulk modulus is the same and mass density differs by about a factor of ten.",
+   "dimensions": [
+    {
+     "value": "layer thickness = one extended fcc pentamode lattice constant a",
+     "quote": "mode lattice constant a. This leads to the complex"
+    },
+    {
+     "value": "layer 1: d1/a = 1.88%, D2/a = 13.4%; layer 2: d1/a = 1.34%, D2/a = 53.6%",
+     "quote": "we have chosen d1 /a = 1.88% (d1 /a = 1.34%) and D2 /a = 13.4%"
+    }
+   ],
+   "how_written": "Calculated; micrographs of laminates shown in Fig. 4(b).",
+   "figure": "Fig. 4(b), Fig. 5"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "mechanics",
+   "statement": "For d1/a much smaller than 1, the effective bulk modulus of an ordinary pentamode metamaterial is simply proportional to the small tip diameter d1 (result from the authors' earlier work).",
+   "quote": "modulus B of ordinary pentamode metamaterials is sim-",
+   "where": "Introduction"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "Under hydrostatic pressure the stress is concentrated at the tip touching regions and is negligible elsewhere, so the other parts do not influence the elastic properties and mass can be added there to tune density without changing B.",
+   "quote": "parts do not significantly influence the elastic properties",
+   "where": "Introduction, Fig. 1"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "Pentamode metamaterials have an effective shear modulus orders of magnitude below the bulk modulus, so the effective Poisson's ratio approaches 0.5 from below.",
+   "quote": "modulus G that is orders of magnitude smaller than their",
+   "where": "Introduction"
+  },
+  {
+   "kind": "material",
+   "statement": "Constituent polymer used in the calculations: bulk modulus 5e9 Pa, mass density 1190 kg per cubic metre, Poisson's ratio 0.4.",
+   "quote": "a bulk modulus of B0 = 5 × 109 Pa, a mass density",
+   "where": "Results"
+  },
+  {
+   "kind": "result",
+   "statement": "Longitudinal phase velocities from the band structures and from continuum mechanics agree to better than 1% relative difference for all parameter combinations.",
+   "quote": "agree to within less than 1% relative differ-",
+   "where": "Results, Fig. 2"
+  },
+  {
+   "kind": "definition",
+   "statement": "The acoustic wave impedance is the square root of bulk modulus times mass density (the printed symbol is garbled in the text).",
+   "quote": "The acoustic wave impedance is Z =",
+   "where": "Results"
+  },
+  {
+   "kind": "optics",
+   "statement": "For a lattice constant a = 40 micrometres and the polymer parameters, a normalized frequency a/lambda of 0.5 corresponds to 4.3 MHz.",
+   "quote": "corresponds to an absolute frequency of 4.3 MHz.",
+   "where": "Results"
+  },
+  {
+   "kind": "speed",
+   "statement": "Current fabrication can make only about 10 x 10 x 10 = 1000 extended fcc unit cells in about ten hours.",
+   "quote": "10 × 10 × 10 = 103 extended fcc unit cells [33] on a",
+   "where": "Results"
+  },
+  {
+   "kind": "speed",
+   "statement": "A sample of 100 x 100 x 100 unit cells, needed for wave measurements without edge effects, would take on the order of half a year to write.",
+   "quote": "scale of half a year. Such structures may come into",
+   "where": "Results"
+  },
+  {
+   "kind": "result",
+   "statement": "Filling fractions of fabricated pentamode metamaterials have been as small as a few per cent, so mass density can be varied over an order of magnitude with present fabrication.",
+   "quote": "metamaterials has been as small as a few per cent",
+   "where": "Introduction"
+  }
+ ],
+ "models": [
+  {
+   "what": "Effective mass density from filling fraction",
+   "statement": "rho/rho0 = f, the polymer volume filling fraction; D2/a mainly sets f and thus rho; d1/a mainly sets B/B0.",
+   "quote": "The volume filling fraction f of fabricated mi-"
+  },
+  {
+   "what": "Longitudinal sound velocity of pentamode material",
+   "statement": "c = sqrt(B/rho); acoustic impedance Z = sqrt(B rho); frequency scales with sqrt(B0 rho0~/(B0~ rho0)) for other constituent materials (printed form garbled).",
+   "quote": "The acoustic wave impedance is Z ="
+  }
+ ],
+ "for_modules": [
+  14,
+  12,
+  5
+ ]
+}

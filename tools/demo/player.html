@@ -37,7 +37,7 @@
 
   <h2>(d) A woodpile, written with loops and variables</h2>
   <div class="animation" id="job-d"></div>
-  <p class="demo-note">Six layers of rods, 1 µm apart, alternately along x and along y, 0.35 µm from layer to layer. Two nested <code>for</code> loops and an <code>if</code> write all 42 rods. Each rod alone would be 0.14 µm wide; where rods cross, their doses add.</p>
+  <p class="demo-note">Six layers of rods, 1.25 µm apart, alternately along x and along y, 0.55 µm from layer to layer. Two nested <code>for</code> loops and an <code>if</code> write all 30 rods. Each rod alone is 0.18 µm wide and 0.55 µm tall, so it only just reaches the layer above; where rods cross, their doses add and join the layers firmly. With the layers closer together, or with more power, the rods would grow into walls: try it in the print lab.</p>
   <details class="gwl"><summary>The GWL script</summary><pre data-for="job-d"></pre></details>
 
   <h2>(e) What is not attached is washed away</h2>
@@ -102,12 +102,12 @@
 
     "job-d": [
       "% (d) a woodpile: layers of rods, alternately along x and y",
-      HEAD + "LaserPower 42",
+      HEAD + "LaserPower 46",
       "ScanSpeed 10000",
-      "var $rods = 6            % a layer has $rods + 1 rods",
-      "var $pitch = 1.0         % distance between rods, µm",
+      "var $rods = 4            % a layer has $rods + 1 rods",
+      "var $pitch = 1.25        % distance between rods, µm",
       "var $layers = 6",
-      "var $dz = 0.35           % distance between layers, µm",
+      "var $dz = 0.55           % distance between layers, µm",
       "var $hi = $rods * $pitch / 2",
       "var $lo = -$hi",
       "var $z = 0",

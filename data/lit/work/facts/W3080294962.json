@@ -1,0 +1,274 @@
+{
+ "id": "W3080294962",
+ "title": "Sensitive Photoresists for Rapid Multiphoton 3D Laser Micro- and Nanoprinting",
+ "teaches": "The paper explains why two-photon exposure suppresses the out-of-focus tails that make one-photon writing smear, and why a single focus needs the least total laser power for a given printing rate. It defines a dimensionless sensitivity figure of merit that lets threshold powers measured with different lasers, objectives and speeds be compared, and applies it to more than 70 resists. It also shows that several very sensitive resists behave as third-order rather than second-order processes.",
+ "setup": {
+  "machine": {
+   "value": "home-built 3D laser lithography setup (for the new measurements)",
+   "quote": "described many times in the literature.[43,53] The home-built"
+  },
+  "laser": {
+   "value": "mode-locked femtosecond oscillator (Mai Tai HP), 80 MHz repetition rate, 820 nm centre wavelength",
+   "quote": "Physics) operating at Rp = 80 MHz repetition rate and λ0 ="
+  },
+  "objective": {
+   "value": "Leica HCX PL APO 100x/1.4-0.7 oil, used in oil-immersion mode",
+   "quote": "100 ×/1.4–0.7 Oil CS), which is used in oil-immersion mode.[11]"
+  },
+  "configuration": {
+   "value": "focused through a BK7 glass substrate into the resist (oil immersion)",
+   "quote": "The laser pulses are focused through a BK7 glass substrate"
+  },
+  "resist": {
+   "value": "liquid photoresists drop-cast onto the glass substrate",
+   "quote": "into the photoresist.[11] The liquid photoresists are drop-cast"
+  },
+  "scanning": {
+   "value": "piezoelectric translation stages move the sample; focus held fixed during each point exposure",
+   "quote": "electric translation stages to move the sample with respect to the"
+  },
+  "power": {
+   "value": "laser power measured at the objective entrance pupil, aperture 5.6 mm",
+   "quote": "the objective lens through an aperture of 5.6 mm in diameter,"
+  },
+  "development": {
+   "value": "acetone",
+   "quote": "resist using acetone, we inspect the sample by using an optical"
+  }
+ },
+ "structures": [],
+ "facts": [
+  {
+   "kind": "definition",
+   "statement": "Threshold model: material is solid where the local dose exceeds the gelation threshold and washed out elsewhere, so in principle arbitrarily small voxels can be printed.",
+   "quote": "Within the threshold model, arbitrarily small features or vox-",
+   "where": "Section 2"
+  },
+  {
+   "kind": "definition",
+   "statement": "Accumulation model: the resist adds up doses from all exposures, which sets a minimum separation of neighbouring features (the proximity effect).",
+   "quote": "B) The accumulation model: If the photoresist is subject to two",
+   "where": "Section 2"
+  },
+  {
+   "kind": "optics",
+   "statement": "The two-photon Sparrow criterion gives the diffraction-limited resolution under the accumulation model.",
+   "quote": "rated features. Precisely, the two-photon Sparrow criterion",
+   "where": "Section 2"
+  },
+  {
+   "kind": "dose",
+   "statement": "For two-photon absorption the exposure dose is proportional to the squared intensity, for one-photon absorption to the intensity.",
+   "quote": "to the squared intensity, Dexp ∝ I2. To counteract the possible",
+   "where": "Section 2"
+  },
+  {
+   "kind": "dose",
+   "statement": "A focus-tail intensity of 1% of the peak, summed over 100 scanned exposures, gives a residual dose of 100% for one-photon absorption.",
+   "quote": "residual exposure dose is 100 × 1% = 100%. This explains the",
+   "where": "Section 2"
+  },
+  {
+   "kind": "dose",
+   "statement": "With two-photon absorption the 1% tail becomes 10^-4 and 100 additions give a parasitic dose of only 1%.",
+   "quote": "is merely 100 × 10−4 = 1%. The problem with the tails is not",
+   "where": "Section 2"
+  },
+  {
+   "kind": "result",
+   "statement": "In the simulated table (plate plus four legs, NA 1.4) one-photon exposure at 400 nm shows a large proximity effect although its voxel is smaller than the two-photon voxel at 800 nm.",
+   "quote": "Note the huge proximity effect for 1PA despite the smaller voxel size for 1PA.",
+   "where": "Figure 1"
+  },
+  {
+   "kind": "definition",
+   "statement": "A hypothetical 'forgetting photoresist' that discards all below-threshold exposure would show no tails and no diffraction limit; the paper treats this only as a possibility.",
+   "quote": "for example by fast enough diffusion of small oligomers to",
+   "where": "Section 2"
+  },
+  {
+   "kind": "speed",
+   "statement": "For a fixed photoresist and printing rate, a single focus needs the lowest total laser power; multiple foci are useful only when focus velocity is the limit.",
+   "quote": "the solution with the lowest power corresponds to N = 1 (in",
+   "where": "Section 3"
+  },
+  {
+   "kind": "speed",
+   "statement": "A 3 x 3 multifocus system (9 foci) reached a total peak printing rate of nearly 10^7 voxels per second (the authors' earlier work).",
+   "quote": "to a total peak printing rate of nearly 107 voxels s−1.",
+   "where": "Section 3"
+  },
+  {
+   "kind": "optics",
+   "statement": "Typical peak intensities for two-photon polymerization of negative-tone resists are about 1 TW per cm2, give or take an order of magnitude.",
+   "quote": "in the range of about I = 1 TW cm−2 = 1012 W cm−2 = 1016 W m−2,[46]",
+   "where": "Section 4"
+  },
+  {
+   "kind": "optics",
+   "statement": "Pulse peak intensity is estimated from average power, pulse duration, repetition rate and spot radius.",
+   "quote": "average laser power P (in units of W), the pulse duration tp (in",
+   "where": "Section 4"
+  },
+  {
+   "kind": "optics",
+   "statement": "Radius of an ideal Gaussian focus is where the intensity drops to 1/e^2 of the peak.",
+   "quote": "point at which the intensity reaches 1/e2 of the spatial peak, is",
+   "where": "Section 4"
+  },
+  {
+   "kind": "optics",
+   "statement": "Typical microscope objectives transmit about 70% of the light, assumed when power is quoted before the lens.",
+   "quote": "transmittance on the order of T = 70%. Aspects (2) and (3) are",
+   "where": "Section 4"
+  },
+  {
+   "kind": "optics",
+   "statement": "In the authors' multifocus work at about 790 nm, the pulse lengthened about tenfold from laser to focus (about 100 fs to about 1 ps) and a prism arrangement compensated it.",
+   "quote": "around λ0 = 790 nm,[3] the measured pulse duration tp increased",
+   "where": "Section 4"
+  },
+  {
+   "kind": "definition",
+   "statement": "Reference resist for the figure of merit: v = 1 m/s, threshold power 1 W, wavelength 1 um, 100 MHz, 100 fs, NA 1.",
+   "quote": "with the following properties: v = 1 m s −1, P th = 1 W , λ 0 = 1 µm,",
+   "where": "Section 4"
+  },
+  {
+   "kind": "dose",
+   "statement": "A four times larger figure of merit corresponds to a two times lower threshold power at otherwise fixed parameters.",
+   "quote": "times lower threshold power Pth at otherwise fixed param-",
+   "where": "Section 4"
+  },
+  {
+   "kind": "optics",
+   "statement": "Halving the wavelength, for example 800 to 400 nm, lowers the figure of merit by a factor of 8 at otherwise constant parameters.",
+   "quote": "decreases the FOM by a factor of 2",
+   "where": "Section 4"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "For ideal two-photon absorption the threshold power scales with the square root of the focus velocity (slope 1/2 in a log-log plot).",
+   "quote": "rithmic straight lines with a slope of 1/2 illustrates the scaling",
+   "where": "Section 5"
+  },
+  {
+   "kind": "result",
+   "statement": "The figure of merit varies by about six orders of magnitude between the resists reviewed.",
+   "quote": "resists varies by about six orders of magnitude. Due to the",
+   "where": "Section 5"
+  },
+  {
+   "kind": "material",
+   "statement": "DETC in PETA uses a photoinitiator concentration an order of magnitude lower than usual because of its solubility limit.",
+   "quote": "lower by an order of magnitude than what is commonly used",
+   "where": "Section 5"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "DETC in PETA acts as an effective third-order process, so its sensitivity advantage grows with focus velocity as FOM proportional to v^(3/2).",
+   "quote": "increases with increasing focus velocity v according to FOM∝v3/2,",
+   "where": "Section 5"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "At very high focus velocities four- and five-photon absorption of the monomer set in, but the microexplosion threshold then lies only slightly above the polymerization threshold.",
+   "quote": "conditions, the microexplosion threshold typically appears at",
+   "where": "Section 5"
+  },
+  {
+   "kind": "material",
+   "statement": "SZ2080 resists were measured at 1 kHz or 200 kHz repetition rate and show a figure of merit that rises with focus velocity, indicating higher-order processes.",
+   "quote": "Rp = 1 kHz or 200 kHz (cf. Tables 1 and 2). They show a pro-",
+   "where": "Section 5"
+  },
+  {
+   "kind": "result",
+   "statement": "The largest figure of merit in the review is 1368 for OXE in PETA, measured at only 40 um/s with NA 0.6.",
+   "quote": "and 2 is FOM = 1368.[52] This result has been obtained at a",
+   "where": "Section 5"
+  },
+  {
+   "kind": "result",
+   "statement": "Replacing methyl by butyl groups raised the solubility of the photoinitiator in PETA sevenfold; the resulting BBK reached FOM = 905 at 12.4 cm/s, the largest at high velocity reported.",
+   "quote": "bility in PETA by a factor of seven. Thereby, the FOM of BBK",
+   "where": "Section 6"
+  },
+  {
+   "kind": "material",
+   "statement": "Depleting dissolved oxygen sensitizes a resist but causes pronounced proximity effects and loss of resolution.",
+   "quote": "oxygen.[41] However, this leads to pronounced proximity effects",
+   "where": "Section 5"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "Threshold powers read from optical microscopy of exposed dots vary by about 10% depending on imaging method.",
+   "quote": "variation is on the level of about ± 10%, which is hardly vis-",
+   "where": "Section 6"
+  },
+  {
+   "kind": "result",
+   "statement": "Six resist systems have shown FOM above 100 at focus velocities of at least 1 cm/s.",
+   "quote": "> 102 at focus velocities v ≥ 1 cm s−1 has been demonstrated",
+   "where": "Section 7"
+  },
+  {
+   "kind": "result",
+   "statement": "FOM = 100 corresponds to a threshold power of 100 mW at 1 m/s focus velocity for the reference parameters.",
+   "quote": "to a polymerization threshold laser power of Pth = 100 mW",
+   "where": "Section 7"
+  },
+  {
+   "kind": "speed",
+   "statement": "A 4 x 4 array of foci would need about 1.6 W total power exiting the lens when each focus needs the FOM = 100 threshold power (100 mW).",
+   "quote": "already be as large as 1.6 W. Even for a well-engineered optical",
+   "where": "Section 7"
+  },
+  {
+   "kind": "speed",
+   "statement": "Printing 1 cm3 with 100 nm voxels (10^15 voxels) would take 10^8 s, over three years, at 10^7 voxels per second.",
+   "quote": "volume, equal to 1015 voxels, would then take 108 s, which",
+   "where": "Section 7"
+  },
+  {
+   "kind": "result",
+   "statement": "Two commercial instruments change voxel size dynamically during printing, using the smallest voxel only where needed.",
+   "quote": "is to change the size and volume of the voxel dynamically over",
+   "where": "Section 7"
+  },
+  {
+   "kind": "result",
+   "statement": "Table entry, 2019 DETC in PETA resist: FOM 229 at 0.182 m/s focus velocity and 18.4 mW threshold power.",
+   "quote": "DETC + PETA 2.29 × 102 1.82 × 10−1 1.84 × 10−2",
+   "where": "Table 1"
+  }
+ ],
+ "models": [
+  {
+   "what": "Printing rate and focus velocity for N foci",
+   "statement": "Printing rate p = N v / d for N foci, voxel diameter d and focus velocity v, so v = p d / N; with two-photon exposure the total power scales as P proportional to N sqrt(v).",
+   "quote": "voxel size or diameter shall be d, leading to"
+  },
+  {
+   "what": "Exposure dose per voxel for pulsed laser",
+   "statement": "Dexp = s2 * texp * (Rp tp) * I^2, with s2 the effective two-photon sensitivity.",
+   "quote": "Next, the multiphoton exposure dose, Dexp, deposited during"
+  },
+  {
+   "what": "Exposure time",
+   "statement": "texp = 2 r / v for focus radius r and velocity v.",
+   "quote": "tivity of the photoresist. The exposure time can be estimated by"
+  },
+  {
+   "what": "Effective velocity for fixed-position exposures",
+   "statement": "veff = 2 lambda0 / (pi NA texp), used to include dot-exposure data in the figure of merit.",
+   "quote": "and quotes the exposure time texp and power Pth at the threshold."
+  }
+ ],
+ "for_modules": [
+  2,
+  5,
+  10,
+  13
+ ]
+}

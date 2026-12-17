@@ -1,0 +1,144 @@
+{
+ "id": "W4205128508",
+ "title": "Geometric control of next-nearest-neighbor coupling in evanescently coupled dielectric waveguides",
+ "teaches": "In a row of single-mode polymer waveguides, light hops between neighbours through overlapping evanescent fields, and the tight-binding model usually keeps only the nearest-neighbour hop. When waveguides are close, their modes are no longer orthogonal, and a corrected model shows that the next-nearest-neighbour coupling can be negative. Bending the row into a zig-zag changes the next-nearest distance without changing the nearest, so the ratio c2/c1 can be tuned through zero. The samples are DLW waveguides whose refractive index is set by laser dose near the polymerization threshold.",
+ "setup": {
+  "machine": {
+   "value": "Nanoscribe Photonic Professional GT (commercial DLW)",
+   "quote": "rect laser writing (DLW) system (Nanoscribe Photonic Pro-"
+  },
+  "resist": {
+   "value": "IP-Dip",
+   "quote": "The sample is fabricated in IP-Dip using a commercial di-"
+  },
+  "objective": {
+   "value": "63x focusing objective",
+   "quote": "sity of 55 mW before the 63× focusing objective of the DLW"
+  },
+  "speed": {
+   "value": "20 mm/s",
+   "quote": "20 mm/s. Thereby, LaserPower 100% refers to a laser inten-"
+  },
+  "power": {
+   "value": "100% laser power corresponds to 55 mW before the objective; waveguide core written at 75%, surroundings at 32%, polymerization threshold at 30%",
+   "quote": "the area of the waveguide (LaserPower 75%) and low intensity"
+  },
+  "development": {
+   "value": "excess resist removed by dipping the top in PGMEA for one minute",
+   "quote": "MEA for a minute. As a last step, the sample is exposed to"
+  },
+  "post": {
+   "value": "UV flood exposure with an Omnicure S2000 (95% iris) for 60 s to cure excess resist",
+   "quote": "UV light from an Omnicure S2000 with 95% iris opening for"
+  }
+ },
+ "structures": [
+  {
+   "name": "Zig-zag waveguide array",
+   "purpose": "Test the sign of the next-nearest-neighbour coupling and tune c2/c1 by geometry.",
+   "geometry": "A one-dimensional periodic chain of identical single-mode cylindrical waveguides arranged in a zig-zag: unit cell length dx along the chain, nearest-neighbour distance d1 and next-nearest distance d2; the zig-zag angle alpha changes d2 while d1 stays constant. Three arrays on one sample: alpha 0 (straight), 40 and 50 degrees. Light propagates along the waveguides (length 2 mm).",
+   "dimensions": [
+    {
+     "what": "waveguide radius",
+     "value": "1.3 um",
+     "quote": "The radius of a waveguides is 1.3 µm, the center-to-center distance to the next"
+    },
+    {
+     "what": "center-to-center distance d",
+     "value": "4 um",
+     "quote": "waveguide is d = 4 µm and the propagation length is 2 mm."
+    },
+    {
+     "what": "propagation length",
+     "value": "2 mm",
+     "quote": "waveguide is d = 4 µm and the propagation length is 2 mm."
+    },
+    {
+     "what": "array angles",
+     "value": "alpha = 0, 40, 50 degrees",
+     "quote": "40°, 50° to show the effects for negative, almost zero and"
+    },
+    {
+     "what": "refractive index contrast",
+     "value": "about 0.006",
+     "quote": "approximately ∆n = 0.006 and the used wavelength is 600 nm."
+    }
+   ],
+   "how_written": "Core region written at high laser power (75%) and surrounding region at low power (32%) just above the polymerization threshold (30%), so the index differs by dose.",
+   "figure": "Fig. 1(a), Fig. 3"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "optics",
+   "statement": "The next-nearest-neighbour coupling in a waveguide array can be negative even for identical unmodulated waveguides.",
+   "quote": "next-nearest-neighbor(NNN)coupling in an array of waveguides can naturally be negative.",
+   "where": "Abstract"
+  },
+  {
+   "kind": "optics",
+   "statement": "Waveguides couple through the overlap of their evanescent fields; the field decays exponentially, so ignoring all but nearest neighbours is valid only at large spacing.",
+   "quote": "guides nearby are coupled to each other due to the overlap of",
+   "where": "Sec. I"
+  },
+  {
+   "kind": "optics",
+   "statement": "For a straight chain c2 is negative and it crosses zero at a zig-zag angle of about 40 degrees; c3 and c4 stay near zero below 40 degrees.",
+   "quote": "are close to zero for angles α < 40° and are not con-",
+   "where": "Sec. II, Fig. 1(b)"
+  },
+  {
+   "kind": "definition",
+   "statement": "Single-mode waveguide array: tight-binding needs orthogonal localized modes; at small spacing non-orthogonality (mode overlap) must be included to get correct higher-order couplings.",
+   "quote": "ing non-orthogonality has to be taken into account, as stated",
+   "where": "Sec. II A"
+  },
+  {
+   "kind": "optics",
+   "statement": "With only nearest and next-nearest coupling, diffraction of a wave packet at the Brillouin-zone centre is proportional to |c1+4c2|, at the edge to |c1-4c2|; a negative c2 reverses which diffracts more.",
+   "quote": "the diffraction is proportional to |c1 + 4c2 | while at kx = π/dx",
+   "where": "Sec. II B"
+  },
+  {
+   "kind": "optics",
+   "statement": "For identical waveguides the smallest possible c2/c1 is -1/4, set by the free-particle limit of the dispersion; this limit can be exceeded only by detuning neighbours.",
+   "quote": "The smallest possible value of c2 /c1 therefore is -1/4,",
+   "where": "Sec. II B"
+  },
+  {
+   "kind": "result",
+   "statement": "Measured output intensity profiles of a wave packet with different input momenta agree qualitatively with the non-orthogonal tight-binding model and with a negative c2, not with the conventional model.",
+   "quote": "Overall, our measurements qualitatively agree with the cor-",
+   "where": "Sec. II B, Fig. 3"
+  },
+  {
+   "kind": "dose",
+   "statement": "Waveguide index contrast of about 0.006 is obtained by writing the core at high intensity and the surrounding at low intensity close to the polymerization threshold.",
+   "quote": "for the surrounding area (LaserPower 32%) close to the poly-",
+   "where": "Sec. IV A"
+  },
+  {
+   "kind": "definition",
+   "statement": "LaserPower 100 percent in this DLW system is defined as 55 mW before the 63x objective.",
+   "quote": "sity of 55 mW before the 63× focusing objective of the DLW",
+   "where": "Sec. IV A"
+  }
+ ],
+ "models": [
+  {
+   "what": "Band structure of a zig-zag array up to next-nearest neighbours",
+   "statement": "beta(kx) = 2 c1 cos(kx dx) + 2 c2 cos(2 kx dx)",
+   "quote": "β (kx ) = 2c1 cos (kx dx ) + 2c2 cos (2kx dx )"
+  },
+  {
+   "what": "Coupling coefficient from overlap integral",
+   "statement": "c_pq = k0 * integral of E_q * delta_n_q * conj(E_p) over the transverse plane, k0 vacuum wavevector, delta_n_q the index step of waveguide q.",
+   "quote": "c p,q = k0 Eq (x, y) ∆nq (x, y) E p∗ (x, y) dx dy"
+  }
+ ],
+ "for_modules": [
+  14,
+  5,
+  10
+ ]
+}

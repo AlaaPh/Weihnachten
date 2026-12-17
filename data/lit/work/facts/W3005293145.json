@@ -1,0 +1,145 @@
+{
+ "id": "W3005293145",
+ "title": "Observation of a Charge-2 Photonic Weyl Point in the Infrared",
+ "teaches": "A chiral woodpile photonic crystal printed by two-photon polymerization in a polymer of index 1.52 shows a charge-2 Weyl point even though the index contrast is too low for a complete band gap. The paper shows how the lattice constant, rod size and layer rotation are chosen, how a dip-in Nanoscribe write and a two-solvent development produce 80 layers, and how angle-resolved infrared reflection reveals the band structure. It also shows that the Weyl point is protected by symmetry while surface states turn into leaky resonances at low contrast.",
+ "setup": {
+  "machine": {
+   "value": "Nanoscribe Photonic Professional GT",
+   "quote": "using a DLW instrument (Photonic Professional GT, Nanoscribe GmbH), which employs two-photon-"
+  },
+  "objective": {
+   "value": "63x, NA 1.4, dipped into the resist",
+   "quote": "jective (63x, NA=1.4) for DLW is dipped into the pho- toresist applied below the fused-silica substrate"
+  },
+  "configuration": {
+   "value": "dip-in, objective dipped into resist below the fused-silica substrate",
+   "quote": "jective (63x, NA=1.4) for DLW is dipped into the pho- toresist applied below the fused-silica substrate"
+  },
+  "resist": {
+   "value": "IP-DIP (Nanoscribe), liquid negative tone, n = 1.52",
+   "quote": "polymerization of a liquid negative tone photoresist (IP- DIP, Nanoscribe GmbH) (n = 1.52)."
+  },
+  "substrate": {
+   "value": "fused silica",
+   "quote": "toresist applied below the fused-silica substrate."
+  },
+  "scanning": {
+   "value": "objective moved in z, layer by layer from the substrate surface",
+   "quote": "bottom surface of the substrate by moving the micro- scope objective in z-direction."
+  },
+  "hatching_slicing": {
+   "value": "rod thickness set by the number of superpositions of single writes",
+   "quote": "The thickness of the rods is controlled by vary- ing number of superpositions of individual laser writing"
+  },
+  "development": {
+   "value": "PGMEA 20 min, then isopropanol 3 min",
+   "quote": "The structure is developed in propylene glycol monomethyl ether acetate (PGMEA)"
+  }
+ },
+ "structures": [
+  {
+   "name": "Chiral woodpile photonic crystal",
+   "purpose": "A low-index 3D photonic crystal that hosts a charge-2 Weyl point at the Gamma point, measured in the mid-infrared.",
+   "geometry": "Each unit cell has four layers of rectangular rods. Rods in one layer are parallel, and each next layer is rotated by 45 degrees in the plane relative to the one below, so the stack turns like a screw. The lattice constant a is the same in all three directions. Rod width is 0.175a and rod height 0.25a; the spacing between rods in the 45 and 135 degree layers is a divided by square root of 2.",
+   "dimensions": [
+    {
+     "what": "lattice constant",
+     "value": "4 µm",
+     "quote": "The sample has a lattice constant of 4"
+    },
+    {
+     "what": "rod width and height",
+     "value": "700 nm and 1 µm",
+     "quote": "µm and rod width and height equal to 700 nm and 1 µm"
+    },
+    {
+     "what": "size of the structure",
+     "value": "20 unit cells in z (80 layers), 250 unit cells in x and y",
+     "quote": "respectively. We fabricate 20 unit cells in the z-direction (80 layers) and 250 unit cells in x and y directions."
+    },
+    {
+     "what": "rod width in units of a",
+     "value": "0.175a",
+     "quote": "rotation. The width and height of the rods is 0.175a and"
+    }
+   ],
+   "how_written": "Written layer by layer from the substrate surface upward with the dip-in objective; rod thickness set by overlapping several writes.",
+   "figure": "Fig. 1(a), Fig. 2"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "result",
+   "statement": "A charge-2 photonic Weyl point was observed experimentally in a low-index-contrast photonic crystal made by two-photon polymerization.",
+   "quote": "present the experimental observation of a charge-2 photonic Weyl point in a low- index-contrast photonic crystal fabricated by two-photon polymerization",
+   "where": "abstract"
+  },
+  {
+   "kind": "material",
+   "statement": "The rods have a dielectric constant of 2.31, which corresponds to the polymer used in the experiment.",
+   "quote": "constant (εrods ) of 2.31, which corresponds to the ma-",
+   "where": "main text"
+  },
+  {
+   "kind": "optics",
+   "statement": "The reflection spectra were measured in the range of 4.2 to 6 µm wavelength with the frequency resolution set to 8 cm-1.",
+   "quote": "ranging from 4.2−6 µm with the frequency resolution set",
+   "where": "main text"
+  },
+  {
+   "kind": "optics",
+   "statement": "Reflection was measured with a Bruker Vertex 80 FTIR spectrometer and a variable angle reflection accessory.",
+   "quote": "Bruker Vertex 80 FTIR spectrometer at wavelengths",
+   "where": "main text"
+  },
+  {
+   "kind": "optics",
+   "statement": "Angle-resolved spectra were taken from 0 to 15 degrees in steps of 1 degree along the Gamma-X direction.",
+   "quote": "0◦ to 15◦ along the Γ−X direction with a resolution of",
+   "where": "main text"
+  },
+  {
+   "kind": "optics",
+   "statement": "The reflection spectrum shows sharp quadratic boundaries between reflective and transmissive regions that match the two bulk Weyl bands in orthogonal polarizations.",
+   "quote": "tra match very well and show sharp quadratic bound-",
+   "where": "Fig. 3"
+  },
+  {
+   "kind": "optics",
+   "statement": "At the lowest dielectric contrast of this experiment the surface resonances are broadened enough to be effectively unobservable.",
+   "quote": "the resonances have broadened suffi- ciently to be effectively unobservable",
+   "where": "main text"
+  },
+  {
+   "kind": "optics",
+   "statement": "In a simulation with rod dielectric constant 6, the surface state is a leaky resonance with a quality factor of about 1000.",
+   "quote": "now a leaky resonance with a Q ∼ 103 . As we can see, the",
+   "where": "Fig. 4(d)"
+  },
+  {
+   "kind": "definition",
+   "statement": "The topological charge of the Weyl point is the number of times the Berry phase winds as a function of kz.",
+   "quote": "The topological charge of the Weyl point is the number of times the Berry phase winds as a function of kz",
+   "where": "main text"
+  },
+  {
+   "kind": "result",
+   "statement": "Because the screw symmetry is not broken by changing the dielectric contrast, the charge 2 Weyl points persist at low contrast.",
+   "quote": "changing the dielectric contrast does not break the screw",
+   "where": "main text"
+  }
+ ],
+ "models": [
+  {
+   "what": "Berry phase of a band along a closed loop in k-space (discrete algorithm)",
+   "statement": "theta_B(C) = -Im ln of the product over i of <psi(k_i)|psi(k_i+1)> / |<psi(k_i)|psi(k_i+1)>| around N points of a closed contour, with magnetic-field eigenmodes of the Maxwell operator",
+   "quote": "The total phase acquired by a state undergoing adiabatic transport along this loop is numerically calculated by"
+  }
+ ],
+ "for_modules": [
+  14,
+  9,
+  6,
+  13
+ ]
+}

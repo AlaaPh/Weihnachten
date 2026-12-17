@@ -1,0 +1,145 @@
+{
+ "id": "W2852331378",
+ "title": "Adding chemically selective subtraction to multi-material 3D additive manufacturing",
+ "teaches": "Silyl-ether bisacrylamide crosslinkers with methyl, ethyl or isopropyl groups on silicon give DLW resists that dissolve under different mild salt solutions, so parts of one sample can be removed one after another. A few mol percent of a normal acrylate (PETA) restores resolution and shape fidelity without losing cleavability. The paper shows how crosslinker choice sets linewidth, shrinkage and cleavage selectivity.",
+ "setup": {
+  "machine": {
+   "value": "Nanoscribe Photonic Professional GT",
+   "quote": "sional GT (Nanoscribe GmbH, Germany) was used. The instrument was"
+  },
+  "laser": {
+   "value": "femtosecond pulses at 780 nm center wavelength (frequency-doubled Er-doped fibre laser)",
+   "quote": "femtosecond pulses at 780 nm center wavelength. All employed glass substrates"
+  },
+  "objective": {
+   "value": "oil immersion, 63x, NA 1.4",
+   "quote": "(NA = 1.4, ×63) oil immersion objective lens."
+  },
+  "resist": {
+   "value": "97.5 mol% silane crosslinker (MSEA, ESEA or ISEA) plus 2.5 mol% PETA, with Irgacure 369 photoinitiator",
+   "quote": "of interest was mixed with 6.2 mmol of PETA and 1.5 mmol of Irgacure 369 and"
+  },
+  "speed": {
+   "value": "50 um/s for lines and woodpiles; 1 to 10 mm/s for 3D microstructures",
+   "quote": "writing speeds ranging from 1 mm s−1 to 10 mm s−1 and a laser power close to the"
+  },
+  "power": {
+   "value": "5 mW for lines and woodpiles (close to threshold); 12.5 mW for the Greek temple",
+   "quote": "50 μm s−1 and a laser power of 5 mW. 3D microstructures were fabricated with"
+  },
+  "development": {
+   "value": "methanol and acetone, 15 min",
+   "quote": "substrates in methanol and acetone for 15 min."
+  },
+  "substrate": {
+   "value": "glass silanized with 3-(trimethoxysilyl)propyl methacrylate (0.5 mM in toluene)",
+   "quote": "in a solution of 3-(trimethoxysilyl)propyl methacrylate in toluene (0.5 mM)."
+  }
+ },
+ "structures": [
+  {
+   "name": "Woodpile",
+   "purpose": "Standard benchmark 3D structure used to test shrinkage and layer quality of the silane resist.",
+   "geometry": "Woodpile of 12 layers of parallel rods with rod spacing 800 nm and a square footprint of 20 x 20 um; rods in alternate layers are rotated, as in a standard woodpile.",
+   "dimensions": [
+    {
+     "what": "layers",
+     "value": "12",
+     "quote": "containing 12 layers with a footprint of 20 μm × 20 μm and a"
+    },
+    {
+     "what": "rod spacing",
+     "value": "800 nm",
+     "quote": "rod spacing of a = 800 nm was fabricated."
+    }
+   ],
+   "how_written": "Same conditions as the line patterns: 50 um/s and 5 mW, resist 97.5 mol% ISEA and 2.5 mol% PETA.",
+   "figure": "Figure 2d"
+  },
+  {
+   "name": "Greek temple fragment",
+   "purpose": "Complex 3D model structure showing fast writing of the cleavable resist.",
+   "geometry": "Fragment of a Greek temple: several columns carrying a horizontal entablature on top.",
+   "dimensions": [],
+   "how_written": "1 mm/s and 12.5 mW in 97.5 mol% ESEA plus 2.5 mol% PETA.",
+   "figure": "Figure 2e"
+  },
+  {
+   "name": "Four-structure selective cleavage set",
+   "purpose": "Four different model structures on one substrate degraded one after another by different salts in methanol.",
+   "geometry": "Four separate models on a glass slide: an Eiffel tower (MSEA), an Aztec pyramid (ESEA), a bridge (ISEA) and an Asian temple (PETA, reference).",
+   "dimensions": [],
+   "how_written": "Each made from a different resist at writing speeds of 1 to 10 mm/s.",
+   "figure": "Figure 3"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "resolution",
+   "statement": "The line written in pure ISEA has a width close to 300 nm, versus about 165 nm for pure PETA at the same conditions.",
+   "quote": "achievable with ISEA is close to 300 nm, while a narrower",
+   "where": "Results"
+  },
+  {
+   "kind": "resolution",
+   "statement": "Adding 2.5 mol% PETA reduced the ISEA-based linewidth to 170 nm, near the pure PETA value.",
+   "quote": "The presence of 2.5 mol% of PETA reduced the linewidth",
+   "where": "Results"
+  },
+  {
+   "kind": "resolution",
+   "statement": "MSEA gave a wider line (230 nm) than ESEA and ISEA (170 nm); the authors attribute this to the lower viscosity of MSEA.",
+   "quote": "While MSEA is a low-viscous liquid,",
+   "where": "Results"
+  },
+  {
+   "kind": "dose",
+   "statement": "Line patterns were written at 50 um/s and 5 mW, conditions close to the polymerization threshold.",
+   "quote": "writing conditions are close to the photopolymerization thresh-",
+   "where": "Results"
+  },
+  {
+   "kind": "material",
+   "statement": "With more than 2.5 mol% PETA the structures were no longer cleavable.",
+   "quote": "We observed that when the PETA concentration is above 2.5 mol",
+   "where": "Results"
+  },
+  {
+   "kind": "material",
+   "statement": "Pure silane crosslinker gave non-detailed and deformed complex 3D structures, so PETA had to be added.",
+   "quote": "the use of a pure silane crosslinker resulted in non-detailed and",
+   "where": "Results"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "The woodpile showed about 10% shrinkage with well-separated layers and well-aligned rods.",
+   "quote": "10%, Table S2) with well-separated layers and well-aligned rods",
+   "where": "Fabrication of complex 3D structures"
+  },
+  {
+   "kind": "speed",
+   "statement": "The Greek temple was written at 1 mm/s and 12.5 mW.",
+   "quote": "writing speed of 1 mm s−1 and a laser power of 12.5 mW using",
+   "where": "Fabrication of complex 3D structures"
+  },
+  {
+   "kind": "material",
+   "statement": "All degradation experiments used saturated solutions in methanol: NaHCO3 at 50 C for MSEA, K2CO3 at room temperature for MSEA and ESEA, KF at room temperature for MSEA and ISEA; PETA was stable.",
+   "quote": "All degradation experiments were conducted with saturated solutions in MeOH",
+   "where": "Table 1"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "In the sequential cleavage the MSEA Eiffel tower was partly gone after 10 min and fully gone after 20 min in NaHCO3/MeOH at 50 C.",
+   "quote": "10 min, and disappeared completely after 20 min. As",
+   "where": "Selective cleavage"
+  }
+ ],
+ "models": [],
+ "for_modules": [
+  5,
+  11,
+  14,
+  13
+ ]
+}

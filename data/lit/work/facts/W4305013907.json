@@ -1,0 +1,18 @@
+{
+"id": "W4305013907",
+"title": "Light-sheet 3D microprinting via two-colour two-step absorption",
+"teaches": "Scanning a focus voxel by voxel gives small voxels but slow printing, while projecting whole images gives fast printing but large voxels. This paper combines both: a 2D image of one colour is projected into a thin sheet of light of a second colour, and the resin polymerizes only where both are present (an AND-type nonlinearity from two-colour two-step absorption). The resin and the continuous-wave lasers are listed with the voxel volume and printing rate reached. Only the abstract and figure titles of this paper are in the supplied text.",
+"setup": {
+"laser": {"value": "continuous-wave laser diodes at 440 nm for projection; continuous-wave laser at 660 nm for the light-sheet", "quote": "Using continuous-wave laser diodes at 440 nm wavelength for projection and a continuous-wave laser at 660 nm for the light-sheet"},
+"resist": {"value": "2,3-butanedione photoinitiator, TEMPO-type scavenger, dipentaerythritol hexaacrylate monomer", "quote": "The underlying photoresin is composed of 2,3-butanedione as the photoinitiator, (2,2,6,6-tetramethylpiperidin-1-yl)oxyl as the scavenger and dipentaerythritol hexaacrylate as the multifunctional monomer."}
+},
+"structures": [],
+"facts": [
+{"kind": "speed", "statement": "Projection-based linear-optics printing reaches about 1e6 voxels per second but with voxel volumes above 100 um^3.", "quote": "Projection-based linear optical approaches have achieved high printing rates of around 10 6  voxels s –1 , although at voxel volumes of >100 μm 3 .", "where": "Abstract"},
+{"kind": "resolution", "statement": "Scanning-based nonlinear optical printing reaches voxel volumes below 1 um^3 but is slow or needs expensive femtosecond lasers.", "quote": "Scanning-based nonlinear optical approaches have achieved voxel volumes of <1 μm 3 , but suffer from low printing speed or high cost", "where": "Abstract"},
+{"kind": "definition", "statement": "Light-sheet 3D laser microprinting projects an image and uses an AND-type nonlinearity from two-colour two-step absorption, so only where image and light-sheet overlap is the resin polymerized.", "quote": "It combines image projection with an AND-type optical nonlinearity based on two-colour two-step absorption.", "where": "Abstract"},
+{"kind": "speed", "statement": "Peak printing rate of 7e6 voxels per second at a voxel volume of 0.55 um^3.", "quote": "we achieve a peak printing rate of 7 × 10 6  voxels s –1 at a voxel volume of 0.55 μm 3 .", "where": "Abstract"}
+],
+"models": [],
+"for_modules": [1, 3, 2, 5]
+}

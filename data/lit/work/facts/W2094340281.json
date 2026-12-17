@@ -1,0 +1,26 @@
+{
+ "id": "W2094340281",
+ "title": "Three-Dimensional Photonic Crystals",
+ "teaches": "The text available here is only the abstract page of a review by the Wegener and Busch groups. It names direct laser writing and holographic lithography as two compatible ways to make three-dimensional photonic crystal templates for visible and near-infrared light, and says the templates are judged by electron micrographs and optical spectroscopy.",
+ "setup": null,
+ "structures": [],
+ "facts": [
+  {
+   "kind": "definition",
+   "statement": "Direct laser writing and holographic lithography are presented as complementary and compatible techniques that are suitable for making 3D photonic crystal templates working in the visible and near-infrared.",
+   "quote": "direct laser writing and holographic lithography which are suitable for fabricating three-dimensional Photonic Crystal templates for the visible and near-infrared.",
+   "where": "Abstract"
+  },
+  {
+   "kind": "result",
+   "statement": "The fabricated structures are characterized by electron micrographs and optical spectroscopy, and the authors report high optical quality.",
+   "quote": "The structures are characterized by electron micrographs and by optical spectroscopy, revealing their high optical quality.",
+   "where": "Abstract"
+  }
+ ],
+ "models": [],
+ "for_modules": [
+  14,
+  1
+ ]
+}

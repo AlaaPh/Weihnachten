@@ -1,0 +1,46 @@
+{
+ "id": "W2887995507",
+ "title": "Enabling direct laser writing of cellulose-based submicron architectures",
+ "teaches": "A bio-based negative resist can be made by attaching photo-crosslinkable methacrylate groups to cellulose diacetate and dissolving it with a photoinitiator in acetone. The abstract reports that this resist works for two-photon DLW and gives sub-micrometre resolution. Only the abstract is available in the text, so no process recipe is known from it.",
+ "setup": {
+  "resist": {
+   "value": "methacrylated cellulose diacetate plus a photoinitiator, dissolved in acetone",
+   "quote": "The photoresist consists of the methacrylated cellulose diacetate and a photoinitiator both dissolved in acetone."
+  }
+ },
+ "structures": [
+  {
+   "name": "Cellulose-based 2D and 3D hierarchical structures",
+   "purpose": "Demonstrate that the cellulose resist can form biomimetic architectures made only of biopolymers.",
+   "geometry": "Two- and three-dimensional hierarchical structures; no unit cell or layout is given in the available text.",
+   "dimensions": [
+    {
+     "what": "feature size",
+     "value": "less than 500 nm",
+     "quote": "a resolution of less than 1 μm and a feature size of less than 500 nm via two-photon absorption"
+    }
+   ],
+   "how_written": "Direct laser writing via two-photon absorption.",
+   "figure": null
+  }
+ ],
+ "facts": [
+  {
+   "kind": "resolution",
+   "statement": "The cellulose resist gives resolution below 1 um and feature size below 500 nm by two-photon absorption.",
+   "quote": "a resolution of less than 1 μm and a feature size of less than 500 nm via two-photon absorption",
+   "where": "Abstract"
+  },
+  {
+   "kind": "material",
+   "statement": "Cellulose diacetate is functionalised with methacrylic acid anhydride to add photo-crosslinkable side groups to the cellulose chain.",
+   "quote": "cellulose diacetate is functionalised with methacrylic acid anhydride to introduce photo-crosslinkable side groups into the cellulose chain",
+   "where": "Abstract"
+  }
+ ],
+ "models": [],
+ "for_modules": [
+  5,
+  14
+ ]
+}

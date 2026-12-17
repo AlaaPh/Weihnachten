@@ -104,6 +104,7 @@ or a selector. If it is a `.animation` box the player fills it; any other elemen
 | `speed` | factor on the playback speed (the Speed control sets it too) | `1` |
 | `box` | where the real dose field is computed: `"auto"`, a box `[[x0, y0, z0], [x1, y1, z1]]` in µm on the sample, or `false` for none (tubes only, no Dose view) | `"auto"` |
 | `maxCells` | the size of the dose field in samples | `400000` |
+| `halo` | `false`: the Dose view without the clear shell at half the threshold dose | `true` |
 | `labels` | the labels with leaders during the first seconds | `true` |
 | `caption` | a line of text below the controls; the note on the simulation follows it | `""` |
 | `openHref` | where the "Open in the print lab" link of the `"open"` control leads | `lab/index.html` of the site, found from the address of `player.js` |
@@ -113,7 +114,7 @@ or a selector. If it is a `.animation` box the player fills it; any other elemen
 
 | call | what it does |
 | --- | --- |
-| `player.load(script, options)` | Replaces the job (GWL text, a `GWL.run` result, a `PrintSim.plan` job or `{ result, job }`) and, if given, any options. Returns a promise of the player. The stage is made anew, so `player.stage` is another object afterwards; the visitor's viewing angle is kept. |
+| `player.load(script, options)` | Replaces the job (GWL text, a `GWL.run` result, a `PrintSim.plan` job or `{ result, job }`) and, if given, any options. Returns a promise of the player. The story starts again in the view `options.phase` names (pass `{ phase: "developed" }` to stay on the finished print). The stage is made anew, so `player.stage` is another object afterwards; the visitor's viewing angle is kept. |
 | `player.play()`, `player.pause()` | Like the button. Play always tells the story: the writing from where it stands (from the start when it had ended), then the development, then it stops. |
 | `player.seek(fraction)` | Jumps to a fraction (0 to 1) of the writing. Returns a promise that resolves when the picture is up to date (the dose field is filled in slices). |
 | `player.setPhase(name)` | `"write"` (the path being written), `"dose"` (the dose surface) or `"developed"`. Returns a promise that resolves when the picture is up to date; for `"developed"` that is when the result is known, while the liquid is still draining on screen. |
@@ -139,7 +140,7 @@ or a selector. If it is a `.animation` box the player fills it; any other elemen
 | event | argument |
 | --- | --- |
 | `"time"` | `{ t, fraction, line, phase, view, developing }`: job clock in seconds, fraction of the writing, the source line being executed (or `null`), `"write"` or `"developed"`, the view, and 0 to 1 while the resist drains. Once per picture that differs |
-| `"line"` | the number of the source line that is now being executed (the `Write` of a path) |
+| `"line"` | the number of the line of the main script that is now being executed (the `Write` of a path; for something inside an included file, the `include` line) |
 | `"phase"` | `{ phase, view }` when the view changes |
 | `"ready"` | the player, after every successful `load` |
 | `"error"` | the first error of the script, as `GWL.run` gives it: `{ level, line, file, message, hint }` |
@@ -162,11 +163,16 @@ The lab page calls `PrintLab.readLink()` to find the job it was opened with.
   damage limit of the model is dark with glowing specks. Between two exposures the laser is off
   and the focus jumps.
 * **Stage moves** (`MoveStageX`, `StageGotoX` ...) slide the sample under the beam, which stays
-  where it is. **`FindInterfaceAt`** is a short event: the focus comes down to the glass at low
+  where it is. What was written before stays in the picture as long as the whole travel is not
+  much larger than one field; otherwise the picture stays with the beam and shows the whole
+  sample only in the Developed view. **`FindInterfaceAt`** is a short event: the focus comes down to the glass at low
   power and a ring marks the surface.
 * **Dose**: the surface on which the dose of all exposures so far, added up, equals the threshold
   dose (`PrintSim.field`, filled in slices of a few milliseconds so that the page stays smooth).
-  Lines that are close grow together here before their tubes touch.
+  Lines that are close grow together here before their tubes touch. Around it lies a clear shell
+  on which the dose is half the threshold: light has been there, and a neighbouring line may still
+  push that resist over the threshold. Resist that an over-exposed pass hardened is dark with
+  glowing specks, here and in the Developed view.
 * **Developed**: the liquid drains; what is connected to the glass through hardened resist turns
   into solid polymer as the level passes it (`PrintSim.develop`); what is not connected drifts
   away and fades. The status line and `player.report` say how much stays and what was lost.
@@ -177,7 +183,9 @@ The lab page calls `PrintLab.readLink()` to find the job it was opened with.
 * **Large jobs.** The dose field needs cells of less than half the finest line. When the whole
   job would need more than `maxCells` of them, the surface is computed only in a box of a few
   micrometres around the exposure nearest to the middle of the job, drawn as a thin frame, and
-  the caption says so. Everywhere else the lines stay tubes.
+  the caption says so. Everywhere else the lines stay tubes. (With the 63× objective and lines
+  about 0.2 µm wide, a block of about 10 × 10 × 3 µm still fits as a whole; a long thin job may be
+  longer.)
 
 Controls: the Play/Pause button (`button[data-play]` with `data-state`, as everywhere on the
 site), a time slider that scrubs (and pauses), three view buttons (`aria-pressed`), optionally the
@@ -211,8 +219,10 @@ On top of the simplifications of the model itself (`MODEL.md`, section 12):
   threshold is taken to wash away and every other line to stay.
 * **Inside a framed box**, hardened resist that reaches a side or the top of the box goes on
   outside it, where the field cannot follow: it counts as attached.
-* **Over-exposure** is the teaching rule of `MODEL.md`, section 7. The picture marks such lines;
-  it does not simulate bubbles.
+* **Over-exposure** is the teaching rule of `MODEL.md`, section 7. The picture marks such lines,
+  and the polymer they hardened; it does not simulate bubbles.
+* **Below the glass surface nothing is drawn**: a line written at z = 0 shows its upper half only,
+  because the lower half of the focus lies in the glass, where there is no resist.
 * **The interface finder** is drawn as a symbol. What the machine really does to find the
   interface is not part of the model.
 * **Shrinkage** is not drawn.
