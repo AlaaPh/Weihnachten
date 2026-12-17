@@ -92,7 +92,8 @@ lit cone. On the axis the squared intensity is s⁻², as before.
 and the geometric light cone. It is not a diffraction calculation: no side lobes, no polarisation,
 no aberrations. Three things a reader should know:
 
-* The beam is never wider than the cone, but beyond 2.5 zR its edge runs outward more steeply
+* Beyond about 0.3 zR the beam is never wider than the cone (nearer to the focal plane the waist
+  is wider than the cone, as diffraction demands), but beyond 2.5 zR its edge runs outward more steeply
   than the cone (at most 73.5°, at 3.4 zR, then falling back towards 67°). No interpolation can
   avoid that: the Gaussian beam is narrower than the cone at 2 zR and has to catch up.
 * A uniformly lit cone is itself an idealisation. A scalar Debye integral for an aplanatic lens of
@@ -536,7 +537,7 @@ line alone over the dose it needs, for a long line: sections 4.3, 4.5 and 5.2), 
 | writing | length / ScanSpeed | definition |
 | a point | its ExposureTime | definition |
 | jump to the next path, laser off | distance / the scan speed of that path + settling time | teaching rule: the focus travels dark at the scan speed. Real galvo mirrors are faster and ramp up and down (GalvoAcceleration); not modelled |
-| settling time | 10 ms when the jump changes z or in PiezoScanMode (PiezoSettlingTime), else 2 ms (GalvoSettlingTime) | `data/gwl.json`: DeScribe headers write PiezoSettlingTime 10; 1 to 3 ms are recommended for the galvo. `setting` events with these names change them |
+| settling time | 10 ms when the jump changes z or in PiezoScanMode (PiezoSettlingTime), else 2 ms after a jump of the galvo mirrors | 10 ms: `data/gwl.json`, DeScribe headers write PiezoSettlingTime 10; a `setting` event `PiezoSettlingTime` changes it. 2 ms: **a teaching value.** Its only anchor is the command GalvoSettlingTime in `data/gwl.json` ("1-3 ms are recommended"), which rests on one source, is stated there for PulsedMode only and is listed under `do_not_implement_yet`; the model applies the pause to every galvo jump in ContinuousMode. The interpreter does not simulate GalvoSettlingTime, so a script cannot change the 2 ms (`machine.galvoSettlingMs` can). Check the real timing on your machine |
 | jump to a point exposure | settling time only | teaching rule |
 | stage move | distance / 200 µm/s | StageVelocity 200 in every DeScribe header seen (`data/gwl.json`); a `setting` event, or `velocity` on the stage event, changes it |
 | interface finder | 3 s | teaching value: no public number |

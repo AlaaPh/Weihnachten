@@ -744,6 +744,13 @@ group("the writing window and the findings of plan", () => {
   f = job.findings.find((x) => /damage limit/.test(x.message));
   assert.ok(f && f.level === "error" && f.line === 9 && /85/.test(f.message), JSON.stringify(f));
   assert.deepStrictEqual(job.counts, { ok: 0, under: 0, over: 1 });
+  // the hint names ONE limit, the one of the message, and says that its own number is a margin below it
+  var limits = (f.message + " " + f.hint).match(/\d+(\.\d+)? %/g);
+  assert.ok(/a tenth below that limit of 85(\.0)? %/.test(f.hint) && /to about 7[67] %/.test(f.hint) && !/below 76\.5 %/.test(f.hint), f.hint);
+  assert.deepStrictEqual(limits.filter(function (v, i) { return limits.indexOf(v) === i; }).length, 3, "95 %, the limit, and the margin: " + limits.join(", "));
+  // the pause after a galvo jump is a teaching value of the machine; no setting event changes it
+  var jump = [{ type: "path", points: [[0, 0, 0], [1, 0, 0]], power: 50, speed: 10000, line: 1 }, { type: "path", points: [[5, 0, 0], [6, 0, 0]], power: 50, speed: 10000, line: 2 }];
+  assert.strictEqual(S.plan(jump, {}).duration, S.plan([{ type: "setting", name: "GalvoSettlingTime", value: 50 }].concat(jump), {}).duration, "a GalvoSettlingTime event is not part of the model");
   assert.strictEqual(run([{ at: [0, 0, 0], power: 95, ms: 0.02 }]).dots[0].state, "over");
   // inside the glass, and anchored a little below the interface
   job = run([{ a: [-5, 0, -3], b: [5, 0, -3], power: 50, speed: 10000, line: 2 }]);

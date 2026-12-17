@@ -1198,6 +1198,14 @@ group("command: PiezoGotoX / PiezoGotoY / PiezoGotoZ", {
 });
 
 group("commands: settings accepted and stored", {
+  "a line that starts with a name every object has gets a sober hint": function () {
+    ["__proto__", "constructor", "constructor 1", "hasOwnProperty", "toString", "valueOf", "__defineGetter__"].forEach(function (word) {
+      var r = run(word + "\n"), p = prob(r, "unknown-command");
+      assert.ok(p, word + ": no unknown-command problem");
+      assert.ok(!/object Object|native code|function /.test(p.message + " " + p.hint), word + ": " + p.hint);
+    });
+    assert.ok(/Did you mean end\?/.test(prob(run("endif\n"), "unknown-command").hint), "the words of other languages still get their hint");
+  },
   "PiezoSettlingTime, GalvoAcceleration and StageVelocity": function () {
     var r = clean(run("PiezoSettlingTime 10\nGalvoAcceleration 1\nStageVelocity 200"));
     assert.strictEqual(r.settings.PiezoSettlingTime, 10); assert.strictEqual(r.settings.GalvoAcceleration, 1); assert.strictEqual(r.settings.StageVelocity, 200);

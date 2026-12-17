@@ -347,10 +347,11 @@
     return list;
   })();
   /* words from other languages that beginners type */
-  var ALIASES = { "endif": "end", "endfor": "end", "endwhile": "end", "next": "end", "done": "end", "fi": "end", "wend": "end",
+  /* (a table without the names every object inherits: "constructor" must not find anything here) */
+  var ALIASES = (function (words) { var table = Object.create(null), k; for (k in words) table[k] = words[k]; return table; })({ "endif": "end", "endfor": "end", "endwhile": "end", "next": "end", "done": "end", "fi": "end", "wend": "end",
     "elseif": "elif", "elsif": "elif", "print": "MessageOut", "echo": "MessageOut", "printf": "MessageOut", "let": "set",
     "define": "var", "float": "var", "int": "var", "double": "var", "dim": "var", "import": "include", "sleep": "Wait", "delay": "Wait",
-    "laser": "LaserPower", "power": "LaserPower", "speed": "ScanSpeed", "text": "WriteText", "movex": "MoveStageX", "movey": "MoveStageY" };
+    "laser": "LaserPower", "power": "LaserPower", "speed": "ScanSpeed", "text": "WriteText", "movex": "MoveStageX", "movey": "MoveStageY" });
 
   /* ------------------------------------------------------------------ */
   /* the simulator's own single-stroke letters                           */

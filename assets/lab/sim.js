@@ -191,7 +191,10 @@
     piezoRange: 300,          // µm on each axis (data/gwl.json)
     stageVelocity: 200,       // µm/s, written by every DeScribe header seen (data/gwl.json)
     piezoSettlingMs: 10,      // PiezoSettlingTime of DeScribe headers for galvo printing (data/gwl.json)
-    galvoSettlingMs: 2,       // inside the recommended 1 to 3 ms of GalvoSettlingTime (data/gwl.json)
+    galvoSettlingMs: 2,       // TEACHING VALUE: a pause after every jump of the galvo mirrors. Its only anchor is the
+                              // command GalvoSettlingTime in data/gwl.json ("1-3 ms are recommended"), which rests on one
+                              // source, is stated there for PulsedMode only and is listed under do_not_implement_yet. The
+                              // model applies it to every jump in ContinuousMode; check the real timing on your machine.
     interfaceSeconds: 3,      // teaching value: no public number for the interface finder
     zDriveVelocity: 200       // teaching value: no public number for the microscope z-drive
   };
@@ -597,7 +600,8 @@
         var name = e.name.toLowerCase();
         if (name === "stagevelocity" && e.value > 0) stageVel = e.value;
         else if (name === "piezosettlingtime" && e.value >= 0) piezoSettle = e.value / 1000;
-        else if (name === "galvosettlingtime" && e.value >= 0) galvoSettle = e.value / 1000;
+        // (there is no branch for GalvoSettlingTime: the interpreter does not simulate that command and
+        // sends no setting event for it; the pause after a galvo jump is machine.galvoSettlingMs)
       }
     }
 
@@ -621,7 +625,7 @@
       var of = over.first;
       find("error", over, plural(over.n, "exposure") + " above the damage limit" + where(over) + ": " + fmt(of.power) + " % where the resist boils above about " +
         fmt(of.limit) + " %" + (of.speed ? " at " + fmt(of.speed, 0) + " µm/s" : " for an exposure of " + fmt(of.ms) + " ms") + ". Bubbles and micro-explosions would destroy the structure there.",
-        "Lower LaserPower below " + fmt(of.limit * 0.9) + " %. To keep the dose, " + (of.speed ? "write more slowly: the dose goes with power² ÷ speed." : "expose longer: the dose goes with power² × time."));
+        "Lower LaserPower to about " + fmt(of.limit * 0.9, 0) + " %, a tenth below that limit of " + fmt(of.limit) + " %, to stay clear of it. To keep the dose, " + (of.speed ? "write more slowly: the dose goes with power² ÷ speed." : "expose longer: the dose goes with power² × time."));
     }
     if (under.n) {
       var uf = under.first, all = under.n === nExp, need;
