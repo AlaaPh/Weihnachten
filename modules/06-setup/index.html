@@ -6,9 +6,12 @@
 <title>The DLW setup: from laser to sample · Direct laser writing</title>
 <link rel="stylesheet" href="../../assets/style.css">
 <style>
-/* On a narrow screen the diagram keeps a readable size and scrolls sideways. */
-.wide{overflow-x:auto;border-radius:12px}
-.wide canvas{min-width:720px}
+.choice{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
+.choice button[aria-pressed="true"]{border-color:var(--laser);color:#fff}
+#note,#light,#mover-note,#scale-note{flex-basis:100%}
+#note{color:var(--ink)}
+#open-lab{font-size:14px;color:#eceef8;text-decoration:none;border-bottom:1px solid #5a63b8;padding-bottom:1px}
+#open-lab:hover{border-color:var(--laser)}
 </style>
 </head>
 <body>
@@ -18,11 +21,26 @@
   <p class="lead">Follow the beam from the femtosecond laser through mirrors and lenses to the focus where the structure grows.</p>
 
   <div class="animation">
-    <div class="wide"><canvas id="scene" style="aspect-ratio:900/430;height:auto" role="img" aria-label="Diagram of a direct laser writing setup. The beam runs from the femtosecond laser through the AOM, the beam expander and the galvo mirrors, over a mirror and a beam splitter down into the objective, which focuses it into a drop of resist on glass. The sample sits on a piezo stage on a motor stage; a camera looks down through the beam splitter."></canvas></div>
+    <canvas id="scene" style="height:min(480px, 100vw)"></canvas>
     <div class="controls">
       <button data-play>Pause</button>
-      <label>Laser power <input id="power" type="range" min="0" max="100" value="50"> <span id="power-val">50 %</span></label>
-      <span id="note"></span>
+      <label>Laser power <input id="power" type="range" min="0" max="100" value="50" step="1"> <span id="power-val">50&nbsp;%</span></label>
+      <span class="choice" role="group" aria-label="Follow the beam, part by part">
+        <button type="button" id="prev" aria-label="Previous part">&larr;</button>
+        <label>Part <select id="part"></select> <span id="part-val"></span></label>
+        <button type="button" id="next" aria-label="Next part">&rarr;</button>
+      </span>
+      <span class="choice" id="mover" role="group" aria-label="What moves the focus through the resist">
+        <span>Moved by</span>
+        <button type="button" data-mover="galvo" aria-pressed="true">Galvo mirrors</button>
+        <button type="button" data-mover="piezo" aria-pressed="false">Piezo stage</button>
+        <button type="button" data-mover="motor" aria-pressed="false">Motor stage</button>
+      </span>
+      <span id="note" role="status"></span>
+      <span id="light"></span>
+      <span id="mover-note"></span>
+      <span id="scale-note">Not to scale: a schematic. Sizes, distances, the tilt of the mirrors and the travel of the stages are chosen for the picture; only the light cone under the sample has its real angle, ±67° for NA&nbsp;1.4. Left out: the lenses that relay the beam from the galvo mirrors into the objective, the immersion oil, and all mounts and covers. A line is drawn at any power above zero; what really hardens depends on the threshold (module 4).</span>
+      <a id="open-lab" href="../../lab/index.html">Open a script in the print lab that drives each of these parts</a>
     </div>
   </div>
 
@@ -63,241 +81,269 @@
 </main>
 <footer class="site">Task T06 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
 <script src="../../assets/common.js"></script>
+<script src="../../assets/stage3d.js"></script>
 <script>
-// T06: the setup as a schematic, with the beam travelling through it.
-// The laser runs all the time; the AOM decides how much of its light goes on (the slider).
-// The drawing lives in its own 900 × 430 box and is fitted to the canvas.
-const canvas = document.getElementById("scene");
-const powerIn = document.getElementById("power");
-const powerVal = document.getElementById("power-val");
-const note = document.getElementById("note");
-const W = 900, H = 430, RAIL = 320, AXIS = 690, TOP = 96;
-const narrow = canvas.clientWidth > canvas.parentElement.clientWidth + 4;
-const IDLE = (narrow ? "Swipe the diagram sideways to follow the beam, and tap a part to see what it does." : "Point at a part to see what it does.")
-  + " The slider sets how much light the AOM lets through.";
+// Module 6: the setup as a 3D scene (assets/ENGINE.md), built by hand: a print job cannot show it.
+// The beam runs along an optical table from the femtosecond laser through the AOM and the beam
+// expander to the two galvo mirrors, which send it up through a beam splitter into the objective.
+// The objective looks up through a glass cover slip into a drop of resist (the usual oil-immersion
+// arrangement of the course: the light comes from below). The sample is held by the piezo stage,
+// which sits on the motor stage. A camera looks at the sample through the beam splitter.
+//
+// NOT TO SCALE, and the page says so: all sizes, distances, mirror tilts and stage travels are
+// chosen for the picture. One thing is real: the cone under the sample opens asin(1.4 / 1.52) = 67
+// degrees to each side (stage.laser). Every number shown in words comes from the text of this page.
+// Left out: the relay lenses between the galvo mirrors and the objective, the immersion oil, mounts.
+(async function () {
+  const $ = (id) => document.getElementById(id);
+  const ZB = 1.3;                                           // the height of the beam above the table
+  const P_LASER = [-7.3, 0, ZB], P_AOM = [-5.4, 0, ZB], P_E1 = [-3.7, 0, ZB], P_E2 = [-2.0, 0, ZB];
+  const P_G1 = [0.6, 0, ZB], P_G2 = [0.6, 2.6, ZB], P_BS = [0.6, 2.6, 2.35], P_CAM = [3.3, 2.6, 2.35];
+  const Z_BACK = 3.3, Z_LENS = 4.82, Z_GLASS = 5.03, Z_FOCUS = 5.13;          // the objective from its back to its front lens; the top of the cover slip; the focus
+  const AXIS = [P_G2[0], P_G2[1]];
+  const R_THIN = 0.07, R_WIDE = 0.28;                       // the beam before and after the expander
 
-// The parts: where to point (x, y, w, h), the name, and what the part does.
-const parts = [
-  { x: 36, y: 292, w: 128, h: 56, name: "Femtosecond laser", what: "emits pulses of about 100 fs at 780 nm, all the time." },
-  { x: 208, y: 292, w: 60, h: 100, name: "AOM", what: "the acousto-optic modulator: a fast shutter that also sets the power, within microseconds." },
-  { x: 300, y: 284, w: 110, h: 108, name: "Beam expander", what: "widens the beam so that it fills the back of the objective." },
-  { x: 432, y: 284, w: 90, h: 108, name: "Galvo mirrors", what: "two small mirrors that tilt to steer the beam in x and y, fast." },
-  { x: 410, y: 66, w: 92, h: 56, name: "Mirror", what: "folds the beam path over to the microscope." },
-  { x: 664, y: 70, w: 150, h: 52, name: "Beam splitter", what: "sends the laser down into the objective and lets the camera look along the same axis." },
-  { x: 656, y: 14, w: 68, h: 40, name: "Camera", what: "looks through the objective at the border between glass and resist, to find where writing starts." },
-  { x: 660, y: 146, w: 140, h: 102, name: "Objective", what: "focuses the beam into the resist; with oil immersion its numerical aperture is about 1.4." },
-  { x: 560, y: 262, w: 190, h: 34, name: "Resist on glass", what: "a drop of photoresist on a glass substrate. It hardens only in the focus." },
-  { x: 622, y: 298, w: 136, h: 34, name: "Piezo stage", what: "moves the sample in x, y and z with nanometre precision, over 100 to 300 µm." },
-  { x: 602, y: 334, w: 176, h: 34, name: "Motor stage", what: "carries the piezo stage over millimetres, for larger samples." },
-];
-let pointed = null;
-
-function view(w, h) {
-  const s = Math.min(w / W, h / H);
-  return { s, x: (w - W * s) / 2, y: (h - H * s) / 2 };
-}
-// Where the pointer is, in the drawing's own coordinates (CSS pixels: no devicePixelRatio here).
-function point(e) {
-  const rect = canvas.getBoundingClientRect(), v = view(canvas.clientWidth, canvas.clientHeight);
-  const x = (e.clientX - rect.left - v.x) / v.s, y = (e.clientY - rect.top - v.y) / v.s;
-  pointed = parts.find((p) => x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h) || null;
-  note.textContent = pointed ? pointed.name + ": " + pointed.what : IDLE;
-}
-canvas.addEventListener("pointermove", point);
-canvas.addEventListener("pointerdown", point);
-canvas.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") { pointed = null; note.textContent = IDLE; } });
-powerIn.addEventListener("input", () => { powerVal.textContent = powerIn.value + " %"; });
-powerVal.textContent = powerIn.value + " %";
-note.textContent = IDLE;
-
-Anim.loop(canvas, (ctx, t, w, h) => {
-  const power = Number(powerIn.value) / 100;
-  const ink = Anim.color("--ink"), mute = Anim.color("--mute"), line = Anim.color("--line"), accent = Anim.color("--accent");
-  const v = view(w, h);
-  ctx.save();
-  ctx.translate(v.x, v.y);
-  ctx.scale(v.s, v.s);
-  const text = (s, x, y, color, size, align, weight) => {
-    ctx.font = (weight || 500) + " " + (size || 14) + "px 'Instrument Sans', system-ui, sans-serif";
-    ctx.textAlign = align || "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = color;
-    ctx.fillText(s, x, y);
+  const PARTS = [
+    { name: "The whole setup", what: "follow the beam from the laser, on the left, to the focus in the resist. Choose a part, or step through them with the arrows." },
+    { name: "Femtosecond laser", what: "emits pulses of about 100 fs at 780 nm, all the time.", at: [-8.6, 0, ZB], size: 5, label: [-8.6, 0, 2.05], leader: [-10, -34] },
+    { name: "AOM", what: "the acousto-optic modulator: a fast shutter that also sets the power, within microseconds.", at: P_AOM, size: 3.4, label: [-5.4, 0, 1.75], leader: [-6, -40] },
+    { name: "Beam expander", what: "widens the beam so that it fills the back of the objective, which can then focus it to the smallest spot.", at: [-2.85, 0, ZB], size: 4, label: [-2.0, 0, 2.1], leader: [-10, -40] },
+    { name: "Galvo mirrors", what: "two small mirrors that tilt to steer the beam in x and y: fast, centimetres per second, but only within a few hundred micrometres.", at: [0.6, 1.3, ZB], size: 4.4, label: [0.6, 0, 1.9], leader: [40, -22] },
+    { name: "Beam splitter", what: "lets the laser pass up into the objective and sends the light that comes back from the sample to the camera.", at: P_BS, size: 3.4, label: [0.95, 2.6, 2.7], leader: [-70, -8] },
+    { name: "Camera", what: "looks through the objective at the border between glass and resist, to find where writing starts.", at: P_CAM, size: 3.6, label: [3.3, 2.6, 2.75], leader: [26, -26] },
+    { name: "Objective", what: "focuses the beam into the resist; with oil immersion its numerical aperture is about 1.4, a cone of ±67°.", at: [0.6, 2.6, 4.1], size: 4, label: [1.6, 2.6, 4.0], leader: [50, 14] },
+    { name: "Resist on glass", what: "a drop of photoresist on a glass substrate. It hardens only in the focus, where the structure grows.", at: [0.6, 2.6, 5.2], size: 2.6, label: [0.6, 2.6, 5.6], leader: [-40, -30] },
+    { name: "Piezo stage", what: "moves the sample in x, y and z with nanometre precision, over a range of 100 to 300 µm.", at: [0.6, 2.6, 4.9], size: 4.6, label: [2.1, 2.6, 4.95], leader: [50, -30] },
+    { name: "Motor stage", what: "carries the piezo stage over millimetres, for larger samples.", at: [0.6, 2.6, 4.6], size: 6.5, label: [3.2, 2.6, 4.6], leader: [40, 22] },
+  ];
+  const MOVERS = {
+    galvo: { title: "Galvo mirrors", note: "Galvo mirrors: the two mirrors tilt and the focus runs through the resting sample. Fast, centimetres per second, but only within a field of a few hundred micrometres.",
+      status: "the galvo mirrors steer the focus · the sample rests" },
+    piezo: { title: "Piezo stage", note: "Piezo stage: the beam rests and the stage moves the sample around the focus, in x, y and z, with nanometre precision over a range of 100 to 300 µm.",
+      status: "the piezo stage moves the sample · the beam rests" },
+    motor: { title: "Motor stage", note: "Motor stage: it travels millimetres. It carries the sample from one writing field to the next; inside each field the galvo mirrors write, and the AOM keeps the light off during the move.",
+      status: "the motor stage carries the sample to the next field" },
   };
-  const box = (x, y, bw, bh, r) => {
-    ctx.fillStyle = "#151a3a";
-    ctx.strokeStyle = "#4a5296";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.roundRect(x, y, bw, bh, r || 7); ctx.fill(); ctx.stroke();
-  };
-  const scan = Math.sin(t * 2.2);                 // the galvo mirrors, swinging
 
-  // the optical table, and the part that is pointed at
-  ctx.strokeStyle = line;
-  ctx.lineWidth = 1;
-  ctx.setLineDash([2, 6]);
-  ctx.beginPath(); ctx.moveTo(24, 404); ctx.lineTo(W - 24, 404); ctx.stroke();
-  ctx.setLineDash([]);
-  if (pointed) {
-    ctx.fillStyle = "rgba(143,151,255,.10)";
-    ctx.strokeStyle = "rgba(143,151,255,.55)";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.roundRect(pointed.x - 5, pointed.y - 5, pointed.w + 10, pointed.h + 10, 10); ctx.fill(); ctx.stroke();
+  // ---- what is written, and who moves: plain numbers, also for the tests of this page
+  // The pattern is given in the coordinates of the sample (its centre is 0, 0).
+  const HALF = 0.3, ROWS = 6, PITCH = 0.1, T_TOTAL = 11;
+  function pattern(mover) {
+    const segs = [];
+    const fields = mover === "motor" ? [-HALF / 2, HALF / 2] : [0], half = mover === "motor" ? HALF / 2 : HALF;
+    fields.forEach((c, f) => { for (let j = 0; j < ROWS; j++) { const y = (j - (ROWS - 1) / 2) * PITCH, d = j % 2 ? -1 : 1; segs.push({ a: [c - half * d, y], b: [c + half * d, y], field: f, centre: c }); } });
+    return segs;
   }
-
-  // the beam: full strength up to the AOM, then as much as the AOM lets through
-  const glowOf = (a) => "rgba(255,46,95," + a + ")";
-  const beam = (pts, alpha) => {                  // pts: [x, y, half width] along the beam
-    if (alpha <= 0) return;
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    for (let i = 0; i < pts.length - 1; i++) {
-      const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
-      const nx = -dy / len, ny = dx / len;
-      ctx.fillStyle = glowOf(0.5 * alpha);
-      ctx.beginPath();
-      ctx.moveTo(a[0] + nx * a[2], a[1] + ny * a[2]); ctx.lineTo(b[0] + nx * b[2], b[1] + ny * b[2]);
-      ctx.lineTo(b[0] - nx * b[2], b[1] - ny * b[2]); ctx.lineTo(a[0] - nx * a[2], a[1] - ny * a[2]);
-      ctx.fill();
-      ctx.strokeStyle = "rgba(255,170,190," + 0.55 * alpha + ")";
-      ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  const T_LINE = { galvo: 1.3, piezo: 1.3, motor: 0.6 }, T_MOVE = 1.4;
+  // Where everything is at the time t (seconds) of the cycle.
+  //   p        the focus in the coordinates of the sample      light     is the beam on after the AOM
+  //   galvo    how far the galvo mirrors have moved the focus off the axis
+  //   piezo, motor   how far each stage has moved the sample;  always  galvo − piezo − motor = p
+  //   written  for every line of the pattern, the share of it that is written
+  function pose(t, mover) {
+    const segs = pattern(mover), dt = T_LINE[mover];
+    t = ((t % T_TOTAL) + T_TOTAL) % T_TOTAL;
+    let clock = t, moving = 0, field = 0;
+    if (mover === "motor") {                                // field 1, the move, field 2
+      const first = ROWS * dt;
+      if (t >= first + T_MOVE) { field = 1; clock = t - T_MOVE; }
+      else if (t >= first) { moving = (t - first) / T_MOVE; clock = first; }
     }
-    ctx.restore();
-  };
-  const focus = [AXIS + 15 * scan, 281];
-  beam([[164, RAIL, 3], [238, RAIL, 3]], 1);
-  beam([[238, RAIL, 3], [318, RAIL, 3], [392, RAIL, 9], [476, RAIL, 9]], power);
-  beam([[476, RAIL, 9], [476, TOP, 9]], power);
-  beam([[476, TOP, 9], [AXIS, TOP, 9]], power);
-  beam([[AXIS, TOP, 9], [AXIS, 150, 9]], power);
-  beam([[AXIS, 244, 11], [focus[0], focus[1], 0.6]], power);
-
-  // the pulses, running along the beam
-  const path = [[164, RAIL], [476, RAIL], [476, TOP], [AXIS, TOP], [AXIS, 244], focus];
-  const lengths = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1]));
-  const total = lengths.reduce((a, b) => a + b, 0);
-  ctx.save();
-  ctx.globalCompositeOperation = "lighter";
-  for (let k = 0; k < 8; k++) {
-    let d = (t * 250 + (k * total) / 8) % total, i = 0;
-    while (d > lengths[i]) { d -= lengths[i]; i++; }
-    const a = path[i], b = path[i + 1], x = a[0] + ((b[0] - a[0]) * d) / lengths[i], y = a[1] + ((b[1] - a[1]) * d) / lengths[i];
-    if (x > 664 && x < 716 && y > 150 && y < 244) continue;      // inside the objective
-    const strength = i === 0 && x < 238 ? 1 : power;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, 9);
-    g.addColorStop(0, "rgba(255,255,255," + 0.9 * strength + ")");
-    g.addColorStop(0.4, glowOf(0.5 * strength));
-    g.addColorStop(1, glowOf(0));
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fill();
+    const n = Math.min(segs.length, clock / dt), i = Math.min(segs.length - 1, Math.floor(n)), f = Math.min(1, n - i);
+    const s = segs[i], p = [s.a[0] + (s.b[0] - s.a[0]) * f, s.a[1] + (s.b[1] - s.a[1]) * f];
+    const written = segs.map((seg, k) => (k < i ? 1 : k === i ? f : 0));
+    const done = n >= segs.length, light = !done && !moving;
+    let galvo = [0, 0], piezo = [0, 0], motor = [0, 0];
+    if (mover === "galvo") galvo = p;
+    else if (mover === "piezo") piezo = [-p[0], -p[1]];
+    else {
+      const u = moving * moving * (3 - 2 * moving), c0 = segs[0].centre, c1 = segs[segs.length - 1].centre;
+      const c = moving ? c0 + (c1 - c0) * u : segs[i].centre;
+      motor = [-c, 0];
+      galvo = moving ? [0, 0] : [p[0] - c, p[1]];
+      if (moving) { p[0] = c; p[1] = 0; }                   // the axis, between the fields
+    }
+    return { p, light, done, moving: !!moving, galvo, piezo, motor, written, segs };
   }
-  ctx.restore();
 
-  // what the camera sees: straight down the axis, through the beam splitter
-  ctx.strokeStyle = mute;
-  ctx.globalAlpha = 0.6;
-  ctx.lineWidth = 1.2;
-  ctx.setLineDash([3, 4]);
-  ctx.beginPath(); ctx.moveTo(AXIS + 13, 54); ctx.lineTo(AXIS + 13, 150); ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.globalAlpha = 1;
+  // ---- the page in words: it does not need the picture
+  const powerIn = $("power"), select = $("part");
+  let part = 0, mover = "galvo";
+  PARTS.forEach((x, i) => { const o = document.createElement("option"); o.value = i; o.textContent = i ? i + ". " + x.name : x.name; select.appendChild(o); });
+  const power = () => Number(powerIn.value) / 100;
+  const pct = (x) => (x * 100).toFixed(x > 0 && x < 0.1 ? 1 : 0) + "\u00a0%";
 
-  // --- the parts, from the laser to the sample
-  box(36, 292, 128, 56);
-  text("Femtosecond", 100, 312, ink, 14, "center", 600);
-  text("laser", 100, 330, ink, 14, "center", 600);
-  text("780 nm · 100 fs pulses", 100, 366, mute, 12.5);
+  const stage = await Stage3D.create("scene", { size: [14.5, 6, 6.6], target: [-2.4, 1.2, 2.7], azimuth: 24, elevation: 20, scaleBar: false, still: 7.8,
+    shadowSize: 20, orbit: { minElevation: 2, maxElevation: 80 },
+    label: "The beam path of a direct laser writing setup, not to scale." });
+  const THREE = stage.THREE, LOOK = Stage3D.look;
 
-  box(214, 300, 48, 40, 5);
-  ctx.strokeStyle = accent;                        // the sound wave inside the crystal
-  ctx.lineWidth = 1;
-  ctx.globalAlpha = 0.7;
-  for (let i = 0; i < 5; i++) { const x = 222 + i * 8 + ((t * 10) % 8); if (x < 258) { ctx.beginPath(); ctx.moveTo(x, 305); ctx.lineTo(x, 335); ctx.stroke(); } }
-  ctx.globalAlpha = 1;
-  text("AOM", 238, 366, ink, 14, "center", 600);
-  text("shutter and power", 238, 383, mute, 12.5);
-
-  const lens = (x, half) => {
-    ctx.fillStyle = "rgba(143,151,255,.28)";
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.ellipse(x, RAIL, half * 0.3 + 2, half, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  };
-  lens(318, 13);
-  lens(392, 24);
-  text("Beam expander", 355, 366, ink, 14, "center", 600);
-  text("fills the objective", 355, 383, mute, 12.5);
-
-  const mirror = (x, y, angle, half, glass) => {  // a mirror seen from the side
-    ctx.strokeStyle = glass ? accent : "#c7ccf2";
-    ctx.lineWidth = glass ? 3 : 4;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(x - Math.cos(angle) * half, y - Math.sin(angle) * half);
-    ctx.lineTo(x + Math.cos(angle) * half, y + Math.sin(angle) * half);
-    ctx.stroke();
-    ctx.lineCap = "butt";
-  };
-  mirror(476, RAIL, -Math.PI / 4 + 0.05 * scan, 20);
-  ctx.strokeStyle = mute;                          // the swing of the galvo mirror
-  ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.arc(476, RAIL, 30, Math.PI * 0.12, Math.PI * 0.38); ctx.stroke();
-  text("Galvo mirrors", 476, 366, ink, 14, "center", 600);
-  text("steer x and y", 476, 383, mute, 12.5);
-
-  mirror(476, TOP, -Math.PI / 4, 20);
-  text("Mirror", 448, TOP - 4, ink, 14, "right", 600);
-  mirror(AXIS, TOP, Math.PI / 4, 24, true);
-  text("Beam splitter", 722, TOP - 4, ink, 14, "left", 600);
-
-  box(656, 14, 68, 40);
-  text("Camera", AXIS, 34, ink, 13.5, "center", 600);
-
-  ctx.fillStyle = "#1b2148";                       // the objective: a barrel that narrows to its front lens
-  ctx.strokeStyle = "#5a63b0";
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(664, 150); ctx.lineTo(716, 150); ctx.lineTo(716, 214); ctx.lineTo(702, 244); ctx.lineTo(678, 244); ctx.lineTo(664, 214);
-  ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = "#39407a";
-  ctx.beginPath(); ctx.moveTo(664, 168); ctx.lineTo(716, 168); ctx.moveTo(664, 200); ctx.lineTo(716, 200); ctx.stroke();
-  text("Objective", 728, 188, ink, 14, "left", 600);
-  text("NA ≈ 1.4", 728, 205, mute, 12.5, "left");
-
-  // the sample: a drop of resist on glass, and the focus writing a line in it
-  ctx.fillStyle = "rgba(242,201,76,.22)";
-  ctx.strokeStyle = "rgba(246,214,112,.6)";
-  ctx.lineWidth = 1.2;
-  ctx.beginPath(); ctx.ellipse(AXIS, 290, 46, 26, 0, Math.PI, Math.PI * 2); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "rgba(170,180,255,.5)";
-  ctx.fillRect(630, 290, 120, 6);
-  if (power > 0) {
-    ctx.strokeStyle = "rgba(236,239,255," + (0.35 + 0.6 * power) + ")";
-    ctx.lineWidth = 2.5;
-    ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(AXIS - 15, 283); ctx.lineTo(focus[0], 283); ctx.stroke();
-    ctx.lineCap = "butt";
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    const g = ctx.createRadialGradient(focus[0], focus[1], 0, focus[0], focus[1], 15);
-    g.addColorStop(0, "rgba(255,255,255," + 0.95 * power + ")");
-    g.addColorStop(0.3, glowOf(0.6 * power));
-    g.addColorStop(1, glowOf(0));
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(focus[0], focus[1], 15, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
+  // ---- helpers: everything is a plain mesh of the stage, moved with numbers
+  const METAL = Stage3D.materials.silver({ color: "#8087b8", metalness: 0.55, roughness: 0.5, envMapIntensity: 0.6 });
+  const DARK = Stage3D.materials.silver({ color: "#2b3160", metalness: 0.35, roughness: 0.65, envMapIntensity: 0.4 });
+  const MIRROR = Stage3D.materials.silver({ roughness: 0.12 });
+  const Y = new THREE.Vector3(0, 1, 0);
+  function put(mesh, at, parent) { mesh.position.set(at[0], at[1], at[2]); if (parent) parent.add(mesh); return mesh; }
+  const box = (size, at, material, parent) => put(stage.mesh(new THREE.BoxGeometry(size[0], size[1], size[2]), material), at, parent);
+  function aim(mesh, d) { const l = Math.hypot(d[0], d[1], d[2]) || 1; mesh.quaternion.setFromUnitVectors(Y, new THREE.Vector3(d[0] / l, d[1] / l, d[2] / l)); return l; }
+  function post(at, radius) {                               // a post from the table up to a part
+    const m = stage.mesh(new THREE.CylinderGeometry(radius || 0.09, radius || 0.09, at[2], 16), DARK);
+    aim(m, [0, 0, 1]); return put(m, [at[0], at[1], at[2] / 2]);
   }
-  text("Resist on glass", 620, 278, ink, 14, "right", 600);
+  // a square frame around the optical axis: an outline turned in four steps
+  function frame(inner, outer, z0, z1, material, parent) {
+    const g = new THREE.LatheGeometry([[inner, z0], [outer, z0], [outer, z1], [inner, z1], [inner, z0]].map((p) => new THREE.Vector2(p[0] * Math.SQRT2, p[1])), 4);
+    g.rotateX(Math.PI / 2); g.rotateZ(Math.PI / 4);
+    const m = stage.mesh(g, material); m.material.flatShading = true; m.material.needsUpdate = true;
+    return put(m, [AXIS[0], AXIS[1], 0], parent);
+  }
+  // a piece of the beam: a glowing rod from a to b (r0 at a, r1 at b), set again whenever its ends move
+  function beam(r0, r1) {
+    const material = new THREE.MeshBasicMaterial({ color: LOOK.laser, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending });
+    const m = stage.mesh(new THREE.CylinderGeometry(r1, r0, 1, 20, 1, true), material, { castShadow: false, receiveShadow: false });
+    const core = stage.mesh(new THREE.CylinderGeometry(r1 * 0.35, r0 * 0.35, 1, 12, 1, true), new THREE.MeshBasicMaterial({ color: LOOK.hot, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }), { castShadow: false, receiveShadow: false });
+    const item = { set(a, b) { [m, core].forEach((x) => { const l = aim(x, [b[0] - a[0], b[1] - a[1], b[2] - a[2]]); x.scale.set(1, l, 1); x.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); }); return item; },
+      power(p) { m.material.opacity = 0.75 * p; core.material.opacity = 0.8 * p; m.visible = core.visible = p > 0; return item; } };
+    return item;
+  }
 
-  box(622, 298, 136, 34);
-  text("Piezo stage", AXIS, 315, ink, 13.5, "center", 600);
-  box(602, 334, 176, 34);
-  text("Motor stage", AXIS, 351, ink, 13.5, "center", 600);
+  // ---- the table and the parts on it
+  stage.substrate({ shape: "slab", size: [16, 7.5], center: [-2.4, 1.2], thickness: 0.5, material: "silicon", grid: 0.5, fade: false });
+  box([2.6, 1.5, 1.5], [-8.6, 0, ZB - 0.1], DARK);                                            // the laser
+  box([0.06, 0.5, 0.5], [-7.31, 0, ZB], METAL);
+  box([0.8, 0.6, 0.6], P_AOM, Stage3D.materials.glass({ opacity: 0.3 })); post([P_AOM[0], 0, ZB - 0.3], 0.16);   // the AOM: a crystal on a mount
+  box([0.82, 0.62, 0.12], [P_AOM[0], 0, ZB - 0.36], METAL);
+  function lens(at, radius) {
+    const g = stage.mesh(new THREE.SphereGeometry(1, 32, 20), Stage3D.materials.glass({ opacity: 0.32 }), { layer: at[2] });
+    g.scale.set(radius * 0.22, radius, radius); put(g, at);
+    const ring = stage.mesh(new THREE.TorusGeometry(radius, 0.05, 10, 40), METAL); ring.rotation.y = Math.PI / 2; put(ring, at);
+    post([at[0], at[1], at[2] - radius]);
+  }
+  lens(P_E1, 0.34); lens(P_E2, 0.6);
+  function mirror(at, radius) { return put(stage.mesh(new THREE.CylinderGeometry(radius, radius, 0.07, 36), MIRROR), at); }
+  const galvo1 = mirror(P_G1, 0.5), galvo2 = mirror(P_G2, 0.5);
+  post([P_G1[0], P_G1[1], ZB - 0.2], 0.2);                                                    // the motor of the first mirror: its axis is upright
+  const motor2 = stage.mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.8, 20), DARK); aim(motor2, [1, 0, 0]); put(motor2, [P_G2[0] + 0.85, P_G2[1], ZB]);   // the second one: its axis lies along x
+  post([P_G2[0] + 0.95, P_G2[1], ZB - 0.2]);
+  const splitter = box([1.0, 0.9, 0.05], P_BS, Stage3D.materials.glass({ opacity: 0.3 }));
+  aim(splitter, [0, 1, 0]); splitter.rotation.set(0, -Math.PI / 4, 0);                        // its normal is (1, 0, 1) / √2: light from above goes to the camera
+  post([P_BS[0] - 0.75, P_BS[1], P_BS[2]], 0.06); box([0.7, 0.08, 0.08], [P_BS[0] - 0.42, P_BS[1] + 0.45, P_BS[2] - 0.3], DARK);
+  box([1.1, 0.8, 0.8], [P_CAM[0] + 0.3, P_CAM[1], P_CAM[2]], DARK); post([P_CAM[0] + 0.3, P_CAM[1], P_CAM[2] - 0.4], 0.12);
+  const tube = stage.mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.5, 24), METAL); aim(tube, [1, 0, 0]); put(tube, [P_CAM[0] - 0.45, P_CAM[1], P_CAM[2]]);
+  const sight = stage.mesh(new THREE.CylinderGeometry(0.02, 0.02, 1, 8), new THREE.MeshBasicMaterial({ color: LOOK.mute, transparent: true, opacity: 0.7 }), { castShadow: false });
+  aim(sight, [1, 0, 0]); sight.scale.set(1, P_CAM[0] - 0.7 - P_BS[0], 1); put(sight, [(P_BS[0] + P_CAM[0] - 0.7) / 2, P_BS[1], P_BS[2]]);   // what the camera sees
+  // the objective: a barrel that narrows to its front lens, looking up
+  const barrel = stage.mesh(new THREE.LatheGeometry([[0, Z_BACK], [0.62, Z_BACK], [0.62, 4.35], [0.9, 4.5], [0.9, Z_LENS - 0.06], [0.76, Z_LENS], [0, Z_LENS]].map((p) => new THREE.Vector2(p[0], p[1])), 48), METAL);
+  barrel.geometry.rotateX(Math.PI / 2); put(barrel, [AXIS[0], AXIS[1], 0]);
+  box([0.14, 1.9, 0.14], [AXIS[0], AXIS[1] + 1.45, 3.75], DARK); post([AXIS[0], AXIS[1] + 2.4, 3.8], 0.14);       // its holder
 
-  text("Light after the AOM: " + Math.round(power * 100) + " %" + (power === 0 ? " (the laser still runs; nothing is written)" : ""), 36, 30, mute, 13, "left");
-  ctx.restore();
-});
+  // ---- the stages and the sample: the motor stage carries the piezo stage, which carries the sample
+  const motorStage = new THREE.Group(), piezoStage = new THREE.Group(), sample = new THREE.Group();
+  stage.scene.add(motorStage); motorStage.add(piezoStage); piezoStage.add(sample);
+  frame(2.0, 2.75, 4.2, 4.42, DARK);                                                          // the base, which does not move
+  [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach((c) => post([AXIS[0] + 2.4 * c[0], AXIS[1] + 2.4 * c[1], 4.2], 0.13));
+  frame(1.75, 2.6, 4.44, 4.74, METAL, motorStage);
+  frame(1.02, 1.7, 4.76, 4.95, Stage3D.materials.silver({ color: "#b9bfe6", metalness: 0.5, roughness: 0.45, envMapIntensity: 0.6 }), piezoStage);
+  const slip = stage.mesh(new THREE.CylinderGeometry(1.12, 1.12, 0.08, 48), Stage3D.materials.glass({ opacity: 0.26 }), { layer: Z_GLASS });
+  aim(slip, [0, 0, 1]); put(slip, [AXIS[0], AXIS[1], Z_GLASS - 0.04], sample);
+  const drop = stage.mesh(new THREE.SphereGeometry(0.85, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2), "resist", { layer: Z_GLASS + 0.2, castShadow: false });
+  drop.geometry.rotateX(Math.PI / 2); drop.scale.set(1, 1, 0.5); put(drop, [AXIS[0], AXIS[1], Z_GLASS], sample);
+  const rows = [];
+  for (let i = 0; i < 2 * ROWS; i++) rows.push(put(stage.mesh(new THREE.BoxGeometry(1, 0.035, 0.06), "polymer"), [0, 0, Z_FOCUS], sample));
+
+  // ---- the light
+  const beams = { laser: beam(R_THIN, R_THIN).set(P_LASER, P_AOM), aom: beam(R_THIN, R_THIN).set(P_AOM, P_E1), expander: beam(R_THIN, R_WIDE).set(P_E1, P_E2),
+    wide: beam(R_WIDE, R_WIDE).set(P_E2, P_G1), between: beam(R_WIDE, R_WIDE).set(P_G1, P_G2), up: beam(R_WIDE, R_WIDE).set(P_G2, [AXIS[0], AXIS[1], Z_BACK]) };
+  const cone = stage.laser({ na: 1.4, n: 1.52, from: "below", length: Z_FOCUS - Z_LENS, beyond: 0.22, fade: 1, falloff: 0.5, voxel: [0.07, 0.17] });
+  // the pulses: bright beads that run along the beam (their length and their distance are not to scale)
+  const PATH = [P_LASER, P_AOM, P_E1, P_E2, P_G1, P_G2, [AXIS[0], AXIS[1], Z_BACK]], LEN = [];
+  let total = 0;
+  for (let i = 1; i < PATH.length; i++) { const l = Math.hypot(PATH[i][0] - PATH[i - 1][0], PATH[i][1] - PATH[i - 1][1], PATH[i][2] - PATH[i - 1][2]); LEN.push(l); total += l; }
+  const BEADS = 7, beads = stage.spheres({ size: 0.16, material: new THREE.MeshBasicMaterial({ color: LOOK.hot }), capacity: BEADS, detail: 10 });
+  for (let i = 0; i < BEADS; i++) beads.add([0, 0, -9]);
+
+  // ---- the names in the picture: all of them on a wide stage, on a narrow one only that of the chosen part
+  const labels = PARTS.map((x) => (x.at ? stage.label(x.label, x.name, { leader: x.leader }) : null));
+  function showLabels() { const wide = stage.canvas.clientWidth >= 700; labels.forEach((l, i) => { if (l) l.show(wide || i === part); }); }
+  window.addEventListener("resize", showLabels);
+
+  function tell() {
+    const p = power(), x = PARTS[part], m = MOVERS[mover];
+    $("power-val").textContent = pct(p);
+    $("light").textContent = "Light after the AOM: " + pct(p) + " of what the laser emits. Two-photon absorption in the focus: " + pct(p * p) + " of its full value (it follows the power squared)."
+      + (p === 0 ? " The laser still runs; nothing is written." : "");
+    $("part-val").textContent = part ? part + " of " + (PARTS.length - 1) : "";
+    $("note").textContent = x.name + ": " + x.what;
+    $("mover-note").textContent = m.note;
+    select.value = part;
+    document.querySelectorAll("#mover button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mover === mover)));
+    showLabels();
+    stage.describe("The beam path of a direct laser writing setup, not to scale. On an optical table the beam runs from the femtosecond laser through the AOM, which lets " + Math.round(p * 100)
+      + " percent of the light pass, through the beam expander to the two galvo mirrors. They send it up through a beam splitter into the objective, which focuses it from below, through a glass cover slip, into a drop of resist. "
+      + "The sample is held by the piezo stage, which sits on the motor stage; a camera looks at it through the beam splitter. " + m.note + (part ? " Shown now: " + x.name + ", " + x.what : ""));
+    stage.invalidate();
+  }
+  function choosePart(i, jump) {
+    part = (i + PARTS.length) % PARTS.length;
+    const x = PARTS[part];
+    if (x.at) stage.setView({ target: x.at, size: x.size }, jump); else stage.resetView();
+    tell();
+  }
+  function chooseMover(name) { mover = name; tell(); stage.setTime(0); }
+  select.addEventListener("change", () => choosePart(Number(select.value)));
+  $("prev").addEventListener("click", () => choosePart(part - 1));
+  $("next").addEventListener("click", () => choosePart(part + 1));
+  document.querySelectorAll("#mover button").forEach((b) => b.addEventListener("click", () => chooseMover(b.dataset.mover)));
+  powerIn.addEventListener("input", tell);
+
+  const TILT = 0.5;                                         // radians of mirror tilt per unit of deflection: chosen for the picture
+  stage.onFrame((t) => {
+    const p = power(), s = pose(t, mover), on = s.light && p > 0, after = s.moving ? 0 : p;
+    // the stages and what is written on the sample
+    motorStage.position.set(s.motor[0], s.motor[1], 0);
+    piezoStage.position.set(s.piezo[0], s.piezo[1], 0);
+    rows.forEach((row, k) => {
+      const seg = s.segs[k], f = seg && p > 0 ? s.written[k] : 0;
+      row.visible = f > 0;
+      if (f > 0) { row.scale.set(Math.abs(seg.b[0] - seg.a[0]) * f, 1, 1); row.position.set(AXIS[0] + seg.a[0] + (seg.b[0] - seg.a[0]) * f / 2, AXIS[1] + seg.a[1], Z_FOCUS); }
+    });
+    // the mirrors: the first turns about the upright axis and steers x, the second about the x axis and steers y
+    const a1 = (3 * Math.PI) / 4 + TILT * s.galvo[0], a2 = Math.PI / 4 + TILT * s.galvo[1];
+    aim(galvo1, [Math.cos(a1), Math.sin(a1), 0]);
+    aim(galvo2, [0, -Math.cos(a2), Math.sin(a2)]);
+    const focus = [AXIS[0] + s.galvo[0], AXIS[1] + s.galvo[1], Z_FOCUS];
+    beams.up.set(P_G2, [AXIS[0] + s.galvo[0] * 0.5, AXIS[1] + s.galvo[1] * 0.5, Z_BACK]);
+    ["aom", "expander", "wide", "between", "up"].forEach((k) => beams[k].power(after));
+    cone.show(after > 0).focusAt(focus).setPower(after);
+    // the pulses
+    for (let i = 0; i < BEADS; i++) {
+      let d = (t * 3.2 + (i * total) / BEADS) % total, k = 0;
+      while (k < LEN.length - 1 && d > LEN[k]) { d -= LEN[k]; k++; }
+      const a = PATH[k], b = PATH[k + 1], u = d / LEN[k], strength = k === 0 ? 1 : after;
+      beads.move(i, strength > 0 ? [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u] : [0, 0, -9], { scale: 0.5 + 0.5 * strength });
+    }
+    const m = MOVERS[mover];
+    stage.status(p === 0 ? "the AOM lets no light pass · nothing is written" : s.done ? "written · " + m.title.toLowerCase() : s.moving ? m.status + " · light off" : mover === "motor" ? "field " + (s.segs[Math.min(s.segs.length - 1, s.written.filter((f) => f >= 1).length)].field + 1) + " of 2 · the galvo mirrors write" : m.status, on ? "laser" : "accent");
+  });
+  beams.laser.power(1);
+  choosePart(0, true);
+
+  // the job of the link: each command with the part that carries it out
+  const SCRIPT = ["% One line per part of the setup.", "LaserPower 40        % the AOM lets 40 % of the light pass", "ScanSpeed 10000      % µm/s: the speed of the focus", "",
+    "GalvoScanMode        % the galvo mirrors move the focus", "-10 0 0.2", "10 0 0.2", "Write", "",
+    "PiezoScanMode        % the piezo stage moves the sample", "ScanSpeed 100", "-10 2 0.2", "10 2 0.2", "Write", "",
+    "MoveStageX 50        % the motor stage carries the sample on by 50 µm", "GalvoScanMode", "ScanSpeed 10000", "-10 0 0.2", "10 0 0.2", "Write"].join("\n");
+  function base64Url(text) {                               // as assets/lab/lab.js reads it: base64url of the UTF-8 text
+    const bytes = new TextEncoder().encode(text); let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  $("open-lab").href = "../../lab/index.html#script=" + base64Url(SCRIPT) + "&objective=63x&resist=ip-dip";
+
+  window.DLWModule = { stage: stage, script: SCRIPT, pose: pose, parts: PARTS, total: T_TOTAL, choosePart: (i) => choosePart(i, true), chooseMover: chooseMover,
+    get part() { return part; }, get mover() { return mover; },
+    get shown() { return { motor: [motorStage.position.x, motorStage.position.y], piezo: [piezoStage.position.x, piezoStage.position.y], rows: rows.filter((r) => r.visible).length } } };
+})();
 </script>
 </body>
 </html>
