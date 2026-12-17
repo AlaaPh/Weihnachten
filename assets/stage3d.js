@@ -1,0 +1,1869 @@
+// Stage3D: the shared 3D stage of the DLW course.
+//
+// A page includes ONLY this file (after assets/common.js). It loads the three.js bundle
+// (assets/vendor/three.min.js) by itself, on demand, and gives the page a small kit for scenes of
+// direct laser writing: a substrate, a volume of liquid resist, a laser with its real cone, written
+// lines with the cross-section of a voxel, a dose isosurface, labels and a scale bar.
+//
+//     const stage = await Stage3D.create(canvas, { size: 12, target: [0, 0, 1.5] });
+//     stage.substrate({ shape: "disc", size: 12 });
+//     const lines = stage.lines({ width: 0.26, height: 0.62 });
+//     lines.add([-2, 0, 0.31], [2, 0, 0.31]);
+//     stage.onFrame((t) => { lines.setProgress(t); });
+//
+// The reference, with every function, two complete examples and the rules, is assets/ENGINE.md.
+//
+// The conventions:
+//   * z is the optical axis and points up. Lengths are in the unit the page chooses (micrometres
+//     unless it says otherwise); the scale bar follows.
+//   * The canvas is transparent: the dark stage of the look (the .animation box) shows through.
+//   * It behaves like Anim.loop of assets/common.js: a <button data-play> in the same .animation
+//     toggles Pause/Play, it starts paused under prefers-reduced-motion, rests while scrolled out
+//     of view, and draws a frame only when something changed.
+//   * Without WebGL, Stage3D.create resolves to a stub with the same methods that does nothing,
+//     and the canvas shows a short notice. Nothing is written to the console as an error.
+(function () {
+  "use strict";
+
+  const SELF = document.currentScript ? document.currentScript.src : "";
+  const THREE_URL = SELF ? new URL("vendor/three.min.js", SELF).href : "assets/vendor/three.min.js";
+  let T = null; // window.THREE, once the bundle has loaded
+
+  // ------------------------------------------------------------------ the look
+  // The colours of the course. The first group are tokens of assets/style.css and are read from
+  // the page (see readTokens), so a change there arrives here; the values below are the
+  // fallback. The second group belongs to the 3D pictures and is defined here, once.
+  const LOOK = {
+    stage: "#0a0d1b",        // --stage   the dark background every animation sits on
+    laser: "#ff2e5f",        // --laser   the laser, the only red thing
+    glow: "#ff7a9a",         // --glow    its halo
+    resist: "#f2c94c",       // --resist  liquid photoresist (amber), always at low opacity
+    accent: "#8f97ff",       // --accent
+    ink: "#eceef8",          // --ink
+    mute: "#9ba2c4",         // --mute
+
+    polymer: "#f2f5ff",      // written polymer where the light falls on it ...
+    polymerShade: "#7078e8", // ... and in its own shade: a cool white with a violet shadow
+    hot: "#ffeef2",          // resist the focus has just exposed: pink-white
+    latent: "#b0965c",       // exposed but still inside the liquid resist: a faint amber
+    glass: "#8792f0",        // glass: a faint blue-violet
+    gold: [1.0, 0.766, 0.336],     // metals: the reflectance at normal incidence, linear RGB
+    silver: [0.972, 0.96, 0.915],
+    silicon: [0.33, 0.34, 0.4],
+  };
+  const TOKENS = { stage: "--stage", laser: "--laser", glow: "--glow", resist: "--resist", accent: "--accent", ink: "--ink", mute: "--mute" };
+  let tokensRead = false;
+  // Like Anim.color: the look defines its colours with light-dark(), so the browser resolves them
+  // on a hidden element; a stage is dark in both themes, so it is always the dark value.
+  function readTokens() {
+    if (tokensRead || !document.body) return;
+    tokensRead = true;
+    const rootStyle = getComputedStyle(document.documentElement);
+    Object.keys(TOKENS).forEach(function (key) {
+      if (!rootStyle.getPropertyValue(TOKENS[key]).trim()) return; // the page has no such token
+      const probe = document.createElement("span");
+      probe.style.cssText = "display:none;color-scheme:dark;color:var(" + TOKENS[key] + ")";
+      document.body.appendChild(probe);
+      const m = getComputedStyle(probe).color.match(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/);
+      probe.remove();
+      if (m) LOOK[key] = "#" + [m[1], m[2], m[3]].map(function (v) { return (+v).toString(16).padStart(2, "0"); }).join("");
+    });
+  }
+  // A colour of the look as three.js wants it (linear RGB inside the renderer).
+  function color(c) {
+    if (c && c.isColor) return c.clone();
+    if (Array.isArray(c)) return new T.Color().setRGB(c[0], c[1], c[2]);
+    return new T.Color(LOOK[c] || c);
+  }
+
+  // ------------------------------------------------------------------ small helpers
+  const clamp = function (v, lo, hi) { return Math.min(hi, Math.max(lo, v)); };
+  const RAD = Math.PI / 180;
+  const v3 = function (p) { return p && p.isVector3 ? p : new T.Vector3(p[0], p[1], p[2] || 0); };
+  const pick = function (v, fallback) { return v === undefined || v === null ? fallback : v; };
+
+  // The half angle of the light cone of an objective, in degrees: NA = n sin(angle).
+  // NA 1.4 in oil, glass or resist (n = 1.52): 67.1 degrees. NA 0.5 in air: 30 degrees.
+  function coneAngle(na, n) { return Math.asin(clamp(na / (n || 1), 0, 1)) / RAD; }
+
+  // The size of the focal volume of two-photon excitation: the full width at half maximum of the
+  // SQUARED intensity, across and along the optical axis, after W. R. Zipfel, R. M. Williams,
+  // W. W. Webb, Nat. Biotechnol. 21, 1369 (2003), in the units of the wavelength. It is an
+  // estimate of the focus, not of what hardens: the hardened voxel also depends on how far the
+  // dose is above the threshold (module 4). The course's own numbers for NA 1.4 (0.26 x 0.62 um)
+  // are the default of stage.laser and of stage.lines; use those where the text uses them.
+  function voxelSize(o) {
+    const na = o.na, n = o.n || 1, lambda = pick(o.wavelength, 0.78);
+    const k = 2 * Math.sqrt(Math.LN2); // from the 1/e radius of a Gaussian to its full width at half maximum
+    const wxy = na <= 0.7 ? (0.32 * lambda) / (Math.SQRT2 * na) : (0.325 * lambda) / (Math.SQRT2 * Math.pow(na, 0.91));
+    const wz = ((0.532 * lambda) / Math.SQRT2) / (n - Math.sqrt(Math.max(n * n - na * na, 1e-9)));
+    return [k * wxy, k * wz];
+  }
+
+  // ------------------------------------------------------------------ loading three.js, and WebGL
+  let loading = null;
+  function loadThree() {
+    if (window.THREE && window.THREE.WebGLRenderer) return Promise.resolve(window.THREE);
+    if (!loading) {
+      loading = new Promise(function (resolve, reject) {
+        const s = document.createElement("script");
+        s.src = THREE_URL;
+        s.async = true;
+        s.onload = function () { if (window.THREE) resolve(window.THREE); else reject(new Error("three.js did not start")); };
+        s.onerror = function () { reject(new Error("three.js could not be loaded from " + THREE_URL)); };
+        document.head.appendChild(s);
+      });
+    }
+    return loading;
+  }
+  // three.js writes console.error when it cannot get a context, and the site's check fails a page
+  // on any console error. So the question is asked here, quietly, on a throw-away canvas.
+  let webgl = null;
+  function hasWebGL() {
+    if (webgl !== null) return webgl;
+    try {
+      const gl = document.createElement("canvas").getContext("webgl2");
+      webgl = !!gl;
+      const lose = gl && gl.getExtension("WEBGL_lose_context");
+      if (lose) lose.loseContext(); // a page may hold only a handful of contexts: give this one back
+    } catch (e) { webgl = false; }
+    return webgl;
+  }
+
+  // ------------------------------------------------------------------ materials
+  // Every surface is a physically based material lit by the studio below. A factory makes a new
+  // material each time: Stage3D.materials.gold({ roughness: 0.4 }). A stage also takes the bare
+  // name or the factory itself: stage.mesh(geometry, "gold").
+  //
+  // Glass and liquid resist are clear bodies: you see through them, and yet their surface mirrors
+  // the lamps at full strength. A plain transparent material cannot do that (its reflections fade
+  // with its opacity), so "glassy" rewrites the last step of the shader: the body is blended in by
+  // its opacity, more at grazing angles (the rim that makes a volume readable), and the
+  // reflections are added on top.
+  function glassy(material, rim) {
+    material.transparent = true;
+    material.depthWrite = false;
+    material.premultipliedAlpha = true; // the colour below is already multiplied by its coverage
+    material.side = T.DoubleSide;       // three.js then draws the far faces first, the near ones second
+    material.userData.glassy = { value: 1 }; // stage.resist().setOpacity scales the body with this
+    const body = material.userData.glassy;
+    material.onBeforeCompile = function (shader) {
+      shader.uniforms.uBody = body;
+      shader.fragmentShader = shader.fragmentShader
+        .replace("void main() {", "uniform float uBody;\nvoid main() {")
+        .replace("#include <opaque_fragment>", [
+          "float gFacing = saturate( abs( dot( normal, normalize( vViewPosition ) ) ) );",
+          "float gBody = saturate( diffuseColor.a * uBody * ( 1.0 + " + rim.toFixed(2) + " * pow( 1.0 - gFacing, 3.0 ) ) );",
+          "vec3 gMirror = totalSpecular * min( 1.0, uBody * 4.0 );",
+          "gl_FragColor = vec4( ( totalDiffuse + totalEmissiveRadiance ) * gBody + gMirror, saturate( gBody + max( gMirror.r, max( gMirror.g, gMirror.b ) ) ) );",
+        ].join("\n"))
+        .replace("#include <premultiplied_alpha_fragment>", "");
+    };
+    material.customProgramCacheKey = function () { return "s3d-glassy-" + rim; };
+    return material;
+  }
+  function standard(base, o) { return new T.MeshStandardMaterial(Object.assign(base, o || {})); }
+  const materials = {
+    // Written and developed polymer: a cool white. Its violet shade comes from the light of the
+    // studio, not from the material.
+    polymer(o) { return standard({ color: color("polymer"), roughness: 0.36, metalness: 0 }, o); },
+    // Exposed resist that still sits in the liquid: its refractive index differs from the liquid's
+    // by a few hundredths only, so it is faint.
+    latent(o) { return standard({ color: color("latent"), roughness: 0.9, metalness: 0, envMapIntensity: 0.5 }, o); },
+    glass(o) { return glassy(standard({ color: color("glass"), roughness: 0.06, metalness: 0, opacity: 0.1 }, o), 2.2); },
+    resist(o) { return glassy(standard({ color: color("resist"), roughness: 0.16, metalness: 0, opacity: 0.11 }, o), 1.6); },
+    gold(o) { return standard({ color: color(LOOK.gold), roughness: 0.3, metalness: 1 }, o); },
+    silver(o) { return standard({ color: color(LOOK.silver), roughness: 0.28, metalness: 1 }, o); },
+    // A polished wafer: a dark, slightly blue mirror.
+    silicon(o) { return standard({ color: color(LOOK.silicon), roughness: 0.2, metalness: 1 }, o); },
+  };
+  Object.keys(materials).forEach(function (name) {
+    const make = materials[name];
+    materials[name] = function (o) {
+      if (!T) throw new Error("Stage3D.materials can be used once Stage3D.create() has resolved");
+      const m = make(o);
+      m.name = name;
+      return m;
+    };
+    materials[name].materialName = name;
+  });
+
+  // ------------------------------------------------------------------ the studio
+  // What the surfaces mirror, and the soft light they are lit by: a dark room in the colours of
+  // the look, with a large soft lamp above and to the left (the key), a violet wall opposite (the
+  // shade of the polymer) and a narrow lamp behind (a rim on edges). It is drawn once into a
+  // small cube map and blurred for rough surfaces (three.js calls this a PMREM). z is up.
+  function studio(renderer) {
+    const room = new T.Scene();
+    const lamp = function (rgb, power, size, at) {
+      const m = new T.Mesh(new T.BoxGeometry(size[0], size[1], size[2]),
+        new T.MeshBasicMaterial({ color: new T.Color().setRGB(rgb[0] * power, rgb[1] * power, rgb[2] * power) }));
+      m.position.set(at[0], at[1], at[2]);
+      m.lookAt(0, 0, 0);
+      room.add(m);
+    };
+    // the walls: a sphere seen from inside, deep navy below, violet around, a cool grey above
+    const dome = new T.SphereGeometry(40, 32, 16);
+    dome.rotateX(Math.PI / 2); // the poles of the sphere onto the z axis
+    const p = dome.attributes.position, shade = new Float32Array(p.count * 3);
+    const violet = color("polymerShade"), navy = color("stage"), top = new T.Color().setRGB(0.5, 0.56, 0.78), c = new T.Color();
+    for (let i = 0; i < p.count; i++) {
+      const up = p.getZ(i) / 40; // -1 below, 0 at the horizon, 1 above
+      if (up < 0) c.copy(violet).multiplyScalar(0.55).lerp(navy, Math.min(1, -up * 1.6));
+      else c.copy(violet).multiplyScalar(0.55).lerp(top, Math.pow(up, 0.8));
+      shade[i * 3] = c.r; shade[i * 3 + 1] = c.g; shade[i * 3 + 2] = c.b;
+    }
+    dome.setAttribute("color", new T.BufferAttribute(shade, 3));
+    room.add(new T.Mesh(dome, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide })));
+    lamp([1.0, 0.97, 0.93], 9, [26, 18, 0.5], [-16, -20, 26]);   // the key: large, soft, a little warm
+    lamp([0.72, 0.76, 1.0], 5, [3, 22, 0.5], [22, 20, 9]);       // the rim: narrow and cool, behind
+    lamp([0.44, 0.47, 0.91], 1.6, [30, 16, 0.5], [26, -14, 3]);  // the fill: the violet of the shade
+    const pmrem = new T.PMREMGenerator(renderer);
+    const target = pmrem.fromScene(room, 0.035, 0.1, 100);
+    pmrem.dispose();
+    room.traverse(function (obj) { if (obj.isMesh) { obj.geometry.dispose(); obj.material.dispose(); } });
+    return target;
+  }
+
+  // ------------------------------------------------------------------ the picture, pass by pass
+  // A frame is made in four steps:
+  //   1. the scene, into an off-screen picture with a wide brightness range and 4x anti-aliasing;
+  //   2. the laser light, added on top by a shader that knows the depth of the scene
+  //      (so a rod hides the light behind it, and not the light in front of it);
+  //   3. the glow (bloom): what is brighter than white is blurred over its surroundings;
+  //   4. the result, squeezed into the range of a screen (tone mapping) and drawn on the canvas,
+  //      which stays transparent wherever there is nothing.
+  const PASS_VERTEX = "varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4( position.xy, 0.0, 1.0 ); }";
+
+  const COPY_FRAGMENT = "uniform sampler2D tMap; varying vec2 vUv; void main() { gl_FragColor = texture2D( tMap, vUv ); }";
+
+  // The laser. For every pixel the shader follows the line of sight through the scene and adds
+  // up the light it meets, from the eye to the first solid surface (tDepth):
+  //   * the focus: a Gaussian ellipsoid, elongated along the optical axis like the voxel. Its
+  //     integral along a straight line has a closed form (an error function).
+  //   * the cone: straight pieces, one per medium, each with the half angle asin(NA / n) of its
+  //     medium, and one more piece past the focus where the light spreads out again. The cone is
+  //     filled evenly, as the light of an overfilled objective is, with slightly brighter edges
+  //     so that its angle can be read.
+  // What is NOT to scale is the brightness: in reality the light of the cone is thousands of times
+  // weaker than in the focus; here it fades gently so that the cone can be seen at all.
+  const LASER_FRAGMENT = [
+    "uniform sampler2D tDepth;",
+    "uniform mat4 uProjInv; uniform mat4 uCamWorld;",
+    "uniform vec3 uFocus;      // where the focus is",
+    "uniform vec3 uAxis;       // unit vector from the focus towards the objective",
+    "uniform vec3 uColor;      // the colour of the laser",
+    "uniform vec3 uVox;        // the radii of the glowing ellipsoid",
+    "uniform float uCore;      // how bright its centre is (1 is white on the screen)",
+    "uniform float uBeam;      // how bright the cone is next to the focus",
+    "uniform float uWaist;     // the cone is never drawn thinner than this",
+    "uniform float uLength;    // the cone is drawn this far towards the objective ...",
+    "uniform float uBeyond;    // ... and this far past the focus",
+    "uniform vec4 uPiece[4];   // per piece: tan(half angle) squared, apex, start and end along the axis",
+    "uniform int uPieces;",
+    "varying vec2 vUv;",
+    "vec3 world( float depth ) {",
+    "  vec4 v = uProjInv * vec4( vUv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0 );",
+    "  return ( uCamWorld * vec4( v.xyz / v.w, 1.0 ) ).xyz;",
+    "}",
+    "float erf( float x ) {    // Abramowitz and Stegun 7.1.26, good to 1.5e-7",
+    "  float a = abs( x ), t = 1.0 / ( 1.0 + 0.3275911 * a );",
+    "  float y = 1.0 - ( ( ( ( 1.061405429 * t - 1.453152027 ) * t + 1.421413741 ) * t - 0.284496736 ) * t + 0.254829592 ) * t * exp( - a * a );",
+    "  return x < 0.0 ? - y : y;",
+    "}",
+    "void main() {",
+    "  float depth = texture2D( tDepth, vUv ).x;",
+    "  vec3 ro = world( 0.0 ), rd = normalize( world( 1.0 ) - ro );",
+    "  float tMax = depth >= 1.0 ? 1.0e9 : dot( world( depth ) - ro, rd );",
+    "  vec3 o = ro - uFocus;",
+    "",
+    "  // the focus",
+    "  vec3 os = o / uVox, ds = rd / uVox;",
+    "  float len = length( ds ), t0 = - dot( os, ds ) / ( len * len );",
+    "  float miss = max( dot( os, os ) - len * len * t0 * t0, 0.0 );   // squared distance of the line from the centre",
+    "  float seen = 0.5 * ( erf( len * ( tMax - t0 ) ) + erf( len * t0 ) ); // the part of it in front of the scene",
+    "  float core = uCore * exp( - miss ) * seen / ( len * uVox.x );",
+    "",
+    "  // the cone",
+    "  float so = dot( o, uAxis ), sd = dot( rd, uAxis );",
+    "  vec3 op = o - so * uAxis, dp = rd - sd * uAxis;",
+    "  float beam = 0.0;",
+    "  for ( int k = 0; k < 4; k ++ ) {",
+    "    if ( k >= uPieces ) break;",
+    "    vec4 pc = uPiece[ k ];",
+    "    float ta = 0.0, tb = tMax;",
+    "    if ( abs( sd ) < 1.0e-5 ) { if ( so < pc.z || so > pc.w ) continue; }",
+    "    else { float t1 = ( pc.z - so ) / sd, t2 = ( pc.w - so ) / sd; ta = max( ta, min( t1, t2 ) ); tb = min( tb, max( t1, t2 ) ); }",
+    "    if ( tb <= ta ) continue;",
+    "    // inside the cone means f(t) = A t^2 + B t + C <= 0",
+    "    float h = so - pc.y;",
+    "    float A = dot( dp, dp ) - pc.x * sd * sd;",
+    "    float B = 2.0 * ( dot( op, dp ) - pc.x * h * sd );",
+    "    float C = dot( op, op ) - pc.x * h * h;",
+    "    if ( abs( A ) < 1.0e-7 ) A = 1.0e-7;",
+    "    float disc = B * B - 4.0 * A * C;",
+    "    // one stretch of the line is inside (a cone of one medium is convex); u0..u1 and, for a line",
+    "    // steeper than the cone, possibly w0..w1 instead",
+    "    float u0 = ta, u1 = tb, w0 = 0.0, w1 = 0.0;",
+    "    if ( disc <= 0.0 ) { if ( A > 0.0 ) continue; }",
+    "    else {",
+    "      float q = sqrt( disc ), r1 = ( - B - q ) / ( 2.0 * A ), r2 = ( - B + q ) / ( 2.0 * A );",
+    "      float lo = min( r1, r2 ), hi = max( r1, r2 );",
+    "      if ( A > 0.0 ) { u0 = max( ta, lo ); u1 = min( tb, hi ); }",
+    "      else { u1 = min( tb, lo ); w0 = max( ta, hi ); w1 = tb; }",
+    "    }",
+    "    for ( int half = 0; half < 2; half ++ ) {",
+    "      float a = half == 0 ? u0 : w0, b = half == 0 ? u1 : w1;",
+    "      if ( b <= a ) continue;",
+    "      float dt = ( b - a ) / 8.0;",
+    "      for ( int i = 0; i < 8; i ++ ) {",
+    "        float t = a + ( float( i ) + 0.5 ) * dt;",
+    "        float s = so + t * sd;",
+    "        float radius = max( sqrt( pc.x ) * abs( s - pc.y ), uWaist );",
+    "        float rho = min( length( op + t * dp ) / radius, 1.0 );",
+    "        // how bright a line straight across the cone would be at this distance from the focus",
+    "        float far = s > 0.0 ? s / uLength : - s / uBeyond;",
+    "        float across = pow( 1.0 + 8.0 * abs( s ) / uLength, - 1.2 ) * ( 1.0 - smoothstep( 0.45, 1.0, far ) );",
+    "        beam += across * ( 0.7 + 0.9 * rho * rho * rho * rho ) / ( 2.0 * radius ) * dt;",
+    "      }",
+    "    }",
+    "  }",
+    "  // a bright centre goes towards white, as an overexposed laser spot does",
+    "  vec3 light = uColor * ( core + uBeam * beam ) + vec3( 1.0, 0.86, 0.9 ) * 0.22 * core * core / ( 1.0 + core );",
+    "  gl_FragColor = vec4( light, 0.0 );",
+    "}",
+  ].join("\n");
+
+  // The glow. First step: keep what is brighter than white, at half the size.
+  const BRIGHT_FRAGMENT = [
+    "uniform sampler2D tMap; uniform vec2 uTexel; uniform float uThreshold;",
+    "varying vec2 vUv;",
+    "void main() {",
+    "  vec3 c = 0.25 * ( texture2D( tMap, vUv + uTexel * vec2( -1.0, -1.0 ) ).rgb + texture2D( tMap, vUv + uTexel * vec2( 1.0, -1.0 ) ).rgb",
+    "    + texture2D( tMap, vUv + uTexel * vec2( -1.0, 1.0 ) ).rgb + texture2D( tMap, vUv + uTexel * vec2( 1.0, 1.0 ) ).rgb );",
+    "  float peak = max( c.r, max( c.g, c.b ) );",
+    "  float knee = 0.5 * uThreshold;",
+    "  float soft = clamp( peak - uThreshold + knee, 0.0, 2.0 * knee );",
+    "  soft = soft * soft / ( 4.0 * knee + 1.0e-4 );",
+    "  gl_FragColor = vec4( c * max( soft, peak - uThreshold ) / max( peak, 1.0e-4 ), 1.0 );",
+    "}",
+  ].join("\n");
+  // Then halve it again and again (each step blurs), ...
+  const DOWN_FRAGMENT = [
+    "uniform sampler2D tMap; uniform vec2 uTexel; varying vec2 vUv;",
+    "void main() {",
+    "  vec3 c = texture2D( tMap, vUv ).rgb * 4.0;",
+    "  c += texture2D( tMap, vUv + uTexel * vec2( -1.0, -1.0 ) ).rgb + texture2D( tMap, vUv + uTexel * vec2( 1.0, -1.0 ) ).rgb;",
+    "  c += texture2D( tMap, vUv + uTexel * vec2( -1.0, 1.0 ) ).rgb + texture2D( tMap, vUv + uTexel * vec2( 1.0, 1.0 ) ).rgb;",
+    "  gl_FragColor = vec4( c / 8.0, 1.0 );",
+    "}",
+  ].join("\n");
+  // ... and add the small pictures back up into the large ones: a soft halo with a bright centre.
+  const UP_FRAGMENT = [
+    "uniform sampler2D tMap; uniform vec2 uTexel; uniform float uGain; varying vec2 vUv;",
+    "void main() {",
+    "  vec3 c = texture2D( tMap, vUv + uTexel * vec2( -2.0, 0.0 ) ).rgb + texture2D( tMap, vUv + uTexel * vec2( 2.0, 0.0 ) ).rgb;",
+    "  c += texture2D( tMap, vUv + uTexel * vec2( 0.0, -2.0 ) ).rgb + texture2D( tMap, vUv + uTexel * vec2( 0.0, 2.0 ) ).rgb;",
+    "  c += 2.0 * ( texture2D( tMap, vUv + uTexel * vec2( -1.0, 1.0 ) ).rgb + texture2D( tMap, vUv + uTexel * vec2( 1.0, 1.0 ) ).rgb );",
+    "  c += 2.0 * ( texture2D( tMap, vUv + uTexel * vec2( -1.0, -1.0 ) ).rgb + texture2D( tMap, vUv + uTexel * vec2( 1.0, -1.0 ) ).rgb );",
+    "  gl_FragColor = vec4( c * uGain / 12.0, 1.0 );",
+    "}",
+  ].join("\n");
+  // The last step. The tone mapping is the "neutral" curve of the Khronos group: colours below
+  // about 0.8 stay exactly as they are (the palette of the look arrives on the screen unchanged),
+  // brighter ones are compressed and go towards white.
+  const FINAL_FRAGMENT = [
+    "uniform sampler2D tMap; uniform sampler2D tBloom; uniform float uBloom; uniform float uExposure;",
+    "varying vec2 vUv;",
+    "vec3 neutral( vec3 c ) {",
+    "  float x = min( c.r, min( c.g, c.b ) );",
+    "  float offset = x < 0.08 ? x - 6.25 * x * x : 0.04;",
+    "  c -= offset;",
+    "  float peak = max( c.r, max( c.g, c.b ) );",
+    "  if ( peak < 0.76 ) return c;",
+    "  float d = 0.24, newPeak = 1.0 - d * d / ( peak + d - 0.76 );",
+    "  c *= newPeak / peak;",
+    "  float g = 1.0 - 1.0 / ( 0.15 * ( peak - newPeak ) + 1.0 );",
+    "  return mix( c, vec3( newPeak ), g );",
+    "}",
+    "vec3 encode( vec3 c ) {   // linear light to the sRGB values of a screen",
+    "  return mix( c * 12.92, 1.055 * pow( max( c, vec3( 0.0 ) ), vec3( 1.0 / 2.4 ) ) - 0.055, step( 0.0031308, c ) );",
+    "}",
+    "void main() {",
+    "  vec4 scene = texture2D( tMap, vUv );",
+    "  vec3 c = max( scene.rgb, vec3( 0.0 ) ) + uBloom * texture2D( tBloom, vUv ).rgb;",
+    "  c = encode( clamp( neutral( c * uExposure ), 0.0, 1.0 ) );",
+    "  // a little noise, less than one step of an 8-bit screen, keeps dark gradients free of bands",
+    "  c += ( fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) - 0.5 ) / 255.0;",
+    "  // The canvas is laid over the page with this coverage. Light in empty space (the glow) covers",
+    "  // as much as it is bright, which on the dark stage is the same as adding it.",
+    "  float a = clamp( max( scene.a, max( c.r, max( c.g, c.b ) ) ), 0.0, 1.0 );",
+    "  gl_FragColor = vec4( min( c, vec3( a ) ), a );",
+    "}",
+  ].join("\n");
+
+  class Pipeline {
+    constructor(renderer) {
+      const gl = renderer.getContext();
+      this.renderer = renderer;
+      // a wide brightness range needs half-float pictures; without them the glow is merely weaker
+      this.type = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float") ? T.HalfFloatType : T.UnsignedByteType;
+      this.samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) || 0);
+      this.width = 0; this.height = 0;
+      this.targets = [];
+      const triangle = new T.BufferGeometry(); // one triangle that covers the whole picture
+      triangle.setAttribute("position", new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+      this.triangle = triangle;
+      this.quad = new T.Mesh(triangle, null);
+      this.quad.frustumCulled = false;
+      this.scene = new T.Scene();
+      this.scene.add(this.quad);
+      this.camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+      const pass = function (fragment, uniforms, add) {
+        const m = new T.ShaderMaterial({ vertexShader: PASS_VERTEX, fragmentShader: fragment, uniforms: uniforms, depthTest: false, depthWrite: false, toneMapped: false });
+        if (add) { // new light is added to what is there; the coverage (alpha) stays
+          m.blending = T.CustomBlending; m.blendEquation = T.AddEquation; m.blendSrc = T.OneFactor; m.blendDst = T.OneFactor;
+          m.blendSrcAlpha = T.ZeroFactor; m.blendDstAlpha = T.OneFactor;
+        } else m.blending = T.NoBlending;
+        return m;
+      };
+      this.copy = pass(COPY_FRAGMENT, { tMap: { value: null } });
+      this.laser = pass(LASER_FRAGMENT, {
+        tDepth: { value: null }, uProjInv: { value: new T.Matrix4() }, uCamWorld: { value: new T.Matrix4() },
+        uFocus: { value: new T.Vector3() }, uAxis: { value: new T.Vector3(0, 0, -1) }, uColor: { value: new T.Color() },
+        uVox: { value: new T.Vector3(1, 1, 1) }, uCore: { value: 0 }, uBeam: { value: 0 }, uWaist: { value: 0.1 },
+        uLength: { value: 1 }, uBeyond: { value: 1 },
+        uPiece: { value: [new T.Vector4(), new T.Vector4(), new T.Vector4(), new T.Vector4()] }, uPieces: { value: 0 },
+      }, true);
+      this.bright = pass(BRIGHT_FRAGMENT, { tMap: { value: null }, uTexel: { value: new T.Vector2() }, uThreshold: { value: 1 } });
+      this.down = pass(DOWN_FRAGMENT, { tMap: { value: null }, uTexel: { value: new T.Vector2() } });
+      this.up = pass(UP_FRAGMENT, { tMap: { value: null }, uTexel: { value: new T.Vector2() }, uGain: { value: 1 } }, true);
+      this.final = pass(FINAL_FRAGMENT, { tMap: { value: null }, tBloom: { value: null }, uBloom: { value: 0.5 }, uExposure: { value: 1 } });
+    }
+
+    // the off-screen pictures, for a canvas of w x h device pixels
+    setSize(w, h) {
+      if (w === this.width && h === this.height) return;
+      this.release();
+      this.width = w; this.height = h;
+      const make = (tw, th, o) => {
+        const t = new T.WebGLRenderTarget(tw, th, Object.assign({ type: this.type, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false, generateMipmaps: false }, o));
+        this.targets.push(t);
+        return t;
+      };
+      this.main = make(w, h, { samples: this.samples, depthBuffer: true, depthTexture: new T.DepthTexture(w, h) });
+      this.lit = make(w, h);
+      this.blur = [];
+      let bw = w, bh = h;
+      for (let i = 0; i < 6; i++) {
+        bw = Math.max(1, Math.round(bw / 2)); bh = Math.max(1, Math.round(bh / 2));
+        this.blur.push(make(bw, bh));
+        if (Math.min(bw, bh) <= 4) break;
+      }
+    }
+    release() {
+      this.targets.forEach(function (t) { if (t.depthTexture) t.depthTexture.dispose(); t.dispose(); });
+      this.targets = [];
+      this.width = this.height = 0;
+    }
+    draw(material, target) {
+      this.quad.material = material;
+      this.renderer.setRenderTarget(target);
+      this.renderer.render(this.scene, this.camera);
+    }
+    // lasers: the Laser objects of the stage; look: { bloom, threshold, exposure }
+    render(scene, camera, lasers, look) {
+      const r = this.renderer;
+      r.setRenderTarget(this.main);
+      r.clear();
+      r.render(scene, camera);
+
+      this.copy.uniforms.tMap.value = this.main.texture;
+      this.draw(this.copy, this.lit);
+      const u = this.laser.uniforms;
+      u.tDepth.value = this.main.depthTexture;
+      u.uProjInv.value.copy(camera.projectionMatrixInverse);
+      u.uCamWorld.value.copy(camera.matrixWorld);
+      for (let i = 0; i < lasers.length; i++) {
+        if (!lasers[i].fill(u)) continue; // switched off
+        this.laser.uniformsNeedUpdate = true;
+        this.draw(this.laser, this.lit);
+      }
+
+      const blur = this.blur, strength = look.bloom;
+      if (strength > 0) {
+        this.bright.uniforms.tMap.value = this.lit.texture;
+        this.bright.uniforms.uTexel.value.set(1 / this.width, 1 / this.height);
+        this.bright.uniforms.uThreshold.value = look.threshold;
+        this.draw(this.bright, blur[0]);
+        for (let i = 1; i < blur.length; i++) {
+          this.down.uniforms.tMap.value = blur[i - 1].texture;
+          this.down.uniforms.uTexel.value.set(1 / blur[i - 1].width, 1 / blur[i - 1].height);
+          this.draw(this.down, blur[i]);
+        }
+        for (let i = blur.length - 2; i >= 0; i--) {
+          this.up.uniforms.tMap.value = blur[i + 1].texture;
+          this.up.uniforms.uTexel.value.set(0.5 / blur[i + 1].width, 0.5 / blur[i + 1].height);
+          this.draw(this.up, blur[i]);
+        }
+      }
+      this.final.uniforms.tMap.value = this.lit.texture;
+      this.final.uniforms.tBloom.value = blur[0].texture;
+      this.final.uniforms.uBloom.value = strength > 0 ? strength / blur.length : 0;
+      this.final.uniforms.uExposure.value = look.exposure;
+      r.setRenderTarget(null);
+      r.clear();
+      this.draw(this.final, null);
+    }
+    dispose() {
+      this.release();
+      this.triangle.dispose();
+      [this.copy, this.laser, this.bright, this.down, this.up, this.final].forEach(function (m) { m.dispose(); });
+    }
+  }
+
+  // ------------------------------------------------------------------ the page around the canvas
+  // The labels, the scale bar and the status line are HTML laid over the canvas: text stays crisp
+  // at any zoom and is set in the fonts of the site. The canvas is wrapped in a <div class="s3d">
+  // for that. The few rules they need are added to the page once, here, so that assets/style.css
+  // does not have to know about the stage.
+  const CSS = [
+    ".s3d{position:relative;display:block;border-radius:12px}",
+    ".s3d>canvas{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}",
+    ".s3d>canvas.s3d-turn{cursor:grab}.s3d>canvas.s3d-turning{cursor:grabbing}",
+    ".s3d-over{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit;color-scheme:dark;",
+    "  font:500 12.5px/1.3 var(--sans,system-ui,sans-serif);color:rgba(214,219,245,.94)}",
+    ".s3d-over svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;border-radius:0}",
+    ".s3d-over svg path{fill:none;stroke:rgba(196,203,240,.6);stroke-width:1}.s3d-over svg circle{fill:rgba(226,230,250,.95)}",
+    ".s3d-label{position:absolute;left:0;top:0;white-space:nowrap;text-shadow:0 0 6px #0a0d1b,0 0 3px #0a0d1b,0 0 1px #0a0d1b;will-change:transform}",
+    ".s3d-label.mono,.s3d-label b,.s3d-label output{font-family:var(--mono,ui-monospace,Menlo,Consolas,monospace);font-weight:500;font-size:12px}",
+    ".s3d-label small{display:block;font-size:11.5px;font-weight:400;color:rgba(170,178,220,.9)}",
+    ".s3d-bar,.s3d-status{position:absolute;bottom:12px;font:500 12.5px/1 var(--mono,ui-monospace,Menlo,Consolas,monospace);color:rgba(214,219,245,.92);",
+    "  text-shadow:0 0 6px #0a0d1b,0 0 2px #0a0d1b}",
+    ".s3d-bar{right:16px;text-align:right}",
+    ".s3d-bar i{display:block;margin:7px 0 0 auto;height:9px;border:solid rgba(214,219,245,.85);border-width:0 1.5px;",
+    "  background:linear-gradient(rgba(214,219,245,.85),rgba(214,219,245,.85)) 0 50%/100% 1.5px no-repeat}",
+    ".s3d-status{left:16px;display:flex;align-items:center;gap:9px;line-height:1.3;max-width:calc(100% - 190px)}",
+    ".s3d-status::before{content:\"\";flex:none;width:8px;height:8px;border-radius:50%;background:var(--dot,#8f97ff);box-shadow:0 0 8px var(--dot,#8f97ff)}",
+    ".s3d-status:empty{display:none}",
+    ".s3d-notice{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;font:400 15px/1.5 var(--sans,system-ui,sans-serif);color:#9ba2c4}",
+  ].join("\n");
+  function addStyle() {
+    if (document.getElementById("stage3d-style")) return;
+    const style = document.createElement("style");
+    style.id = "stage3d-style";
+    style.textContent = CSS;
+    document.head.appendChild(style);
+  }
+  function el(tag, cls, parent) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+  // Wrap the canvas, and return { wrap, over } (the overlay for labels).
+  function mount(canvas) {
+    addStyle();
+    const wrap = el("div", "s3d");
+    canvas.parentNode.insertBefore(wrap, canvas);
+    wrap.appendChild(canvas);
+    // A canvas without a height of its own would take the shape of its drawing buffer, which the
+    // stage changes: give it a fixed shape (2:1 unless the height attribute says otherwise).
+    if (!canvas.style.height && !canvas.style.aspectRatio) {
+      const w = +canvas.getAttribute("width") || 2, h = +canvas.getAttribute("height") || 1;
+      canvas.style.aspectRatio = w + " / " + h;
+    }
+    return { wrap: wrap, over: el("div", "s3d-over", wrap) };
+  }
+  function unmount(canvas, wrap) {
+    if (!wrap.parentNode) return;
+    wrap.parentNode.insertBefore(canvas, wrap);
+    wrap.remove();
+  }
+
+  // A round length for the scale bar: 1, 2 or 5 times a power of ten, and its text. A length below
+  // one unit is written in the next smaller metric unit (0.2 um becomes 200 nm).
+  const METRIC = ["pm", "nm", "µm", "mm", "m", "km"];
+  function roundLength(max) {
+    const power = Math.pow(10, Math.floor(Math.log10(max)));
+    const m = max / power;
+    return (m >= 5 ? 5 : m >= 2 ? 2 : 1) * power;
+  }
+  function lengthText(value, units) {
+    let i = METRIC.indexOf(units === "um" ? "µm" : units);
+    if (i < 0) return +value.toPrecision(3) + " " + units;
+    while (value < 0.9999 && i > 0) { value *= 1000; i--; }
+    while (value >= 999.9 && i < METRIC.length - 1 && METRIC[i] !== "m") { value /= 1000; i++; }
+    return +value.toPrecision(3) + " " + METRIC[i];
+  }
+
+  // ------------------------------------------------------------------ the stage
+  class Stage {
+    constructor(canvas, o) {
+      readTokens();
+      this.canvas = canvas;
+      this.webgl = true;
+      this.THREE = T;
+      this.options = o;
+      this.units = pick(o.units, "µm");
+      this.unitScale = pick(o.unitScale, 1); // how many `units` one length unit of the scene is
+      const dom = mount(canvas);
+      this.wrap = dom.wrap; this.over = dom.over;
+      this._labels = []; this._lasers = []; this._kit = []; this._layers = []; this._frame = [];
+      this._materials = new Map();
+
+      // ---- the renderer. The scene is drawn off-screen (see Pipeline), so the canvas itself
+      // needs neither a depth buffer nor anti-aliasing.
+      // The context is asked for here: three.js would write an error to the console if it got none.
+      const wanted = { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" };
+      const gl = canvas.getContext("webgl2", wanted);
+      if (!gl) throw new Error("the canvas gave no WebGL2 context");
+      const renderer = this.renderer = new T.WebGLRenderer(Object.assign({ canvas: canvas, context: gl }, wanted));
+      renderer.setClearColor(0x000000, 0);
+      renderer.autoClear = false;
+      renderer.toneMapping = T.NoToneMapping; // done by the last pass of the pipeline
+      renderer.shadowMap.enabled = o.shadows !== false;
+      renderer.shadowMap.type = T.PCFShadowMap;
+      renderer.shadowMap.autoUpdate = false;   // only when the content changed, not when the camera turned
+      this.pipeline = new Pipeline(renderer);
+      this.look = { bloom: pick(o.bloom, 0.7), threshold: 1.0, exposure: pick(o.exposure, 1) };
+
+      // ---- the scene and its light
+      const scene = this.scene = new T.Scene();
+      this._studio = studio(renderer);
+      scene.environment = this._studio.texture;
+      scene.environmentIntensity = pick(o.ambient, 1);
+
+      // ---- what is in view: the region to fit and the point to look at
+      const size = pick(o.size, 10);
+      this.radius = Array.isArray(size) ? 0.5 * Math.hypot(size[0], size[1], size[2] || 0) : size / 2;
+      const orbit = o.orbit === undefined || o.orbit === true ? {} : o.orbit;
+      this.orbit = orbit ? Object.assign({ minElevation: -8, maxElevation: 89, minZoom: 0.5, maxZoom: 8, wheel: "active" }, orbit) : null;
+      this.home = { azimuth: pick(o.azimuth, 30), elevation: pick(o.elevation, 22), zoom: pick(o.zoom, 1), target: v3(o.target || [0, 0, 0]).clone() };
+      this.view = { azimuth: this.home.azimuth, elevation: this.home.elevation, zoom: this.home.zoom, target: this.home.target.clone() };
+      this.goal = { azimuth: this.home.azimuth, elevation: this.home.elevation, zoom: this.home.zoom, target: this.home.target.clone() };
+      this.autoRotate = o.autoRotate === true ? 6 : +o.autoRotate || 0; // degrees per second
+      this.fov = pick(o.fov, 24);
+      this.camera = o.projection === "orthographic" ? new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 100) : new T.PerspectiveCamera(this.fov, 2, 0.1, 100);
+      this.camera.up.set(0, 0, 1);
+
+      // The key light: a lamp far away, above and to the left of the first view, fixed to the
+      // scene (turn the scene and you see its shaded side). It throws the soft shadows.
+      const lo = o.light || {};
+      const la = pick(lo.azimuth, this.home.azimuth - 55) * RAD, le = pick(lo.elevation, 52) * RAD;
+      const key = this.key = new T.DirectionalLight(new T.Color().setRGB(1.0, 0.96, 0.9), pick(lo.intensity, 2.4));
+      const reach = pick(o.shadowSize, this.radius * 2.6) / 2; // half the width of the region that gets shadows
+      key.position.copy(this.home.target).add(new T.Vector3(Math.sin(la) * Math.cos(le), -Math.cos(la) * Math.cos(le), Math.sin(le)).multiplyScalar(reach * 4));
+      key.target.position.copy(this.home.target);
+      key.castShadow = true;
+      const map = Math.min(2048, renderer.capabilities.maxTextureSize);
+      key.shadow.mapSize.set(map, map);
+      Object.assign(key.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: reach * 0.5, far: reach * 8 });
+      key.shadow.camera.updateProjectionMatrix();
+      key.shadow.bias = -0.0006;
+      key.shadow.normalBias = (2 * reach / map) * 2.5; // a few texels of the shadow map
+      key.shadow.radius = 3;                            // the softness of the edge, in texels
+      key.shadow.intensity = pick(lo.shadow, 0.82);
+      scene.add(key, key.target);
+
+      // ---- the overlay: scale bar and status line
+      this._svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      this._svg.setAttribute("aria-hidden", "true");
+      this.over.appendChild(this._svg);
+      this._status = el("div", "s3d-status", this.over);
+      this._bar = null;
+      if (o.scaleBar !== false) {
+        this._bar = el("div", "s3d-bar", this.over);
+        this._barText = el("span", "", this._bar);
+        this._barLine = el("i", "", this._bar);
+      }
+
+      // ---- time, play and pause
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      this.playing = !still && !o.paused;
+      this.time = still ? pick(o.still, 0) : 0; // under reduced motion the picture shows this moment
+      const place = canvas.getBoundingClientRect();
+      this._inView = place.bottom > -120 && place.top < window.innerHeight + 120;
+      this._raf = 0; this._last = null;
+      // _dirty: the content changed (run the callbacks, draw, renew the shadows);
+      // _redraw: only the view or the size changed (draw)
+      this._dirty = true; this._redraw = true; this._content = true; this._inFrame = false;
+      this._moving = false; this._touched = -1e9;
+      this._disposed = false;
+      const box = canvas.closest(".animation") || document;
+      this._button = box.querySelector("[data-play]");
+      this._onButton = () => { if (this.playing) this.pause(); else this.play(); };
+      if (this._button) this._button.addEventListener("click", this._onButton);
+      this._label();
+
+      this._watch();
+      if (this.orbit) this._hands();
+      this._request();
+    }
+
+    // ================================================================ time and frames
+    // fn(t, dt): t in seconds, advancing only while playing; dt the step since the last frame.
+    // It is also called once after stage.invalidate(), with dt = 0, so one function can serve
+    // the animation and the sliders. Return false from it when nothing changed in this frame:
+    // if no callback changed anything, no picture is drawn.
+    onFrame(fn) { this._frame.push(fn); this.invalidate(); return this; }
+    // Ask for one more frame: after a slider moved, or after you changed an object of three.js
+    // yourself. Everything of the kit calls it for you.
+    invalidate() {
+      this._content = true;
+      if (this._inFrame) this._again = true; // asked from inside a callback: it is this very frame
+      else { this._dirty = true; this._request(); }
+      return this;
+    }
+    play() { this.playing = true; this._label(); this._last = null; this._request(); return this; }
+    pause() { this.playing = false; this._label(); return this; }
+    setTime(t) { this.time = Math.max(0, t); return this.invalidate(); }
+    _label() {
+      if (!this._button) return;
+      this._button.textContent = this.playing ? "Pause" : "Play";
+      this._button.dataset.state = this.playing ? "playing" : "paused";
+    }
+    _request() {
+      if (this._raf || this._disposed || !this._inView) return;
+      this._raf = requestAnimationFrame((now) => this._tick(now));
+    }
+    _tick(now) {
+      this._raf = 0;
+      if (this._disposed) return;
+      // A long gap (the tab was in the background) counts as a tenth of a second, not as a jump.
+      const dt = this._last === null ? 0 : Math.min(0.1, (now - this._last) / 1000);
+      this._last = now;
+      const step = this.playing ? dt : 0;
+      this.time += step;
+      const content = this._dirty;
+      let changed = content || this._redraw;
+      this._dirty = this._redraw = false;
+      if (this.playing || content) {
+        this._inFrame = true; this._again = false;
+        for (let i = 0; i < this._frame.length; i++) if (this._frame[i](this.time, step) !== false) changed = true;
+        this._inFrame = false;
+        if (this._again) changed = true;
+      }
+      if (this._eye(dt)) changed = true;
+      if (changed) this._render();
+      // Go on while something moves; otherwise rest until someone asks (invalidate, a drag, Play).
+      if ((this.playing && (this._frame.length || this.autoRotate)) || this._moving || this._dirty || this._redraw) this._request();
+      else this._last = null;
+    }
+    // Rest while scrolled out of view; follow the size of the element.
+    _watch() {
+      if ("IntersectionObserver" in window) {
+        this._io = new IntersectionObserver((entries) => {
+          this._inView = entries[entries.length - 1].isIntersecting;
+          if (this._inView) { this._last = null; this._redraw = true; this._request(); }
+        }, { rootMargin: "120px" });
+        this._io.observe(this.canvas);
+      }
+      if ("ResizeObserver" in window) {
+        this._ro = new ResizeObserver(() => { this._redraw = true; this._request(); });
+        this._ro.observe(this.canvas);
+      }
+      this._onLost = (e) => { e.preventDefault(); };
+      this._onRestored = () => { this.pipeline.release(); this.invalidate(); };
+      this.canvas.addEventListener("webglcontextlost", this._onLost);
+      this.canvas.addEventListener("webglcontextrestored", this._onRestored);
+    }
+
+    // ================================================================ the camera
+    // Change the view: any of { azimuth, elevation, zoom, target, size }. Angles in degrees.
+    // azimuth 0 looks along +y (x to the right), larger values walk around the scene
+    // anticlockwise seen from above; elevation is the height of the eye above the horizon.
+    // It glides there; pass true as the second argument to jump.
+    setView(view, jump) {
+      const g = this.goal;
+      if (view.azimuth !== undefined) g.azimuth = view.azimuth;
+      if (view.elevation !== undefined) g.elevation = view.elevation;
+      if (view.zoom !== undefined) g.zoom = view.zoom;
+      if (view.target) g.target.copy(v3(view.target));
+      if (view.size !== undefined) this.radius = Array.isArray(view.size) ? 0.5 * Math.hypot(view.size[0], view.size[1], view.size[2] || 0) : view.size / 2;
+      if (jump) { const v = this.view; v.azimuth = g.azimuth; v.elevation = g.elevation; v.zoom = g.zoom; v.target.copy(g.target); }
+      this._redraw = true; this._request();
+      return this;
+    }
+    resetView() { return this.setView(this.home); }
+    // Ease the view towards its goal and add the slow turn. True while it is still moving.
+    _eye(dt) {
+      const v = this.view, g = this.goal;
+      if (this.autoRotate && this.playing && !this._drag && performance.now() - this._touched > 2500) {
+        g.azimuth += this.autoRotate * dt; v.azimuth += this.autoRotate * dt;
+      }
+      const k = 1 - Math.exp(-dt * 14);
+      const far = Math.abs(g.azimuth - v.azimuth) + Math.abs(g.elevation - v.elevation) + Math.abs(Math.log(g.zoom / v.zoom)) * 40 + v.target.distanceTo(g.target) / this.radius * 40;
+      if (far < 0.02 || dt === 0) {
+        const jumped = far > 0;
+        if (far < 0.02) { v.azimuth = g.azimuth; v.elevation = g.elevation; v.zoom = g.zoom; v.target.copy(g.target); }
+        this._moving = far >= 0.02;
+        return jumped || (this.autoRotate && this.playing);
+      }
+      v.azimuth += (g.azimuth - v.azimuth) * k;
+      v.elevation += (g.elevation - v.elevation) * k;
+      v.zoom *= Math.pow(g.zoom / v.zoom, k);
+      v.target.lerp(g.target, k);
+      this._moving = true;
+      return true;
+    }
+    // Put the camera where the view says, for a canvas of w x h CSS pixels.
+    _aim(w, h) {
+      const v = this.view, cam = this.camera, aspect = w / h;
+      const az = v.azimuth * RAD, el = v.elevation * RAD;
+      const dir = new T.Vector3(Math.sin(az) * Math.cos(el), -Math.cos(az) * Math.cos(el), Math.sin(el));
+      const r = this.radius * 1.04;
+      if (cam.isPerspectiveCamera) {
+        // far enough for a sphere of the region's radius to fit, in the narrower direction
+        const half = Math.atan(Math.tan((this.fov / 2) * RAD) * Math.min(1, aspect));
+        const d = r / Math.sin(half) / v.zoom;
+        cam.fov = this.fov; cam.aspect = aspect;
+        cam.near = d * 0.02; cam.far = d + this.radius * 8;
+        cam.position.copy(v.target).addScaledVector(dir, d);
+        this.pxPerUnit = (h / 2) / (d * Math.tan((this.fov / 2) * RAD));
+      } else {
+        const halfH = r / v.zoom / Math.min(1, aspect);
+        cam.left = -halfH * aspect; cam.right = halfH * aspect; cam.top = halfH; cam.bottom = -halfH;
+        cam.near = 0.01; cam.far = this.radius * 16;
+        cam.position.copy(v.target).addScaledVector(dir, this.radius * 8);
+        this.pxPerUnit = (h / 2) / halfH;
+      }
+      cam.up.set(0, 0, 1);
+      cam.lookAt(v.target);
+      cam.updateProjectionMatrix();
+      cam.updateMatrixWorld();
+    }
+    // Drag to turn, wheel or pinch to zoom, double-click to reset, arrow keys for the keyboard.
+    // On a touch screen a vertical drag still scrolls the page (touch-action: pan-y), and the
+    // wheel scrolls the page too until the visitor has taken hold of the stage once.
+    _hands() {
+      const c = this.canvas, o = this.orbit, g = this.goal;
+      const pointers = new Map();
+      let pinch = 0, active = false;
+      c.classList.add("s3d-turn");
+      if (!c.hasAttribute("tabindex")) c.tabIndex = 0;
+      const touch = () => { this._touched = performance.now(); this._redraw = true; this._request(); };
+      const limit = () => {
+        g.elevation = clamp(g.elevation, o.minElevation, o.maxElevation);
+        g.zoom = clamp(g.zoom, o.minZoom, o.maxZoom);
+      };
+      const on = (type, fn, options) => { c.addEventListener(type, fn, options); this._off.push(() => c.removeEventListener(type, fn, options)); };
+      this._off = [];
+      on("pointerdown", (e) => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        pointers.set(e.pointerId, [e.clientX, e.clientY]);
+        try { c.setPointerCapture(e.pointerId); } catch (err) { /* the pointer is gone already */ }
+        active = true; this._drag = true; pinch = 0;
+        c.classList.add("s3d-turning");
+        touch();
+      });
+      on("pointermove", (e) => {
+        const was = pointers.get(e.pointerId);
+        if (!was) return;
+        pointers.set(e.pointerId, [e.clientX, e.clientY]);
+        if (pointers.size === 1) {
+          g.azimuth -= (e.clientX - was[0]) * 0.4;
+          g.elevation += (e.clientY - was[1]) * 0.4;
+        } else if (pointers.size === 2) {
+          const p = Array.from(pointers.values()), d = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]);
+          if (pinch > 0 && d > 0) g.zoom *= d / pinch;
+          pinch = d;
+        }
+        limit(); touch();
+      });
+      const release = (e) => {
+        pointers.delete(e.pointerId);
+        pinch = 0;
+        if (!pointers.size) { this._drag = false; c.classList.remove("s3d-turning"); }
+      };
+      on("pointerup", release);
+      on("pointercancel", release);
+      on("pointerleave", (e) => { if (e.pointerType === "mouse" && !pointers.size) active = false; });
+      on("blur", () => { active = false; });
+      on("wheel", (e) => {
+        // ctrl + wheel is also what a pinch on a touch pad sends
+        if (!(o.wheel === "always" || e.ctrlKey || e.metaKey || (o.wheel === "active" && active))) return;
+        e.preventDefault();
+        g.zoom *= Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : e.ctrlKey ? 0.01 : 0.0016));
+        limit(); touch();
+      }, { passive: false });
+      on("dblclick", () => { this.resetView(); touch(); });
+      on("keydown", (e) => {
+        const step = { ArrowLeft: [8, 0], ArrowRight: [-8, 0], ArrowUp: [0, 6], ArrowDown: [0, -6] }[e.key];
+        if (step) { g.azimuth += step[0]; g.elevation += step[1]; }
+        else if (e.key === "+" || e.key === "=") g.zoom *= 1.2;
+        else if (e.key === "-") g.zoom /= 1.2;
+        else if (e.key === "0" || e.key === "Home") this.resetView();
+        else return;
+        e.preventDefault();
+        active = true;
+        limit(); touch();
+      });
+    }
+
+    // ================================================================ one frame
+    _render() {
+      const c = this.canvas, w = c.clientWidth, h = c.clientHeight || w / 2;
+      if (w < 2 || h < 2) return;
+      // The pixel ratio: the screen's, at most 2, and less for a very large canvas, so that the
+      // off-screen pictures stay affordable (options.maxPixels, 1.6 million by default).
+      const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(pick(this.options.maxPixels, 1.6e6) / (w * h)));
+      const bw = Math.max(2, Math.round(w * ratio)), bh = Math.max(2, Math.round(h * ratio));
+      if (c.width !== bw || c.height !== bh) { this.renderer.setDrawingBufferSize(bw, bh, 1); this._content = true; }
+      this.pipeline.setSize(bw, bh);
+      this._aim(w, h);
+
+      // Clear volumes (glass, resist) are drawn after everything solid, the farthest first. They
+      // lie in layers one above the other, so "farthest" is decided by height.
+      const eyeZ = this.camera.position.z;
+      this._layers.sort(function (a, b) { return Math.abs(eyeZ - b.z) - Math.abs(eyeZ - a.z); });
+      for (let i = 0; i < this._layers.length; i++) this._layers[i].objects.forEach(function (obj) { obj.renderOrder = 10 + i; });
+
+      if (this._content) { this.renderer.shadowMap.needsUpdate = true; this._content = false; }
+      this.pipeline.render(this.scene, this.camera, this._lasers, this.look);
+      this._overlay(w, h);
+    }
+
+    // Where a point of the scene is on the canvas: { x, y } in CSS pixels from the top left
+    // corner, and visible: false when it is behind the eye or outside the picture.
+    project(p) {
+      const w = this.canvas.clientWidth, h = this.canvas.clientHeight || w / 2;
+      const q = v3(p).clone().project(this.camera);
+      const x = (q.x * 0.5 + 0.5) * w, y = (0.5 - q.y * 0.5) * h;
+      return { x: x, y: y, depth: q.z, visible: q.z > -1 && q.z < 1 && x >= 0 && x <= w && y >= 0 && y <= h };
+    }
+    _overlay(w, h) {
+      if (this._bar) {
+        // The bar is exact at the distance of the point the camera looks at. With the default
+        // perspective, nearer things are drawn a little larger, farther ones a little smaller.
+        const length = roundLength(clamp(w * 0.2, 64, 150) / this.pxPerUnit * this.unitScale);
+        this._barLine.style.width = (length / this.unitScale * this.pxPerUnit).toFixed(1) + "px";
+        const text = lengthText(length, this.units);
+        if (this._barText.textContent !== text) this._barText.textContent = text;
+      }
+      let path = "", dots = "";
+      for (let i = 0; i < this._labels.length; i++) {
+        const l = this._labels[i], at = this.project(l.point);
+        const show = l.visible && at.depth > -1 && at.depth < 1 && at.x > -40 && at.x < w + 40 && at.y > -40 && at.y < h + 40;
+        l.node.style.display = show ? "" : "none";
+        if (!show) continue;
+        let x = at.x, y = at.y, tx = "-50%", ty = "-135%";
+        if (l.leader) {
+          // the leader runs from the point to the nearest side of the text
+          x += l.leader[0]; y += l.leader[1];
+          const flat = Math.abs(l.leader[0]) >= Math.abs(l.leader[1]) * 0.6;
+          tx = flat ? (l.leader[0] > 0 ? "6px" : "calc(-100% - 6px)") : "-50%";
+          ty = flat ? "-50%" : (l.leader[1] > 0 ? "4px" : "calc(-100% - 4px)");
+          path += "M" + at.x.toFixed(1) + " " + at.y.toFixed(1) + "L" + x.toFixed(1) + " " + y.toFixed(1);
+          dots += '<circle cx="' + at.x.toFixed(1) + '" cy="' + at.y.toFixed(1) + '" r="2.2"/>';
+        }
+        l.node.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px) translate(" + tx + "," + ty + ")";
+      }
+      const svg = '<path d="' + path + '"/>' + dots;
+      if (svg !== this._svgText) { this._svg.innerHTML = svg; this._svgText = svg; }
+    }
+    // A line of text at the bottom left, in the monospaced face, with a dot in a colour of the
+    // look ("laser", "resist", "accent" ...) or any CSS colour: what is happening right now.
+    status(text, dot) {
+      if (this._status.textContent !== text) this._status.textContent = text;
+      this._status.style.setProperty("--dot", LOOK[dot] && typeof LOOK[dot] === "string" ? LOOK[dot] : dot || LOOK.accent);
+      return this;
+    }
+
+    // ================================================================ the kit
+    // A material by name ("polymer"), by factory (Stage3D.materials.gold) or as it is.
+    material(m) {
+      if (m && m.isMaterial) return m;
+      const name = typeof m === "function" ? m.materialName : m || "polymer";
+      if (!materials[name]) throw new Error("Stage3D: no material called " + name);
+      if (!this._materials.has(name)) this._materials.set(name, materials[name]());
+      return this._materials.get(name);
+    }
+    _add(item) {
+      this._kit.push(item);
+      if (item.object) this.scene.add(item.object);
+      this.invalidate();
+      return item;
+    }
+    substrate(o) { return this._add(new Substrate(this, o || {})); }
+    resist(o) { return this._add(new Resist(this, o || {})); }
+    laser(o) { const l = new Laser(this, o || {}); this._lasers.push(l); return this._add(l); }
+    lines(o) { return this._add(new Lines(this, o || {})); }
+    spheres(o) { return this._add(new Spheres(this, o || {})); }
+    isosurface(field, dims, iso, bounds, o) { return this._add(new Isosurface(this, field, dims, iso, bounds, o || {})); }
+    label(point, text, o) { const l = new Label(this, point, text, o || {}); this._labels.push(l); this._redraw = true; this._request(); return l; }
+    // Anything else: a geometry of three.js (build it with stage.THREE) and a material.
+    // options.at: a list of points; the geometry is then drawn once at each of them (an array of
+    // identical unit cells costs one draw call). Returns the THREE.Mesh, which you may move.
+    mesh(geometry, material, o) {
+      o = o || {};
+      const mat = this.material(material);
+      let mesh;
+      if (o.at) {
+        mesh = new T.InstancedMesh(geometry, mat, o.at.length);
+        const m = new T.Matrix4();
+        o.at.forEach(function (p, i) { mesh.setMatrixAt(i, m.makeTranslation(p[0], p[1], p[2] || 0)); });
+        mesh.instanceMatrix.needsUpdate = true;
+        mesh.frustumCulled = false;
+      } else mesh = new T.Mesh(geometry, mat);
+      mesh.castShadow = pick(o.castShadow, !mat.transparent);
+      mesh.receiveShadow = pick(o.receiveShadow, !mat.transparent);
+      this.scene.add(mesh);
+      this.invalidate();
+      return mesh;
+    }
+    // Take something out again: what a kit function returned, a label, or an object of three.js.
+    remove(item) {
+      if (!item) return this;
+      const drop = function (list, x) { const i = list.indexOf(x); if (i >= 0) list.splice(i, 1); };
+      if (item instanceof Label) { item.node.remove(); drop(this._labels, item); this._redraw = true; this._request(); return this; }
+      drop(this._kit, item); drop(this._lasers, item);
+      this._layers = this._layers.filter(function (l) { return l.item !== item; });
+      const object = item.isObject3D ? item : item.object;
+      if (object) { this.scene.remove(object); release(object, this._materials); }
+      return this.invalidate();
+    }
+    // Free everything: the pictures on the graphics card, the listeners, the overlay.
+    dispose() {
+      if (this._disposed) return;
+      this._disposed = true;
+      cancelAnimationFrame(this._raf);
+      if (this._io) this._io.disconnect();
+      if (this._ro) this._ro.disconnect();
+      (this._off || []).forEach(function (off) { off(); });
+      if (this._button) this._button.removeEventListener("click", this._onButton);
+      this.canvas.removeEventListener("webglcontextlost", this._onLost);
+      this.canvas.removeEventListener("webglcontextrestored", this._onRestored);
+      this.canvas.classList.remove("s3d-turn", "s3d-turning");
+      release(this.scene, null);
+      this._materials.forEach(function (m) { m.dispose(); });
+      this._studio.dispose();
+      if (this.key.shadow.map) this.key.shadow.map.dispose();
+      this.pipeline.dispose();
+      this.renderer.dispose();
+      this.over.remove();
+      unmount(this.canvas, this.wrap);
+      this._frame = []; this._labels = []; this._lasers = []; this._kit = []; this._layers = [];
+    }
+  }
+  // Free the geometry and the materials below an object (shared materials of a stage are kept).
+  function release(object, keep) {
+    const shared = keep ? Array.from(keep.values()) : [];
+    object.traverse(function (node) {
+      if (node.geometry) node.geometry.dispose();
+      const list = Array.isArray(node.material) ? node.material : node.material ? [node.material] : [];
+      list.forEach(function (m) { if (shared.indexOf(m) < 0) m.dispose(); });
+      if (node.customDepthMaterial) node.customDepthMaterial.dispose();
+    });
+  }
+
+  // ------------------------------------------------------------------ substrate
+  // What the structure stands on.
+  //   shape      "disc" (default) or "slab"
+  //   size       the diameter of a disc, or [x, y] of a slab
+  //   thickness  how much of it is drawn (default: a sixth of the size)
+  //   material   "glass" (default), "silicon" or "fibre" (the end of an optical fibre: glass,
+  //              with its core marked; give core: the diameter of the core)
+  //   grid       the spacing of a faint grid on the surface, or 0 for none (default 1)
+  //   at         the height z of the surface that carries the structure (default 0)
+  //   side       "top" (default): the body lies below `at`. "bottom": it lies above, and the
+  //              structure hangs from it (dip-in writing).
+  //   fade       true: the side wall fades out away from the surface, which says "this is far
+  //              thicker than drawn" (the default for glass; a cover slip is 170 um thick).
+  //   center     [x, y] (default [0, 0])
+  class Substrate {
+    constructor(stage, o) {
+      this.stage = stage;
+      const kind = o.material || "glass", disc = o.shape !== "slab";
+      const size = pick(o.size, 10), sx = disc ? size : size[0], sy = disc ? size : size[1];
+      const thick = pick(o.thickness, Math.max(sx, sy) / 6), at = pick(o.at, 0), down = o.side === "bottom" ? -1 : 1;
+      const fade = pick(o.fade, kind === "glass");
+      const group = this.object = new T.Group();
+      const center = o.center || [0, 0];
+      group.position.set(center[0], center[1], at);
+      group.scale.z = down; // "bottom": the same body, mirrored to lie above the surface
+      this.z = at; this.thickness = thick;
+
+      // the body: a wall around, and a far face unless it fades out
+      const clear = kind !== "silicon";
+      const mat = this.material = clear ? materials.glass(o.look) : materials.silicon(o.look);
+      const grid = pick(o.grid, 1), core = kind === "fibre" ? pick(o.core, size * 0.066) / 2 : 0;
+      const marks = { uGrid: { value: grid }, uCore: { value: core }, uThick: { value: thick }, uFade: { value: fade ? 1 : 0 }, uInk: { value: color("glass").lerp(new T.Color(1, 1, 1), 0.35) } };
+      // The surface carries a grid (and the core of a fibre), drawn by the shader so that the
+      // lines stay one pixel wide at any zoom; the wall fades with depth.
+      const before = mat.onBeforeCompile;
+      mat.onBeforeCompile = function (shader) {
+        if (before) before(shader);
+        Object.assign(shader.uniforms, marks);
+        shader.vertexShader = shader.vertexShader.replace("void main() {", "varying vec3 vPlace;\nvoid main() {\nvPlace = position;");
+        shader.fragmentShader = shader.fragmentShader
+          .replace("void main() {", "varying vec3 vPlace;\nuniform float uGrid, uCore, uThick, uFade;\nuniform vec3 uInk;\nvoid main() {")
+          .replace("#include <dithering_fragment>", [
+            "#include <dithering_fragment>",
+            "float sMark = 0.0;",
+            "if ( vPlace.z > - 1.0e-4 * uThick ) {",
+            "  if ( uGrid > 0.0 ) {",
+            "    vec2 q = vPlace.xy / uGrid, w = max( fwidth( q ), vec2( 1.0e-6 ) );",
+            "    vec2 d = abs( fract( q - 0.5 ) - 0.5 ) / w;",
+            "    sMark = ( 1.0 - min( min( d.x, d.y ), 1.0 ) ) * ( 1.0 - smoothstep( 0.2, 0.5, max( w.x, w.y ) ) ) * 0.5;",
+            "  }",
+            "  if ( uCore > 0.0 ) {",
+            "    float r = length( vPlace.xy ), wr = max( fwidth( r ), 1.0e-6 );",
+            "    sMark = max( sMark, 1.0 - min( abs( r - uCore ) / wr, 1.0 ) ) + 0.35 * ( 1.0 - smoothstep( uCore - wr, uCore + wr, r ) );",
+            "  }",
+            "} else if ( uFade > 0.5 ) {",
+            "  float keep = 1.0 - smoothstep( 0.0, 1.0, - vPlace.z / uThick );",
+            "  gl_FragColor *= keep * keep;",
+            "}",
+            clear ? "gl_FragColor += vec4( uInk, 1.0 ) * sMark * 0.22;" : "gl_FragColor.rgb += uInk * sMark * 0.12;",
+          ].join("\n"));
+      };
+      mat.customProgramCacheKey = function () { return "s3d-substrate-" + kind; };
+
+      // one mesh: the surface at z = 0, the wall below it, and the far face
+      const parts = [];
+      const top = disc ? new T.CircleGeometry(sx / 2, 96) : new T.PlaneGeometry(sx, sy);
+      parts.push(top);
+      let wall;
+      if (disc) { wall = new T.CylinderGeometry(sx / 2, sx / 2, thick, 96, 1, true); wall.rotateX(Math.PI / 2); wall.translate(0, 0, -thick / 2); }
+      else { wall = openBox(sx, sy, thick); }
+      parts.push(wall);
+      if (!fade) { const far = top.clone(); far.rotateX(Math.PI); far.translate(0, 0, -thick); parts.push(far); }
+      const body = new T.Mesh(merge(parts), mat);
+      body.receiveShadow = !clear;
+      group.add(body);
+      this.body = body;
+      if (clear) stage._layers.push({ objects: [body], z: at - down * thick / 2, item: this });
+
+      // Shadows fall on the surface: a layer just above it that is dark where the key light is
+      // blocked and invisible elsewhere. On glass a real shadow would be fainter; here it is what
+      // makes the structure stand on something.
+      if (o.shadow !== false && down > 0) {
+        const catcher = new T.Mesh(top.clone(), new T.ShadowMaterial({ color: 0x04050d, opacity: pick(o.shadow, clear ? 0.34 : 0.5), depthWrite: false,
+          polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+        catcher.position.z = 1e-3 * thick;
+        catcher.receiveShadow = true;
+        group.add(catcher);
+        stage._layers.push({ objects: [catcher], z: at + 1e-3 * thick, item: this });
+      }
+      parts.forEach(function (g) { g.dispose(); });
+    }
+  }
+  // The four side walls of a box of sx x sy, from z = -h up to z = 0, without lid and floor.
+  function openBox(sx, sy, h) {
+    const g = new T.BoxGeometry(sx, sy, h);
+    g.translate(0, 0, -h / 2);
+    const index = g.index.array, keep = [];
+    // a box of three.js lists its faces in the order +x, -x, +y, -y, +z, -z, six indices each
+    for (let i = 0; i < 24; i++) keep.push(index[i]);
+    g.setIndex(keep);
+    return g;
+  }
+  // Several geometries as one (positions, normals, indices): one draw call instead of many.
+  function merge(parts) {
+    let count = 0, tris = 0;
+    parts.forEach(function (g) { count += g.attributes.position.count; tris += g.index ? g.index.count : g.attributes.position.count; });
+    const position = new Float32Array(count * 3), normal = new Float32Array(count * 3), index = new Uint32Array(tris);
+    let v = 0, t = 0;
+    parts.forEach(function (g) {
+      position.set(g.attributes.position.array, v * 3);
+      normal.set(g.attributes.normal.array, v * 3);
+      if (g.index) for (let i = 0; i < g.index.count; i++) index[t++] = g.index.array[i] + v;
+      else for (let i = 0; i < g.attributes.position.count; i++) index[t++] = i + v;
+      v += g.attributes.position.count;
+    });
+    const out = new T.BufferGeometry();
+    out.setAttribute("position", new T.BufferAttribute(position, 3));
+    out.setAttribute("normal", new T.BufferAttribute(normal, 3));
+    out.setIndex(new T.BufferAttribute(index, 1));
+    return out;
+  }
+
+  // ------------------------------------------------------------------ resist
+  // The liquid photoresist: a clear amber volume.
+  //   shape   "disc" (default), "slab", or "drop" (a spherical cap, as a drop of resist really is)
+  //   size    the diameter, or [x, y] of a slab
+  //   height  how high it stands
+  //   at      the height z of the surface it sits on (default 0); side: "bottom" lets it hang
+  //   center  [x, y]
+  // setLevel(h) lowers the surface (development drains it), setOpacity(a) fades it (1 is the
+  // normal look, 0 is gone).
+  class Resist {
+    constructor(stage, o) {
+      this.stage = stage;
+      const shape = o.shape || "disc", size = pick(o.size, 10), sx = Array.isArray(size) ? size[0] : size, sy = Array.isArray(size) ? size[1] : size;
+      this.height = pick(o.height, 4); this.level = this.height; this.opacity = 1;
+      this.at = pick(o.at, 0); this.down = o.side === "bottom" ? -1 : 1;
+      let g, rim = null;
+      if (shape === "slab") { g = new T.BoxGeometry(sx, sy, 1); g.translate(0, 0, 0.5); }
+      else if (shape === "drop") {
+        // The cap of a sphere. In units of the height, its base has the radius a and the sphere the
+        // radius R; it is built 1 high (setLevel stretches it to the height) and widened to the size.
+        const a = sx / 2 / this.height, R = (a * a + 1) / 2, angle = Math.acos((R - 1) / R);
+        g = new T.SphereGeometry(R, 72, 24, 0, Math.PI * 2, 0, angle);
+        g.rotateX(Math.PI / 2); g.translate(0, 0, 1 - R); g.scale(this.height, this.height, 1);
+        const floor = new T.CircleGeometry(sx / 2, 72); floor.rotateX(Math.PI);
+        const both = merge([g, floor]); g.dispose(); floor.dispose(); g = both;
+      } else {
+        g = new T.CylinderGeometry(sx / 2, sx / 2, 1, 96, 1, false); g.rotateX(Math.PI / 2); g.translate(0, 0, 0.5);
+      }
+      const group = this.object = new T.Group();
+      const center = o.center || [0, 0];
+      group.position.set(center[0], center[1], this.at);
+      this.material = materials.resist(o.look);
+      this.body = new T.Mesh(g, this.material);
+      group.add(this.body);
+      // the edge of the liquid surface: one thin bright line, which is how a meniscus catches the light
+      if (shape !== "drop") {
+        const pts = [];
+        if (shape === "slab") [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (c) { pts.push(new T.Vector3(c[0] * sx / 2, c[1] * sy / 2, 1)); });
+        else for (let i = 0; i < 128; i++) pts.push(new T.Vector3(Math.cos(i / 128 * 2 * Math.PI) * sx / 2, Math.sin(i / 128 * 2 * Math.PI) * sx / 2, 1));
+        rim = new T.LineLoop(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: color("resist").multiplyScalar(1.1), transparent: true, opacity: 0.5, depthWrite: false }));
+        group.add(rim);
+      }
+      this.rim = rim;
+      this._fit();
+      stage._layers.push({ objects: rim ? [this.body, rim] : [this.body], z: this.at + this.down * this.height / 2, item: this });
+    }
+    _fit() {
+      this.object.scale.z = this.down * Math.max(this.level, 1e-5);
+      this.object.visible = this.level > 1e-4 && this.opacity > 0.003;
+      this.material.userData.glassy.value = this.opacity;
+      if (this.rim) this.rim.material.opacity = 0.5 * this.opacity;
+    }
+    setLevel(h) { h = clamp(h, 0, this.height * 4); if (h !== this.level) { this.level = h; this._fit(); this.stage.invalidate(); } return this; }
+    setOpacity(a) { a = clamp(a, 0, 1); if (a !== this.opacity) { this.opacity = a; this._fit(); this.stage.invalidate(); } return this; }
+  }
+
+  // ------------------------------------------------------------------ laser
+  // The focused beam.
+  //   na, n       numerical aperture, and the refractive index where the focus is. The half
+  //               angle of the cone is asin(na / n): 67 degrees for 1.4 in 1.52.
+  //   from        "below" (default: through the substrate, the oil-immersion way) or "above"
+  //   voxel       [width, height] of the voxel at full power (default [0.26, 0.62]): the focus
+  //               glows in this shape
+  //   length      how far the cone is drawn towards the objective (default: the size of the view)
+  //   beyond      how far past the focus (default 0.35 x length)
+  //   interfaces  [{ z, n }, ...]: beyond the plane z, on the objective's side of it, the
+  //               refractive index is n. The cone bends there as Snell's law says, e.g. an air
+  //               objective below glass: interfaces: [{ z: -170, n: 1 }].
+  // focusAt([x, y, z]) moves the focus; setPower(p) with p from 0 to 1 sets the brightness: the
+  // cone follows p, the glow of the focus p squared, as two-photon absorption does.
+  class Laser {
+    constructor(stage, o) {
+      this.stage = stage;
+      this.na = pick(o.na, 1.4); this.n = pick(o.n, 1.52);
+      this.dir = o.from === "above" ? 1 : -1; // z of the unit vector from the focus to the objective
+      this.voxel = o.voxel || [0.26, 0.62];
+      this.length = pick(o.length, stage.radius * 2);
+      this.beyond = pick(o.beyond, this.length * 0.35);
+      this.interfaces = (o.interfaces || []).slice();
+      this.focus = new T.Vector3(0, 0, 0);
+      this.power = 1;
+      this.visible = true;
+      this.color = color(o.color || "laser");
+      this.brightness = pick(o.brightness, 1);
+    }
+    // the half angle of the cone in degrees, in the medium of the focus or in a medium of index n
+    angle(n) { return coneAngle(this.na, n || this.n); }
+    focusAt(p) {
+      const q = v3(p);
+      if (!q.equals(this.focus)) { this.focus.copy(q); this.stage.invalidate(); }
+      return this;
+    }
+    setPower(p) { p = clamp(p, 0, 1); if (p !== this.power) { this.power = p; this.stage.invalidate(); } return this; }
+    setNA(na, n) { this.na = na; if (n) this.n = n; this.stage.invalidate(); return this; }
+    show(on) { if (this.visible !== !!on) { this.visible = !!on; this.stage.invalidate(); } return this; }
+    // Fill the uniforms of the laser pass. False when there is nothing to draw.
+    fill(u) {
+      if (!this.visible || this.power <= 0) return false;
+      const p2 = this.power * this.power;
+      // The glow of the focus is a Gaussian whose centre is CORE times brighter than white. It
+      // falls to white (the edge of what the screen shows as the bright core) exactly on the
+      // surface of the voxel. At lower power the core shrinks, as the voxel does.
+      const CORE = 10, fall = Math.sqrt(Math.log(CORE));
+      u.uFocus.value.copy(this.focus);
+      u.uAxis.value.set(0, 0, this.dir);
+      u.uColor.value.copy(this.color);
+      u.uVox.value.set(this.voxel[0] / 2 / fall, this.voxel[0] / 2 / fall, this.voxel[1] / 2 / fall);
+      u.uCore.value = CORE * p2 * this.brightness;
+      u.uBeam.value = 0.62 * this.power * this.brightness;
+      u.uWaist.value = this.voxel[0] / 2;
+      u.uLength.value = this.length;
+      u.uBeyond.value = this.beyond;
+      // The pieces of the cone. s is the distance from the focus along the axis, positive towards
+      // the objective. Each piece is a cone of its own: radius = tan(angle) x (s - apex).
+      const tan = (n) => Math.tan(Math.asin(clamp(this.na / n, 0, 0.9995)));
+      const pieces = u.uPiece.value;
+      let count = 0, start = 0, radius = 0, t = tan(this.n);
+      const cuts = this.interfaces
+        .map((f) => ({ s: (f.z - this.focus.z) * this.dir, n: f.n }))
+        .filter((f) => f.s > 0 && f.s < this.length)
+        .sort(function (a, b) { return a.s - b.s; })
+        .slice(0, 2);
+      cuts.push({ s: this.length, n: 0 });
+      for (let i = 0; i < cuts.length; i++) {
+        pieces[count++].set(t * t, start - radius / t, start, cuts[i].s);
+        radius += t * (cuts[i].s - start);
+        start = cuts[i].s;
+        if (cuts[i].n) t = tan(cuts[i].n);
+      }
+      pieces[count++].set(Math.pow(tan(this.n), 2), 0, -this.beyond, 0); // past the focus
+      u.uPieces.value = count;
+      return true;
+    }
+  }
+
+  // ------------------------------------------------------------------ lines
+  // What the focus has written: a batch of straight segments, drawn in one call.
+  //
+  // The cross-section is that of the voxel: an ellipse, `width` across and `height` along z.
+  // To be exact, a segment is the volume the voxel sweeps on its way from a to b. A horizontal
+  // line therefore has the full ellipse as its cross-section, a vertical line is a round pillar
+  // of diameter `width`, and every end is rounded like the voxel. (In the space where the voxel
+  // is a unit sphere, the swept volume is a capsule; the vertex shader builds it there.)
+  //
+  //   width, height   of the voxel (default 0.26, 0.62)
+  //   material        "polymer" (default), "gold", ... or a MeshStandardMaterial of your own
+  //   capacity        how many segments to make room for at first (it grows by itself)
+  //   detail          corners around the cross-section (default 12; 6 above 20 000 segments)
+  //
+  // add(a, b) adds a segment and returns its number; path(points) adds a polyline.
+  // setProgress(n) shows the first n segments, the last one partly when n is not whole.
+  //
+  // Every segment is in one of three states, and the batch can move them together:
+  //   latent     exposed, still in the liquid resist: faint and amber        develop(0)
+  //   hot        just exposed: bright                                         setHot(length)
+  //   polymer    developed: the cool white                                    develop(1), the default
+  // develop(u) blends all segments from latent (0) to polymer (1). developAbove(z, soft) develops
+  // only what lies above the height z: pass the falling level of the resist. setHot(length)
+  // makes the last `length` segments behind the head of the writing glow (0 switches it off).
+  // setState(i, state, j) sets segments i to j by hand: "latent", "hot" or "polymer".
+  class Lines {
+    constructor(stage, o) {
+      this.stage = stage;
+      this.width = pick(o.width, 0.26); this.height = pick(o.height, 0.62);
+      this.count = 0; this.progress = 0; this._all = true;
+      this.capacity = Math.max(16, o.capacity || 256);
+      const detail = o.detail || (this.capacity > 20000 ? 6 : 12), rings = this.capacity > 20000 ? 1 : 3;
+
+      // one capsule along x, as offsets on a unit sphere: its first half belongs to the start of
+      // the segment (aEnd = 0), its second half to the end (aEnd = 1)
+      const pos = [], end = [], index = [], rows = [];
+      for (let j = 0; j <= rings; j++) rows.push([(-1 + j / rings) * Math.PI / 2, 0]);
+      for (let j = 0; j <= rings; j++) rows.push([(j / rings) * Math.PI / 2, 1]);
+      rows.forEach(function (row) {
+        for (let i = 0; i < detail; i++) {
+          const phi = (i / detail) * 2 * Math.PI;
+          pos.push(Math.sin(row[0]), Math.cos(row[0]) * Math.cos(phi), Math.cos(row[0]) * Math.sin(phi));
+          end.push(row[1]);
+        }
+      });
+      for (let r = 0; r < rows.length - 1; r++) {
+        for (let i = 0; i < detail; i++) {
+          const a = r * detail + i, b = r * detail + (i + 1) % detail, c = a + detail, d = b + detail;
+          index.push(a, b, c, b, d, c);
+        }
+      }
+      const g = this.geometry = new T.InstancedBufferGeometry();
+      g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+      g.setAttribute("normal", new T.Float32BufferAttribute(pos, 3)); // replaced in the shader; three.js wants one
+      g.setAttribute("aEnd", new T.Float32BufferAttribute(end, 1));
+      g.setIndex(index);
+      g.instanceCount = 0;
+      this._room(this.capacity);
+
+      this.uniforms = {
+        uHalf: { value: new T.Vector3(this.width / 2, this.width / 2, this.height / 2) },
+        uProgress: { value: 0 },
+        uHot: { value: 0 },
+        uDevelop: { value: new T.Vector3(1, 1e9, 0.3) }, // all developed; the level above which; its softness
+        uLatent: { value: color("latent") },
+        uGlow: { value: color("hot").multiplyScalar(pick(o.glow, 5)) },
+      };
+      const uniforms = this.uniforms;
+      // the vertex shader, shared by the picture and by the shadow
+      const head = [
+        "attribute vec3 aA; attribute vec3 aB; attribute vec2 aState; attribute float aEnd;",
+        "uniform vec3 uHalf; uniform float uProgress; uniform float uHot; uniform vec3 uDevelop;",
+        "varying float vHeat; varying float vDeveloped;",
+        "void main() {",
+        "  float lnShown = clamp( uProgress - float( gl_InstanceID ), 0.0, 1.0 );  // how much of this segment is written",
+        "  vec3 lnA = aA / uHalf, lnB = mix( aA, aB, lnShown ) / uHalf;          // the space in which the voxel is a unit sphere",
+        "  vec3 lnT = lnB - lnA; float lnLength = length( lnT );",
+        "  lnT = lnLength > 1.0e-6 ? lnT / lnLength : vec3( 1.0, 0.0, 0.0 );",
+        "  vec3 lnU = abs( lnT.z ) < 0.9999 ? normalize( cross( vec3( 0.0, 0.0, 1.0 ), lnT ) ) : vec3( 1.0, 0.0, 0.0 );",
+        "  vec3 lnN = position.x * lnT + position.y * lnU + position.z * cross( lnT, lnU );",
+        "  vec3 lnPlace = ( mix( lnA, lnB, aEnd ) + lnN ) * uHalf;",
+        "  float lnAge = uProgress - float( gl_InstanceID ) - aEnd * lnShown;       // in segments, 0 at the head",
+        "  vHeat = max( aState.y, uHot > 0.0 ? clamp( 1.0 - lnAge / uHot, 0.0, 1.0 ) : 0.0 );",
+        "  vDeveloped = max( max( aState.x, uDevelop.x ), smoothstep( uDevelop.y - uDevelop.z, uDevelop.y + uDevelop.z, lnPlace.z ) );",
+      ].join("\n");
+      const base = stage.material(o.material || "polymer");
+      const mat = this.material = base.clone();
+      mat.onBeforeCompile = function (shader) {
+        Object.assign(shader.uniforms, uniforms);
+        shader.vertexShader = shader.vertexShader
+          .replace("void main() {", head)
+          .replace("#include <beginnormal_vertex>", "vec3 objectNormal = normalize( lnN / uHalf );")
+          .replace("#include <begin_vertex>", "vec3 transformed = lnPlace;");
+        shader.fragmentShader = shader.fragmentShader
+          .replace("void main() {", "uniform vec3 uLatent; uniform vec3 uGlow;\nvarying float vHeat; varying float vDeveloped;\nvoid main() {")
+          .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb = mix( uLatent, diffuseColor.rgb, vDeveloped );")
+          .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix( 0.95, roughnessFactor, vDeveloped );")
+          .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor *= vDeveloped;")
+          .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += uGlow * vHeat * vHeat;")
+          // latent polymer hardly differs from the liquid around it: little contrast, no sparkle
+          .replace("#include <opaque_fragment>", "outgoingLight = mix( uLatent * 0.34 + totalDiffuse * 0.42 + totalEmissiveRadiance, outgoingLight, vDeveloped );\n#include <opaque_fragment>");
+      };
+      mat.customProgramCacheKey = function () { return "s3d-lines"; };
+      // The shadow: the same shape. Latent lines throw none: in the liquid they are nearly invisible.
+      const depth = new T.MeshDepthMaterial();
+      depth.onBeforeCompile = function (shader) {
+        Object.assign(shader.uniforms, uniforms);
+        shader.vertexShader = shader.vertexShader.replace("void main() {", head).replace("#include <begin_vertex>", "vec3 transformed = lnPlace;");
+        shader.fragmentShader = shader.fragmentShader
+          .replace("void main() {", "varying float vHeat; varying float vDeveloped;\nvoid main() {\nif ( vDeveloped < 0.5 ) discard;");
+      };
+      depth.customProgramCacheKey = function () { return "s3d-lines-depth"; };
+      const mesh = this.object = new T.Mesh(g, mat);
+      mesh.customDepthMaterial = depth;
+      mesh.frustumCulled = false; // the shader moves the vertices; three.js cannot know where to
+      mesh.castShadow = o.castShadow !== false;
+      mesh.receiveShadow = o.receiveShadow !== false;
+    }
+    // make room for n segments, keeping what is there
+    _room(n) {
+      const grow = function (old, size) { const a = new Float32Array(n * size); if (old) a.set(old); return a; };
+      this.a = grow(this.a, 3); this.b = grow(this.b, 3); this.state = grow(this.state, 2);
+      const g = this.geometry;
+      ["aA", "aB", "aState"].forEach(function (name) { if (g.attributes[name]) g.deleteAttribute(name); });
+      g.dispose(); // the buffers on the graphics card are made anew with the larger arrays
+      g.setAttribute("aA", new T.InstancedBufferAttribute(this.a, 3));
+      g.setAttribute("aB", new T.InstancedBufferAttribute(this.b, 3));
+      g.setAttribute("aState", new T.InstancedBufferAttribute(this.state, 2));
+      this.capacity = n;
+    }
+    _changed() {
+      const g = this.geometry;
+      g.attributes.aA.needsUpdate = true; g.attributes.aB.needsUpdate = true; g.attributes.aState.needsUpdate = true;
+      if (this._all) this.progress = this.count;
+      g.instanceCount = Math.min(this.count, Math.ceil(this.progress));
+      this.uniforms.uProgress.value = this.progress;
+      this.stage.invalidate();
+    }
+    add(a, b) {
+      if (this.count === this.capacity) this._room(this.capacity * 2);
+      const i = this.count++;
+      this.a[i * 3] = a[0]; this.a[i * 3 + 1] = a[1]; this.a[i * 3 + 2] = a[2] || 0;
+      this.b[i * 3] = b[0]; this.b[i * 3 + 1] = b[1]; this.b[i * 3 + 2] = b[2] || 0;
+      this.state[i * 2] = 0; this.state[i * 2 + 1] = 0;
+      this._changed();
+      return i;
+    }
+    // a polyline through the points; closed: back to the first one. Returns the number of its first segment.
+    path(points, closed) {
+      const first = this.count;
+      for (let i = 1; i < points.length; i++) this.add(points[i - 1], points[i]);
+      if (closed && points.length > 2) this.add(points[points.length - 1], points[0]);
+      return first;
+    }
+    clear() { this.count = 0; this._changed(); return this; }
+    setProgress(n) {
+      n = clamp(n, 0, this.count);
+      if (n === this.progress && !this._all) return this;
+      this._all = false; this.progress = n;
+      this.geometry.instanceCount = Math.min(this.count, Math.ceil(n));
+      this.uniforms.uProgress.value = n;
+      this.stage.invalidate();
+      return this;
+    }
+    // Where the head of the writing is for a progress n (default: the current one): put the focus there.
+    pointAt(n) {
+      n = clamp(n === undefined ? this.progress : n, 0, this.count);
+      if (!this.count) return [0, 0, 0];
+      const i = Math.min(this.count - 1, Math.floor(n)), u = Math.min(1, n - i), a = this.a, b = this.b;
+      return [a[i * 3] + (b[i * 3] - a[i * 3]) * u, a[i * 3 + 1] + (b[i * 3 + 1] - a[i * 3 + 1]) * u, a[i * 3 + 2] + (b[i * 3 + 2] - a[i * 3 + 2]) * u];
+    }
+    setHot(length) { if (length !== this.uniforms.uHot.value) { this.uniforms.uHot.value = Math.max(0, length); this.stage.invalidate(); } return this; }
+    develop(u) { u = clamp(u, 0, 1); if (u !== this.uniforms.uDevelop.value.x) { this.uniforms.uDevelop.value.x = u; this.stage.invalidate(); } return this; }
+    developAbove(z, soft) {
+      const d = this.uniforms.uDevelop.value, s = pick(soft, this.height / 2);
+      if (z !== d.y || s !== d.z) { d.y = z; d.z = s; this.stage.invalidate(); }
+      return this;
+    }
+    setState(i, state, j) {
+      const s = state === "polymer" ? [1, 0] : state === "hot" ? [0, 1] : state === "latent" ? [0, 0] : state;
+      for (let k = i; k <= pick(j, i) && k < this.count; k++) { this.state[k * 2] = s[0]; this.state[k * 2 + 1] = s[1]; }
+      this.geometry.attributes.aState.needsUpdate = true;
+      this.stage.invalidate();
+      return this;
+    }
+  }
+
+  // ------------------------------------------------------------------ spheres
+  // Many balls or ellipsoids in one draw call: single voxels, cells, particles.
+  //   size       the diameter, or [width, height] for an ellipsoid that is longer along z (a voxel)
+  //   material   as for lines;  capacity: how many to make room for (it grows by itself)
+  // add([x, y, z], { scale, color }) returns its number; move(i, p, options) changes one;
+  // setProgress(n) shows the first n; clear() removes all.
+  class Spheres {
+    constructor(stage, o) {
+      this.stage = stage;
+      const size = pick(o.size, 0.3);
+      this.size = Array.isArray(size) ? size : [size, size];
+      this.count = 0; this.capacity = 0; this._all = true; this.progress = 0;
+      this.geometry = new T.SphereGeometry(0.5, o.detail || 20, Math.round((o.detail || 20) * 0.6));
+      this.geometry.rotateX(Math.PI / 2);
+      this.material = stage.material(o.material || "polymer");
+      this.object = new T.Group();
+      this._matrix = new T.Matrix4(); this._color = new T.Color();
+      this._room(Math.max(16, o.capacity || 256));
+    }
+    _room(n) {
+      const old = this.mesh;
+      const mesh = new T.InstancedMesh(this.geometry, this.material, n);
+      mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true;
+      if (old) {
+        mesh.instanceMatrix.array.set(old.instanceMatrix.array);
+        if (old.instanceColor) { mesh.setColorAt(0, this._color.set(1, 1, 1)); mesh.instanceColor.array.fill(1); mesh.instanceColor.array.set(old.instanceColor.array); }
+        this.object.remove(old); old.dispose();
+      }
+      mesh.count = old ? old.count : 0;
+      this.mesh = mesh; this.capacity = n;
+      this.object.add(mesh);
+    }
+    move(i, p, o) {
+      o = o || {};
+      const s = pick(o.scale, 1);
+      this._matrix.makeScale(this.size[0] * s, this.size[0] * s, this.size[1] * s).setPosition(p[0], p[1], p[2] || 0);
+      this.mesh.setMatrixAt(i, this._matrix);
+      this.mesh.instanceMatrix.needsUpdate = true;
+      if (o.color !== undefined) {
+        if (!this.mesh.instanceColor) { this.mesh.setColorAt(0, this._color.set(1, 1, 1)); this.mesh.instanceColor.array.fill(1); }
+        this.mesh.setColorAt(i, color(o.color));
+        this.mesh.instanceColor.needsUpdate = true;
+      }
+      this.stage.invalidate();
+      return this;
+    }
+    add(p, o) {
+      if (this.count === this.capacity) this._room(this.capacity * 2);
+      const i = this.count++;
+      this.move(i, p, o);
+      if (this._all) this.progress = this.count;
+      this.mesh.count = Math.min(this.count, Math.ceil(this.progress));
+      return i;
+    }
+    setProgress(n) {
+      n = clamp(n, 0, this.count);
+      this._all = false; this.progress = n;
+      const shown = Math.min(this.count, Math.ceil(n));
+      if (shown !== this.mesh.count) { this.mesh.count = shown; this.stage.invalidate(); }
+      return this;
+    }
+    clear() { this.count = 0; this.mesh.count = 0; if (this._all) this.progress = 0; this.stage.invalidate(); return this; }
+  }
+
+  // ------------------------------------------------------------------ labels
+  // A line of text that follows a point of the scene. It is HTML, so it is sharp and set in the
+  // fonts of the site.
+  //   leader   [dx, dy] in pixels from the point to the text (y points down): a thin line with a
+  //            dot at the point. true stands for [34, -26]. Without it the text sits above the point.
+  //   mono     true for the monospaced face (numbers, readouts)
+  // set(text), moveTo([x, y, z]), show(true or false), remove().
+  class Label {
+    constructor(stage, point, text, o) {
+      this.stage = stage;
+      this.point = v3(point).clone();
+      this.leader = o.leader === true ? [34, -26] : o.leader || null;
+      this.visible = true;
+      this.node = el("div", "s3d-label" + (o.mono ? " mono" : ""), stage.over);
+      this.node.style.display = "none"; // until the first frame has placed it
+      this.set(text);
+    }
+    _again() { this.stage._redraw = true; this.stage._request(); return this; }
+    set(text) {
+      if (text && text.nodeType) { this.node.textContent = ""; this.node.appendChild(text); }
+      else if (this.node.textContent !== String(text)) this.node.textContent = String(text);
+      return this._again();
+    }
+    moveTo(p) { this.point.copy(v3(p)); return this._again(); }
+    show(on) { this.visible = on !== false; return this._again(); }
+    remove() { this.stage.remove(this); }
+  }
+
+  // ------------------------------------------------------------------ isosurface
+  // The surface on which a field has a given value, as a smooth shaded solid: marching cubes.
+  // For a print simulator: the field is the dose, the value is the threshold, and the solid is
+  // what hardens (everything where the dose is ABOVE the threshold).
+  //
+  //   field    a Float32Array of nx * ny * nz values, x running fastest:
+  //            field[x + nx * (y + ny * z)]
+  //   dims     [nx, ny, nz]
+  //   iso      the value of the surface
+  //   bounds   [[x0, y0, z0], [x1, y1, z1]]: where the first and the last sample are
+  //   options  material ("polymer"); closed (true): where the solid reaches the edge of the
+  //            field it gets a flat lid, so it never looks hollow
+  // update(field, iso) computes it again (pass null for the field to keep it);
+  // setThreshold(iso) is update(null, iso). 96 x 96 x 96 takes a few milliseconds.
+  const CORNER = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]];
+  const EDGE_A = [0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3], EDGE_B = [1, 2, 3, 0, 5, 6, 7, 4, 4, 5, 6, 7];
+  const OUTSIDE = -1e30, IS_OUTSIDE = -1e29; // the value around the field, and the test for it
+  class Isosurface {
+    constructor(stage, field, dims, iso, bounds, o) {
+      this.stage = stage;
+      this.dims = dims; this.bounds = bounds; this.iso = iso;
+      this.closed = o.closed !== false;
+      this.material = stage.material(o.material || "polymer");
+      this.geometry = new T.BufferGeometry();
+      const lo = v3(bounds[0]), hi = v3(bounds[1]);
+      this.geometry.boundingSphere = new T.Sphere(lo.clone().add(hi).multiplyScalar(0.5), lo.distanceTo(hi) / 2);
+      this.object = new T.Mesh(this.geometry, this.material);
+      this.object.castShadow = o.castShadow !== false;
+      this.object.receiveShadow = o.receiveShadow !== false;
+      this.position = new Float32Array(0); this.normal = new Float32Array(0);
+      this.triangles = 0;
+      // the field with one more layer of "far below any threshold" around it: that closes the solid
+      const X = dims[0] + 2, Y = dims[1] + 2, Z = dims[2] + 2;
+      this.padded = new Float32Array(X * Y * Z).fill(OUTSIDE);
+      this.update(field, iso);
+    }
+    setThreshold(iso) { return this.update(null, iso); }
+    update(field, iso) {
+      if (iso !== undefined && iso !== null) this.iso = iso;
+      const nx = this.dims[0], ny = this.dims[1], nz = this.dims[2], X = nx + 2, Y = ny + 2, XY = X * Y, f = this.padded;
+      if (field) {
+        for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) {
+          const from = nx * (j + ny * k);
+          f.set(field.subarray(from, from + nx), 1 + X * (j + 1) + XY * (k + 1));
+        }
+      }
+      const count = this._march();
+      const g = this.geometry;
+      if (!g.attributes.position || g.attributes.position.array !== this.position) {
+        g.dispose(); // the arrays grew: new buffers on the graphics card
+        g.setAttribute("position", new T.BufferAttribute(this.position, 3));
+        g.setAttribute("normal", new T.BufferAttribute(this.normal, 3));
+      } else {
+        ["position", "normal"].forEach(function (name) {
+          const a = g.attributes[name];
+          a.clearUpdateRanges(); a.addUpdateRange(0, count * 3); // send only what is used
+          a.needsUpdate = true;
+        });
+      }
+      g.setDrawRange(0, count);
+      this.triangles = count / 3;
+      this.stage.invalidate();
+      return this;
+    }
+    // Marching cubes after Lorensen and Cline (1987), with the tables as Paul Bourke published
+    // them. Returns the number of vertices written to this.position and this.normal.
+    _march() {
+      const edgeTable = T.edgeTable, triTable = T.triTable;
+      const nx = this.dims[0], ny = this.dims[1], nz = this.dims[2], X = nx + 2, Y = ny + 2, Z = nz + 2, XY = X * Y;
+      const f = this.padded, iso = this.iso, lo = this.bounds[0], hi = this.bounds[1];
+      const dx = (hi[0] - lo[0]) / Math.max(1, nx - 1), dy = (hi[1] - lo[1]) / Math.max(1, ny - 1), dz = (hi[2] - lo[2]) / Math.max(1, nz - 1);
+      const offset = CORNER.map(function (c) { return c[0] + c[1] * X + c[2] * XY; });
+      const from = this.closed ? 0 : 1, lastX = this.closed ? X - 1 : X - 2, lastY = this.closed ? Y - 1 : Y - 2, lastZ = this.closed ? Z - 1 : Z - 2;
+      // the 12 possible vertices of one cube: place, normal, and on which lid it lies (0: none)
+      const px = new Float64Array(12), py = new Float64Array(12), pz = new Float64Array(12);
+      const qx = new Float64Array(12), qy = new Float64Array(12), qz = new Float64Array(12), lid = new Int8Array(12);
+      const grad = [0, 0, 0];
+      // the slope of the field at a sample, from its two neighbours (from one, at the edge of the field)
+      const slope = function (p, step) {
+        const a = f[p - step], b = f[p + step], c = f[p];
+        if (a < IS_OUTSIDE) return b < IS_OUTSIDE ? 0 : (b - c) * 2;
+        return b < IS_OUTSIDE ? (c - a) * 2 : b - a;
+      };
+      const gradient = function (p) { grad[0] = slope(p, 1) / dx; grad[1] = slope(p, X) / dy; grad[2] = slope(p, XY) / dz; };
+      let pos = this.position, nor = this.normal, n = 0;
+      for (let k = from; k < lastZ; k++) {
+        for (let j = from; j < lastY; j++) {
+          let cube = -1;
+          for (let i = from; i < lastX; i++) {
+            const p = i + j * X + k * XY;
+            // which corners are outside the solid: one bit each. The left four are the right
+            // four of the cube before.
+            if (cube < 0) cube = (f[p] < iso ? 1 : 0) | (f[p + X] < iso ? 8 : 0) | (f[p + XY] < iso ? 16 : 0) | (f[p + X + XY] < iso ? 128 : 0);
+            else cube = ((cube >> 1) & 1) | ((cube << 1) & 8) | ((cube >> 1) & 16) | ((cube << 1) & 128);
+            cube |= (f[p + 1] < iso ? 2 : 0) | (f[p + 1 + X] < iso ? 4 : 0) | (f[p + 1 + XY] < iso ? 32 : 0) | (f[p + 1 + X + XY] < iso ? 64 : 0);
+            const edges = edgeTable[cube];
+            if (!edges) continue;
+            for (let e = 0; e < 12; e++) {
+              if (!(edges & (1 << e))) continue;
+              const ca = CORNER[EDGE_A[e]], cb = CORNER[EDGE_B[e]], pa = p + offset[EDGE_A[e]], pb = p + offset[EDGE_B[e]];
+              const va = f[pa], vb = f[pb];
+              let t, gx, gy, gz;
+              if (va < IS_OUTSIDE || vb < IS_OUTSIDE) {
+                // an edge that leaves the field: the surface is cut off at the last sample
+                t = va < IS_OUTSIDE ? 1 : 0;
+                gradient(t ? pb : pa);
+                gx = grad[0]; gy = grad[1]; gz = grad[2];
+                const axis = e >= 8 ? 2 : e % 2, high = (t ? ca : cb)[axis] === 1; // the outside sample is the higher one
+                lid[e] = 1 + axis * 2 + (high ? 1 : 0);
+              } else {
+                t = (iso - va) / (vb - va);
+                gradient(pa); gx = grad[0]; gy = grad[1]; gz = grad[2];
+                gradient(pb); gx += (grad[0] - gx) * t; gy += (grad[1] - gy) * t; gz += (grad[2] - gz) * t;
+                lid[e] = 0;
+              }
+              px[e] = lo[0] + (i - 1 + ca[0] + (cb[0] - ca[0]) * t) * dx;
+              py[e] = lo[1] + (j - 1 + ca[1] + (cb[1] - ca[1]) * t) * dy;
+              pz[e] = lo[2] + (k - 1 + ca[2] + (cb[2] - ca[2]) * t) * dz;
+              const len = Math.hypot(gx, gy, gz) || 1;
+              qx[e] = -gx / len; qy[e] = -gy / len; qz[e] = -gz / len; // the normal points down the slope: out of the solid
+            }
+            for (let t = cube * 16; triTable[t] >= 0; t += 3) {
+              if (n * 3 + 9 > pos.length) { // out of room: double it
+                const size = Math.max(3 * 4096, pos.length * 2), p2 = new Float32Array(size), n2 = new Float32Array(size);
+                p2.set(pos); n2.set(nor); pos = this.position = p2; nor = this.normal = n2;
+              }
+              const a = triTable[t], b = triTable[t + 2], c = triTable[t + 1]; // this order turns the front outwards
+              const flat = lid[a] && lid[a] === lid[b] && lid[a] === lid[c] ? lid[a] : 0; // a triangle of a lid
+              for (let v = 0; v < 3; v++) {
+                const e = v === 0 ? a : v === 1 ? b : c, o = n * 3;
+                pos[o] = px[e]; pos[o + 1] = py[e]; pos[o + 2] = pz[e];
+                if (flat) { const axis = (flat - 1) >> 1, sign = (flat - 1) & 1 ? 1 : -1; nor[o] = axis === 0 ? sign : 0; nor[o + 1] = axis === 1 ? sign : 0; nor[o + 2] = axis === 2 ? sign : 0; }
+                else { nor[o] = qx[e]; nor[o + 1] = qy[e]; nor[o + 2] = qz[e]; }
+                n++;
+              }
+            }
+          }
+        }
+      }
+      return n;
+    }
+  }
+
+  // ------------------------------------------------------------------ without WebGL
+  // An object that accepts everything and does nothing: any property is itself, any call
+  // returns itself, and as a number it is 0. A page written for the real stage runs through
+  // with it, whatever it calls.
+  function blackHole() {
+    const hole = new Proxy(function () {}, {
+      get(target, key) {
+        if (key === "then") return undefined;            // it is not a promise
+        if (key === Symbol.toPrimitive) return function (hint) { return hint === "string" ? "" : 0; };
+        if (key === Symbol.iterator) return function* () {};
+        if (key === "prototype") return target.prototype;
+        return hole;
+      },
+      set() { return true; },
+      apply() { return hole; },
+      construct() { return hole; },
+    });
+    return hole;
+  }
+  const KIT = ["substrate", "resist", "laser", "lines", "spheres", "isosurface", "label", "mesh", "material"];
+  // The stage for a browser without WebGL (or when the 3D engine could not start): the same
+  // methods, none of which does anything, and a short notice in place of the picture.
+  function stub(canvas, why) {
+    const hole = blackHole();
+    const text = why === "webgl"
+      ? "This picture is drawn in 3D with WebGL, which this browser has switched off or does not have."
+      : "The 3D picture could not be started in this browser.";
+    let wrap = null, observer = null;
+    const ctx = canvas.getContext("2d");
+    if (!canvas.style.height && !canvas.style.aspectRatio) canvas.style.aspectRatio = (+canvas.getAttribute("width") || 2) + " / " + (+canvas.getAttribute("height") || 1);
+    const draw = function () {
+      const ratio = Math.min(window.devicePixelRatio || 1, 2), w = canvas.clientWidth, h = canvas.clientHeight || w / 2;
+      if (!ctx || w < 2) return;
+      canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio);
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.font = "500 15px 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      // break the sentence into lines that fit
+      const words = text.split(" "), lines = [""], room = Math.min(w - 48, 460);
+      words.forEach(function (word) {
+        const longer = lines[lines.length - 1] ? lines[lines.length - 1] + " " + word : word;
+        if (ctx.measureText(longer).width > room && lines[lines.length - 1]) lines.push(word); else lines[lines.length - 1] = longer;
+      });
+      const top = h / 2 - (lines.length - 1) * 11 + 10;
+      ctx.strokeStyle = LOOK.mute; ctx.globalAlpha = 0.7; ctx.lineWidth = 1.5; // a small cube: "3D"
+      const cx = w / 2, cy = top - 46, s = 11;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - s); ctx.lineTo(cx + s, cy - s / 2); ctx.lineTo(cx + s, cy + s / 2); ctx.lineTo(cx, cy + s); ctx.lineTo(cx - s, cy + s / 2); ctx.lineTo(cx - s, cy - s / 2); ctx.closePath();
+      ctx.moveTo(cx - s, cy - s / 2); ctx.lineTo(cx, cy); ctx.lineTo(cx + s, cy - s / 2); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy + s);
+      ctx.stroke();
+      ctx.globalAlpha = 1; ctx.fillStyle = LOOK.mute;
+      lines.forEach(function (line, i) { ctx.fillText(line, w / 2, top + i * 22); });
+    };
+    if (ctx) {
+      draw();
+      if ("ResizeObserver" in window) { observer = new ResizeObserver(draw); observer.observe(canvas); }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+    } else { // the canvas is taken (a 3D context was begun): say it in HTML over it
+      const dom = mount(canvas);
+      wrap = dom.wrap;
+      dom.over.remove();
+      el("div", "s3d-notice", wrap).textContent = text;
+    }
+    canvas.setAttribute("role", "img");
+    if (!canvas.getAttribute("aria-label")) canvas.setAttribute("aria-label", text);
+    const button = (canvas.closest(".animation") || document).querySelector("[data-play]");
+    if (button) { button.textContent = "Play"; button.dataset.state = "paused"; button.disabled = true; }
+
+    const stage = { canvas: canvas, webgl: false, THREE: hole, scene: hole, camera: hole, renderer: hole, time: 0, playing: false, units: "", unitScale: 1 };
+    Object.getOwnPropertyNames(Stage.prototype).forEach(function (name) {
+      if (name === "constructor" || name[0] === "_") return;
+      stage[name] = KIT.indexOf(name) >= 0 ? function () { return hole; } : function () { return stage; };
+    });
+    stage.project = function () { return { x: 0, y: 0, depth: 0, visible: false }; };
+    stage.dispose = function () {
+      if (observer) observer.disconnect();
+      if (wrap) unmount(canvas, wrap);
+    };
+    return stage;
+  }
+
+  // ------------------------------------------------------------------ Stage3D
+  window.Stage3D = {
+    // Stage3D.create(canvas, options) -> a promise of a stage. options (all optional):
+    //   size         what must fit in the picture: a diameter, or a box [x, y, z]   (10)
+    //   target       the point the camera looks at                                   ([0, 0, 0])
+    //   azimuth      degrees; 0 looks along +y, larger walks around anticlockwise    (30)
+    //   elevation    degrees above the horizon                                       (22)
+    //   zoom         1 fits `size`; 2 is twice as close                              (1)
+    //   orbit        true, false, or { minElevation, maxElevation, minZoom, maxZoom,
+    //                wheel: "active" | "always" | "ctrl" }                           (true)
+    //   autoRotate   degrees per second while playing (true: 6)                      (0)
+    //   projection   "perspective" or "orthographic"; fov in degrees                 (perspective, 24)
+    //   units        the unit of length of the scene, for the scale bar             ("µm")
+    //   unitScale    how many units one length unit of the scene is                  (1)
+    //   scaleBar     false to hide it                                                (true)
+    //   light        { azimuth, elevation, intensity, shadow } of the key light
+    //   shadows      false for none; shadowSize: the width of the region with shadows
+    //   bloom        the strength of the glow (0 for none)                           (0.7)
+    //   exposure     overall brightness; ambient: the strength of the soft light     (1, 1)
+    //   paused       true to start paused; still: the time shown when the visitor
+    //                asked for reduced motion (the stage then starts paused)         (false, 0)
+    //   maxPixels    the most device pixels the picture may have                     (1.6 million)
+    create(canvas, options) {
+      if (typeof canvas === "string") canvas = document.getElementById(canvas) || document.querySelector(canvas);
+      options = options || {};
+      readTokens();
+      if (!hasWebGL()) return Promise.resolve(stub(canvas, "webgl"));
+      return loadThree().then(function (three) {
+        T = three;
+        try { return new Stage(canvas, options); }
+        catch (e) {
+          if (canvas.parentNode && canvas.parentNode.classList.contains("s3d")) unmount(canvas, canvas.parentNode);
+          console.warn("Stage3D: the stage could not be built, showing a notice instead.", e);
+          return stub(canvas, "failed");
+        }
+      }, function (e) {
+        console.warn("Stage3D: " + e.message);
+        return stub(canvas, "failed");
+      });
+    },
+    materials: materials,   // polymer, latent, glass, resist, gold, silver, silicon
+    look: LOOK,             // the colours
+    coneAngle: coneAngle,   // (na, n) -> half angle in degrees
+    voxelSize: voxelSize,   // ({ na, n, wavelength }) -> [width, height] of the two-photon focus
+    supported: hasWebGL,    // () -> is there WebGL at all?
+    // three.js itself, for geometry of your own, once a stage exists: new Stage3D.THREE.TubeGeometry(...)
+    get THREE() { return T || (hasWebGL() ? null : blackHole()); },
+    version: "1.0",
+  };
+})();
