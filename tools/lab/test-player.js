@@ -217,7 +217,7 @@ const FLOATING = "LaserPower 50\nScanSpeed 10000\n-2.5 1 1.5\n2.5 1 1.5\nWrite\n
       const main = document.getElementById("main"), out = {};
       const box = () => { const d = document.createElement("div"); d.className = "animation"; main.appendChild(d); return d; };
       // 50 000 segments: 500 polylines of 100 segments each
-      const big = ["LaserPower 45", "ScanSpeed 20000", "var $x = 0", "var $y = 0", "var $z = 0",
+      const big = ["LaserPower 45", "ScanSpeed 10000", "var $x = 0", "var $y = 0", "var $z = 0",
         "for $j = 0 to 499", "  set $y = $j * 0.5 - 125", "  set $z = 0.2 + mod($j, 5) * 0.3", "  for $i = 0 to 100", "    set $x = $i * 2.5 - 125", "    $x $y $z", "  end", "  Write", "end"].join("\n");
       let t0 = performance.now();
       const p = await PrintLab.player(box(), { script: big, height: 180, autoplay: false });
@@ -273,7 +273,7 @@ const FLOATING = "LaserPower 50\nScanSpeed 10000\n-2.5 1 1.5\n2.5 1 1.5\nWrite\n
     check("50 000 segments: one frame costs " + r.apply.toFixed(2) + " ms of JavaScript and the scene has " + r.meshes + " objects", r.apply < 4 && r.meshes < 16 && r.calls < 40, [r.apply, r.meshes, r.calls]);
     check("a job too large for a fine field gets a framed box, and the caption says so", r.sub === true && r.frame && r.resolved !== false && r.box[0] < 30 && /framed box/.test(r.caption) && r.kept > 0, [r.sub, r.frame, r.resolved, r.dims, r.box, r.kept, r.develop]);
     check("a stage move slides the sample under the beam", r.moves === true && Math.abs(r.slide - 20) < 1e-6 && r.fit[1] > r.fit[0] + 10, [r.moves, r.slide, r.fit]);
-    check("the status line names stage moves and the interface finder", /stage moves the sample by 10 µm/.test(r.said) && /finding the interface/.test(r.said) && /writing · line 5/.test(r.said), r.said);
+    check("the status line names stage moves and the interface finder", /stage moves the sample by 10 µm/.test(r.said) && /finding the interface/.test(r.said) && /writing · line 6/.test(r.said), r.said);
     check("box: [[..], [..]] is used as given; polymer that leaves it counts as attached", r.boxed.sub === true && r.boxed.frame && r.boxed.kept > 0 && r.boxed.washed === 0, r.boxed);
     check("box: false draws tubes only and switches the Dose view off", r.tubes.field === null && r.tubes.phase === "developed" && r.tubes.dose === true, r.tubes);
     check("a job that exposes nothing still gives a picture", r.empty.job && r.empty.n === 0, r.empty);

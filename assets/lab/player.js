@@ -103,6 +103,8 @@
     ".pl-key .under::before{content:\"\";width:22px;height:0;border-top:2px dashed #8c94ba}",
     ".pl-key .over::before{content:\"\";width:11px;height:11px;border-radius:50%;background:radial-gradient(#ffb45e 0 34%,#3a1d0d 36% 100%);box-shadow:0 0 0 1px #c96f24}",
     ".pl-key .frame::before{content:\"\";width:12px;height:10px;border:1px solid #8f97ff;opacity:.8}",
+    ".pl-key .halo{display:none}.pl[data-view=dose] .pl-key .halo{display:inline-flex}",
+    ".pl-key .halo::before{content:\"\";width:13px;height:11px;border-radius:50%;border:1px solid rgba(255,233,184,.8);background:rgba(255,233,184,.22)}",
     ".pl-narrow .pl-hud{left:12px;top:10px;right:100px;font-size:11.5px}.pl-narrow .pl-hud small{font-size:11px}.pl-narrow .pl-key{font-size:11px;gap:1px 12px}",
     ".pl-msg{position:absolute;inset:0;display:grid;place-items:center;padding:18px;border-radius:12px;color-scheme:dark}",
     ".pl-msg[hidden]{display:none}",
@@ -430,6 +432,7 @@
     view: null, phase: "write",
     autoplay: true, loop: false, duration: "auto", speed: 1, develop: true,
     box: "auto", maxCells: 400000,
+    halo: true,                    // the dose view also shows a clear shell at half the threshold dose
     labels: true, caption: "", openHref: null,
     still: "developed",            // what is shown under reduced motion: the finished print
   };
@@ -475,7 +478,11 @@
       const controls = this.controls = el("div", "controls", root);
       this._off = [];
       const on = (node, type, fn) => { node.addEventListener(type, fn); this._off.push(function () { node.removeEventListener(type, fn); }); };
-      if (has("play")) { this.button = el("button", "", controls, "Play"); this.button.type = "button"; this.button.setAttribute("data-play", ""); this.button.dataset.state = "paused"; }
+      if (has("play")) {
+        this.button = el("button", "", controls, "Play"); this.button.type = "button"; this.button.setAttribute("data-play", ""); this.button.dataset.state = "paused";
+        // the stage plays and pauses with this button; this listener was added first and so runs before the stage's
+        on(this.button, "click", () => { if (this.stage && !this.stage.playing) this._onPlay(); });
+      }
       if (has("time")) {
         const label = el("label", "pl-time", controls);
         el("span", "pl-sr", label, "Time in the print job");
@@ -609,7 +616,7 @@
         if (this.stage.goal) this._view0 = { azimuth: this.stage.goal.azimuth, elevation: this.stage.goal.elevation, flip: this.flip };
         this.stage.dispose(); this.stage = null;
       }
-      this.field = null; this.iso = null; this.isoWashed = null; this.frame = null; this.developed = null;
+      this.field = null; this.iso = null; this.isoWashed = null; this.halo = null; this.frame = null; this.developed = null;
       this.job = null; this.P = null; this.map = null; this.report = [];
       this.msg.hidden = true; this.msg.textContent = "";
       this.hudClock.textContent = ""; this.hudSmall.textContent = ""; this.hudKey.textContent = "";
@@ -632,11 +639,11 @@
       const H = this.H = Math.max(1.3 * top + 2 * job.optics.zR, 0.11 * d);  // how deep the liquid is drawn
       const centre = [(L[0][0] + L[1][0]) / 2, (L[0][1] + L[1][1]) / 2];
       const fitH = Math.max(H * 1.05, 0.2 * d);
-      const fit = this.fit = { size: [d, fitH], target: [centre[0], centre[1], zs * fitH * 0.36] };
+      const fit = this.fit = { size: [d, fitH], target: [centre[0], centre[1], zs * fitH * 0.24] };
       // the whole sample, where it lies when the job has ended (it differs when the stage moved)
       const S = P.sample, n = P.n, endO = n ? [P.org[2 * n - 2], P.org[2 * n - 1]] : [0, 0];
       const sd = Math.max(Math.hypot(S[1][0] - S[0][0] + 2 * mxy, S[1][1] - S[0][1] + 2 * mxy), d);
-      this.fitAll = { size: [sd, fitH], target: [(S[0][0] + S[1][0]) / 2 - endO[0], (S[0][1] + S[1][1]) / 2 - endO[1], zs * fitH * 0.36] };
+      this.fitAll = { size: [sd, fitH], target: [(S[0][0] + S[1][0]) / 2 - endO[0], (S[0][1] + S[1][1]) / 2 - endO[1], zs * fitH * 0.24] };
       this.D = o.duration > 0 ? +o.duration : clamp(2.6 + 1.15 * Math.sqrt((job.timeline || []).filter(function (e) { return e.kind === "write"; }).length), 4, 14);
       const map = this.map = timeMap(job, this.D);
       for (let k = 0; k < n; k++) { P.dim[4 * k + 2] = map.uOf(P.t0[k]); P.dim[4 * k + 3] = map.uOf(P.t1[k]); }
@@ -658,7 +665,7 @@
       });
       if (id !== this._loadId || this._disposed) { stage.dispose(); return; }
       this.stage = stage;
-      this._was = false; this._hold = 0; this._after = 0; this._power = 0; this._key = ""; this._line = null; this._sent = "";
+      this._hold = 0; this._after = 0; this._power = 0; this._key = ""; this._line = null; this._sent = "";
       this._isoStale = true; this._isoAt = 0; this._isoCost = 0; this._devAt = NaN; this._devReady = false; this._lastFrame = 0;
       this._caption();
       if (!stage.webgl) { this._static(); return; }
@@ -695,15 +702,14 @@
         this.labels.push(stage.label([centre[0] - 0.62 * r, centre[1] - 0.62 * r, 0], "glass substrate", { leader: [-26, 30] }));
         this.labels.push(stage.label([centre[0] + 0.5 * r, centre[1] + 0.2 * r, zs * H], "liquid photoresist", { leader: [30, -26], minWidth: 420 }));
         const cone = document.createElement("span");
-        cone.innerHTML = "laser focus<small></small>";
-        cone.lastChild.textContent = objective.name.replace(/,.*/, "") + ", cone half angle " + Math.round(op.halfAngle) + "°";
-        this.coneLabel = stage.label([P.A[0] - P.org[0], P.A[1] - P.org[1], P.A[2]], cone, { leader: [-38, -34], minWidth: 520 });
-        this.labels.push(this.coneLabel);
+        cone.innerHTML = "light cone of the objective<small></small>";
+        cone.lastChild.textContent = objective.name.replace(/,.*/, "") + ": half angle " + Math.round(op.halfAngle) + "°";
+        this.labels.push(stage.label([centre[0] + 0.1 * r, centre[1] - 0.1 * r, flip ? -(H + 0.16 * d) : -0.2 * d], cone, { leader: [44, 22], minWidth: 560 }));
       }
       this._key2();
       this._controls(true);
       this._chips();
-      if (this.open) this.open.href = PrintLab.link(o.openHref || "#", { script: this.script, objective: this.objective, resist: this.resist });
+      if (this.open) this.open.href = PrintLab.link(o.openHref || (SELF ? new URL("../../lab/index.html", SELF).href : "#"), { script: this.script, objective: this.objective, resist: this.resist });
       stage.onFrame((t, dt) => this._frame(dt));
       this._kick();
     }
@@ -748,9 +754,10 @@
       if (Array.isArray(o.box)) f = Sim.field(job, { box: o.box, maxCells: maxCells });
       else {
         f = Sim.field(job, { box: job.fieldBox, maxCells: maxCells });
-        if (f.resolved === false && P.thin) {
+        const fine = P.thin || 0.6 * job.optics.w0;          // the finest line, or the focus when no line hardens alone
+        if (Math.max(f.cell[0], f.cell[1]) > fine / 2) {
           // cells of less than half the finest line: how large may the box be?
-          const c = P.thin / 2.4, full = job.fieldBox;
+          const c = fine / 2.4, full = job.fieldBox;
           const zr = Math.min(full[1][2] - full[0][2], 60 * 1.5 * c);
           const nz = Math.max(8, Math.ceil(zr / (1.5 * c)) + 1), nxy = Math.min(160, Math.floor(Math.sqrt(maxCells / nz)));
           const side = c * (nxy - 1);
@@ -758,7 +765,7 @@
           const mx = (full[0][0] + full[1][0]) / 2, my = (full[0][1] + full[1][1]) / 2;
           let best = Infinity, at = [mx, my];
           for (let k = 0; k < P.n; k += Math.max(1, (P.n / 4000) | 0)) {
-            if (P.kind[2 * k] === 1) continue;
+            if (P.kind[2 * k] === 1 && P.thin) continue;
             const x = (P.A[3 * k] + P.B[3 * k]) / 2, y = (P.A[3 * k + 1] + P.B[3 * k + 1]) / 2, z = Math.abs(P.A[3 * k + 2] + P.B[3 * k + 2]) / 2;
             const m = (x - mx) * (x - mx) + (y - my) * (y - my) + 4 * z * z;
             if (m < best) { best = m; at = [x, y]; }
@@ -806,6 +813,7 @@
       key.textContent = "";
       if (P.under) el("span", "under", key, "below threshold");
       if (P.over) el("span", "over", key, "over-exposed");
+      if (this.field && this.options.halo !== false) el("span", "halo", key, "shell: half the threshold dose");
       if (this.subBox) {
         el("span", "frame", key, "true dose surface");
         const b = this.field.box;
@@ -836,8 +844,6 @@
       const st = this.stage;
       if (!st || !this.job) return false;
       const playing = st.playing;
-      if (playing && !this._was) this._onPlay();
-      this._was = playing;
       if (playing && dt > 0) {
         const step = dt * this.speed;
         if (this._hold > 0) { this._hold -= dt; if (this._hold <= 0) this._restart(); }
@@ -854,7 +860,9 @@
       this._done();
       return true;
     }
+    // Play was pressed: the story goes on where it stands, or starts again when it has ended
     _onPlay() {
+      if (!this.job) return;
       if (this.mode === "developed") {
         if (this.dev >= 1) { this._mode(this.writeMode); if (this.u >= 1) this.u = 0; }
       } else if (this.u >= 1) this.u = 0;
@@ -871,7 +879,7 @@
     }
     _restart() { this._hold = 0; this.u = 0; this._mode(this.writeMode); }
 
-    play() { if (this.stage && this.stage.webgl) { this.stage.play(); this._kick(); } return this; }
+    play() { if (this.stage && this.stage.webgl) { if (!this.stage.playing) this._onPlay(); this.stage.play(); this._kick(); } return this; }
     pause() { if (this.stage) this.stage.pause(); return this; }
     /** Jump to a fraction (0 to 1) of the writing. Returns a promise that resolves when the picture is ready. */
     seek(fraction) {
@@ -904,7 +912,7 @@
       if (mode !== "developed") { this.writeMode = mode; this.dev = 0; this._isoStale = true; }
       else {
         this.dev = animate ? 0 : 1; this._devReady = false; this._devAt = NaN;
-        if (animate && st && !st.playing) { st.play(); this._was = true; }   // not a press on Play: no restart
+        if (animate && st && !st.playing) st.play();
       }
       if (st && this.P && this.P.moves) st.setView(mode === "developed" ? this.fitAll : this.fit);
       this._chips();
@@ -949,6 +957,7 @@
       if (r.changed) this._isoStale = true;
       if (mode === "dose") {
         if ((this._isoStale || this._isoShows !== "dose") && (r.done || now() - this._isoAt > Math.max(140, 6 * this._isoCost))) this._surface(f.data, "dose");
+        if (this.options.halo !== false && this._haloStale && (r.done ? !this._isoStale : now() - (this._haloAt || 0) > Math.max(500, 12 * (this._haloCost || 0)))) this._shell();
       } else if (mode === "developed" && r.done && this._devAt !== goal) this._develop(goal);
       const pending = need && (!r.done || (mode === "dose" ? this._isoStale || this._isoShows !== "dose" : this._devAt !== goal));
       this._pending = pending;
@@ -961,6 +970,17 @@
         this.iso.object.scale.z = this.zs;
       } else this.iso.update(data, 1);
       this._isoCost = now() - t; this._isoAt = now(); this._isoStale = false; this._isoShows = what;
+      if (what === "dose") this._haloStale = true;
+    }
+    // the shell at half the threshold dose: where the light has been, without hardening anything yet
+    _shell() {
+      const f = this.field, st = this.stage, T = st.THREE, t = now();
+      if (!this.halo) {
+        this.haloMat = new T.MeshStandardMaterial({ color: new T.Color("#ffe9b8"), roughness: 0.55, metalness: 0, transparent: true, opacity: 0.17, depthWrite: false, side: T.DoubleSide });
+        this.halo = st.isosurface(f.data, f.dims, 0.5, f.box, { material: this.haloMat, castShadow: false, receiveShadow: false });
+        this.halo.object.scale.z = this.zs; this.halo.object.renderOrder = 5;
+      } else this.halo.update(f.data, 0.5);
+      this._haloCost = now() - t; this._haloAt = now(); this._haloStale = false;
     }
     // what survives the developer, at job time `goal`
     _develop(goal) {
@@ -1053,7 +1073,6 @@
         const w = 2 * P.dim[4 * writing], h = 2 * P.dim[4 * writing + 1];
         if (!this._voxel || Math.abs(this._voxel[0] - w) > 1e-4 || Math.abs(this._voxel[1] - h) > 1e-4) { this._voxel = [w, h]; this.laser.set({ voxel: [w, h] }); }
       }
-      if (this.coneLabel && laserOn) this.coneLabel.moveTo(focus);
 
       // ---- liquid, development, what washes away
       const drain = ease((dev - 0.1) / 0.7), level = this.H * (1 - drain), soft = sh.uDevelop.value.z;
@@ -1065,6 +1084,7 @@
       const isoOn = !!this.iso && this.mode !== "writing" && (this.mode === "dose" ? this._isoShows === "dose" : true);
       pu.uBoxOn.value = this.field && this.mode !== "writing" && this.iso ? (developed && this._isoShows === "developed" ? 1 : 2) : 0;
       if (this.iso) { this.iso.object.visible = isoOn; this.iso.object.castShadow = developed; }
+      if (this.halo) { this.halo.object.visible = this.mode === "dose" && this._isoShows === "dose"; this.halo.object.position.set(-o[0], -o[1], 0); }
       this.paths.object.castShadow = developed;
       if (this.isoWashed) {
         const on = developed && this._hasWashed && this._isoShows === "developed" && wash < 0.999;
