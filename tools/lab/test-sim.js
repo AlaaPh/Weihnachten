@@ -257,7 +257,7 @@ group("the far field: module 3 near the focus, the cone of the objective far fro
     if (u <= 2) rel(q, Math.PI * W0 * W0 / (4 * (1 + u * u)), 1e-6, "within 2 zR: the Gaussian beam of module 3");
     else {
       // a uniformly lit cone of the same power: P² / (π z² tan²) against the P² / (π w0²) of the focal plane
-      const cone = Math.PI * W0 * W0 / 4 * W0 * W0 / (z * z * tan * tan), ratio = q / cone, gauss = (1 + u * u) / s;
+      const cone = Math.PI * W0 * W0 / 4 * W0 * W0 / (z * z * tan * tan), ratio = q / cone, gauss = s / (1 + u * u);
       assert.ok(ratio > 1, "never below the uniform cone");
       if (u >= 4) report.push(u + " zR: " + ratio.toFixed(2) + " (Gaussian beam: " + (ratio * gauss).toFixed(1) + ")");
       if (u >= 10) assert.ok(ratio < 1.06, "at " + u + " zR within 6 % of the uniform cone: " + ratio);

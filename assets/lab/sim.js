@@ -153,10 +153,10 @@
       shrink: 0.07,
       recipe: { power: 40, speed: 10000, slicing: 0.3, hatching: 0.2 },
       sources: {
-        n: "1.52: data/facts.json (two papers give 'IP-Dip, Nanoscribe, n = 1.52': Jörg et al., Sci. Rep. 5, 13129 (2015); Vaidya et al., Phys. Rev. Lett. 125, 253902 (2020)); neither says at which wavelength",
+        n: "1.52: data/facts.json (two papers give 'IP-Dip, Nanoscribe, n = 1.52': Renner and von Freymann, Sci. Rep. 5, 13129 (2015); Vaidya et al., Phys. Rev. Lett. 125, 253902 (2020)); neither says at which wavelength",
         thresholdPercent: "teaching value: the threshold of the gauge in course module 4 (35 %), placed at the scan speed of the EPFL starting recipe",
         referenceSpeed: "data/gwl.json: starting values for 63x with IP-Dip are LaserPower 40, ScanSpeed 10000 (EPFL CMi, Cornell CNF)",
-        floorPercent: "teaching value between two real values: a job hardens a marker voxel in IP-Dip at LaserPower 20 in 250 ms, so the floor is below 20 %; one group measured a threshold of 13.6 mW (20 % of 68 mW; 27 % of 50 mW) at 100 µm/s, where the model now gives 9.2 mW (both in data/gwl.json)",
+        floorPercent: "teaching value between two real values: a job hardens a marker voxel in IP-Dip at LaserPower 20 in 250 ms, so the floor is below 20 %; one group measured a threshold of 13.6 mW (20 % of 68 mW; 27 % of 50 mW) at 100 µm/s, where the model now gives 9.1 mW (both in data/gwl.json)",
         damagePercent: "teaching value: the damage limit of the gauge in course module 4 (85 %); published jobs print at up to 75 % at this speed (data/gwl.json)",
         damageExponent: "0: a teaching rule, the damage power does not depend on speed or exposure time. No data in this repository supports a dependence",
         shrink: "teaching value inside the course's range of 5 to 10 % (module 12, LaFratta and Baldacchini 2017); display only",

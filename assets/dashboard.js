@@ -471,10 +471,18 @@
   // Nothing below holds a physical constant: optics, presets and thresholds are asked from PrintSim.
   function objectiveOptions() { return OBJ.map(function (k) { return [k, SIM.objectives[k].name]; }); }
   const CALCS = [];
+  // What a preset says about the origin of its numbers (PrintSim keeps a note per number).
+  function origins(preset, keys) {
+    const src = (preset && preset.sources) || {};
+    return keys.filter(function (k) { return src[k[0]]; }).map(function (k) { return [k[1] + " (" + preset.name + ")", src[k[0]]]; });
+  }
+  // The simulator's focus is a Gaussian beam near the focal plane; if it says where that ends, the page says it too.
+  const FAR = SIM ? SIM.optics({ na: SIM.objectives[OBJ[0]].na, n: SIM.objectives[OBJ[0]].n, wavelength: SIM.machine.wavelength }).farStart : undefined;
   if (SIM) CALCS.push({
     id: "focus", title: "1. The focus and the voxel",
     label: "teaching model of this site · " + MODEL_DOC + ", sections 2 to 4",
-    formula: "half angle = asin(NA / n)\nI²(r, z) = (w0 / w(z))⁴ · exp(−4 r² / w(z)²),   w(z) = w0 · √(1 + z² / zR²)\nvoxel:  width = w0 · √(ln ρ),   length = 2 zR · √(√ρ − 1)\nline:   width = w0 · √(ln ρ),   height = 2 zR · √(ρ^(2/3) − 1)        ρ = dose ÷ threshold dose",
+    formula: "half angle = asin(NA / n)\nI²(r, z) = (w0 / w(z))⁴ · exp(−4 r² / w(z)²),   w(z) = w0 · √(1 + z² / zR²)\nvoxel:  width = w0 · √(ln ρ),   length = 2 zR · √(√ρ − 1)\nline:   width = w0 · √(ln ρ),   height = 2 zR · √(ρ^(2/3) − 1)        ρ = dose ÷ threshold dose" +
+      (isFinite(FAR) ? "\nThe closed forms hold within " + FAR + " zR of the focal plane; further out the simulator widens the beam towards the cone\nof the objective, and length and height are found numerically (they come out shorter)." : ""),
     inputs: [
       { id: "f-obj", label: "Start from objective", options: objectiveOptions, wide: true },
       { id: "f-na", label: "Numerical aperture NA", min: 0.1, max: 1.6, step: 0.01 },
@@ -482,7 +490,7 @@
       { id: "f-wl", label: "Wavelength", unit: "nm", min: 200, max: 2000, step: 1 },
       { id: "f-ratio", label: "Dose ÷ threshold dose, ρ", min: 0.1, max: 100, step: 0.01 },
     ],
-    assume: "<b>Assumptions.</b> A Gaussian beam whose core has the right width and length; w0 and zR are scaled from the reference objective by the rules of MODEL.md, section 3 (they are poor at low NA). No side lobes, no aberrations, no polarisation. The voxel and line formulas are the threshold model of Serbin et al., Opt. Lett. 28, 301 (2003), as course module 3 uses it. “Squared focus” is where I² is at least half its peak: the same surface as ρ = 2.",
+    assume: "<b>Assumptions.</b> A simplified focus, not a diffraction calculation: a Gaussian beam whose core has the right width and length" + (isFinite(FAR) ? ", going over to the geometric cone of the objective far from the focal plane (an interpolation)" : "") + "; w0 and zR are scaled from the reference objective by the rules of MODEL.md, section 3 (they are poor at low NA). No side lobes, no aberrations, no polarisation. The voxel and line formulas are the threshold model of Serbin et al., Opt. Lett. 28, 301 (2003), as course module 3 uses it. “Squared focus” is where I² is at least half its peak: the same surface as ρ = 2.",
     compute: function (v) {
       const o = SIM.optics({ na: +v["f-na"], n: +v["f-n"], wavelength: +v["f-wl"] / 1000 });
       const rho = +v["f-ratio"], half = o.voxel(2), vox = o.voxel(rho), line = o.lineSize(rho);
@@ -501,6 +509,7 @@
         ],
         say: vox ? "At ρ = " + fix(rho, 2) + " the voxel is " + fix(vox.length / vox.width, 2) + " times longer than wide." : "At or below ρ = 1 the dose does not reach the threshold: nothing hardens.",
         warn: o.clamped ? "A focus cannot have NA at or above n: the simulator computed with NA = " + fix(o.na, 3) + "." : "",
+        sources: origins(SIM.objectives[v["f-obj"]], [["na", "NA"], ["n", "Index n"]]),
       };
     },
     chart: function (canvas) {
@@ -571,42 +580,46 @@
   if (SIM) CALCS.push({
     id: "dose", title: "3. Dose and threshold: power against speed",
     label: "teaching model of this site · " + MODEL_DOC + ", sections 4, 5 and 7 · thresholds are teaching values, not measurements",
-    formula: "dose of a line  ∝  P² / v\nρ = (P / P_th)² · (v_ref / v) · (w0h / w0)³        P_th: threshold power of the resist at its reference speed v_ref, with its own objective (w0h)\nthreshold power at speed v  =  P_th · √(v / v_ref)        (with the resist's own objective)\nthe same line at twice the speed needs √2 times the power",
+    formula: "ρ = (P / P_th(v))²        P_th(v): the power at which a level line written at the speed v just hardens\nP_th(v)² = P_floor² + (P_ref² − P_floor²) · v / v_ref        P_ref = P_th at the reference speed v_ref of the resist\nfast lines (P_th far above P_floor):  dose ∝ P² / v; the same line at twice the speed needs √2 times the power\nslow lines:  P_th comes down to P_floor and stays there; below P_floor nothing hardens, however slowly it is written",
     inputs: [
       { id: "d-res", label: "Resist", options: function () { return RES.map(function (k) { return [k, SIM.resists[k].name]; }); }, wide: true },
       { id: "d-obj", label: "Objective", options: objectiveOptions, wide: true },
       { id: "d-power", label: "Laser power", unit: "% of the reference power", min: 0.1, max: 200, step: 0.1 },
       { id: "d-speed", label: "Scan speed", unit: "µm/s", min: 1, max: 10000000, step: 1 },
     ],
-    assume: "<b>Assumptions.</b> The two-photon dose is power² × time; doses add; the resist hardens where the sum reaches a sharp threshold. The threshold and damage powers of the presets are teaching values of the simulator, placed at the speed of a published starting recipe; they are not measured thresholds. The damage limit is a teaching rule (a power limit that rises only weakly with speed). <b>Where P² / v stops holding:</b> in real resists the rule holds over a limited range only (the Schwarzschild effect: L. Yang et al., Adv. Opt. Mater. 7, 1901040 (2019)). MODEL.md, section 5, names one published measurement that lies far from the model at a speed a hundred times below the calibration, so the simulator adds a note when a speed is more than ten times away from the reference speed; so does this page.",
+    assume: "<b>Assumptions.</b> The two-photon dose of a pass is power² × its exposure time, and the resist hardens where the dose reaches what it needs. In the simulator the dose a pass needs grows with its exposure time (while a slow line is written, fresh inhibitor flows in), which gives the floor power. The threshold, floor and damage powers of the presets are teaching values, not measurements; the origin of each is listed under the results, as the simulator states it. The damage limit is a teaching rule: a limit on the power of a single pass. <b>Where P² / v stops holding:</b> in real resists the rule holds over a limited range only (the Schwarzschild effect: L. Yang et al., Adv. Opt. Mater. 7, 1901040 (2019)). The simulator's law for this is simple and has a teaching value in it, so it adds a note when a speed is more than ten times away from the reference speed; so does this page. Compare the two last rows of the results: where they differ, P² / v no longer describes the model either.",
     compute: function (v) {
       const m = SIM.model({ objective: v["d-obj"], resist: v["d-res"] });
       const P = +v["d-power"], sp = +v["d-speed"], w = m.window(sp), w2 = m.window(2 * sp), ratio = m.lineRatio(P, sp), size = ratio > 1 ? m.lineSize(P, sp) : null;
-      const ref = m.resist.referenceSpeed, far = sp > 10 * ref || sp < ref / 10;
+      const ref = m.resist.referenceSpeed, far = sp > 10 * ref || sp < ref / 10, floor = isFinite(m.floorPercent) ? m.floorPercent : 0;
       const stateText = P > w.damage ? "above the damage limit" : ratio < 1 ? "below the threshold: nothing hardens" : "inside the writing window";
       return {
-        model: m, power: P, speed: sp, ref: ref,
+        model: m, power: P, speed: sp, ref: ref, floor: floor,
+        sources: origins(m.resist, [["thresholdPercent", "Threshold power"], ["referenceSpeed", "Reference speed"], ["floorPercent", "Floor power"], ["damagePercent", "Damage limit"]]),
         out: [
           ["d-mw", "Power in the focus (" + m.referencePowerMw + " mW at 100 %)", P / 100 * m.referencePowerMw, fix(P / 100 * m.referencePowerMw, 1) + " mW"],
           ["d-ratio", "Dose of the line ÷ threshold dose, ρ", ratio, fix(ratio, 2)],
           ["d-width", "Line width", size ? size.width : 0, size ? fmtLen(size.width) : "–"],
           ["d-height", "Line height", size ? size.height : 0, size ? fmtLen(size.height) : "–"],
           ["d-th", "Threshold power at this speed", w.threshold, fix(w.threshold, 1) + " %"],
+          ["d-floor", "Floor power: below it nothing hardens at any speed", floor, floor > 0 ? fix(floor, 1) + " %" : "none in this model"],
           ["d-dmg", "Damage limit at this speed (teaching rule)", w.damage, fix(w.damage, 1) + " %"],
-          ["d-double", "Power for the same line at twice the speed", P * w2.threshold / w.threshold, fix(P * w2.threshold / w.threshold, 1) + " %"],
+          ["d-double", "Power for the same line at twice the speed, simulator", P * w2.threshold / w.threshold, fix(P * w2.threshold / w.threshold, 1) + " %"],
+          ["d-sqrt2", "The same by P² / v alone (√2 times the power)", P * Math.SQRT2, fix(P * Math.SQRT2, 1) + " %"],
         ],
         say: "This line is " + stateText + "." + (w.threshold >= w.damage ? " At this speed the threshold lies above the damage limit: the window is closed in this model." : ""),
-        warn: far ? "This speed is more than ten times away from the resist's reference speed (" + ref + " µm/s). The rule dose = P² / v is not to be trusted here: real thresholds move differently (Yang et al. 2019)." : "",
+        warn: far ? "This speed is more than ten times away from the resist's reference speed (" + ref + " µm/s). The threshold power here comes from a simple law with a teaching value in it, not from a measurement: trust it less than near the reference speed." : "",
       };
     },
     chart: function (canvas) {
       const plot = window.Plot.create(canvas, {
         x: { label: "Scan speed", unit: "µm/s", min: 100, max: 1e6, log: true }, y: { label: "Laser power", unit: "%", min: 0, max: 100 }, aspect: 0.46,
-        label: "Threshold power and damage limit against the scan speed. Between the two curves a single line hardens without damage: the writing window. The threshold rises with the square root of the speed.",
+        label: "Threshold power and damage limit against the scan speed. Between the two curves a single line hardens without damage: the writing window. At high speed the threshold rises with the square root of the speed, as the dashed P squared over v line does; at low speed it stays at the floor power.",
       });
       plot.curve(function () { return NaN; }, { name: "damage", label: "damage limit (teaching rule)", short: "damage limit", color: "teal", dash: true })
         .area(function () { return NaN; }, { name: "window", label: "writing window", short: "window", color: "white", readout: false })
         .curve(function () { return NaN; }, { name: "threshold", label: "threshold power", short: "threshold", color: "dose" })
+        .curve(function () { return NaN; }, { name: "rule", label: "P^2 / v alone", color: "mute", dash: [2, 3], width: 1.5, glow: false })
         .vline(1000, { name: "ref", label: "reference speed", short: "v_ref" })
         .marker(1000, 0, { name: "dot", color: "white" });
       return function (r, animate) {
@@ -618,6 +631,9 @@
         if (th(lo) >= dm(lo)) b = a;
         else if (th(hi) < dm(hi)) a = b;
         else for (let i = 0; i < 40; i++) { const mid = (a + b) / 2; if (th(Math.exp(mid)) < dm(Math.exp(mid))) a = mid; else b = mid; }
+        // P² / v alone: the same law without the floor, P² = (P_ref² − P_floor²) · v / v_ref
+        const rise = Math.max(0, Math.pow(th(r.ref), 2) - r.floor * r.floor);
+        plot.set("rule", function (x) { return Math.sqrt(rise * x / r.ref); }, { animate: animate, hidden: !(r.floor > 0) });
         plot.set("damage", dm, { animate: animate }).set("threshold", th, { animate: animate }).set("ref", r.ref)
           .set("window", dm, { base: th, x0: lo, x1: Math.exp(a), hidden: b <= Math.log(lo) });
         const inside = r.speed >= lo && r.speed <= hi;
@@ -700,7 +716,7 @@
         : (err === 0 ? "Without a stage error the seams are invisible." : err <= ov ? "The error (" + fix(err, 1) + " µm) is not larger than the overlap (" + fix(ov, 1) + " µm): the second block lands on written material, so no gap opens; a step of up to the error remains at each seam (module 15)."
           : "The error (" + fix(err, 1) + " µm) is larger than the overlap (" + fix(ov, 1) + " µm): a gap of missing material can open at a seam (module 15).") + widths;
       return { out: out, say: say, warn: b > fit + 1e-9 ? "A square block of " + fmtLen(b) + " does not fit into a round field of " + fmtLen(o.field) + ": its corners lie outside." : "",
-        draw: { nx: nx, ny: ny, b: b, pitch: pitch, X: X, Y: Y } };
+        draw: { nx: nx, ny: ny, b: b, pitch: pitch, X: X, Y: Y }, sources: origins(o, [["field", "Field"]]) };
     },
     picture: function (box, d) {
       box.textContent = "";
@@ -755,6 +771,7 @@
     const out = el("dl", { class: "calc-out", id: "out-" + c.id, "aria-live": "polite" });
     const say = el("p", { class: "calc-say", id: "say-" + c.id });
     const warn = el("p", { class: "calc-say warn", id: "warn-" + c.id, role: "status" });
+    const origin = el("details", { class: "calc-src", id: "src-" + c.id });
     const assume = el("p", { class: "assume" });
     assume.innerHTML = c.assume; // written in this file, no data in it
     const pic = c.picture ? el("div", { class: "calc-pic" }) : null;
@@ -762,7 +779,7 @@
     if (c.chart && window.Plot) canvas = el("canvas", { id: "chart-" + c.id });
     const box = el("section", { class: "calc", id: "calc-" + c.id, "aria-labelledby": "calc-h-" + c.id }, [
       el("h3", { id: "calc-h-" + c.id }, [c.title]), el("p", { class: "label" }, [c.label]), el("pre", { class: "formula" }, [c.formula]),
-      el("div", { class: "calc-grid" }, [form, el("div", {}, [out, say, warn])]),
+      el("div", { class: "calc-grid" }, [form, el("div", {}, [out, say, warn, origin])]),
       canvas ? el("div", { class: "animation" }, [canvas]) : null, pic, assume,
     ]);
     if (canvas) { try { chart = c.chart(canvas); } catch (e) { chart = null; } }
@@ -783,6 +800,14 @@
       r.out.forEach(function (o) { out.append(el("dt", {}, [o[1]]), el("dd", { id: "o-" + o[0], "data-v": String(o[2]) }, [o[3]])); });
       say.textContent = r.say || ""; say.hidden = !r.say;
       warn.textContent = r.warn || ""; warn.hidden = !r.warn;
+      const wasOpen = origin.open;
+      origin.textContent = "";
+      origin.hidden = !(r.sources && r.sources.length);
+      if (!origin.hidden) {
+        origin.append(el("summary", {}, ["Where the preset's numbers come from, as the simulator states it"]),
+          el("dl", {}, r.sources.reduce(function (all, x) { return all.concat([el("dt", {}, [x[0]]), el("dd", {}, [x[1]])]); }, [])));
+        origin.open = wasOpen;
+      }
       if (chart) { try { chart(r, animate && !first); } catch (e) { /* the numbers stand without the picture */ } }
       if (pic && r.draw) c.picture(pic, r.draw);
       first = false;

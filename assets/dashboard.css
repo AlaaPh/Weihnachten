@@ -139,6 +139,11 @@
 .calc-out dd{font:500 14.5px/1.4 var(--mono);text-align:right;white-space:nowrap}
 .calc-say{margin:12px 0 0;font-size:14.5px;line-height:1.55;max-width:80ch}
 .calc-say.warn{padding:8px 12px;border-radius:10px;background:var(--note);color:var(--note-ink)}
+.calc-src{margin:12px 0 0;font-size:13.5px;line-height:1.5;color:var(--mute)}
+.calc-src summary{cursor:pointer;border-radius:4px}
+.calc-src dl{margin:8px 0 0}
+.calc-src dt{font:500 12px/1.5 var(--mono);color:var(--ink)}
+.calc-src dd{margin:0 0 8px;overflow-wrap:anywhere}
 .calc .animation{margin:18px 0 6px}
 @media (max-width:480px){.calc{padding:18px 16px 14px;margin-inline:-6px}.calc-out{font-size:14px}.calc-out dd{white-space:normal}}
 .calc-pic{margin:16px 0 0}

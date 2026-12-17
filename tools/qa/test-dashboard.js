@@ -333,6 +333,15 @@ const hashOf = o => '#' + Object.entries(o).map(([k, v]) => k + '=' + encodeURIC
       eq(Number(await page.inputValue('#f-na')), na, name + 'NA in its box');
       await page.done();
     }
+    // the closed forms the page prints for calculator 1 hold in PrintSim near the focal plane
+    { const o = Sim.optics({ na: Sim.objectives[objs[0]].na, n: Sim.objectives[objs[0]].n, wavelength: wl0 });
+      for (const rho of [1.2, 2, 4]) {
+        near(o.voxel(rho).width, o.w0 * Math.sqrt(Math.log(rho)), 'PrintSim: voxel width = w0 √ln ρ at ρ = ' + rho);
+        near(o.voxel(rho).length, 2 * o.zR * Math.sqrt(Math.sqrt(rho) - 1), 'PrintSim: voxel length = 2 zR √(√ρ − 1) at ρ = ' + rho);
+        near(o.lineSize(rho).height, 2 * o.zR * Math.sqrt(Math.cbrt(rho * rho) - 1), 'PrintSim: line height = 2 zR √(ρ^(2/3) − 1) at ρ = ' + rho);
+      }
+      near(o.halfAngle, Math.asin(o.na / o.n) * 180 / Math.PI, 'PrintSim: half angle = asin(NA / n)');
+      near(o.mergeSpacing(1.5), o.w0 * Math.sqrt(Math.log(3)), 'PrintSim: merge spacing = w0 √ln 2ρ'); }
     // (2) resolution
     for (const c of [{ 'r-wl': wl0 * 1000, 'r-na': Sim.objectives[objs[0]].na, 'r-rho': 1.5 }, { 'r-wl': 532, 'r-na': 0.8, 'r-rho': 1.2 }, { 'r-wl': 1030, 'r-na': 1.3, 'r-rho': 2 }]) {
       const page = await open(hashOf(Object.assign({ view: 'calc' }, c)), { wait: 500 });
@@ -362,14 +371,25 @@ const hashOf = o => '#' + Object.entries(o).map(([k, v]) => k + '=' + encodeURIC
       near(got['d-width'].v, size.width, name + 'line width'); near(got['d-height'].v, size.height, name + 'line height');
       near(got['d-mw'].v, c.power / 100 * m.referencePowerMw, name + 'milliwatts');
       near(got['d-double'].v, c.power * w2.threshold / w.threshold, name + 'power at twice the speed');
+      near(got['d-floor'].v, isFinite(m.floorPercent) ? m.floorPercent : 0, name + 'floor power');
+      near(got['d-sqrt2'].v, c.power * Math.SQRT2, name + '√2 times the power');
+      eq(await page.evaluate(() => Array.from(document.querySelectorAll('#src-dose dd')).map(d => d.textContent)), ['thresholdPercent', 'referenceSpeed', 'floorPercent', 'damagePercent'].map(k => m.resist.sources[k]).filter(Boolean), name + 'the origins of the preset, word for word from PrintSim');
       ok(Math.abs(parseFloat(got['d-ratio'].text) - ratio) < 0.006, name + 'the text', got['d-ratio'].text);
       const far = c.speed > 10 * m.resist.referenceSpeed || c.speed < m.resist.referenceSpeed / 10;
       eq(await page.evaluate(() => !document.getElementById('warn-dose').hidden), far, name + 'the note about speeds far from the reference speed');
       eq(await page.inputValue('#d-obj'), c.obj, name + 'the objective follows the resist');
       await page.done();
     }
-    // P² / v as the page states it: twice the speed and √2 times the power give the same dose (asked from PrintSim, not assumed)
-    { const m = Sim.model({ objective: r0.objective, resist: ress[0] }); near(m.lineRatio(r0.recipe.power * Math.SQRT2, 2 * r0.recipe.speed), m.lineRatio(r0.recipe.power, r0.recipe.speed), 'PrintSim: dose of a line goes with P² / v'); }
+    // The law the page prints, asked from PrintSim and not assumed: P_th(v)² = P_floor² + (P_ref² − P_floor²) v / v_ref, and ρ = (P / P_th)².
+    // If the simulator's physics changes again, this fails and the formula box of calculator 3 has to be rewritten.
+    for (const rk of ress) for (const ok_ of objs) {
+      const m = Sim.model({ objective: ok_, resist: rk }), vr = m.resist.referenceSpeed, floor = isFinite(m.floorPercent) ? m.floorPercent : 0, ref = m.window(vr).threshold;
+      for (const f of [0.01, 0.3, 7, 150]) {
+        const th = m.window(f * vr).threshold;
+        ok(Math.abs(th * th - (floor * floor + (ref * ref - floor * floor) * f)) <= 1e-8 * th * th, 'PrintSim follows the threshold law the page prints: ' + rk + ' ' + ok_ + ' at ' + f + ' v_ref', [th, floor, ref]);
+        ok(Math.abs(m.lineRatio(1.3 * th, f * vr) - 1.69) < 1e-8, 'PrintSim: ρ = (P / P_th)²: ' + rk + ' ' + ok_ + ' at ' + f + ' v_ref', m.lineRatio(1.3 * th, f * vr));
+      }
+    }
     // (4) writing time
     const rec = r0.recipe;
     for (const c of [{}, { 't-x': 50, 't-y': 20, 't-z': 10, 't-hatch': 0.5, 't-slice': 1, 't-speed': 20000 }, { 't-x': 300, 't-y': 250, 't-z': 40, 't-shell': 1, 't-wall': 8, 't-fill': 25 }]) {
