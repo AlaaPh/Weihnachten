@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Slicing and hatching · Direct laser writing</title>
 <link rel="stylesheet" href="../../assets/style.css">
+<style>
+.animation .readout{display:flex;flex-wrap:wrap;gap:4px 22px;margin:10px 6px 12px;font-size:14px;line-height:1.5;color:var(--mute);max-width:none}
+.animation .readout b{font:500 13.5px var(--mono);color:var(--ink)}
+.animation .fineprint{margin:8px 6px 2px;font-size:13px;line-height:1.5;color:var(--mute);max-width:none}
+.animation .lab-link{font-size:14px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--accent);padding-bottom:1px}
+.animation .lab-link:hover{border-color:var(--laser)}
+</style>
 </head>
 <body>
 <header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a><a href="../../board.html">Task board</a></header>
@@ -12,14 +19,20 @@
   <h1>From a 3D model to laser lines: slicing and hatching</h1>
   <p class="lead">A 3D structure becomes a stack of flat layers, and each layer becomes a pattern of lines the laser writes — like cutting a loaf of bread, then filling each slice with parallel strokes.</p>
 
-  <div class="animation">
-    <canvas id="scene" style="height:380px"></canvas>
-    <div class="controls">
-      <button data-play>Pause</button>
+  <div class="animation" id="job">
+    <div class="controls" id="knobs">
       <label>Layer thickness <input id="thick" type="range" min="0.1" max="1.0" value="0.3" step="0.1"> <span id="thick-val">0.3&nbsp;µm</span></label>
-      <label>Hatch spacing <input id="hatch" type="range" min="0.1" max="0.5" value="0.25" step="0.05"> <span id="hatch-val">0.25&nbsp;µm</span></label>
-      <span id="note">Slicing the model…</span>
+      <label>Hatch spacing <input id="hatch" type="range" min="0.1" max="0.5" value="0.2" step="0.05"> <span id="hatch-val">0.20&nbsp;µm</span></label>
+      <a class="lab-link" id="lab-link" href="../../lab/index.html">Open this job in the print lab</a>
     </div>
+    <p class="readout" id="readout">
+      <span><b id="r-layers">–</b> layers, each an outline and its fill: <b id="r-lines">–</b> hatch lines, <b id="r-length">–</b> to write in all</span>
+      <span>Laser on for <b id="r-laser">–</b>; with the jumps between the lines <b id="r-clock">–</b></span>
+      <span>One line alone hardens <b id="r-line">–</b> (width × height)</span>
+      <span id="r-result"></span>
+    </p>
+    <canvas id="chart" style="height:230px"></canvas>
+    <p class="fineprint" id="fineprint">The cone is 3.6 µm across and 2.4 µm tall: a size chosen for the picture. Power and speed are the starting recipe of the simulator for this resist (40 % laser power, 10 mm/s). The times are those of the simulator, which lets the focus rest for a moment after every jump; a real machine has its own timing.</p>
   </div>
 
   <h2>How it works</h2>
@@ -36,10 +49,12 @@
     takes longer to write. Wide spacing is faster but leaves gaps and a rougher finish.
   </p>
   <p>
-    In the animation a cone is sliced from bottom to top. Watch how the layers get smaller as the
-    cone narrows. Then one layer is shown in detail: the laser writes an outline (the contour)
-    first, then fills it with a hatch. The two sliders let you explore the trade-off: thick layers
-    and wide hatch are fast but rough; thin layers and tight hatch are slow but smooth.
+    In the animation a small cone is written layer by layer, from the glass upwards. Watch how
+    the layers get smaller as the cone narrows. In every layer the laser writes an outline (the
+    contour) first, then fills it with a hatch. The two sliders let you explore the trade-off: thick
+    layers and wide hatch are fast but rough; thin layers and tight hatch are slow but smooth. There
+    is a limit to "fast": when the layers are further apart than one written line is tall, they no
+    longer join, and the developer washes the loose ones away.
   </p>
 
   <h2>Key points</h2>
@@ -52,215 +67,204 @@
 </main>
 <footer class="site">Task T08 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
 <script src="../../assets/common.js"></script>
+<script src="../../assets/stage3d.js"></script>
+<script src="../../assets/plot.js"></script>
+<script src="../../assets/lab/gwl.js"></script>
+<script src="../../assets/lab/sim.js"></script>
+<script src="../../assets/lab/player.js"></script>
 <script>
-// Two phases: (1) slice a cone from bottom to top, showing the stack of layers;
-// (2) zoom into one layer and draw the contour + hatch as the laser writes it.
-const canvas = document.getElementById("scene");
-const thickIn = document.getElementById("thick");
-const hatchIn = document.getElementById("hatch");
-const thickVal = document.getElementById("thick-val");
-const hatchVal = document.getElementById("hatch-val");
-const note = document.getElementById("note");
+// A cone as a real print job: a GWL script slices it into layers and fills every layer with a
+// contour and a hatch. The two sliders rewrite two lines of the script. The 3D picture is the
+// player of the print lab; every number comes from the simulator (PrintSim) at run time. The size
+// of the cone (3.6 µm across, 2.4 µm tall) is chosen for the picture.
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const OBJECTIVE = "63x", RESIST = "ip-dip";
+  const RADIUS = 1.8, HEIGHT = 2.4, FIRST = 0.1;              // µm: the cone, and the height of the first layer
+  const DRAWN = Math.PI * RADIUS * RADIUS * HEIGHT / 3;       // µm³: the volume of the cone as drawn
+  const box = $("job"), knobs = $("knobs"), thickIn = $("thick"), hatchIn = $("hatch");
 
-const CYCLE = 12;           // seconds per full cycle
-const SLICE_TIME = 5;       // seconds for the slicing phase
-const CONE_H = 2.4;         // µm (visual, not to scale)
-const CONE_R = 1.8;         // µm (visual)
+  // ---- the job
+  function script(slice, hatch) {
+    return [
+      "% a cone, sliced into layers; every layer is a contour and a hatch",
+      "GalvoScanMode",
+      "ContinuousMode",
+      "PowerScaling 1.0",
+      "LaserPower 40",
+      "ScanSpeed 10000",
+      "var $slice = " + slice + "      % layer thickness: the distance between two layers, in micrometres",
+      "var $hatch = " + hatch + "      % hatch spacing: the distance between two lines of the fill",
+      "var $height = " + HEIGHT,
+      "var $radius = " + RADIUS,
+      "var $z = 0",
+      "var $r = 0",
+      "var $phi = 0",
+      "var $px = 0",
+      "var $py = 0",
+      "var $n = 0",
+      "var $y = 0",
+      "var $x0 = 0",
+      "var $x1 = 0",
+      "var $i = 0",
+      "var $j = 0",
+      "",
+      "for $z = " + FIRST + " to $height step $slice",
+      "  set $r = $radius * (1 - $z / $height)",
+      "  if $r > 0.05",
+      "    % the contour: the outline of this slice, a circle of 24 pieces",
+      "    for $i = 0 to 24",
+      "      set $phi = $i * 6.2831853 / 24",
+      "      set $px = $r * cos($phi)",
+      "      set $py = $r * sin($phi)",
+      "      $px $py $z",
+      "    end",
+      "    Write",
+      "    % the hatch: parallel lines that fill the outline",
+      "    set $n = floor(($r - $hatch / 2) / $hatch)",
+      "    for $j = -$n to $n",
+      "      set $y = $j * $hatch",
+      "      set $x1 = sqrt($r * $r - $y * $y) - $hatch / 2",
+      "      set $x0 = -$x1",
+      "      if $x1 > 0",
+      "        $x0 $y $z",
+      "        $x1 $y $z",
+      "        Write",
+      "      end",
+      "    end",
+      "  end",
+      "end",
+    ].join("\n");
+  }
+  // the address that opens a script in the print lab: #script=<base64url of the UTF-8 text>, as assets/lab/lab.js reads it
+  function labLink(text) {
+    const bytes = new TextEncoder().encode(text); let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return "../../lab/index.html#script=" + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") +
+      "&objective=" + OBJECTIVE + "&resist=" + RESIST;
+  }
+  const plans = {};                                           // slice/hatch -> the planned job
+  function plan(slice, hatch) {
+    const key = slice + "/" + hatch;
+    if (!plans[key]) plans[key] = PrintSim.plan(GWL.run(script(slice, hatch)).events, { objective: OBJECTIVE, resist: RESIST });
+    return plans[key];
+  }
+  const HATCHES = [];
+  for (let h = +hatchIn.min; h <= +hatchIn.max + 1e-9; h += +hatchIn.step) HATCHES.push(Math.round(h * 100) / 100);
+  const lengths = (slice) => HATCHES.map((h) => [h, plan(slice, h).length]);
 
-function updateLabels() {
-  thickVal.textContent = Number(thickIn.value).toFixed(1) + " µm";
-  hatchVal.textContent = Number(hatchIn.value).toFixed(2) + " µm";
-}
-
-Anim.loop(canvas, (ctx, t, w, h) => {
-  const thick = Number(thickIn.value);
-  const hatch = Number(hatchIn.value);
-  const phase = t % CYCLE;
-  const slicing = phase < SLICE_TIME;
-  const sliceProgress = Math.min(1, phase / SLICE_TIME);
-  const hatchProgress = slicing ? 0 : Math.min(1, (phase - SLICE_TIME) / 2);
-
-  const cx = w * 0.42;
-  const baseY = h - 36;
-  const coneTop = baseY - CONE_H * 70;
-  const coneScale = 70; // px per µm (visual)
-
-  // --- left: the cone being sliced ---
-  // Draw the cone outline
-  ctx.strokeStyle = Anim.color("--line");
-  ctx.globalAlpha = 0.6;
-  ctx.beginPath();
-  ctx.moveTo(cx, coneTop);
-  ctx.lineTo(cx - CONE_R * coneScale, baseY);
-  ctx.lineTo(cx + CONE_R * coneScale, baseY);
-  ctx.closePath();
-  ctx.stroke();
-  ctx.globalAlpha = 1;
-
-  // Draw the sliced layers (ellipses)
-  const numLayers = Math.ceil(CONE_H / thick);
-  const visibleLayers = Math.floor(sliceProgress * numLayers);
-  for (let i = 0; i < visibleLayers; i++) {
-    const y = baseY - (i + 1) * thick * coneScale;
-    if (y < coneTop) continue;
-    const layerZ = (baseY - y) / coneScale; // µm from base
-    const radius = CONE_R * (1 - layerZ / CONE_H);
-    if (radius <= 0) continue;
-    const rx = radius * coneScale;
-    const ry = rx * 0.35; // perspective
-    ctx.strokeStyle = Anim.color("--accent");
-    ctx.globalAlpha = 0.8;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.ellipse(cx, y, rx, ry, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    // Fill the ellipse to show it's a solid slice
-    ctx.fillStyle = Anim.color("--accent");
-    ctx.globalAlpha = 0.15;
-    ctx.fill();
-    ctx.globalAlpha = 1;
-    ctx.lineWidth = 1;
+  // ---- the numbers
+  const um = (v, digits) => v.toFixed(digits) + " µm";
+  const ms = (seconds) => (seconds < 1 ? Math.round(seconds * 1000) + " ms" : seconds.toFixed(2) + " s");
+  let now = null, result = null, token = 0;
+  function read() {
+    const slice = +thickIn.value, hatch = +hatchIn.value, job = plan(slice, hatch);
+    // a layer is one height; a hatch line is a stroke of one segment (an outline has 24)
+    const heights = {}, strokes = {}; let lines = 0;
+    job.segments.forEach((g) => { heights[g.a[2].toFixed(4)] = 1; strokes[g.event] = (strokes[g.event] || 0) + 1; });
+    Object.keys(strokes).forEach((k) => { if (strokes[k] === 1) lines++; });
+    const first = job.segments[0];
+    return { slice, hatch, job, layers: Object.keys(heights).length, lines, line: first ? PrintSim.model({ objective: OBJECTIVE, resist: RESIST }).lineSize(first.power, first.speed, 0) : null };
+  }
+  function verdict() {
+    if (!result) return "Working out what the developer leaves …";
+    const st = result.stats, share = Math.round(100 * st.keptVolume / DRAWN);
+    const tall = now.line ? Math.round(now.line.height * 1000) : 0;
+    let text = st.keptVolume > 0 ? "After development " + st.keptVolume.toFixed(1) + " µm³ of polymer stand on the glass, " + share + " % of the cone as drawn (" + DRAWN.toFixed(1) + " µm³). "
+      : "After development nothing stands on the glass. ";
+    if (st.washedParts > 0) text += st.washedParts + (st.washedParts === 1 ? " loose piece is" : " loose pieces are") + " washed away: the layers are " + um(now.slice, 1) +
+      " apart, but one line is only " + tall + " nm tall, so they do not join.";
+    else if (st.keptVolume > DRAWN) text += "It is one solid piece, and larger than drawn: the doses of close lines add up.";
+    else if (st.keptVolume > 0) text += "It is one piece, but with less polymer than the drawn cone: the lines are too far apart to fill it.";
+    return text;
+  }
+  // what stays after development: the dose field of the whole job, filled in slices so that the page stays smooth
+  function develop() {
+    const mine = ++token, job = now.job;
+    result = null;
+    const field = PrintSim.field(job, { box: job.fieldBox, maxCells: 400000, maxSide: 400 });
+    (function step() {
+      if (mine !== token) return;
+      if (!field.addUntil(Infinity, 10).done) { setTimeout(step, 0); return; }
+      result = PrintSim.develop(field);
+      say();
+    })();
+  }
+  function say() {
+    const text = verdict(), out = $("r-result");
+    out.textContent = text;
+    out.dataset.state = result ? "done" : "working";
+    out.dataset.kept = result ? result.stats.keptVolume : "";
+    out.dataset.washed = result ? result.stats.washedParts : "";
+    name();
   }
 
-  // Status note for slicing phase
-  if (slicing) {
-    const pct = Math.round(sliceProgress * 100);
-    note.textContent = "Slicing the cone: " + pct + " % — " + visibleLayers + " layers at " + thick.toFixed(2) + " µm.";
+  // ---- the chart: the price of a fine hatch
+  const plot = Plot.create("#chart", {
+    x: { label: "Hatch spacing", unit: "µm", min: HATCHES[0], max: HATCHES[HATCHES.length - 1] },
+    y: { label: "Length of all lines of the job", short: "Line length", unit: "µm", min: 0 },
+  });
+  plot.curve(lengths(+thickIn.min), { name: "fine", label: "layers " + um(+thickIn.min, 1) + " apart", short: um(+thickIn.min, 1), color: "mute", width: 1.5, glow: false })
+      .curve(lengths(+thickIn.max), { name: "coarse", label: "layers " + um(+thickIn.max, 1) + " apart", short: um(+thickIn.max, 1), color: "mute", width: 1.5, glow: false })
+      .curve(lengths(+thickIn.value), { name: "now", label: "this layer thickness", short: "now", color: "polymer" })
+      .marker(+hatchIn.value, plan(+thickIn.value, +hatchIn.value).length, { name: "here", label: "this job" });
+
+  function show(animate) {
+    now = read();
+    const job = now.job;
+    $("thick-val").textContent = um(now.slice, 1);
+    $("hatch-val").textContent = um(now.hatch, 2);
+    $("r-layers").textContent = now.layers;
+    $("r-lines").textContent = now.lines;
+    $("r-length").textContent = Math.round(job.length) + " µm";
+    $("r-laser").textContent = ms(job.writeTime);
+    $("r-clock").textContent = ms(job.duration);
+    $("r-line").textContent = now.line ? Math.round(now.line.width * 1000) + " × " + Math.round(now.line.height * 1000) + " nm" : "nothing";
+    $("lab-link").href = labLink(script(now.slice, now.hatch));
+    plot.set("now", lengths(now.slice), { animate: animate, label: "layers " + um(now.slice, 1) + " apart (this job)" })
+        .set("here", [now.hatch, job.length], { animate: animate, label: Math.round(job.length) + " µm" });
+    plot.describe("The length of all lines of the cone against the hatch spacing, for layers " + um(now.slice, 1) + " apart. This job: " +
+      now.lines + " hatch lines in " + now.layers + " layers, " + Math.round(job.length) + " µm in all. Halving the hatch spacing roughly doubles the length.");
+    develop();
+    say();
   }
 
-  // --- right: zoomed-in view of one layer being hatched ---
-  const panelX = w * 0.58 + 10;
-  const panelW = w - panelX - 14;
-  const panelY0 = 40;
-  const panelY1 = h - 36;
-  const panelH = panelY1 - panelY0;
-
-  // Panel background
-  ctx.fillStyle = Anim.color("--line");
-  ctx.globalAlpha = 0.15;
-  ctx.fillRect(panelX, panelY0, panelW, panelH);
-  ctx.globalAlpha = 1;
-
-  // The layer outline (a rounded rectangle, representing one slice)
-  const margin = 24;
-  const layerX = panelX + margin;
-  const layerY = panelY0 + margin + 30;
-  const layerW = panelW - 2 * margin;
-  const layerH = panelH - 2 * margin - 30;
-
-  ctx.strokeStyle = Anim.color("--accent");
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.roundRect(layerX, layerY, layerW, layerH, 12);
-  ctx.stroke();
-  ctx.lineWidth = 1;
-
-  // Draw the hatch lines being written
-  const lineSpacing = Math.max(8, hatch * 60); // px (visual scaling)
-  const numLines = Math.floor(layerH / lineSpacing);
-  const linesWritten = Math.floor(hatchProgress * numLines);
-
-  // The laser focus position
-  let focusX, focusY;
-  if (hatchProgress > 0) {
-    // First draw the contour (outline)
-    if (hatchProgress < 0.15) {
-      const contourProgress = hatchProgress / 0.15;
-      const contourLen = 2 * (layerW + layerH);
-      const drawnLen = contourLen * contourProgress;
-      // Draw contour up to drawnLen
-      ctx.strokeStyle = Anim.color("--laser");
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      let x = layerX, y = layerY, dir = 0, len = 0;
-      // Top edge
-      if (len + layerW <= drawnLen) { ctx.moveTo(layerX, layerY); ctx.lineTo(layerX + layerW, layerY); len += layerW; }
-      else { ctx.moveTo(layerX, layerY); ctx.lineTo(layerX + (drawnLen - len), layerY); len = drawnLen; }
-      // Right edge
-      if (len < drawnLen) {
-        const remain = drawnLen - len;
-        ctx.moveTo(layerX + layerW, layerY);
-        ctx.lineTo(layerX + layerW, layerY + Math.min(remain, layerH));
-      }
-      // Bottom edge
-      if (len + layerH < drawnLen) {
-        ctx.moveTo(layerX + layerW, layerY + layerH);
-        ctx.lineTo(layerX, layerY + layerH);
-      }
-      // Left edge
-      if (len + layerW + layerH < drawnLen) {
-        ctx.moveTo(layerX, layerY + layerH);
-        ctx.lineTo(layerX, layerY + layerH - Math.min(drawnLen - len - layerW - layerH, layerH));
-      }
-      ctx.stroke();
-      ctx.lineWidth = 1;
-      // Focus at end of contour
-      focusX = layerX;
-      focusY = layerY + layerH - Math.min(drawnLen - 2*layerW - layerH, layerH);
-    } else {
-      // Draw full contour
-      ctx.strokeStyle = Anim.color("--laser");
-      ctx.globalAlpha = 0.4;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(layerX, layerY, layerW, layerH);
-      ctx.globalAlpha = 1;
-      ctx.lineWidth = 1;
-
-      // Draw hatch lines (fit inside the layer outline)
-      const hatchStart = 0.15;
-      const hatchDuration = 0.85;
-      const hatchPhase = (hatchProgress - hatchStart) / hatchDuration;
-      // Start half a spacing from top, leave half a spacing at bottom
-      const usableH = layerH - lineSpacing;
-      const actualNumLines = Math.max(1, Math.floor(usableH / lineSpacing));
-      const linesDone = Math.floor(hatchPhase * actualNumLines);
-
-      ctx.strokeStyle = Anim.color("--laser");
-      ctx.globalAlpha = 0.7;
-      ctx.lineWidth = 1.5;
-      for (let i = 0; i < linesDone; i++) {
-        const y = layerY + lineSpacing / 2 + i * lineSpacing;
-        ctx.beginPath();
-        ctx.moveTo(layerX + 4, y);
-        ctx.lineTo(layerX + layerW - 4, y);
-        ctx.stroke();
-      }
-      ctx.globalAlpha = 1;
-      ctx.lineWidth = 1;
-
-      // Focus at current line
-      const currentLine = Math.min(linesDone, actualNumLines - 1);
-      focusX = layerX + layerW - 4;
-      focusY = layerY + lineSpacing / 2 + currentLine * lineSpacing;
-    }
+  // ---- the 3D picture: the same job in the player of the print lab
+  let player = null, loaded = script(+thickIn.value, +hatchIn.value), timer = 0;
+  function name() {
+    const stage = player && player.stage;
+    if (!stage || !now) return;
+    const text = "A cone written layer by layer on glass: " + now.layers + " layers " + um(now.slice, 1) + " apart, each an outline filled with lines " +
+      um(now.hatch, 2) + " apart. " + (result ? verdict() : "");
+    if (name.last !== text || String(stage.canvas.getAttribute("aria-label") || "").indexOf(text) < 0) { name.last = text; stage.describe(text); }
   }
-
-  // Draw the laser focus glow
-  if (focusX && focusY) {
-    const g = ctx.createRadialGradient(focusX, focusY, 0, focusX, focusY, 14);
-    g.addColorStop(0, Anim.color("--glow"));
-    g.addColorStop(1, "rgba(255,122,154,0)");
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(focusX, focusY, 14, 0, Math.PI * 2);
-    ctx.fill();
+  function reload() {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      const text = script(+thickIn.value, +hatchIn.value);
+      if (!player || text === loaded) return;
+      loaded = text;
+      // after a slider moved: straight to what the developer leaves; Play tells the story again
+      player.load(text, { phase: "developed", autoplay: false });
+    }, 160);
   }
+  PrintLab.player(box, {
+    script: loaded, objective: OBJECTIVE, resist: RESIST, height: 400, controls: ["play", "time", "views"],
+    caption: "The cone is written from the glass upwards: in every layer the outline first, then the fill. Developed shows what is left when the liquid resist is washed out.",
+  }).then(function (p) {
+    player = p;
+    p.on("time", name); p.on("ready", name); p.on("phase", name);
+    name(); reload();
+  });
+  // the picture first, then the sliders, then the player's own buttons
+  const root = box.querySelector(".pl"), view = root && root.querySelector(".pl-view");
+  if (root) box.insertBefore(root, box.firstChild);
+  if (view) root.insertBefore(knobs, view.nextSibling);
 
-  // Labels
-  ctx.fillStyle = Anim.color("--mute");
-  ctx.font = "12px system-ui, sans-serif";
-  ctx.textAlign = "left";
-  ctx.fillText("Slicing: layers at " + thick.toFixed(2) + " µm", 10, 18);
-  ctx.fillText("Hatching: lines at " + hatch.toFixed(2) + " µm", panelX, 26);
-  if (!slicing && hatchProgress >= 1) {
-    ctx.textAlign = "center";
-    ctx.fillText("Layer written: contour + " + linesWritten + " hatch lines", panelX + panelW / 2, panelY1 + 20);
-  }
-});
-
-thickIn.addEventListener("input", updateLabels);
-hatchIn.addEventListener("input", updateLabels);
-updateLabels();
+  [thickIn, hatchIn].forEach(function (input) { input.addEventListener("input", function () { show(true); reload(); }); });
+  show(false);
+})();
 </script>
 </body>
 </html>

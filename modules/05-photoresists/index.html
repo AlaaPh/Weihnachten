@@ -13,12 +13,13 @@
   <p class="lead">One exposure, two opposite results: depending on the resist, the lit area either stays as solid material or dissolves away and leaves a hole.</p>
 
   <div class="animation">
-    <canvas id="scene" style="height:360px"></canvas>
+    <canvas id="scene" style="height:min(400px, 96vw)"></canvas>
     <div class="controls">
       <button data-play>Pause</button>
-      <button id="again">Expose again</button>
+      <button id="again" type="button">Expose again</button>
       <label>Development <input id="develop" type="range" min="0" max="100" value="0" step="1"> <span id="develop-val">0&nbsp;%</span></label>
-      <span id="note">Exposed, not yet in the solvent.</span>
+      <span id="note" role="status">Exposing: the focus writes the same three lines into both resists.</span>
+      <span id="numbers"></span>
     </div>
   </div>
 
@@ -45,9 +46,10 @@
     microtechnology uses such resists wherever clean openings are needed in a thin film.
   </p>
   <p>
-    In the animation both panels receive the same exposure, three stripes of light, shown in
-    cross-section. Drag the <i>Development</i> slider: on the left the exposed stripes harden
-    and remain; on the right they dissolve and leave holes in the standing film.
+    In the animation both samples receive the same exposure: the focus writes the same three
+    lines into each, shown in 3D and to scale. Drag the <i>Development</i> slider: on the left,
+    in the negative resist, the exposed lines remain and the liquid around them is washed away;
+    on the right, in the positive resist, they dissolve and leave trenches in the standing film.
   </p>
 
   <h2>Key points</h2>
@@ -60,139 +62,164 @@
 </main>
 <footer class="site">Task T05 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
 <script src="../../assets/common.js"></script>
+<script src="../../assets/stage3d.js"></script>
+<script src="../../assets/lab/sim.js"></script>
 <script>
-// Cross-section of two resists under the same mask with three exposed stripes.
-// Exposure turns the stripes "changed by light"; the Development slider rinses
-// away the soluble parts: on the left the unexposed film, on the right the stripes.
-const canvas = document.getElementById("scene");
-const developSlider = document.getElementById("develop");
-const developVal = document.getElementById("develop-val");
-const note = document.getElementById("note");
-const again = document.getElementById("again");
+// Module 5: one exposure, two resists. A print job cannot show this (the simulator of the print
+// lab knows negative resists only), so the scene is built by hand on the 3D stage
+// (assets/ENGINE.md). Left: a layer of liquid negative resist on glass. Right: a solid film of
+// positive resist on glass. The focus writes the same three lines into both; development then
+// removes what is soluble: on the left everything that was not exposed, on the right what was.
+//
+// To scale, with a scale bar. Where the lengths come from:
+//   the cross-section of a line: PrintSim.model(...).lineSize(50, 10000) at run time, the line the
+//     print lab's teaching model gives for IP-Dip at 50 % power and 10 mm/s (assets/lab/MODEL.md);
+//     the trench in the positive resist is drawn with the same cross-section, because the
+//     simulator has no positive resist: a real one has its own threshold;
+//   chosen for the picture, not measured: the thickness of the film, the depth of the liquid
+//     layer, the length and the spacing of the lines, the size of the two pieces of glass.
+// Not to scale: the brightness of the light cone and the thickness of the glass.
+(async function () {
+  const POWER = 50, SPEED = 10000;                       // percent and µm/s of the line that is drawn
+  const size = PrintSim.model({ objective: "63x", resist: "ip-dip" }).lineSize(POWER, SPEED);
+  const W = size.width, H = size.height;                 // µm
+  const SIDE = 4, GAP = 1.2, CX = (SIDE + GAP) / 2;      // two square pieces of glass, side by side
+  const FILM = 0.45, LAYER = 1.2;                        // µm: the positive film, the liquid layer (chosen for the picture)
+  const Z0 = FILM / 2;                                   // the height of the focus: the middle of the film, in both samples
+  const PITCH = 1.1, LENGTH = 2.8;                       // the three lines (chosen for the picture)
+  const SEG = 0.8, T_EXPOSED = 6 * SEG, T_DEV0 = T_EXPOSED + 0.8, T_DEV = 4, END = T_DEV0 + T_DEV;   // seconds on screen
 
-const EXPOSE_SECONDS = 5;
-let exposeStart = 0; // t at which the current exposure began (Expose again resets it)
+  const canvas = document.getElementById("scene");
+  const slider = document.getElementById("develop"), value = document.getElementById("develop-val");
+  const note = document.getElementById("note"), numbers = document.getElementById("numbers"), again = document.getElementById("again");
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const nm = (um) => Math.round(um * 1000) + "\u00a0nm";
+  numbers.textContent = "lines " + nm(W) + " wide and " + nm(H) + " tall (the print lab's model: IP-Dip, " + POWER + "\u00a0% power, " + SPEED / 1000 +
+    "\u00a0mm/s) \u00b7 chosen for the picture: film " + nm(FILM) + " thick, liquid layer " + LAYER + "\u00a0µm deep";
 
-// stripe centers in each half, as fractions of the half width
-const STRIPES = [0.28, 0.5, 0.72];
-const STRIPE_W = 0.13;
+  const stage = await Stage3D.create(canvas, {
+    size: [2 * SIDE + GAP + 0.4, SIDE, 1.6], target: [0, 0, 0.25], azimuth: 22, elevation: 34, zoom: 1.25,
+    label: "Two samples side by side: liquid negative resist on glass on the left, a solid film of positive resist on glass on the right. The focus writes the same three lines into both.",
+  });
+  // without WebGL nothing is drawn: start with the result, in words
+  let clock = calm || !stage.webgl ? END : 0;            // where the story stands, in seconds
+  let phase = "";
 
-again.addEventListener("click", () => {
-  developSlider.value = 0;
-  updateNote();
-  // restart the exposure on the next frame
-  again.dataset.want = "1";
-});
+  // ---- left: negative resist, a liquid
+  stage.substrate({ shape: "slab", size: [SIDE, SIDE], thickness: 0.5, center: [-CX, 0], grid: 1 });
+  const liquid = stage.resist({ shape: "slab", size: [SIDE, SIDE], height: LAYER, center: [-CX, 0] });
+  const negative = stage.lines({ width: W, height: H });
+  // ---- right: positive resist, a solid film
+  stage.substrate({ shape: "slab", size: [SIDE, SIDE], thickness: 0.5, center: [CX, 0], grid: 1 });
+  for (let i = -1; i <= 1; i++) negative.add([-CX + i * PITCH, -LENGTH / 2, Z0], [-CX + i * PITCH, LENGTH / 2, Z0]);
+  const laser = stage.laser({ na: 1.4, n: 1.52, from: "below", voxel: [W, H], length: 3.2 });
 
-function updateNote() {
-  const d = Number(developSlider.value);
-  developVal.textContent = d + " %";
-  note.textContent = d === 0
-    ? "Exposed, not yet in the solvent."
-    : d < 85
-      ? "Developing: the solvent rinses away everything that is soluble…"
-      : "Developed: left the exposed stripes stand, right they are gone.";
-}
-
-Anim.loop(canvas, (ctx, t, w, h) => {
-  if (again.dataset.want === "1") { delete again.dataset.want; exposeStart = t; }
-  const conv = Math.min(1, (t - exposeStart) / EXPOSE_SECONDS); // how exposed (0..1)
-  const develop = Number(developSlider.value) / 100;
-  const mid = Math.floor(w / 2);
-
-  // --- one panel: side = -1 left (negative), +1 right (positive) ---
-  function panel(x0, wp, negative) {
-    const resistTop = h * 0.34;
-    const subY = h * 0.80;
-    const th = subY - resistTop;
-    const seg = (frac) => [x0 + (frac - STRIPE_W / 2) * wp, x0 + (frac + STRIPE_W / 2) * wp];
-
-    // glass substrate
-    ctx.fillStyle = Anim.color("--line");
-    ctx.globalAlpha = 0.5;
-    ctx.fillRect(x0, subY, wp, h - subY);
-    ctx.globalAlpha = 1;
-
-    // unexposed film: on the left it dissolves while developing, on the right it stays
-    function drawFilm(xa, xb, exposedRegion) {
-      // gone: how much of this region the developer has rinsed away so far
-      const gone = negative ? (exposedRegion ? 0 : develop) : (exposedRegion ? develop : 0);
-      if (gone >= 0.995) return;
-      const top = resistTop + gone * th;
-      ctx.globalAlpha = 1 - 0.55 * gone;
-      ctx.fillStyle = Anim.color("--resist");
-      ctx.fillRect(xa, top, xb - xa, subY - top);
-      if (exposedRegion && conv > 0) {
-        // the exposed parts gradually turn from liquid gold to solid blue
-        ctx.globalAlpha = (1 - 0.55 * gone) * conv;
-        ctx.fillStyle = Anim.color("--accent");
-        ctx.fillRect(xa, top, xb - xa, subY - top);
+  // The film as two fields of samples: where there is resist, and where that resist was exposed
+  // (the part of a line that lies inside the film: above the film there is nothing to expose).
+  // The developer dissolves the exposed volume from the top down. Each surface is drawn where
+  // its field is one half.
+  const NX = 129, NY = 65, NZ = 17, COUNT = NX * NY * NZ;
+  const LO = [CX - SIDE / 2, -SIDE / 2, 0], HI = [CX + SIDE / 2, SIDE / 2, FILM];
+  const cx = (HI[0] - LO[0]) / (NX - 1), cy = (HI[1] - LO[1]) / (NY - 1), cz = FILM / (NZ - 1);
+  const outside = new Float32Array(COUNT);               // how far a sample is outside the exposed volume, in cells (does not change)
+  const lineOf = new Int8Array(NX);                      // which of the three lines is nearest to a column of samples
+  for (let k = 0; k < NZ; k++) for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+    const x = LO[0] + cx * i - CX, y = LO[1] + cy * j, z = cz * k;
+    const nearest = Math.max(-1, Math.min(1, Math.round(x / PITCH)));
+    lineOf[i] = nearest + 1;
+    const dx = x - PITCH * nearest, dy = Math.max(0, Math.abs(y) - LENGTH / 2);    // to the nearest line, and past its end
+    const e = Math.sqrt((dx * dx + dy * dy) / (W * W / 4) + (z - Z0) * (z - Z0) / (H * H / 4));   // 1 on the surface of the line
+    outside[i + NX * (j + NY * k)] = (e - 1) * (W / 2) / cx;
+  }
+  const solid = new Float32Array(COUNT), soluble = new Float32Array(COUNT);
+  const unit = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+  // written: how many of the three lines the focus has written (2.5: two and a half); dev: 0 to 1
+  function fill(written, dev) {
+    const front = FILM + cz - dev * (FILM + 2 * cz);     // the developer has dissolved the exposed resist above this height
+    const whole = Math.floor(written), head = -LENGTH / 2 - W / 2 + (written - whole) * (LENGTH + W);
+    for (let k = 0, n = 0; k < NZ; k++) {
+      const below = (front - cz * k) / cz;
+      for (let j = 0; j < NY; j++) {
+        const behind = (head - (LO[1] + cy * j)) / cy;   // the focus has passed this sample of the line it is writing
+        for (let i = 0; i < NX; i++, n++) {
+          const done = lineOf[i] < whole ? 1 : lineOf[i] > whole ? -1 : behind;
+          solid[n] = unit(0.5 + Math.max(outside[n], below));
+          soluble[n] = unit(0.5 + Math.min(-outside[n], below, done));
+        }
       }
-      ctx.globalAlpha = 1;
-    }
-    // background film first (everything except the stripes), then the stripes on top
-    let x = x0;
-    for (const s of STRIPES) {
-      const [a, b] = seg(s);
-      drawFilm(x, a, false);
-      x = b;
-    }
-    drawFilm(x, x0 + wp, false);
-    for (const s of STRIPES) {
-      const [a, b] = seg(s);
-      drawFilm(a, b, true);
-    }
-
-    // the mask with three slits and red light while exposing
-    if (conv < 1) {
-      const maskY = h * 0.12;
-      ctx.fillStyle = Anim.color("--mute");
-      ctx.globalAlpha = 0.9;
-      let cursor = x0;
-      for (const s of STRIPES) {
-        const [a, b] = seg(s);
-        ctx.fillRect(cursor, maskY, a - cursor, 8);
-        cursor = b;
-      }
-      ctx.fillRect(cursor, maskY, x0 + wp - cursor, 8);
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = Anim.color("--laser");
-      ctx.globalAlpha = 0.25 + 0.15 * Math.sin(t * 6);
-      for (const s of STRIPES) {
-        const [a, b] = seg(s);
-        ctx.beginPath();
-        ctx.moveTo(a, maskY + 8); ctx.lineTo(b, maskY + 8);
-        ctx.lineTo(a + 0.3 * (b - a), subY); ctx.lineTo(b - 0.3 * (b - a), subY);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-    }
-
-    // labels
-    ctx.fillStyle = Anim.color("--mute");
-    ctx.font = "13px system-ui, sans-serif";
-    ctx.textAlign = "left";
-    ctx.fillText(negative ? "negative resist (IP-Dip, SU-8, …)" : "positive resist (AZ, …)", x0 + 10, 20);
-    ctx.textAlign = "center";
-    if (develop > 0.85) {
-      ctx.fillText(negative ? "the exposed stripes stay" : "the exposed stripes are gone",
-        x0 + wp / 2, h - 8);
-    } else {
-      ctx.fillText(negative ? "exposed = insoluble" : "exposed = soluble", x0 + wp / 2, h - 8);
     }
   }
+  fill(0, 0);
+  const film = stage.isosurface(solid, [NX, NY, NZ], 0.5, [LO, HI], { material: Stage3D.materials.resist({ opacity: 0.42, roughness: 0.45 }) });
+  const marks = stage.isosurface(soluble, [NX, NY, NZ], 0.5, [LO, HI], { material: Stage3D.materials.latent() });
+  let shown = "0/0", shownAt = 0;
 
-  panel(0, mid - 1, true);
-  panel(mid + 1, w - mid - 1, false);
+  const labels = {
+    negative: stage.label([-CX, SIDE / 2, LAYER], "negative resist, a liquid"),
+    positive: stage.label([CX, SIDE / 2, FILM], "positive resist, a solid film"),
+  };
 
-  // divider
-  ctx.strokeStyle = Anim.color("--line");
-  ctx.beginPath(); ctx.moveTo(mid, 8); ctx.lineTo(mid, h - 8); ctx.stroke();
-});
+  const develop = () => Math.max(0, Math.min(1, (clock - T_DEV0) / T_DEV));
+  // the words: the note under the picture, the number of the slider, the name of the picture
+  function words() {
+    const dev = develop(), percent = Math.round(dev * 100);
+    const now = clock < T_EXPOSED ? "exposing" : percent === 0 ? "exposed" : percent < 100 ? "developing" : "developed";
+    value.textContent = percent + "\u00a0%";
+    if (document.activeElement !== slider || stage.playing) slider.value = percent;
+    if (now === phase) return;
+    phase = now;
+    note.textContent = {
+      exposing: "Exposing: the focus writes the same three lines into both resists.",
+      exposed: "Exposed, not yet in the developer: on the left the lines are hardened, on the right they are made soluble.",
+      developing: "Developing: the developer washes away everything that is soluble\u2026",
+      developed: "Developed: on the left the exposed lines stand on the glass; on the right they are gone and leave trenches in the film.",
+    }[now];
+    labels.negative.set(now === "developed" ? "negative: the exposed lines stay" : "negative resist, a liquid");
+    labels.positive.set(now === "developed" ? "positive: the exposed lines are gone" : "positive resist, a solid film");
+    stage.describe("Two samples side by side, a negative resist on the left and a positive resist on the right, with the same three exposed lines. " + note.textContent);
+  }
 
-developSlider.addEventListener("input", updateNote);
-updateNote();
+  stage.onFrame(function (t, dt) {
+    if (dt > 0) {                                        // playing
+      if (clock >= END) clock = 0;                       // Play after the end tells the story again
+      clock = Math.min(END, clock + dt);
+      if (clock >= END) stage.pause();
+    }
+    const written = Math.min(6, clock / SEG), writing = written < 6, dev = develop();
+    negative.setProgress(Math.min(3, written)).setHot(writing && written < 3 ? 0.5 : 0);
+    const right = Math.max(0, written - 3), at = Math.min(2, Math.floor(right));
+    laser.show(writing);
+    if (writing) laser.focusAt(written < 3 ? negative.pointAt(written) : [CX + (at - 1) * PITCH, -LENGTH / 2 + (right - at) * LENGTH, Z0]);
+    // the negative resist: the liquid drains, the lines stay
+    liquid.setLevel(LAYER * (1 - dev)).setOpacity(dev < 1 ? 1 : 0);
+    negative.develop(0).developAbove(dev > 0 ? LAYER * (1 - dev) : 1e9);
+    // the positive resist: the exposed lines dissolve from the top down, the film stays
+    // (the two surfaces are computed anew at most twelve times a second while the focus writes)
+    const key = right + "/" + dev, now = performance.now();
+    if (key !== shown && (!writing || now - shownAt > 80)) {
+      shown = key; shownAt = now;
+      fill(right, dev); film.update(solid, 0.5); marks.update(soluble, 0.5);
+    }
+    stage.status(writing ? "exposing the " + (written < 3 ? "negative" : "positive") + " resist" : dev <= 0 ? "exposed" : dev < 1 ? "developing" : "developed",
+      writing ? "laser" : dev < 1 ? "resist" : "accent");
+    words();
+  });
+
+  slider.addEventListener("input", function () {         // the slider is the development: the exposure is over
+    stage.pause();
+    clock = T_DEV0 + T_DEV * Number(slider.value) / 100;
+    words();
+    stage.invalidate();
+  });
+  again.addEventListener("click", function () {
+    clock = calm ? T_DEV0 : 0;                           // without motion: straight to "exposed, not yet developed"
+    words();
+    if (calm) stage.invalidate(); else stage.play();
+  });
+  words();
+  stage.invalidate();
+  window.DLWModule = { stage: stage, film: film, marks: marks, line: size, get clock() { return clock; }, get develop() { return develop(); }, end: END };
+})();
 </script>
 </body>
 </html>

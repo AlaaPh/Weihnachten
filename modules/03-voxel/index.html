@@ -12,15 +12,17 @@
   <h1>The voxel: size and shape</h1>
   <p class="lead">Every structure in direct laser writing is built from voxels — the tiny solid volumes that one focused exposure hardens into the resist. Here you decide how big a voxel becomes, and see why it is never round.</p>
 
-  <div class="animation">
-    <canvas id="scene" style="height:400px"></canvas>
+  <div class="animation" id="stage">
     <div class="controls">
-      <button data-play>Pause</button>
       <label>Laser power <input id="power" type="range" min="0" max="100" value="60" step="1"> <span id="power-val">60&nbsp;%</span></label>
-      <label>Exposure time <input id="exposure" type="range" min="0.5" max="10" value="8" step="0.1"> <span id="exposure-val">8.0&nbsp;ms</span></label>
+      <label>Exposure time <input id="exposure" type="range" min="0" max="27" value="10" step="1"> <span id="exposure-val">20&nbsp;µs</span></label>
+      <span id="voxel-state" role="status"></span>
       <span id="sizes"></span>
-      <span id="voxel-state"></span>
+      <span id="rule"></span>
+      <a id="open-lab" class="pl-open" href="../../lab/index.html">Open this job in the print lab</a>
     </div>
+    <canvas id="chart" style="margin-top:12px"></canvas>
+    <details style="margin:10px 6px 2px;font-size:13.5px;color:var(--mute)"><summary>The GWL script of this job</summary><pre id="gwl" style="margin:8px 0 0;font:12.5px/1.55 var(--mono);color:var(--ink);white-space:pre-wrap"></pre></details>
   </div>
 
   <h2>How it works</h2>
@@ -29,7 +31,7 @@
     received enough <b>dose</b> to polymerize, and that volume depends on how much light you
     put in. With two-photon absorption the dose grows with the <b>square</b> of the laser power
     and in proportion to the exposure time: dose&nbsp;∝&nbsp;P²&nbsp;·&nbsp;t. Doubling the power
-    does as much as four times the exposure time. This simple rule holds best for short exposures; over long ones real resists deviate from it. The times here are slow for clarity: when lines are written, a spot is exposed for well under a millisecond.
+    does as much as four times the exposure time. This simple rule holds best for short exposures; over long ones real resists deviate from it, and so does the resist model behind the picture: the chart shows both. The times here are those of writing: when lines are written, a spot is exposed for well under a millisecond.
   </p>
   <p>
     Below a threshold dose <b>nothing hardens at all</b>: the resist there stays liquid and is
@@ -45,8 +47,8 @@
     focus is longer, because the light arrives from one side only, inside the cone of the
     objective, and not from all directions. The higher the NA, the wider that cone and the less
     stretched the focus. The solid volume copies the shape: at NA&nbsp;1.4 a voxel is roughly
-    100 to 300&nbsp;nm across but 300 to 900&nbsp;nm long, about 2.5 to 3.5 times longer than wide. The drawing uses one fixed scale with a scale bar in nanometres, so both sizes can be
-    read straight off the canvas. The writing repeats every few seconds.
+    100 to 300&nbsp;nm across but 300 to 900&nbsp;nm long, about 2.5 to 3.5 times longer than wide. The picture is to scale and keeps its scale while you move the sliders, so the voxel
+    really grows and shrinks; the chart below it gives both sizes against the exposure time.
   </p>
 
   <h2>Key points</h2>
@@ -59,212 +61,132 @@
 </main>
 <footer class="site">Task T03 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
 <script src="../../assets/common.js"></script>
+<script src="../../assets/stage3d.js"></script>
+<script src="../../assets/plot.js"></script>
+<script src="../../assets/lab/gwl.js"></script>
+<script src="../../assets/lab/sim.js"></script>
+<script src="../../assets/lab/player.js"></script>
 <script>
-// The voxel as an ellipsoid, seen from the side: optical axis vertical, so its long
-// direction is "up". Sliders set power and exposure time; both set the dose, the dose
-// sets the size, and nothing hardens below the threshold.
-const canvas = document.getElementById("scene");
-const powerSlider = document.getElementById("power");
-const exposureSlider = document.getElementById("exposure");
-const powerVal = document.getElementById("power-val");
-const exposureVal = document.getElementById("exposure-val");
-const sizesEl = document.getElementById("sizes");
-const stateEl = document.getElementById("voxel-state");
+// Module 3 as a real print job: one exposure at rest (PulsedMode), a single voxel. The sliders
+// rewrite LaserPower and ExposureTime of the script. The 3D picture is the print player
+// (assets/lab/PLAYER.md), the chart is the size of the voxel against the exposure time
+// (assets/PLOT.md). Every number comes from the simulator at run time (PrintSim,
+// assets/lab/MODEL.md): the threshold model of Serbin et al., Optics Letters 28, 301 (2003),
+//     width = w0 * sqrt( ln(ratio) )          length = 2 * zR * sqrt( sqrt(ratio) - 1 )
+// with ratio = dose / dose needed. For short exposures the ratio goes with power squared times
+// time; for long ones the resist preset needs more dose (MODEL.md, section 5.2), so the voxel
+// stops growing. The powers are those of a teaching model, not of a real print.
+(function () {
+  const OBJECTIVE = "63x", RESIST = "ip-dip";
+  const box = document.getElementById("stage");
+  const powerSlider = document.getElementById("power"), timeSlider = document.getElementById("exposure");
+  const out = { power: document.getElementById("power-val"), time: document.getElementById("exposure-val"), sizes: document.getElementById("sizes"),
+    state: document.getElementById("voxel-state"), rule: document.getElementById("rule"), link: document.getElementById("open-lab"), gwl: document.getElementById("gwl") };
+  const nm = (um) => Math.round(um * 1000) + "\u00a0nm";
+  const two = (v) => Number(v.toPrecision(2));
+  // the exposure slider is logarithmic: ten steps for a factor of ten, from 2 µs to 1 ms
+  const T_MIN = 2, microseconds = (step) => two(T_MIN * Math.pow(10, step / 10));
+  const T_MAX = microseconds(Number(timeSlider.max));
 
-const NM_PER_PX = 3;          // one fixed scale for every size, so growth is honest
-const CYCLE = 6;              // seconds per writing cycle
-const SHUTTER = 1.0;          // seconds of the cycle in which the shutter is open
-// The threshold model of the voxel (Serbin et al., Optics Letters 28, 301 (2003)).
-// Two-photon absorption: the dose in the focus grows with the SQUARE of the power, times the
-// exposure time. The resist hardens wherever the dose exceeds the threshold dose. Across the
-// beam the two-photon dose falls off as exp(-4 r^2 / W0^2), along the axis as 1 / (1 + z^2/ZR^2)^2,
-// so with ratio = (dose in the centre) / (threshold dose):
-//     diameter = W0 * sqrt( ln(ratio) )          length = 2 * ZR * sqrt( sqrt(ratio) - 1 )
-const W0 = 238;   // nm, 1/e^2 radius of the intensity: a focus 280 nm wide (FWHM), as for 780 nm and NA 1.4
-const ZR = 416;   // nm: makes the two-photon focus about 2.7 times longer than wide, as at NA 1.4
-const GAIN = 5;   // the ratio at full power and the longest exposure the sliders allow
+  const model = PrintSim.model({ objective: OBJECTIVE, resist: RESIST });
+  const optics = model.optics;
+  const ratioOf = (power, us) => model.dotRatio(power, us / 1000);                                        // the model: dose / dose needed
+  const simpleOf = (power, us) => model.dotK * Math.pow(power / 100 * model.referencePowerMw, 2) * us * 1e-6;   // dose = P² · t alone
+  const sizeOf = (ratio) => optics.voxel(ratio);                                                          // { width, length } in µm, or null
 
-function sizes(ratio) {
-  if (ratio <= 1) return { lateral: 0, axial: 0 };
-  return { lateral: W0 * Math.sqrt(Math.log(ratio)), axial: 2 * ZR * Math.sqrt(Math.sqrt(ratio) - 1) };
-}
-
-function model() {
-  const p = Number(powerSlider.value) / 100;      // 0 .. 1
-  const e = Number(exposureSlider.value) / 10;    // 0.05 .. 1
-  const ratio = GAIN * p * p * e;                 // dose / threshold dose: power squared times time
-  const size = sizes(ratio);
-  return { ratio, u: ratio > 1 ? 1 : 0, lateral: size.lateral, axial: size.axial };
-}
-
-function readout() {
-  const m = model();
-  powerVal.textContent = powerSlider.value + "\u00a0%";
-  exposureVal.textContent = Number(exposureSlider.value).toFixed(1) + "\u00a0ms";
-  if (m.u > 0) {
-    sizesEl.textContent = "dose " + m.ratio.toFixed(1) + " \u00d7 threshold \u00b7 voxel " + Math.round(m.lateral) + " nm \u00d7 " + Math.round(m.axial) + " nm";
-    stateEl.textContent = m.lateral < 80
-      ? "Barely above threshold: in a real resist a voxel this small is too weak to survive development."
-      : "Above threshold \u2014 the resist hardens in the focus.";
-  } else {
-    sizesEl.textContent = "dose " + m.ratio.toFixed(1) + " \u00d7 threshold \u00b7 no voxel";
-    stateEl.textContent = "Below threshold \u2014 nothing hardens, the resist stays liquid.";
+  function script(power, us, z) {
+    return [
+      "% Module 3: one exposure at rest, a single voxel",
+      "GalvoScanMode",
+      "PulsedMode",
+      "PowerScaling 1.0",
+      "LaserPower " + power,
+      "ExposureTime " + two(us / 1000) + "     % in ms: " + us + " µs",
+      "",
+      "% the focus sits a little less than half a voxel length above the glass,",
+      "% so that the voxel stands on the glass and is not washed away",
+      "0 0 " + z,
+      "Write",
+    ].join("\n");
   }
-}
-
-function dimension(ctx, x1, y1, x2, y2) {
-  ctx.beginPath();
-  ctx.moveTo(x1, y1);
-  ctx.lineTo(x2, y2);
-  ctx.stroke();
-  const vertical = x1 === x2;
-  ctx.beginPath();
-  if (vertical) {
-    ctx.moveTo(x1 - 4, y1); ctx.lineTo(x1 + 4, y1);
-    ctx.moveTo(x2 - 4, y2); ctx.lineTo(x2 + 4, y2);
-  } else {
-    ctx.moveTo(x1, y1 - 4); ctx.lineTo(x1, y1 + 4);
-    ctx.moveTo(x2, y2 - 4); ctx.lineTo(x2, y2 + 4);
+  // the address that opens a script in the print lab: #script=<base64url of the UTF-8 text>, as assets/lab/lab.js reads it
+  function toBase64Url(text) {
+    const bytes = new TextEncoder().encode(text); let bin = "";
+    for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   }
-  ctx.stroke();
-}
+  function plan(text) { return PrintSim.plan(GWL.run(text).events, { objective: OBJECTIVE, resist: RESIST }); }
 
-Anim.loop(canvas, (ctx, t, w, h) => {
-  const m = model();
-  const phase = t % CYCLE;
-  const writing = phase < SHUTTER;
-  const grown = writing ? phase / SHUTTER : 1;   // the shutter opens, the voxel grows
-  // While the shutter is open the dose builds up; the voxel appears when it passes the threshold.
-  const now = sizes(m.ratio * grown);
-  const lateral = now.lateral, axial = now.axial;
-  const u = lateral > 0 ? 1 : 0;
-  const rx = lateral / 2 / NM_PER_PX;
-  const ry = axial / 2 / NM_PER_PX;
-  const cx = w / 2;
-  const cy = h * 0.5;
+  // ---- the chart: both sizes against the exposure time, at the power of the slider
+  const curve = (power, ratio, key) => (us) => { const s = sizeOf(ratio(power, us)); return s ? s[key] * 1000 : NaN; };
+  const plot = Plot.create("#chart", {
+    x: { label: "Exposure time", unit: "µs", min: T_MIN, max: T_MAX, log: true },
+    y: { label: "Size of the voxel", unit: "nm", min: 0, max: 2000 },
+    height: 320,
+  });
+  plot.curve(curve(60, simpleOf, "length"), { name: "length-rule", label: "length with dose = P^2 · t alone", short: "P^2 · t alone", color: "polymer", dash: true, width: 1.5, opacity: 0.75, glow: false })
+      .curve(curve(60, simpleOf, "width"), { name: "width-rule", label: "width with dose = P^2 · t alone", short: "", color: "white", dash: true, width: 1.5, opacity: 0.75, glow: false })
+      .curve(curve(60, ratioOf, "length"), { name: "length", label: "length, along the beam", short: "length", color: "polymer" })
+      .curve(curve(60, ratioOf, "width"), { name: "width", label: "width", color: "white" })
+      .marker(20, 0, { name: "dot-length", color: "polymer" })
+      .marker(20, 0, { name: "dot-width", color: "white" });
 
-  // --- a faint 100 nm grid, so the scale bar has company ---
-  const grid = 100 / NM_PER_PX;
-  ctx.strokeStyle = Anim.color("--line");
-  ctx.globalAlpha = 0.55;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let x = cx % grid; x < w; x += grid) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
-  for (let y = cy % grid; y < h; y += grid) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
-  ctx.stroke();
-  ctx.globalAlpha = 1;
-
-  // --- the optical axis: the direction the beam comes from ---
-  ctx.setLineDash([4, 6]);
-  ctx.strokeStyle = Anim.color("--mute");
-  ctx.globalAlpha = 0.7;
-  ctx.beginPath();
-  ctx.moveTo(cx, 0);
-  ctx.lineTo(cx, h);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.globalAlpha = 1;
-
-  // --- the converging beam: the light is there even when nothing hardens ---
-  {
-    ctx.strokeStyle = Anim.color("--laser");
-    ctx.globalAlpha = writing ? (m.u > 0 ? 0.5 : 0.28) : 0.12;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(cx - 78, 0);
-    ctx.lineTo(cx, cy);
-    ctx.moveTo(cx + 78, 0);
-    ctx.lineTo(cx, cy);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-    ctx.lineWidth = 1;
+  let player = null, wanted = "", timer = 0, loads = 0;
+  function show(event) {
+    const power = Number(powerSlider.value), us = microseconds(Number(timeSlider.value)), animate = !!event;
+    const guess = sizeOf(ratioOf(power, us));
+    const z = guess ? Math.max(0.05, Math.round(420 * guess.length) / 1000) : 0.2;
+    const text = script(power, us, z), job = plan(text), dot = job.dots[0];
+    const hard = dot.state !== "under" && dot.width > 0, simple = simpleOf(power, us);
+    out.power.textContent = power + "\u00a0% \u00b7 " + (Math.round(power * model.referencePowerMw) / 100) + "\u00a0mW";
+    out.time.textContent = us + "\u00a0µs";
+    plot.set("length", curve(power, ratioOf, "length"), { animate }).set("width", curve(power, ratioOf, "width"), { animate })
+        .set("length-rule", curve(power, simpleOf, "length"), { animate }).set("width-rule", curve(power, simpleOf, "width"), { animate })
+        .set("dot-length", [us, hard ? dot.length * 1000 : 0], { animate, hidden: !hard, label: hard ? nm(dot.length) : "" })
+        .set("dot-width", [us, hard ? dot.width * 1000 : 0], { animate, hidden: !hard, label: hard ? nm(dot.width) : "" });
+    if (hard) {
+      out.sizes.textContent = "dose " + dot.ratio.toFixed(2) + "\u00a0\u00d7 threshold \u00b7 voxel " + nm(dot.width) + " wide, " + nm(dot.length) + " long \u00b7 " + (dot.length / dot.width).toFixed(1) + " times longer than wide";
+      out.state.textContent = dot.state === "over"
+        ? "Above the damage limit of the model: at this power the resist is damaged."
+        : dot.width < 0.08
+          ? "Barely above the threshold: in a real resist a voxel this small is too weak to survive development."
+          : "Above the threshold: the resist hardens in the focus.";
+    } else {
+      out.sizes.textContent = "dose " + dot.ratio.toFixed(2) + "\u00a0\u00d7 threshold \u00b7 no voxel";
+      out.state.textContent = "Below the threshold: nothing hardens, the resist stays liquid.";
+    }
+    out.rule.textContent = "with dose = P\u00b2\u00a0\u00b7\u00a0t alone: " + simple.toFixed(2) + "\u00a0\u00d7 threshold";
+    out.gwl.textContent = text;
+    out.link.href = "../../lab/index.html#script=" + toBase64Url(text) + "&objective=" + OBJECTIVE + "&resist=" + RESIST;
+    plot.describe("Width and length of the voxel against the exposure time, from " + T_MIN + " to " + T_MAX + " microseconds on a logarithmic axis, at " + power +
+      " percent laser power. Solid: the resist model, in which the voxel stops growing for long exposures. Dashed: dose equal to power squared times time alone. " +
+      "At " + us + " microseconds: " + out.sizes.textContent + ".");
+    wanted = text;
+    if (event) { clearTimeout(timer); timer = setTimeout(load, 170); }      // the 3D picture follows when the slider rests
   }
-
-  // --- the hot focus while the shutter is open ---
-  if (m.u > 0 && writing) {
-    const reach = Math.max(rx, ry) + 30;
-    const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, reach);
-    glow.addColorStop(0, Anim.color("--glow"));
-    glow.addColorStop(1, "rgba(255,122,154,0)");
-    ctx.globalAlpha = 0.4;
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(cx, cy, reach, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = 1;
+  function load() {
+    if (!player || player.script === wanted) return;
+    player.load(wanted, { phase: "developed", autoplay: false });
   }
+  powerSlider.addEventListener("input", show);
+  timeSlider.addEventListener("input", show);
+  show();
 
-  // --- the voxel itself ---
-  if (u > 0.002) {
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-    const fill = ctx.createLinearGradient(cx - rx, cy - ry, cx + rx, cy + ry);
-    fill.addColorStop(0, Anim.color("--accent"));
-    fill.addColorStop(1, Anim.color("--laser"));
-    ctx.fillStyle = fill;
-    ctx.globalAlpha = 0.78;
-    ctx.fill();
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = Anim.color("--accent");
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.lineWidth = 1;
-  } else {
-    ctx.strokeStyle = Anim.color("--mute");
-    ctx.setLineDash([3, 4]);
-    ctx.beginPath();
-    ctx.arc(cx, cy, 7, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-
-  // --- the two diameters, as dimension lines ---
-  ctx.strokeStyle = Anim.color("--mute");
-  ctx.fillStyle = Anim.color("--mute");
-  ctx.font = "12px system-ui, sans-serif";
-  if (u > 0.002) {
-    const yLat = cy + ry + 14;
-    dimension(ctx, cx - rx, yLat, cx + rx, yLat);
-    ctx.textAlign = "center";
-    ctx.fillText("lateral " + Math.round(lateral) + " nm", cx, yLat + 16);
-
-    const xAx = cx - rx - 26;
-    dimension(ctx, xAx, cy - ry, xAx, cy + ry);
-    const axialLabel = "axial " + Math.round(axial) + " nm";
-    ctx.textAlign = "left";
-    ctx.fillText(axialLabel, Math.max(4, xAx - ctx.measureText(axialLabel).width - 6), cy + 4);
-  }
-
-  // --- scale bar in nanometres ---
-  const barNm = 200;
-  const barPx = barNm / NM_PER_PX;
-  const barY = h - 14;
-  ctx.strokeStyle = Anim.color("--mute");
-  ctx.globalAlpha = 0.9;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(14, barY);
-  ctx.lineTo(14 + barPx, barY);
-  ctx.moveTo(14, barY - 5);
-  ctx.lineTo(14, barY + 5);
-  ctx.moveTo(14 + barPx, barY - 5);
-  ctx.lineTo(14 + barPx, barY + 5);
-  ctx.stroke();
-  ctx.lineWidth = 1;
-  ctx.textAlign = "left";
-  ctx.fillText(barNm + " nm", 14, barY - 10);
-  ctx.globalAlpha = 1;
-
-  // --- labels ---
-  ctx.textAlign = "left";
-  ctx.fillText("optical axis", cx + 8, 16);
-  ctx.textAlign = "right";
-  ctx.fillText("one 100 nm grid square", w - 12, h - 14);
-});
-
-powerSlider.addEventListener("input", readout);
-exposureSlider.addEventListener("input", readout);
-readout();
+  const made = PrintLab.player(box, {
+    script: wanted, objective: OBJECTIVE, resist: RESIST, height: 380, controls: ["play", "time", "views"],
+    view: { size: [1.7, 1.9], target: [0, 0, 0.85] },                // one scale for every setting, so that growth is honest
+    caption: "One exposure at rest: the focus does not move, and a single voxel hardens, taller than wide. Dose: the surface on which the dose reaches the threshold, and around it the shell at half the threshold dose.",
+  });
+  if (box.lastElementChild.classList.contains("pl")) box.prepend(box.lastElementChild);   // the picture first, then the sliders and the chart
+  made.then(function (p) {
+    player = p;
+    const canvas = box.querySelector(".pl canvas");
+    const ready = function () { loads++; box.dataset.loads = loads; if (canvas) canvas.setAttribute("aria-describedby", "voxel-state sizes"); };
+    p.on("ready", ready); ready();
+    load();                                                         // a slider may have moved while the player was made
+  }, function () { /* the player could not start: the chart and the numbers still teach */ });
+  window.DLWModule = { get player() { return player; }, get script() { return wanted; }, plot: plot };
+})();
 </script>
 </body>
 </html>

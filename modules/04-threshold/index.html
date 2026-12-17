@@ -12,13 +12,16 @@
   <h1>The polymerization threshold and the writing window</h1>
   <p class="lead">The resist only hardens where the light dose exceeds a threshold, and that threshold is what lets DLW write lines far narrower than its own focus.</p>
 
-  <div class="animation">
-    <canvas id="scene" style="height:340px"></canvas>
+  <div class="animation" id="stage">
     <div class="controls">
-      <button data-play>Pause</button>
       <label>Laser power <input id="power" type="range" min="1" max="100" value="45" step="1"> <span id="power-val">45&nbsp;%</span></label>
-      <span id="note">Below the threshold — the resist stays liquid, nothing is written.</span>
+      <span id="note" role="status">Above the threshold: the resist hardens where the dose is above the dashed line.</span>
+      <span id="numbers"></span>
+      <span id="window"></span>
+      <a id="open-lab" class="pl-open" href="../../lab/index.html">Open this job in the print lab</a>
     </div>
+    <canvas id="chart" style="margin-top:12px"></canvas>
+    <details style="margin:10px 6px 2px;font-size:13.5px;color:var(--mute)"><summary>The GWL script of this job</summary><pre id="gwl" style="margin:8px 0 0;font:12.5px/1.55 var(--mono);color:var(--ink);white-space:pre-wrap"></pre></details>
   </div>
 
   <h2>How it works</h2>
@@ -51,8 +54,8 @@
     Why not simply write with lots of power? Because too much of a good thing burns: at high
     doses the resist boils, bubbles and micro-explosions appear, surfaces turn rough and fine
     structures are destroyed. The usable band of laser powers between “nothing happens” and
-    “the resist is damaged” is the <b>writing window</b> — in the animation the green zone on
-    the gauge. Good writing stays inside it.
+    “the resist is damaged” is the <b>writing window</b> — in the chart the band between the
+    two dashed lines, given in percent under the slider. Good writing stays inside it.
   </p>
 
   <h2>Key points</h2>
@@ -65,192 +68,117 @@
 </main>
 <footer class="site">Task T04 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
 <script src="../../assets/common.js"></script>
+<script src="../../assets/stage3d.js"></script>
+<script src="../../assets/plot.js"></script>
+<script src="../../assets/lab/gwl.js"></script>
+<script src="../../assets/lab/sim.js"></script>
+<script src="../../assets/lab/player.js"></script>
 <script>
-// One frame: the Gaussian focus profile against a fixed threshold line.
-// The power slider lifts the whole curve; where it pokes above the threshold,
-// the resist hardens. Above the damage limit the resist bubbles.
-const canvas = document.getElementById("scene");
-const powerSlider = document.getElementById("power");
-const powerVal = document.getElementById("power-val");
-const note = document.getElementById("note");
+// Module 4 as a real print job: one line, written at the laser power of the slider. The 3D picture
+// is the print player (assets/lab/PLAYER.md), the chart is the dose across that line
+// (assets/PLOT.md). Every number comes from the simulator at run time (PrintSim, assets/lab/MODEL.md):
+// the threshold, the damage limit, the dose, the width and the height of the line. They are the
+// values of a teaching model, not of a real print; the caption of the picture says so.
+(function () {
+  const OBJECTIVE = "63x", RESIST = "ip-dip", SPEED = 10000;      // µm/s: the reference speed of the resist preset
+  const box = document.getElementById("stage");
+  const slider = document.getElementById("power");
+  const out = { power: document.getElementById("power-val"), note: document.getElementById("note"), numbers: document.getElementById("numbers"),
+    window: document.getElementById("window"), link: document.getElementById("open-lab"), gwl: document.getElementById("gwl") };
+  const nm = (um) => Math.round(um * 1000) + "\u00a0nm";
+  const pc = (v) => (Math.round(v * 10) / 10) + "\u00a0%";
 
-const THRESHOLD = 0.35; // power fraction at which the curve just touches the threshold
-const DAMAGE = 0.85;    // above this the resist is damaged
-
-function hash(i) { // deterministic pseudo-random in [0,1) for stable bubble positions
-  const s = Math.sin(i * 127.1 + 12.34) * 43758.5453;
-  return s - Math.floor(s);
-}
-
-// Anim.color returns the raw CSS variable text, e.g. light-dark(#3b46c4,#8b93ff),
-// which the canvas silently ignores. Resolve it to one real color here.
-function col(name) {
-  const v = Anim.color(name);
-  const m = v.match(/^light-dark\(([^,]+),(.+)\)$/);
-  if (!m) return v;
-  return (window.matchMedia("(prefers-color-scheme: dark)").matches ? m[2] : m[1]).trim();
-}
-
-function updateNote() {
-  const p = Number(powerSlider.value) / 100;
-  powerVal.textContent = powerSlider.value + " %";
-  if (p < THRESHOLD) {
-    note.textContent = "Below the threshold — the resist stays liquid, nothing is written.";
-  } else if (p > DAMAGE) {
-    note.textContent = "Too much power — bubbles and micro-explosions damage the resist!";
-  } else {
-    const pct = Math.round(100 * Math.sqrt(Math.log(p / THRESHOLD) / Math.LN2));
-    note.textContent = "Writing: the hardened line is " + pct + " % of the light spot wide.";
+  function script(power) {
+    return [
+      "% Module 4: one line, written at the laser power of the slider",
+      "GalvoScanMode",
+      "ContinuousMode",
+      "PowerScaling 1.0",
+      "ScanSpeed " + SPEED,
+      "LaserPower " + power,
+      "",
+      "-3 0 0.2",
+      "3 0 0.2",
+      "Write",
+    ].join("\n");
   }
-}
-
-Anim.loop(canvas, (ctx, t, w, h) => {
-  const p = Number(powerSlider.value) / 100;
-  const cx = w * 0.46;
-  const sigma = Math.min(w * 0.11, 90);   // 1/e^2 radius of the Gaussian
-  const plotTop = 40;
-  const baseY = h - 66;
-  const H = baseY - plotTop;              // pixels for a full-power peak
-  const amp = p * H;
-  const gaugeX = w - 34;                  // x of the writing-window gauge
-
-  // --- liquid photoresist band below the profile baseline ---
-  ctx.fillStyle = col("--resist");
-  ctx.globalAlpha = 0.22;
-  ctx.fillRect(0, baseY + 6, gaugeX - 8, h - baseY - 6);
-  ctx.globalAlpha = 1;
-
-  // --- fixed threshold line (and the damage line) ---
-  const ty = baseY - THRESHOLD * H;
-  const dy = baseY - DAMAGE * H;
-  ctx.setLineDash([6, 5]);
-  ctx.strokeStyle = col("--accent");
-  ctx.globalAlpha = 0.8;
-  ctx.beginPath(); ctx.moveTo(0, ty); ctx.lineTo(gaugeX - 10, ty); ctx.stroke();
-  ctx.strokeStyle = col("--laser");
-  ctx.globalAlpha = 0.45;
-  ctx.beginPath(); ctx.moveTo(0, dy); ctx.lineTo(gaugeX - 10, dy); ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.globalAlpha = 1;
-
-  // --- the Gaussian focus profile ---
-  const profile = (x) => amp * Math.exp(-2 * (x - cx) * (x - cx) / (sigma * sigma));
-  ctx.beginPath();
-  ctx.moveTo(0, baseY);
-  for (let x = 0; x <= gaugeX - 10; x += 2) ctx.lineTo(x, baseY - profile(x));
-  ctx.lineTo(gaugeX - 10, baseY);
-  ctx.closePath();
-  ctx.fillStyle = col("--laser");
-  ctx.globalAlpha = 0.10;
-  ctx.fill();
-  ctx.globalAlpha = 0.9;
-  ctx.strokeStyle = col("--laser");
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  for (let x = 0; x <= gaugeX - 10; x += 2) {
-    const y = baseY - profile(x);
-    if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  // the address that opens a script in the print lab: #script=<base64url of the UTF-8 text>, as assets/lab/lab.js reads it
+  function toBase64Url(text) {
+    const bytes = new TextEncoder().encode(text); let bin = "";
+    for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   }
-  ctx.stroke();
-  ctx.lineWidth = 1;
+  // what the simulator says about a script: the same two calls the player makes
+  function plan(text) { return PrintSim.plan(GWL.run(text).events, { objective: OBJECTIVE, resist: RESIST }); }
 
-  // --- where the curve is above the threshold, the resist hardens ---
-  if (amp > THRESHOLD * H) {
-    const xh = sigma * Math.sqrt(Math.log(amp / (THRESHOLD * H)) / 2); // half width
-    // shaded tip above the threshold line
-    ctx.beginPath();
-    ctx.moveTo(cx - xh, ty);
-    for (let x = cx - xh; x <= cx + xh; x += 2) ctx.lineTo(x, baseY - profile(x));
-    ctx.lineTo(cx + xh, ty);
-    ctx.closePath();
-    ctx.fillStyle = col("--laser");
-    ctx.globalAlpha = 0.30;
-    ctx.fill();
-    ctx.globalAlpha = 1;
-    // guides down into the material
-    ctx.setLineDash([3, 4]);
-    ctx.strokeStyle = col("--accent");
-    ctx.globalAlpha = 0.7;
-    ctx.beginPath();
-    ctx.moveTo(cx - xh, ty); ctx.lineTo(cx - xh, baseY + 22);
-    ctx.moveTo(cx + xh, ty); ctx.lineTo(cx + xh, baseY + 22);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.globalAlpha = 1;
-    // the hardened line seen in cross-section
-    ctx.fillStyle = col("--accent");
-    ctx.beginPath();
-    ctx.roundRect(cx - xh, baseY + 10, 2 * xh, 14, 5);
-    ctx.fill();
-    // damage bubbles if over-powered
-    if (p > DAMAGE) {
-      ctx.strokeStyle = col("--laser");
-      ctx.globalAlpha = 0.85;
-      for (let i = 0; i < 12; i++) {
-        const bx = cx + (hash(i) - 0.5) * 2.4 * xh;
-        const by = baseY + 8 + hash(i + 40) * (h - baseY - 18);
-        const r = 1.5 + (p - DAMAGE) * 60 * hash(i + 80) + 0.6 * Math.sin(t * 3 + i);
-        ctx.beginPath(); ctx.arc(bx, by, Math.max(r, 1), 0, Math.PI * 2); ctx.stroke();
-      }
-      ctx.globalAlpha = 1;
+  const model = PrintSim.model({ objective: OBJECTIVE, resist: RESIST });
+  const win = model.window(SPEED);                                 // threshold and damage limit, in percent
+  const w0 = model.optics.w0 * 1000;                               // nm: 1/e² radius of the intensity across the beam
+  const focus = model.optics.w0 * Math.sqrt(2 * Math.LN2);         // µm: the width of the focus at half its peak intensity
+  const damageDose = model.lineRatio(win.damage, SPEED);           // the dose in the middle of a line at the damage limit
+  const top = model.lineRatio(100, SPEED);
+
+  const profile = (ratio) => (x) => ratio * Math.exp(-4 * x * x / (w0 * w0));   // the dose across the line, at its height
+  const plot = Plot.create("#chart", {
+    x: { label: "Distance from the centre of the line", short: "Distance", unit: "nm", min: -450, max: 450 },
+    y: { label: "Dose, in units of the threshold dose", short: "Dose ÷ threshold", min: 0, max: Math.ceil(top * 1.03 * 2) / 2 },
+    height: 300,
+  });
+  plot.band(0, 0, { name: "hardened", label: "hardens", color: "white" })
+      .curve(profile(1), { name: "dose", label: "dose across the line", short: "dose", color: "dose", fill: true })
+      .hline(1, { name: "threshold", label: "threshold" })
+      .hline(damageDose, { name: "damage", label: "damage limit of the model", short: "damage limit" })
+      .span(0, 0, 0.5, { name: "width" });
+
+  let player = null, wanted = "", timer = 0, loads = 0;
+  function show(event) {
+    const power = Number(slider.value), text = script(power), job = plan(text), line = job.segments[0];
+    const hard = line.state !== "under" && line.width > 0, width = hard ? line.width * 1000 : 0, animate = !!event;
+    out.power.textContent = power + "\u00a0% \u00b7 " + (Math.round(power * model.referencePowerMw) / 100) + "\u00a0mW";
+    plot.set("dose", profile(line.ratio), { animate })
+        .set("hardened", [-width / 2, width / 2], { animate, hidden: !hard })
+        .set("width", [-width / 2, width / 2, 0.5], { animate, hidden: !hard, label: nm(width / 1000) });
+    const dose = "dose in the middle " + line.ratio.toFixed(2) + "\u00a0\u00d7 threshold";
+    if (!hard) {
+      out.note.textContent = "Below the threshold: the resist stays liquid, nothing is written.";
+      out.numbers.textContent = dose + " \u00b7 no line";
+    } else {
+      const next = power < 100 ? plan(script(power + 1)).segments[0] : null;
+      out.note.textContent = line.state === "over"
+        ? "Above the damage limit: bubbles and micro-explosions damage the resist."
+        : "Inside the writing window: the line is " + Math.round(100 * line.width / focus) + "\u00a0% of the focus wide (the focus is " + nm(focus) + " wide at half its peak intensity).";
+      out.numbers.textContent = dose + " \u00b7 line " + nm(line.width) + " wide, " + nm(line.height) + " tall" +
+        (next ? " \u00b7 1\u00a0% more power: " + Math.round((next.width - line.width) * 1000) + "\u00a0nm wider" : "");
     }
+    out.window.textContent = "writing window at " + SPEED / 1000 + "\u00a0mm/s: " + pc(win.threshold) + " to " + pc(win.damage);
+    out.gwl.textContent = text;
+    out.link.href = "../../lab/index.html#script=" + toBase64Url(text) + "&objective=" + OBJECTIVE + "&resist=" + RESIST;
+    const words = "One line written at " + power + " percent laser power. " + out.note.textContent + " " + out.numbers.textContent + ".";
+    plot.describe("The two-photon dose across the written line, a Gaussian, in units of the threshold dose, with the threshold and the damage limit as dashed lines. " + words);
+    wanted = text;
+    if (event) { clearTimeout(timer); timer = setTimeout(load, 170); }      // the 3D picture follows when the slider rests
   }
+  function load() {
+    if (!player || player.script === wanted) return;
+    player.load(wanted, { phase: "developed", autoplay: false });
+  }
+  slider.addEventListener("input", show);
+  show();
 
-  // --- laser beams converging onto the peak, with a pulsing focus glow ---
-  const peakY = baseY - amp;
-  ctx.strokeStyle = col("--laser");
-  ctx.globalAlpha = 0.30;
-  ctx.beginPath();
-  ctx.moveTo(cx - 34, 6); ctx.lineTo(cx, peakY);
-  ctx.lineTo(cx + 34, 6);
-  ctx.stroke();
-  ctx.globalAlpha = 1;
-  const g = ctx.createRadialGradient(cx, peakY, 0, cx, peakY, 11 + 2 * Math.sin(t * 4));
-  g.addColorStop(0, col("--glow"));
-  g.addColorStop(1, "rgba(255,46,95,0)");
-  ctx.fillStyle = g;
-  ctx.beginPath(); ctx.arc(cx, peakY, 11 + 2 * Math.sin(t * 4), 0, Math.PI * 2); ctx.fill();
-
-  // --- writing-window gauge on the right ---
-  const top = plotTop - 8, bottom = baseY;
-  const gy = (pf) => bottom - pf * H; // power fraction -> y
-  ctx.fillStyle = col("--line");
-  ctx.fillRect(gaugeX, gy(THRESHOLD), 10, bottom - gy(THRESHOLD));      // too weak
-  ctx.fillStyle = col("--accent");
-  ctx.globalAlpha = 0.55;
-  ctx.fillRect(gaugeX, gy(DAMAGE), 10, gy(THRESHOLD) - gy(DAMAGE));     // writing window
-  ctx.fillStyle = col("--laser");
-  ctx.globalAlpha = 0.40;
-  ctx.fillRect(gaugeX, top, 10, gy(DAMAGE) - top);                      // damage
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = col("--ink"); // marker at the current power
-  ctx.beginPath();
-  ctx.moveTo(gaugeX - 3, gy(p)); ctx.lineTo(gaugeX - 11, gy(p) - 5); ctx.lineTo(gaugeX - 11, gy(p) + 5);
-  ctx.closePath(); ctx.fill();
-
-  // --- labels ---
-  ctx.fillStyle = col("--mute");
-  ctx.font = "13px system-ui, sans-serif";
-  ctx.fillText("focus profile vs. threshold", 10, 16);
-  ctx.fillText("threshold", 10, ty - 5);
-  ctx.fillText("damage", 10, dy - 5);
-  ctx.fillText("photoresist", 10, h - 10);
-  if (amp > THRESHOLD * H) ctx.fillText("hardened line", cx + xLabel(cx, sigma, p, H) + 8, baseY + 22);
-  ctx.save();
-  ctx.translate(w - 8, (top + bottom) / 2);
-  ctx.rotate(Math.PI / 2);
-  ctx.textAlign = "center";
-  ctx.fillText("writing window", 0, 0);
-  ctx.restore();
-});
-
-function xLabel(cx, sigma, p, H) { // right edge of the hardened line, for its label
-  if (p <= THRESHOLD) return 0;
-  return sigma * Math.sqrt(Math.log((p * H) / (THRESHOLD * H)) / 2);
-}
-
-powerSlider.addEventListener("input", updateNote);
-updateNote();
+  const made = PrintLab.player(box, {
+    script: wanted, objective: OBJECTIVE, resist: RESIST, height: 360, controls: ["play", "time", "views"],
+    caption: "One line, 6 µm long, written just above the glass. Writing: the line with the cross-section its dose gives it. Dose: the surface on which the dose reaches the threshold. Developed: what stays on the glass.",
+  });
+  if (box.lastElementChild.classList.contains("pl")) box.prepend(box.lastElementChild);   // the picture first, then the slider and the chart
+  made.then(function (p) {
+    player = p;
+    const canvas = box.querySelector(".pl canvas");
+    const ready = function () { loads++; box.dataset.loads = loads; if (canvas) canvas.setAttribute("aria-describedby", "note numbers"); };
+    p.on("ready", ready); ready();
+    load();                                                         // the slider may have moved while the player was made
+  }, function () { /* the player could not start: the chart and the numbers still teach */ });
+  window.DLWModule = { get player() { return player; }, get script() { return wanted; }, plot: plot };
+})();
 </script>
 </body>
 </html>
