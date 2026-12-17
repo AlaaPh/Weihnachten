@@ -1,0 +1,1311 @@
+[
+ {
+  "openalex": "W2560612303",
+  "relevance": "core",
+  "topics": [
+   "resolution and STED",
+   "resists and materials"
+  ],
+  "summary": "Proposes the cis-trans isomerization of an intermediate photoenol state as a channel that inhibits polymerization, usable like STED in lithography. Writing, reversible inhibition and a narrower linewidth are shown.",
+  "learn": "Read this to learn how a chemical inhibition channel can shrink the written line below the diffraction limit.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   13,
+   5
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2000555842",
+  "relevance": "made-with",
+  "topics": [
+   "quantum and integrated photonics",
+   "micro-optics"
+  ],
+  "summary": "Surveys ways to integrate single-photon emitters, with emphasis on a hybrid scheme that pairs diamond defect centers with laser-written photonic structures. Covers waveguides, microresonators and optical antennas and discusses limits, scalability and sensing.",
+  "learn": "Read this to learn how DLW structures can be aligned to single-photon emitters.",
+  "structure": {
+   "name": "optical antenna for single emitters",
+   "what": "A laser-written photonic structure (antenna, waveguide or microresonator) positioned and oriented relative to a defect center in diamond to collect its photons.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2063037868",
+  "relevance": "core",
+  "topics": [
+   "dose, proximity and kinetics",
+   "metrology, accuracy and calibration"
+  ],
+  "summary": "Focuses a short writing pulse burst into a photoresist and probes the forming voxel with a second co-focused laser by time-resolved transmission. This gives the polymerization time constants during writing.",
+  "learn": "Read this to learn how the speed of voxel formation can be measured in situ.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "400 μ",
+    "what": "smallest measured time constant (unit as given)"
+   }
+  ],
+  "modules": [
+   4,
+   10
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W1990674582",
+  "relevance": "made-with",
+  "topics": [
+   "quantum and integrated photonics"
+  ],
+  "summary": "Describes a hybrid approach in which nanodiamonds with NV centers are placed in laser-written microstructures, avoiding the difficulty of processing bulk diamond. The aim is integrated single-photon devices.",
+  "learn": "Read this to learn why nanodiamonds in a resist make quantum structures easier to write.",
+  "structure": {
+   "name": "nanodiamond hybrid microstructure",
+   "what": "Laser-written resist microstructures that contain nanodiamonds hosting NV centers as single-photon sources.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2119244557",
+  "relevance": "made-with",
+  "topics": [
+   "photonic crystals",
+   "optical metamaterials"
+  ],
+  "summary": "Presents a three-dimensional carpet cloak built as a woodpile photonic crystal whose local polymer filling fraction is tailored. Microscope images in monochromatic light show cloaking at 700 nm.",
+  "learn": "Read this to learn how local filling fraction in a woodpile sets an effective refractive index.",
+  "structure": {
+   "name": "woodpile carpet cloak",
+   "what": "Woodpile photonic crystal with locally varied volume filling fraction so that a bump appears flat.",
+   "dimensions": "rod spacing 350 nm; operating wavelength 700 nm"
+  },
+  "numbers": [
+   {
+    "value": "350-nm",
+    "what": "rod spacing"
+   },
+   {
+    "value": "700 nm",
+    "what": "cloaking wavelength"
+   }
+  ],
+  "modules": [
+   14,
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W1980203927",
+  "relevance": "made-with",
+  "topics": [
+   "photonic crystals",
+   "optical metamaterials"
+  ],
+  "summary": "Realizes a three-dimensional cloaking structure for optical frequencies from a woodpile photonic crystal in the long-wavelength limit with adjusted polymer filling fraction. It hides a bump in a gold reflector.",
+  "learn": "Read this to learn how a woodpile with varied filling fraction can act as a cloak.",
+  "structure": {
+   "name": "woodpile invisibility cloak",
+   "what": "Woodpile photonic crystal with tailored polymer filling fraction covering a bump in a gold mirror.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4408608182",
+  "relevance": "core",
+  "topics": [
+   "speed and parallel writing"
+  ],
+  "summary": "Combines a photoresist for two-step-absorption printing with multi-focus writing, using a digital micromirror device to split and steer binary holograms. Each focus in the print plane can then be controlled separately, raising speed with low-power continuous-wave lasers.",
+  "learn": "Read this to learn how a DMD can parallelize writing with several foci.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "below 1 mW",
+    "what": "typical single-focus laser power"
+   }
+  ],
+  "modules": [
+   6,
+   7
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4392717298",
+  "relevance": "core",
+  "topics": [
+   "metals",
+   "dose, proximity and kinetics"
+  ],
+  "summary": "Reports progress on photothermal printing of semiconductors and metals, with a simpler scheme that needs no post-processing, a chosen substrate and new inks. Also covers in-situ monitoring of growth with a reflected probe beam and how focus speed and power change morphology.",
+  "learn": "Read this to learn how laser printing is extended from polymers to metals and semiconductors.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   5,
+   10
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4388426934",
+  "relevance": "core",
+  "topics": [
+   "review or tutorial",
+   "resists and materials"
+  ],
+  "summary": "Reviews the group's work on laser printing of polymers, in particular replacing two-photon absorption by two-step absorption so that continuous-wave laser diodes can be used. Also covers printing of semiconductors and metals for fully printed micro-electronic devices.",
+  "learn": "Read this to learn the current directions of 3D laser printing beyond femtosecond lasers.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   1,
+   2,
+   5
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4384305292",
+  "relevance": "core",
+  "topics": [
+   "review or tutorial",
+   "method and physics"
+  ],
+  "summary": "Reviews efforts to use two-step absorption in place of two-photon absorption, working with low-power continuous-wave laser diodes. One-color and two-color results are shown.",
+  "learn": "Read this to learn the idea of two-step absorption as a cheaper alternative to two-photon absorption.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   2,
+   6
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4221096423",
+  "relevance": "core",
+  "topics": [
+   "method and physics",
+   "resists and materials"
+  ],
+  "summary": "Introduces two-step absorption, where a real intermediate electronic state replaces the virtual state of two-photon absorption, so inexpensive continuous-wave lasers suffice. Degenerate scanning printing of woodpiles with a 405 nm laser diode is shown, and light-sheet projection printing is reported as work in progress.",
+  "learn": "Read this to learn how a real intermediate state allows nonlinear printing with a laser diode.",
+  "structure": {
+   "name": "woodpile",
+   "what": "3D woodpile photonic crystal printed with a single focus from a 405 nm laser diode.",
+   "dimensions": "rod spacings down to 300 nm and below"
+  },
+  "numbers": [
+   {
+    "value": "300 nm",
+    "what": "rod spacing, and below"
+   },
+   {
+    "value": "45 µW",
+    "what": "laser power at 405 nm"
+   }
+  ],
+  "modules": [
+   2,
+   1,
+   6
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3135625827",
+  "relevance": "core",
+  "topics": [
+   "review or tutorial",
+   "speed and parallel writing",
+   "resists and materials"
+  ],
+  "summary": "Reviews recent work on multi-material printing and on faster, scalable printing. Topics include self-organized light-scattering devices, liquid-crystal elastomer resists, polymer-metal architectures, a large chiral mechanical metamaterial, more sensitive resists and parallel two-color light-sheet printing.",
+  "learn": "Read this to learn how speed and multi-material capability are being extended.",
+  "structure": {
+   "name": "chiral mechanical metamaterial",
+   "what": "Three-dimensional chiral metamaterial of many complex unit cells printed with multiple foci.",
+   "dimensions": "nearly 120 thousand unit cells"
+  },
+  "numbers": [
+   {
+    "value": "nearly 120 thousand",
+    "what": "unit cells in the metamaterial"
+   }
+  ],
+  "modules": [
+   14,
+   15,
+   5
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3134987043",
+  "relevance": "core",
+  "topics": [
+   "resists and materials",
+   "speed and parallel writing"
+  ],
+  "summary": "Develops more sensitive multi-photon photoresists by adding co-initiators to standard systems and a new system based on a modified benzylidene ketone initiator, needed because multi-focus writing exceeded Watt-level power. A sensitivity figure of merit is defined to compare with published systems.",
+  "learn": "Read this to learn how photoresist sensitivity is compared across very different conditions.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "more than 70",
+    "what": "published systems compared"
+   }
+  ],
+  "modules": [
+   5,
+   4
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2790906293",
+  "relevance": "core",
+  "topics": [
+   "review or tutorial",
+   "cells and biology",
+   "mechanical, acoustic and thermal metamaterials"
+  ],
+  "summary": "Presents state-of-the-art 3D laser lithography through selected examples. These include scaffolds that steer cell growth, metamaterials with negative static volume compressibility and chiral micropolar mechanical metamaterials.",
+  "learn": "Read this to learn what DLW is used to build in biology and mechanics.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   14,
+   1
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2800474721",
+  "relevance": "core",
+  "topics": [
+   "resolution and STED",
+   "resists and materials"
+  ],
+  "summary": "Presents a photoresist built on a photochromic spirothiopyran unit that gives free-standing 3D structures and an inhibition channel for STED-inspired lithography. Reversible inhibition and a narrower linewidth are demonstrated.",
+  "learn": "Read this to learn how a photochromic resist can supply the inhibition step for sub-diffraction writing.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   13,
+   5
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2589018434",
+  "relevance": "core",
+  "topics": [
+   "resists and materials",
+   "method and physics"
+  ],
+  "summary": "No abstract is available; the title indicates direct laser writing of 3D nanostructures with a 405 nm laser diode.",
+  "learn": "Read this to learn about direct laser writing with a 405 nm laser diode.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   6,
+   2
+  ],
+  "basis": "title"
+ },
+ {
+  "openalex": "W1963995072",
+  "relevance": "made-with",
+  "topics": [
+   "optical metamaterials",
+   "metals"
+  ],
+  "summary": "Introduces a metamaterial of pairs of oppositely handed helices on a square array that converts circular polarization. Theory is compared with measurements on samples made by laser lithography and electroplating.",
+  "learn": "Read this to learn how helices written by DLW and filled with gold act as polarization optics.",
+  "structure": {
+   "name": "gold helix pair array",
+   "what": "Square array of pairs of oppositely handed helices made by laser lithography and electroplating.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2039288369",
+  "relevance": "made-with",
+  "topics": [
+   "quantum and integrated photonics",
+   "micro-optics"
+  ],
+  "summary": "Introduces two approaches using three-dimensional laser-written microstructures to improve the collection efficiency and directivity of single photons from solid-state emitters.",
+  "learn": "Read this to learn how written microstructures boost single-photon collection.",
+  "structure": {
+   "name": "single-photon collection microstructure",
+   "what": "Three-dimensional laser-written microstructure placed around a solid-state emitter to raise collection efficiency and directivity.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2077067216",
+  "relevance": "made-with",
+  "topics": [
+   "quantum and integrated photonics"
+  ],
+  "summary": "Builds three-dimensional quantum optical elements from a nanodiamond and photoresist hybrid. Coupling of single photons from NV centers is shown and scalable on-demand fabrication is introduced.",
+  "learn": "Read this to learn how NV-center photons are coupled into written elements.",
+  "structure": {
+   "name": "nanodiamond-resist quantum optical element",
+   "what": "Three-dimensional optical element written from a resist containing nanodiamonds with NV centers.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2012339438",
+  "relevance": "core",
+  "topics": [
+   "dose, proximity and kinetics",
+   "method and physics"
+  ],
+  "summary": "Performs femtosecond direct laser writing at repetition rates from 1 kHz to 80 MHz. The threshold power depends only weakly on repetition rate, so no fundamentally different structuring regimes are concluded.",
+  "learn": "Read this to learn how repetition rate affects the writing threshold.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "between 1 kHz and 80 MHz",
+    "what": "repetition rates used"
+   }
+  ],
+  "modules": [
+   4,
+   10
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2331458084",
+  "relevance": "made-with",
+  "topics": [
+   "quantum and integrated photonics"
+  ],
+  "summary": "Builds three-dimensional quantum optical elements from a nanodiamond-photoresist hybrid and routes single photons from NV centers between them. Scalable on-demand fabrication is introduced.",
+  "learn": "Read this to learn how single photons can be routed between written elements.",
+  "structure": {
+   "name": "nanodiamond-resist photonic elements",
+   "what": "Several three-dimensional optical elements written from a nanodiamond-containing resist, connected for photon routing.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2056172589",
+  "relevance": "core",
+  "topics": [
+   "resolution and STED",
+   "resists and materials"
+  ],
+  "summary": "Investigates how the photoinitiator DETC is depleted by light in STED-inspired lithography, with the goal of optimizing future photoresists.",
+  "learn": "Read this to learn which depletion mechanisms matter in STED-inspired resists.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   13,
+   5
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2152097758",
+  "relevance": "core",
+  "topics": [
+   "review or tutorial",
+   "optical metamaterials",
+   "resolution and STED"
+  ],
+  "summary": "Reviews experimental progress in making three-dimensional photonic metamaterials and transformation-optics structures by DLW. Notes that STED-inspired approaches have made DLW an essentially diffraction-unlimited lithography.",
+  "learn": "Read this to learn how DLW and STED ideas enabled 3D photonic metamaterials.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   14,
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W1981228183",
+  "relevance": "context",
+  "topics": [
+   "optical metamaterials",
+   "metrology, accuracy and calibration"
+  ],
+  "summary": "Shows that second-harmonic generation with circularly polarized light can probe chirality and optical quality of single subwavelength objects, and is very sensitive to inhomogeneities and defects.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W1566920757",
+  "relevance": "core",
+  "topics": [
+   "review or tutorial",
+   "optical metamaterials"
+  ],
+  "summary": "Reviews progress in making and characterizing three-dimensional photonic metamaterials by DLW, with gold-helix circular polarizers and 3D invisibility cloaks as examples.",
+  "learn": "Read this to learn what 3D photonic metamaterials from DLW look like.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W7133854924",
+  "relevance": "core",
+  "topics": [
+   "speed and parallel writing",
+   "method and physics"
+  ],
+  "summary": "No abstract is available; the title indicates 3D laser nanoprinting at the speed of light using holographically shaped 3D light fields.",
+  "learn": "Read this to learn about holographic 3D light fields for very fast printing.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   7,
+   1
+  ],
+  "basis": "title"
+ },
+ {
+  "openalex": "W7133555107",
+  "relevance": "core",
+  "topics": [
+   "metals"
+  ],
+  "summary": "Prints metallic lines by laser-assisted pyrolytic deposition, using sublimated ferrocene as precursor under low vacuum. A beam focused by a high-NA objective writes iron lines of submicron width, relevant to printed microelectronics.",
+  "learn": "Read this to learn how metal lines can be written by laser-assisted chemical vapor deposition.",
+  "structure": {
+   "name": "iron line",
+   "what": "Metallic iron line printed by focusing a laser through a high-NA objective into a flowing ferrocene precursor.",
+   "dimensions": "submicron linewidth"
+  },
+  "numbers": [],
+  "modules": [
+   6,
+   9
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W7133550958",
+  "relevance": "core",
+  "topics": [
+   "metals",
+   "metrology, accuracy and calibration"
+  ],
+  "summary": "No abstract is available; the title indicates laser-based in-situ diagnostics of temperature and material growth during photothermal printing of zinc oxide.",
+  "learn": "Read this to learn how growth and temperature can be monitored during photothermal printing.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   10
+  ],
+  "basis": "title"
+ },
+ {
+  "openalex": "W4408601941",
+  "relevance": "core",
+  "topics": [
+   "resolution and STED",
+   "method and physics"
+  ],
+  "summary": "No abstract is available; the title indicates 3D laser nanoprinting that uses two-step absorption together with depletion.",
+  "learn": "Read this to learn about combining two-step absorption with depletion.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   2,
+   13
+  ],
+  "basis": "title"
+ },
+ {
+  "openalex": "W4408601944",
+  "relevance": "made-with",
+  "topics": [
+   "micro-optics",
+   "quantum and integrated photonics"
+  ],
+  "summary": "No abstract is available; the title indicates compact 3D printed micro-optical elements used in a protocol for identifying proteins from weak amino-acid Raman signals.",
+  "learn": "Read this to learn about printed micro-optics for Raman detection.",
+  "structure": {
+   "name": "micro-optical element for Raman collection",
+   "what": "Compact 3D printed micro-optical element used to collect weak Raman signals.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "title"
+ },
+ {
+  "openalex": "W4408608218",
+  "relevance": "core",
+  "topics": [
+   "speed and parallel writing",
+   "review or tutorial"
+  ],
+  "summary": "No abstract is available; the title indicates applications of multi-focus multi-photon 3D laser microprinting from material science to pharmacy.",
+  "learn": "Read this to learn about applications of multi-focus printing.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   14,
+   15
+  ],
+  "basis": "title"
+ },
+ {
+  "openalex": "W4408602155",
+  "relevance": "core",
+  "topics": [
+   "speed and parallel writing",
+   "method and physics"
+  ],
+  "summary": "Argues that holographically shaped light fields could expose a whole 3D object with one femtosecond pulse, and that amplified lasers with multi-photon absorption could expose 10^8 to 10^9 voxels within one picosecond. The paper reviews steps by other groups in this direction.",
+  "learn": "Read this to learn the idea of printing a whole object with a single pulse.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "10^8 to 10^9 voxels",
+    "what": "voxels exposed within one picosecond"
+   },
+   {
+    "value": "10^20 to 10^21 voxel/s",
+    "what": "peak print rates claimed possible"
+   },
+   {
+    "value": "about 10^8 voxel/s",
+    "what": "current best peak print rate"
+   },
+   {
+    "value": "100-fs",
+    "what": "pulse duration"
+   },
+   {
+    "value": "800-nm",
+    "what": "wavelength"
+   },
+   {
+    "value": "1-10 kHz",
+    "what": "repetition rate"
+   }
+  ],
+  "modules": [
+   7,
+   15
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4408654032",
+  "relevance": "core",
+  "topics": [
+   "resists and materials",
+   "speed and parallel writing"
+  ],
+  "summary": "Prints pre-glass templates from a POSS-based resin using two-photon grayscale lithography, which varies voxel size by power modulation, then converts them to silica glass by heating. Benchmark glass structures are shown and resin adjustments for fast printing are discussed.",
+  "learn": "Read this to learn how glass micro-structures are printed and converted from a polymer template.",
+  "structure": {
+   "name": "silica glass benchmark structures",
+   "what": "Printed POSS pre-glass templates converted by heat to silica glass structures of various complexity.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "hundreds of millimeters per second",
+    "what": "print speed"
+   },
+   {
+    "value": "650°C",
+    "what": "heat treatment temperature"
+   }
+  ],
+  "modules": [
+   5,
+   11,
+   12
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4408608239",
+  "relevance": "core",
+  "topics": [
+   "simulation and machine learning",
+   "metrology, accuracy and calibration"
+  ],
+  "summary": "No abstract is available; the title indicates in-situ optical tomographic reconstruction during 3D laser microprinting using deep learning.",
+  "learn": "Read this to learn about monitoring prints with tomography and deep learning.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   12
+  ],
+  "basis": "title"
+ },
+ {
+  "openalex": "W4408610628",
+  "relevance": "core",
+  "topics": [
+   "metals",
+   "resists and materials"
+  ],
+  "summary": "Prints submicrometer single-crystalline ZnO photothermally with no post-processing beyond a rinse, using a chosen substrate and a few milliwatts of continuous-wave power. The scheme is extended to metals.",
+  "learn": "Read this to learn how inorganic crystals can be printed directly without post-heating.",
+  "structure": {
+   "name": "ZnO crystal",
+   "what": "Single-crystalline submicrometer zinc oxide printed by photothermal laser writing.",
+   "dimensions": "sub-micrometer"
+  },
+  "numbers": [
+   {
+    "value": "few milliwatts",
+    "what": "continuous-wave laser power"
+   }
+  ],
+  "modules": [
+   5,
+   10
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4399766765",
+  "relevance": "core",
+  "topics": [
+   "review or tutorial",
+   "speed and parallel writing",
+   "resolution and STED"
+  ],
+  "summary": "Reviews recent progress of multi-photon and multi-step 3D laser nanoprinting regarding print speed, resolution beyond the diffraction limit, material palette and instrument cost.",
+  "learn": "Read this to learn the main development directions of 3D laser nanoprinting.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   1,
+   13,
+   15
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4392694802",
+  "relevance": "made-with",
+  "topics": [
+   "mechanical, acoustic and thermal metamaterials"
+  ],
+  "summary": "Links anomalous static elastic behavior of periodic metamaterials to minima in their phonon band structure through the Cauchy-Riemann equations, and uses this to design large decay lengths. Experiments on 3D laser microprinted metamaterials with roton-like bands show oscillating displacement along a pulled beam.",
+  "learn": "Read this to learn how band structure design controls static elasticity in printed metamaterials.",
+  "structure": {
+   "name": "roton-like metamaterial beam",
+   "what": "3D laser microprinted periodic metamaterial beam with roton-like acoustic phonon band structure, pulled at one end and fixed at the other.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4403497204",
+  "relevance": "core",
+  "topics": [
+   "metals",
+   "metrology, accuracy and calibration"
+  ],
+  "summary": "No abstract is available; the title indicates electron microscopy of ZnO nanoarchitectures made by photothermal laser printing.",
+  "learn": "Read this to learn how photothermally printed ZnO looks under electron microscopy.",
+  "structure": {
+   "name": "ZnO nanoarchitecture",
+   "what": "ZnO nanostructures made by photothermal laser printing.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   11
+  ],
+  "basis": "title"
+ },
+ {
+  "openalex": "W4392691849",
+  "relevance": "core",
+  "topics": [
+   "metrology, accuracy and calibration",
+   "micro-optics"
+  ],
+  "summary": "Shows quantitative phase imaging as an in-situ shape monitor in a commercial 3D laser printer needing little hardware change and seconds of acquisition. Checked against ex-situ height measurements, it is used for refractive index, shrinkage and shape of microlenses and diffractive elements.",
+  "learn": "Read this to learn how phase imaging can check a print shape during writing.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   12,
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4324392859",
+  "relevance": "core",
+  "topics": [
+   "method and physics",
+   "review or tutorial",
+   "resolution and STED"
+  ],
+  "summary": "Reviews and compares ways to replace two-photon absorption by cascaded one-photon absorption, usable with cheap continuous-wave lasers at low power. Includes screening of molecules for two-step absorption and a study of optical depletion at a separate wavelength.",
+  "learn": "Read this to learn the range of (1+1)-photon schemes and what molecules suit them.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   2,
+   5
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3134830443",
+  "relevance": "made-with",
+  "topics": [
+   "speed and parallel writing",
+   "mechanical, acoustic and thermal metamaterials"
+  ],
+  "summary": "Uses multi-focus printing at up to ten million voxels per second to make chiral mechanical metamaterials with tailorable characteristic length. Samples reach 27 unit cells per side, and experiment agrees qualitatively with modeling.",
+  "learn": "Read this to learn how fast multi-focus printing allows very large metamaterial samples.",
+  "structure": {
+   "name": "chiral mechanical metamaterial",
+   "what": "Three-dimensional chiral metamaterial with cubic unit cells printed with multiple foci.",
+   "dimensions": "27 unit cells side length; 118,098 unit cells; voxel size about 400 nm"
+  },
+  "numbers": [
+   {
+    "value": "ten million voxels/s",
+    "what": "printing rate"
+   },
+   {
+    "value": "about 400 nm",
+    "what": "voxel size"
+   },
+   {
+    "value": "10 unit cells",
+    "what": "characteristic length"
+   },
+   {
+    "value": "27 unit cells",
+    "what": "largest side length"
+   },
+   {
+    "value": "118,098",
+    "what": "unit cells total"
+   }
+  ],
+  "modules": [
+   14,
+   15
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3189466199",
+  "relevance": "made-with",
+  "topics": [
+   "resists and materials",
+   "mechanical, acoustic and thermal metamaterials",
+   "review or tutorial"
+  ],
+  "summary": "Reviews multi-material stimulus-responsive printing, using hydrogels whose cross-linking is set by exposure dose, and liquid-crystal elastomers whose director is set per voxel by an electric field. Large reversible actuation is obtained.",
+  "learn": "Read this to learn how exposure dose sets material properties and how actuating structures are printed.",
+  "structure": {
+   "name": "liquid-crystal elastomer actuator",
+   "what": "Printed architecture in which an applied electric field sets the liquid-crystal director in each voxel in 3D.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "a factor of ten",
+    "what": "difference in Young's modulus and thermal expansion coefficient"
+   }
+  ],
+  "modules": [
+   10,
+   14,
+   5
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3015662751",
+  "relevance": "core",
+  "topics": [
+   "review or tutorial",
+   "speed and parallel writing"
+  ],
+  "summary": "Introduces laser-based 3D printing at micro- and nanoscale, compares it with other additive approaches and stresses faster printing and multi-material printing. Examples cover micro-optics, metamaterials, cell scaffolds and fluorescent security features.",
+  "learn": "Read this to learn the state of the art and open challenges in one overview.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   1,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3011219941",
+  "relevance": "made-with",
+  "topics": [
+   "cells and biology",
+   "resists and materials"
+  ],
+  "summary": "Introduces responsive hydrogel scaffolds based on host-guest chemistry that actuate reversibly under physiological conditions and are combined with other resists. They are used to study live cells under defined changes of their surroundings, tracked by digital image correlation.",
+  "learn": "Read this to learn how printed responsive scaffolds can be used in cell experiments.",
+  "structure": {
+   "name": "responsive hydrogel micro-scaffold",
+   "what": "Multi-material 3D scaffold with a host-guest hydrogel part that actuates to change the surroundings of single cells.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14,
+   5
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2918177603",
+  "relevance": "core",
+  "topics": [
+   "resists and materials"
+  ],
+  "summary": "Presents cleavable photoresists with disulfide, thioether or silane monomers that can be removed by a reducing agent or mild base. This allows structures to be selectively erased, giving subtractive manufacturing.",
+  "learn": "Read this to learn how printed structures can be dissolved on demand.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   5,
+   11
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2793662245",
+  "relevance": "made-with",
+  "topics": [
+   "mechanical, acoustic and thermal metamaterials"
+  ],
+  "summary": "Examines mechanical activity in chiral 3D microstructured metamaterials. A simple-cubic sample twists when pushed, and the two lowest bands split with chiral eigenstates.",
+  "learn": "Read this to learn how chirality shows up in mechanical metamaterials.",
+  "structure": {
+   "name": "simple-cubic chiral mechanical metamaterial",
+   "what": "Chiral simple-cubic 3D microstructured metamaterial that twists when compressed.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2889796695",
+  "relevance": "made-with",
+  "topics": [
+   "photonic crystals",
+   "optical metamaterials"
+  ],
+  "summary": "Coats 3D polymeric woodpile photonic crystals conformally with ABC laminates and finds enhanced second-harmonic conversion. Calculations attribute it to guided-mode resonances in the crystal slab.",
+  "learn": "Read this to learn how a printed photonic crystal can boost nonlinear conversion.",
+  "structure": {
+   "name": "ABC-laminate coated woodpile",
+   "what": "Polymeric woodpile photonic crystal with 24 layers conformally coated with an ABC dielectric laminate.",
+   "dimensions": "24 layers; 600 nm rod spacing"
+  },
+  "numbers": [
+   {
+    "value": "1000-fold",
+    "what": "enhancement of second-harmonic conversion efficiency"
+   },
+   {
+    "value": "600 nm",
+    "what": "rod spacing"
+   },
+   {
+    "value": "24 layers",
+    "what": "layers in the meta-crystal"
+   },
+   {
+    "value": "45 degrees",
+    "what": "angle of incidence"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2889583894",
+  "relevance": "made-with",
+  "topics": [
+   "terahertz and other applications"
+  ],
+  "summary": "No abstract is available; the title indicates fluorescent security features made by 3D laser lithography.",
+  "learn": "Read this to learn about an application of DLW to fluorescent security features.",
+  "structure": {
+   "name": "fluorescent security feature",
+   "what": "Three-dimensional fluorescent marking fabricated by 3D laser lithography.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "title"
+ },
+ {
+  "openalex": "W2587823658",
+  "relevance": "made-with",
+  "topics": [
+   "terahertz and other applications"
+  ],
+  "summary": "No abstract is available; the title indicates optical temperature probes made by 3D micro-printing.",
+  "learn": "Read this to learn about printed temperature sensors.",
+  "structure": {
+   "name": "optical temperature probe",
+   "what": "Optical temperature probe made by 3D micro-printing.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "title"
+ },
+ {
+  "openalex": "W2610062328",
+  "relevance": "core",
+  "topics": [
+   "review or tutorial"
+  ],
+  "summary": "Looks ahead at 3D laser lithography, naming printing speed, nanometer resolution and printing of many materials as challenges. Suggests printing many effective metamaterials from a few materials, with optical, electrical, magnetic, thermal, mechanical and biochemical tailoring.",
+  "learn": "Read this to learn the vision and open challenges of the field.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   1,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2754642953",
+  "relevance": "core",
+  "topics": [
+   "review or tutorial",
+   "micro-optics",
+   "cells and biology"
+  ],
+  "summary": "Illustrates current 3D laser lithography with examples of free-form micro-optics, metamaterials and cell-culture scaffolds, and outlines challenges in resolution, scalability and multi-material printing.",
+  "learn": "Read this to learn typical uses and remaining challenges of DLW.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   1,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2760682868",
+  "relevance": "made-with",
+  "topics": [
+   "micro-optics",
+   "optical metamaterials"
+  ],
+  "summary": "Applies coordinate transformations to dielectric free-form surfaces to hide contact fingers on solar cells and LEDs. Masters made by 3D laser lithography are soft-imprinted, and a 9% relative efficiency gain is shown on silicon heterojunction cells.",
+  "learn": "Read this to learn how DLW masters can carry free-form optics into replicas.",
+  "structure": {
+   "name": "cloaking free-form surface",
+   "what": "Dielectric free-form surface master made by 3D laser lithography and soft-imprinted over contact fingers.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "9%",
+    "what": "relative efficiency increase"
+   },
+   {
+    "value": "1-sun",
+    "what": "illumination condition"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2606955353",
+  "relevance": "core",
+  "topics": [
+   "metals",
+   "resists and materials"
+  ],
+  "summary": "Develops a photoresist of acrylate-functionalized PEG with HAuCl4 as gold precursor for writing conductive 3D structures. Gold content is varied, structures characterized by SEM and XPS, wire conductivity measured and 3D connections demonstrated.",
+  "learn": "Read this to learn how gold-containing resists give conductive 3D wires.",
+  "structure": {
+   "name": "gold/polymer conductive wire",
+   "what": "Polymer-gold composite wire written between prefabricated macroelectrodes, including 3D connections.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   5,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2485521562",
+  "relevance": "core",
+  "topics": [
+   "review or tutorial",
+   "resolution and STED",
+   "optical metamaterials"
+  ],
+  "summary": "Reviews recent progress in 3D multi-photon laser lithography, covering STED-like methods for resolution and metamaterials made with them.",
+  "learn": "Read this to learn how STED-like resolution gain is used for metamaterials.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   13,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W1532365337",
+  "relevance": "core",
+  "topics": [
+   "quantum and integrated photonics",
+   "metrology, accuracy and calibration"
+  ],
+  "summary": "Presents an instrument that localizes NV centers in nanodiamonds within a photoresist and measures the correlation function without exposing the resist. It then runs 3D direct laser writing aligned with these emitters.",
+  "learn": "Read this to learn how writing can be aligned to a located emitter.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   6,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2726268733",
+  "relevance": "made-with",
+  "topics": [
+   "quantum and integrated photonics"
+  ],
+  "summary": "No abstract is available; the title indicates nanomagnetometry with single diamond NV centers in laser-written structures, toward an integrated spin magnetometer.",
+  "learn": "Read this to learn about NV-center magnetometry in written structures.",
+  "structure": {
+   "name": "NV-center magnetometer structure",
+   "what": "Laser-written structure containing a single diamond NV center for magnetometry.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "title"
+ },
+ {
+  "openalex": "W1970296020",
+  "relevance": "core",
+  "topics": [
+   "metrology, accuracy and calibration",
+   "dose, proximity and kinetics"
+  ],
+  "summary": "Measures the local temperature rise in the exposed volume during DLW by detecting luminescence of codoped NaYF4:Yb3+/Er3+ nanocrystals.",
+  "learn": "Read this to learn how temperature in the focus can be measured in situ.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   4,
+   10
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2321045364",
+  "relevance": "core",
+  "topics": [
+   "review or tutorial",
+   "resolution and STED",
+   "photonic crystals"
+  ],
+  "summary": "Reviews STED and dip-in DLW and their mechanisms, with titania photonic band gap structures at visible frequencies and gold quadruple helices as examples.",
+  "learn": "Read this to learn what STED and dip-in DLW offer.",
+  "structure": {
+   "name": "titania photonic band gap and gold quadruple helix",
+   "what": "Three-dimensional titania complete-photonic-band-gap structure and gold quadruple-helix structures.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   9,
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2174540599",
+  "relevance": "core",
+  "topics": [
+   "metals",
+   "optical metamaterials",
+   "resolution and STED"
+  ],
+  "summary": "No abstract is available; the title indicates fabrication of metallic structures by STED direct laser writing for a two-dimensional isotropic metamaterial.",
+  "learn": "Read this to learn how STED DLW is used to make metallic metamaterial structures.",
+  "structure": {
+   "name": "2D isotropic metallic metamaterial",
+   "what": "Two-dimensional isotropic metamaterial made of metallic structures.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   13,
+   14
+  ],
+  "basis": "title"
+ },
+ {
+  "openalex": "W2020035344",
+  "relevance": "made-with",
+  "topics": [
+   "topological photonics and waveguides",
+   "photonic crystals"
+  ],
+  "summary": "Realizes pilot samples of 3D photonic bandgap line-defect waveguides for particle accelerators on a chip, made by DLW and silicon double inversion. Transmittance shows a waveguide mode with axial polarization.",
+  "learn": "Read this to learn how DLW templates become silicon photonic band gap devices.",
+  "structure": {
+   "name": "photonic bandgap accelerator waveguide",
+   "what": "Three-dimensional photonic bandgap material with line-defect waveguide, made by DLW and silicon double inversion.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2046046266",
+  "relevance": "core",
+  "topics": [
+   "review or tutorial",
+   "optical metamaterials"
+  ],
+  "summary": "Reviews experimental progress on three-dimensional photonic metamaterials made by direct laser writing.",
+  "learn": "Read this to learn what DLW has produced for 3D photonic metamaterials.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2134022635",
+  "relevance": "made-with",
+  "topics": [
+   "optical metamaterials"
+  ],
+  "summary": "Studies chiral metamaterials of stacked twisted split-ring-resonator layers, reaching strong circular dichroism, with experiments agreeing with theory.",
+  "learn": "Read this to learn how stacked twisted layers give optical chirality.",
+  "structure": {
+   "name": "twisted split-ring-resonator stack",
+   "what": "Stacked layers of split-ring resonators, each twisted relative to the one below.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "33%",
+    "what": "circular dichroism, up to"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2086746497",
+  "relevance": "context",
+  "topics": [
+   "review or tutorial",
+   "optical metamaterials"
+  ],
+  "summary": "Reviews photonic metamaterials, in particular split-ring resonators and gain materials, and names fabrication of 3D metal-based nanostructures by DLW as a major challenge.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ }
+]

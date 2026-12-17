@@ -1,0 +1,1457 @@
+[
+ {
+  "openalex": "W2967106612",
+  "relevance": "core",
+  "topics": [
+   "resists and materials"
+  ],
+  "summary": "A resist containing a photocleavable o-nitrobenzyl crosslinker is written with two-photon polymerization at one wavelength and selectively cleaved with two-photon exposure at another. This allows printed features, such as a single wire bond in an array, to be removed on demand.",
+  "learn": "Read this to learn how a resist can be both printed and erased by light of two different wavelengths.",
+  "structure": {
+   "name": "array of wire bonds with one bond erased",
+   "what": "An array of small wire-bond-shaped microstructures printed in the cleavable resist, from which a single bond is removed by laser cleavage.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "900 nm",
+    "what": "writing wavelength"
+   },
+   {
+    "value": "700 nm",
+    "what": "erasing wavelength"
+   }
+  ],
+  "modules": [
+   5,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2001612731",
+  "relevance": "core",
+  "topics": [
+   "dose, proximity and kinetics",
+   "metrology, accuracy and calibration"
+  ],
+  "summary": "Luminescence from rare-earth-doped nanocrystals in a confocal arrangement is used to read out the temperature inside the exposed volume while writing. The temperature rise stays small under normal conditions and becomes large only when the resist is overexposed.",
+  "learn": "Read this to learn how hot the focus actually gets during direct laser writing.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "below a few K",
+    "what": "temperature increase in the normal writing regime"
+   },
+   {
+    "value": "several hundred K",
+    "what": "temperature change when the photoresist is overexposed"
+   }
+  ],
+  "modules": [
+   4,
+   10
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2852331378",
+  "relevance": "core",
+  "topics": [
+   "resists and materials"
+  ],
+  "summary": "Photoresists with silane crosslinkers, mixed with pentaerythritol triacrylate and a two-photon initiator, give printed structures that can be dissolved selectively under mild conditions. Different silane substituents allow sequential degradation of the printed parts.",
+  "learn": "Read this to learn how cleavable crosslinkers make subtractive steps possible in multi-material printing.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   5,
+   11
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2909984121",
+  "relevance": "core",
+  "topics": [
+   "resolution and STED",
+   "resists and materials"
+  ],
+  "summary": "A methacrylate copolymer carrying photochromic spirothiopyran side groups crosslinks through interactions between the chromophores. It can be written by two-photon excitation and has an inhibition channel that makes STED-inspired lithography possible, with narrower lines shown.",
+  "learn": "Read this to learn how a photoswitchable resist can be used to write below the diffraction limit.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   5,
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2970254725",
+  "relevance": "core",
+  "topics": [
+   "dose, proximity and kinetics",
+   "method and physics"
+  ],
+  "summary": "Threshold laser power is measured against exposure time for many resist compositions and compared with the expected two-photon scaling. Three regimes appear, and reaction-diffusion simulations attribute the deviations to oxygen and photoinitiator diffusion.",
+  "learn": "Read this to learn why the threshold power does not simply follow two-photon scaling with exposure time.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "seven orders of magnitude",
+    "what": "range of exposure time studied"
+   },
+   {
+    "value": "1 µs to 10 s",
+    "what": "exposure time range"
+   }
+  ],
+  "modules": [
+   2,
+   4,
+   10
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2136722864",
+  "relevance": "core",
+  "topics": [
+   "resists and materials",
+   "photonic crystals"
+  ],
+  "summary": "Direct laser writing is combined with a step-growth chemistry based on Diels-Alder reaction of o-quinodimethanes and maleimides instead of radical polymerization. Woodpile crystals are printed and characterized, and the surface can be patterned with functional molecules inside the writing setup.",
+  "learn": "Read this to learn how non-radical chemistry can be used for printing and for later surface functionalization.",
+  "structure": {
+   "name": "woodpile photonic crystal",
+   "what": "A stack of parallel rods in alternating orthogonal layers with five axial periods.",
+   "dimensions": "rod spacing down to 500 nm; five axial periods"
+  },
+  "numbers": [
+   {
+    "value": "500 nm",
+    "what": "smallest rod spacing"
+   },
+   {
+    "value": "five",
+    "what": "axial periods of the woodpile"
+   }
+  ],
+  "modules": [
+   5,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3108499107",
+  "relevance": "made-with",
+  "topics": [
+   "mechanical, acoustic and thermal metamaterials",
+   "speed and parallel writing"
+  ],
+  "summary": "An analytical model guides the design of 3D chiral mechanical metamaterials with a large chiral characteristic length. Samples with a very large number of unit cells are printed with a multi-focus printer, and continuum theory reproduces the size-dependent twist.",
+  "learn": "Read this to learn how multi-focus printing enables large chiral metamaterial samples for testing continuum models.",
+  "structure": {
+   "name": "3D chiral elastic metamaterial",
+   "what": "A large 3D lattice of micrometer-sized chiral unit cells that twist when compressed along the axis.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "more than 10 5",
+    "what": "number of micrometer-sized chiral unit cells"
+   },
+   {
+    "value": "two orders of magnitude",
+    "what": "amount by which the sample size exceeds previous work"
+   }
+  ],
+  "modules": [
+   14,
+   15
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4404252104",
+  "relevance": "core",
+  "topics": [
+   "speed and parallel writing",
+   "micro-optics"
+  ],
+  "summary": "A printer uses a 7 x 7 array of foci generated by a printed diffractive optical element and a printed lens array, together with a faster focus speed. The print rate increases tenfold, and a large chiral metamaterial and many microparticles are printed as demonstrations.",
+  "learn": "Read this to learn how multi-focus arrays push the print rate to about 10^8 voxels per second.",
+  "structure": {
+   "name": "chiral metamaterial",
+   "what": "A chiral micro-architecture of many unit cells printed in polymer with the multi-focus setup.",
+   "dimensions": "more than 1.7 × 10^12 voxels"
+  },
+  "numbers": [
+   {
+    "value": "7 × 7",
+    "what": "focus array size"
+   },
+   {
+    "value": "about 1 m/s",
+    "what": "focus velocity"
+   },
+   {
+    "value": "about 10 8 voxels/s",
+    "what": "print speed"
+   },
+   {
+    "value": "more than 1.7 × 10 12 voxels",
+    "what": "size of the printed chiral metamaterial"
+   },
+   {
+    "value": "40×/NA1.4",
+    "what": "objective lens"
+   }
+  ],
+  "modules": [
+   6,
+   7,
+   13,
+   15
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2061252876",
+  "relevance": "context",
+  "topics": [
+   "terahertz and other applications"
+  ],
+  "summary": "Second-harmonic microscopy with circularly polarized light is used to measure the chirality of single twisted gold nanodimers. The response differs between particles, but the handedness is recognized reliably.",
+  "learn": null,
+  "structure": null,
+  "numbers": [
+   {
+    "value": "factor of five",
+    "what": "variation of the SHG response among individual nanodimers"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W1996572010",
+  "relevance": "made-with",
+  "topics": [
+   "photonic crystals",
+   "resolution and STED"
+  ],
+  "summary": "Woodpile templates are written by STED direct laser writing and converted into titania through a double-inversion process using atomic layer deposition, which also tunes the geometry. Spectroscopy and theory indicate a complete photonic bandgap in the visible.",
+  "learn": "Read this to learn how a polymer template written by STED-DLW is turned into a high-index titania photonic crystal.",
+  "structure": {
+   "name": "titania woodpile photonic crystal",
+   "what": "A woodpile of titania rods obtained by double inversion of a STED-written polymer template, with the rod size adjusted by atomic layer deposition.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   13,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3040388374",
+  "relevance": "core",
+  "topics": [
+   "resists and materials"
+  ],
+  "summary": "A resist containing polymerizable and inert components that phase-separate during printing gives co-continuous nanoporous structures after the unpolymerized phase is washed out. Porosity is adjustable with printing parameters, and a small light-collection sphere is printed as a test.",
+  "learn": "Read this to learn how phase separation in the resist produces porous 3D printed material.",
+  "structure": {
+   "name": "Ulbricht light-collection sphere",
+   "what": "A miniaturized hollow sphere printed from the nanoporous material that collects light by scattering.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "50 nm",
+    "what": "mean pore size"
+   }
+  ],
+  "modules": [
+   5,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2075163852",
+  "relevance": "core",
+  "topics": [
+   "resolution and STED",
+   "resists and materials"
+  ],
+  "summary": "Femtosecond pump-probe experiments on two photoinitiators in solution test which of them has stimulated emission rather than excited-state absorption dominating. DETC fits this requirement, so it is a suitable photoinitiator for STED lithography.",
+  "learn": "Read this to learn what photophysical property a photoinitiator needs for STED-inspired lithography.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   2,
+   5,
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3198515286",
+  "relevance": "core",
+  "topics": [
+   "resists and materials",
+   "mechanical, acoustic and thermal metamaterials"
+  ],
+  "summary": "Liquid-crystal elastomers are aligned voxel by voxel during printing using an electric field with adjustable direction, and an adjustable phase plate with a rotatable half-wave plate keeps a single focus despite birefringence. Several temperature-actuated 3D architectures are made.",
+  "learn": "Read this to learn how the director of liquid crystal elastomers can be programmed in 3D during writing.",
+  "structure": {
+   "name": "liquid crystalline elastomer microstructures",
+   "what": "Several 3D micro-architectures with a locally programmed alignment direction that change shape when heated.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   5,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2282530613",
+  "relevance": "made-with",
+  "topics": [
+   "resists and materials",
+   "cells and biology"
+  ],
+  "summary": "Two new photoresists with photoreactive side groups are combined in one scaffold, so that a single exposure patterns two different functions on its surface. Halogenated and fluorescent markers and proteins are patterned, and a ToF-SIMS mode is introduced to characterize the structures.",
+  "learn": "Read this to learn how printed scaffolds can carry two independent chemical surface patterns.",
+  "structure": {
+   "name": "dual-functional microscaffold",
+   "what": "A 2D or 3D microscaffold printed from two photoresists with different photoreactive surface groups.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   5,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4297181670",
+  "relevance": "made-with",
+  "topics": [
+   "mechanical, acoustic and thermal metamaterials"
+  ],
+  "summary": "Liquid-crystal elastomer metamaterials with a designed 3D director field written during printing change their behavior under blue LED light. The sign of the Poisson's ratio of an achiral design and the sign of the twist per strain of a chiral design are flipped.",
+  "learn": "Read this to learn how light-responsive metamaterials can switch the sign of a mechanical property.",
+  "structure": {
+   "name": "liquid-crystal elastomer mechanical metamaterial",
+   "what": "Achiral and chiral 3D architectures from liquid-crystal elastomer with a patterned director field, actuated by light.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "10–30 W/cm2",
+    "what": "blue LED intensity used as stimulus"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2621810577",
+  "relevance": "core",
+  "topics": [
+   "resolution and STED",
+   "resists and materials"
+  ],
+  "summary": "A photoenol system is introduced in which an intermediate generated by two-photon absorption at 700 nm is depleted by 440 nm light, suppressing the Diels-Alder reaction. Used for STED-inspired writing on glass with grafted polymers, it produces lines and gratings below the diffraction limit.",
+  "learn": "Read this to learn how a molecular switch based on photoenol chemistry enables STED-inspired writing.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "60 nm",
+    "what": "smallest line width (FWHM)"
+   },
+   {
+    "value": "100 nm",
+    "what": "lateral resolution of line gratings"
+   },
+   {
+    "value": "700 nm",
+    "what": "two-photon excitation wavelength"
+   },
+   {
+    "value": "440 nm",
+    "what": "depletion wavelength"
+   }
+  ],
+  "modules": [
+   2,
+   5,
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2075741943",
+  "relevance": "core",
+  "topics": [
+   "resolution and STED",
+   "dose, proximity and kinetics"
+  ],
+  "summary": "Lithography with pulsed excitation and tunable delayed depletion is used to find the inhibition mechanism in a ketocoumarin and pentaerythritol tetraacrylate resist. A fast component is assigned to stimulated emission, which helps to optimize STED writing.",
+  "learn": "Read this to learn how the depletion mechanism in a STED resist was identified.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   4,
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4405045911",
+  "relevance": "context",
+  "topics": [
+   "review or tutorial"
+  ],
+  "summary": "A roadmap with contributions from many experts covers the properties, design, and applications of phononic crystals, from basic bandgaps to machine-learning design and nanoscale systems.",
+  "learn": null,
+  "structure": null,
+  "numbers": [
+   {
+    "value": "over 40",
+    "what": "number of experts writing the roadmap"
+   }
+  ],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4300865658",
+  "relevance": "made-with",
+  "topics": [
+   "mechanical, acoustic and thermal metamaterials",
+   "resists and materials"
+  ],
+  "summary": "Structures are printed from an aligned liquid-crystal elastomer ink and afterwards loaded with up to five dyes by an exchange process. Each dye makes the structure respond to its own wavelength, giving wavelength-selective actuation.",
+  "learn": "Read this to learn how dyes added after printing separate the actuation wavelength from the printing process.",
+  "structure": {
+   "name": "multi-photoresponsive liquid-crystal elastomer actuator",
+   "what": "A 3D microstructure of aligned liquid-crystal elastomer containing dyes with different absorption bands that bends under light of matching wavelength.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "up to five",
+    "what": "number of dyes incorporated"
+   },
+   {
+    "value": "400–700 nm",
+    "what": "absorption range of the dyes"
+   }
+  ],
+  "modules": [
+   5,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W1957928970",
+  "relevance": "made-with",
+  "topics": [
+   "micro-optics"
+  ],
+  "summary": "Two ways of guiding light around opaque solar-cell contact fingers are studied: graded-index metamaterials from conformal maps and freeform surfaces. Proof-of-principle polymer structures were written on silicon wafers, and freeform surfaces recover the shadowing loss for all relevant incidence angles.",
+  "learn": null,
+  "structure": {
+   "name": "cloaking freeform surface on solar cell",
+   "what": "A polymer freeform surface written on a silicon wafer that guides light around an opaque contact finger.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2978189622",
+  "relevance": "core",
+  "topics": [
+   "review or tutorial",
+   "method and physics"
+  ],
+  "summary": "A short overview piece noting that two-photon absorption enables additive manufacturing at very fine scales, with new techniques aiming at higher speed, precision, and flexibility.",
+  "learn": "Read this to learn the big picture of 3D laser nanoprinting based on two-photon absorption.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   1,
+   2
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2607305150",
+  "relevance": "core",
+  "topics": [
+   "resists and materials"
+  ],
+  "summary": "A resist forms a network of reversible disulfide bonds from a phenacyl sulfide linker through radical-free step growth, and the written structures can be erased with dithiothreitol. This cleavage leaves acrylate-based DLW structures untouched, so reversible elements can be embedded in a standard scaffold.",
+  "learn": "Read this to learn how fully degradable DLW structures are made with a disulfide network.",
+  "structure": {
+   "name": "line grating",
+   "what": "A grating of parallel written lines in the cleavable disulfide resist.",
+   "dimensions": "line separations down to 300 nm"
+  },
+  "numbers": [
+   {
+    "value": "300 nm",
+    "what": "smallest line separation in gratings"
+   }
+  ],
+  "modules": [
+   5,
+   11,
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2948855060",
+  "relevance": "core",
+  "topics": [
+   "resists and materials",
+   "mechanical, acoustic and thermal metamaterials"
+  ],
+  "summary": "A resist built on anthracene photochemistry lets the mechanical properties of printed microstructures be changed after writing with visible light. Nanoscale dynamic mechanical analysis shows hardening and stiffening from photodimerization, and the loss of fluorescence tracks this change.",
+  "learn": "Read this to learn how printed microstructures can be stiffened afterwards and read out by fluorescence.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   5
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W1850064990",
+  "relevance": "context",
+  "topics": [
+   "mechanical, acoustic and thermal metamaterials",
+   "simulation and machine learning"
+  ],
+  "summary": "A mass-and-spring model with composite masses is used to describe metamaterials with an anisotropic, frequency-dependent and possibly negative mass-density tensor. Phonon band-structure calculations show what could be reached with current single-material 3D printing.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2757524580",
+  "relevance": "made-with",
+  "topics": [
+   "resists and materials",
+   "terahertz and other applications"
+  ],
+  "summary": "Security markers are made as a nonfluorescent cross-grid scaffold carrying quantum-dot-containing fluorescent marker regions placed by multistep lithography. They can only be read by optical sectioning, and structures with five marker layers in one and two colors are shown.",
+  "learn": "Read this to learn how multistep writing can place fluorescent markers at chosen positions in 3D.",
+  "structure": {
+   "name": "3D fluorescence security feature",
+   "what": "A nonfluorescent 3D cross-grid scaffold with quantum-dot fluorescent markers placed in five layers.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "five",
+    "what": "layers of markers"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2567871753",
+  "relevance": "made-with",
+  "topics": [
+   "optical metamaterials",
+   "terahertz and other applications"
+  ],
+  "summary": "Simple-cubic microlattices of interlocked hollow semiconducting tori made of n-type semiconductor are fabricated and measured. The sign and size of the effective Hall coefficient can be set by the separation of the tori, imitating p-type behavior.",
+  "learn": "Read this to learn how a 3D lattice made by DLW can invert the sign of the Hall coefficient.",
+  "structure": {
+   "name": "interlocked-tori microlattice",
+   "what": "A simple-cubic lattice of hollow semiconducting tori that are interlocked with their neighbors.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W1980272855",
+  "relevance": "core",
+  "topics": [
+   "resolution and STED",
+   "photonic crystals"
+  ],
+  "summary": "Dip-in writing is combined with STED-inspired lithography using a 639 nm laser diode to deplete the photoinitiator ITX. Twisted woodpile chiral photonic crystals with a smaller lattice constant act as dual-band circular polarizers, and spectra agree with calculations.",
+  "learn": "Read this to learn how dip-in objectives and STED depletion are combined to write finer 3D photonic structures.",
+  "structure": {
+   "name": "chiral twisted woodpile",
+   "what": "A layer-by-layer woodpile with each layer twisted relative to the previous one, acting as a circular polarizer.",
+   "dimensions": "lattice constant reduced by more than a factor of 2"
+  },
+  "numbers": [
+   {
+    "value": "639 nm",
+    "what": "depletion laser wavelength"
+   },
+   {
+    "value": "factor of 2",
+    "what": "reduction of the lattice constant"
+   }
+  ],
+  "modules": [
+   9,
+   13,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2190491409",
+  "relevance": "core",
+  "topics": [
+   "resists and materials"
+  ],
+  "summary": "A resist for wavelength-selective network formation uses star polymers from RAFT polymerization carrying ortho-methylbenzaldehyde and tetrazole groups. Direct laser writing forms three-dimensional structures from these polymers.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   5
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2495124490",
+  "relevance": "made-with",
+  "topics": [
+   "quantum and integrated photonics"
+  ],
+  "summary": "Single-photon emitters in nanodiamonds are located and characterized in a low-fluorescence resist, and aligned 3D laser lithography with the same instrument adds waveguides in the next step. A proof-of-principle device places one emitter in a crossed-arc waveguide.",
+  "learn": "Read this to learn how lithography can be aligned to previously characterized single-photon emitters.",
+  "structure": {
+   "name": "crossed-arc waveguide around a single-photon emitter",
+   "what": "A polymer waveguide element with crossed arcs centered on one nitrogen-vacancy nanodiamond emitter on an optical chip.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W1996959049",
+  "relevance": "made-with",
+  "topics": [
+   "resists and materials",
+   "metrology, accuracy and calibration"
+  ],
+  "summary": "Rare-earth-doped up-conversion nanoparticles are mixed into a commercial resist with Irgacure 369 to write small temperature sensors at chosen positions, for example in microfluidic channels or on chips. Free-space readout reaches a stated temperature precision.",
+  "learn": "Read this to learn how writing sensors into place makes local temperature measurement possible.",
+  "structure": {
+   "name": "up-conversion temperature sensor",
+   "what": "A micrometer-sized polymer structure loaded with luminescent nanoparticles, positioned lithographically on a chip or in a channel.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "0.5 K",
+    "what": "temperature standard deviation in free-space readout"
+   },
+   {
+    "value": "1 s",
+    "what": "time resolution"
+   }
+  ],
+  "modules": [
+   5,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2147197590",
+  "relevance": "context",
+  "topics": [
+   "optical metamaterials",
+   "metals"
+  ],
+  "summary": "Optical spectra of Al- and Ti-doped ZnO from atomic-layer deposition are fitted with a Drude model, showing tunable plasma frequencies and quantified losses. Smooth conformal coatings of polymer templates made by direct laser writing are also obtained.",
+  "learn": null,
+  "structure": {
+   "name": "ZnO-coated polymer template",
+   "what": "A 3D polymer template written by DLW and coated with doped ZnO by atomic-layer deposition.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "400 THz",
+    "what": "largest plasma frequency reached"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2804338975",
+  "relevance": "core",
+  "topics": [
+   "resists and materials"
+  ],
+  "summary": "A removable photoresist platform works in both direct laser writing and stereolithography, using exchangeable components. Printed parts are cleaved without harming standard-resist parts, cleavage and nanoindentation are analyzed, and objects with flying features are shown.",
+  "learn": "Read this to learn how a subtractive resist allows overhanging and free-floating parts.",
+  "structure": {
+   "name": "microstructure with flying features",
+   "what": "A complex 3D object with free-floating features made possible by removing the sacrificial resist.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   5,
+   11,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2609581196",
+  "relevance": "context",
+  "topics": [
+   "mechanical, acoustic and thermal metamaterials",
+   "simulation and machine learning"
+  ],
+  "summary": "A 3D poroelastic metamaterial design that expands under rising hydrostatic pressure is proposed, corresponding to negative static compressibility. Numerical studies of geometry parameters suggest a measurable volume change at the stated pressure.",
+  "learn": null,
+  "structure": null,
+  "numbers": [
+   {
+    "value": "one bar",
+    "what": "pressure increase in the numerical estimate"
+   },
+   {
+    "value": "exceeding one percent",
+    "what": "relative increase of the effective volume"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3213496073",
+  "relevance": "made-with",
+  "topics": [
+   "cells and biology",
+   "resists and materials"
+  ],
+  "summary": "Hydrogel architectures are printed by two-photon polymerization inside giant lipid vesicles after a water-soluble resist diffuses in. The vesicles survive, and a printed transmembrane pore lets DNA enter the compartment.",
+  "learn": "Read this to learn how two-photon printing can place structures inside synthetic cells.",
+  "structure": {
+   "name": "hydrogel pore in a vesicle",
+   "what": "A 3D hydrogel structure printed in a giant unilamellar vesicle that spans the membrane as a pore.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   5,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4320718837",
+  "relevance": "made-with",
+  "topics": [
+   "mechanical, acoustic and thermal metamaterials",
+   "simulation and machine learning"
+  ],
+  "summary": "Tetramode polymer metamaterials with four easy deformation modes are designed with band-structure calculations, printed, and measured with ultrasound. They serve as a compact broadband polarizer for acoustic phonons.",
+  "learn": "Read this to learn how printed extremal-elasticity lattices can polarize ultrasound.",
+  "structure": {
+   "name": "tetramode metamaterial",
+   "what": "A 3D polymer microstructure with four easy deformation modes out of six.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4380052658",
+  "relevance": "made-with",
+  "topics": [
+   "mechanical, acoustic and thermal metamaterials"
+  ],
+  "summary": "A chiral micropolar metamaterial of cubes coupled by slender rods is designed to show roton-like phonon dispersion, printed in polymer, and measured by phonon band structure. Measurements, finite-element results and effective-medium theory agree.",
+  "learn": "Read this to learn how a printed chiral lattice can reach roton-like phonon behavior.",
+  "structure": {
+   "name": "chiral micropolar elastic metamaterial",
+   "what": "A simple-cubic lattice of cubes with translational and rotational degrees of freedom, connected by a chiral network of slender rods.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W1581423467",
+  "relevance": "core",
+  "topics": [
+   "resists and materials",
+   "speed and parallel writing"
+  ],
+  "summary": "A thiol-yne resist is used for fast dip-in writing of tall structures and is index-matched to the high-NA objective. Woodpiles test axial resolution, and the unreacted thiols and alkynes allow two orthogonal postmodifications that are verified by spectroscopy.",
+  "learn": "Read this to learn how thiol-yne chemistry supports fast writing and later chemical modification.",
+  "structure": {
+   "name": "woodpile photonic crystal",
+   "what": "A layered stack of rods used as a benchmark for axial resolution.",
+   "dimensions": "heights up to 1 mm"
+  },
+  "numbers": [
+   {
+    "value": "1 mm",
+    "what": "height of structures"
+   },
+   {
+    "value": "1 cm s−1",
+    "what": "writing speed"
+   }
+  ],
+  "modules": [
+   5,
+   9,
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4311455492",
+  "relevance": "core",
+  "topics": [
+   "review or tutorial",
+   "method and physics"
+  ],
+  "summary": "A review of three excitation processes with quadratic dependence on intensity that avoid two-photon absorption: up-conversion luminescence, two-step absorption, and triplet-triplet annihilation. They allow continuous-wave lasers at lower power and cost.",
+  "learn": "Read this to learn alternatives to two-photon absorption for confining polymerization.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "1 TW/cm 2",
+    "what": "typical intensity for two-photon absorption"
+   }
+  ],
+  "modules": [
+   1,
+   2,
+   6
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3041580974",
+  "relevance": "core",
+  "topics": [
+   "resists and materials"
+  ],
+  "summary": "A PEG resist crosslinked by a bivalent triazolinedione can be cured with visible LEDs and multiphoton writing, and the printed parts degrade in water. The laser writing power sets the crosslink density and so the erasing time.",
+  "learn": "Read this to learn how water-erasable microstructures are printed.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "λ > 515 nm",
+    "what": "LED irradiation wavelength for curing"
+   },
+   {
+    "value": "λ > 700 nm",
+    "what": "multiphoton writing wavelength"
+   },
+   {
+    "value": "37 °C",
+    "what": "temperature at which structures vanish in water"
+   }
+  ],
+  "modules": [
+   5,
+   11
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3100718900",
+  "relevance": "made-with",
+  "topics": [
+   "micro-optics",
+   "resists and materials"
+  ],
+  "summary": "A route for printing liquid crystal elastomers is developed, including the effect of birefringence on the writing, which is modelled. Examples are two coupled whispering gallery mode cavities and a tunable single cavity, and elements on a flexible substrate.",
+  "learn": "Read this to learn how to print tunable photonic parts from liquid-crystal elastomer.",
+  "structure": {
+   "name": "whispering gallery mode cavities",
+   "what": "Printed microcavities from liquid-crystal elastomer or on an elastomer substrate, whose spectral position is tuned by actuation.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   5,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4406767568",
+  "relevance": "made-with",
+  "topics": [
+   "simulation and machine learning",
+   "mechanical, acoustic and thermal metamaterials"
+  ],
+  "summary": "Bayesian optimization is combined with two-photon polymerization and pyrolysis to produce carbon nanolattices with improved strength at low density. Multi-focus printing yields a millimeter-scale metamaterial with millions of cells.",
+  "learn": "Read this to learn how optimized designs and pyrolysis give strong carbon nanolattices.",
+  "structure": {
+   "name": "optimized carbon nanolattice",
+   "what": "A lattice of struts printed by two-photon polymerization and pyrolyzed to carbon, with optimized topology.",
+   "dimensions": "strut diameter 300 nm; 18.75 million cells"
+  },
+  "numbers": [
+   {
+    "value": "2.03 MPa m3 kg-1",
+    "what": "specific strength"
+   },
+   {
+    "value": "<215 kg m-3",
+    "what": "density"
+   },
+   {
+    "value": "118%",
+    "what": "strength improvement"
+   },
+   {
+    "value": "68%",
+    "what": "Young's modulus improvement"
+   },
+   {
+    "value": "300 nm",
+    "what": "strut diameter"
+   },
+   {
+    "value": "94%",
+    "what": "sp2 aromatic carbon"
+   },
+   {
+    "value": "18.75 million",
+    "what": "number of lattice cells"
+   }
+  ],
+  "modules": [
+   12,
+   14,
+   15
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4285181267",
+  "relevance": "core",
+  "topics": [
+   "metrology, accuracy and calibration"
+  ],
+  "summary": "A Fourier-domain optical coherence tomography system built into a laser lithography setup inspects printed structures in liquid resist. It yields the refractive index and shows time-dependent reflectivity attributed to monomer diffusion, and gives 3D reconstructions.",
+  "learn": "Read this to learn how to inspect printed structures during the print.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   6,
+   12
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W126190117",
+  "relevance": "not-dlw",
+  "topics": [
+   "terahertz and other applications"
+  ],
+  "summary": "Breath-test measurements of gastric emptying are compared with scintigraphy in diabetic patients, and their repeatability is checked in healthy volunteers. The correlation and reproducibility were both moderate.",
+  "learn": null,
+  "structure": null,
+  "numbers": [
+   {
+    "value": "R = 0.6",
+    "what": "correlation between breath test and scintigraphic half time"
+   },
+   {
+    "value": "42%",
+    "what": "between-subject coefficient of variation"
+   },
+   {
+    "value": "24%",
+    "what": "within-subject coefficient of variation"
+   }
+  ],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2733194582",
+  "relevance": "made-with",
+  "topics": [
+   "micro-optics"
+  ],
+  "summary": "Freeform refractive surfaces that guide light around metal contact fingers are written by DLW of polymers and then copied by soft imprinting onto silicon heterojunction solar cells. Measured current and efficiency go up, in agreement with ray tracing.",
+  "learn": "Read this to learn how DLW masters are used with imprinting to make cloaking freeform surfaces on solar cells.",
+  "structure": {
+   "name": "cloaking freeform surface on solar cell",
+   "what": "A refractive polymer freeform surface above a metal contact finger, made by DLW and soft imprinting, that bends light onto the active area.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "7.3%",
+    "what": "increase of short-circuit current density"
+   },
+   {
+    "value": "9.3%",
+    "what": "increase of power-conversion efficiency"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4307250263",
+  "relevance": "context",
+  "topics": [
+   "review or tutorial",
+   "resists and materials"
+  ],
+  "summary": "A perspective on two-color light-induced 3D printing, sorting the interactions of the two colors into synergistic, orthogonal and antagonistic types and discussing what photochemical systems are needed.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   5,
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3211276632",
+  "relevance": "context",
+  "topics": [
+   "quantum and integrated photonics",
+   "terahertz and other applications"
+  ],
+  "summary": "Three modes of a high-finesse fiber-based microcavity are used to track unlabeled nanospheres in 3D and to obtain properties such as polarizability and hydrodynamic radius. The cavity is integrated in a microfluidic device made by direct laser writing.",
+  "learn": null,
+  "structure": {
+   "name": "microfluidic device for a fiber cavity",
+   "what": "A direct-laser-written microfluidic device holding a fiber-based microcavity and controlling the fluid.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "300 μs",
+    "what": "temporal resolution"
+   },
+   {
+    "value": "down to 8 nm",
+    "what": "spatial resolution"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2738707536",
+  "relevance": "context",
+  "topics": [
+   "review or tutorial",
+   "optical metamaterials",
+   "mechanical, acoustic and thermal metamaterials"
+  ],
+  "summary": "A review of metamaterials in electromagnetism, mechanics, thermodynamics and transport, with emphasis on the authors' own work and the link between 3D printing and metamaterials.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2002033972",
+  "relevance": "core",
+  "topics": [
+   "resists and materials"
+  ],
+  "summary": "A RAFT agent with a photocaged thioaldehyde yields polymers whose chain ends can be photografted to microspheres and to coated glass and silicon surfaces. Two-photon direct laser writing allows spatially resolved grafting of polystyrene onto polydopamine-coated surfaces.",
+  "learn": "Read this to learn how direct laser writing can pattern polymer grafting on surfaces.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "0.10 molecules nm−2",
+    "what": "grafting density"
+   },
+   {
+    "value": "355 nm",
+    "what": "absorption maximum of the caged thioaldehyde"
+   }
+  ],
+  "modules": [
+   5
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2786872541",
+  "relevance": "core",
+  "topics": [
+   "resists and materials",
+   "cells and biology"
+  ],
+  "summary": "A two-step wavelength-orthogonal chemistry forms PEG hydrogels by visible-light thiol-ene reaction and then functionalizes them by UV tetrazole-ene reaction. The fluorescent product shows the written structures, and RGD groups promote cell attachment locally.",
+  "learn": "Read this to learn how hydrogels are written and functionalized in two chemical steps with different light colors.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   5
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4389616340",
+  "relevance": "context",
+  "topics": [
+   "review or tutorial",
+   "optical metamaterials"
+  ],
+  "summary": "An editorial introduction to a special topic on metamaterials, naming the range of fields and noting that additive manufacturing methods such as multiphoton printing support their development.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2570427811",
+  "relevance": "core",
+  "topics": [
+   "resists and materials"
+  ],
+  "summary": "Tetrazole-containing microparticles are made by dispersion polymerization and functionalized with UV light through nitrile imine-mediated cycloaddition. Two-photon writing around 700 nm patterns the particle surface with micrometer-scale resolution.",
+  "learn": "Read this to learn how two-photon writing can pattern chemical functions on microparticle surfaces.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "4.1 µm",
+    "what": "average particle diameter"
+   },
+   {
+    "value": "0.7",
+    "what": "estimated quantum yield"
+   },
+   {
+    "value": "10 min",
+    "what": "time to full conversion under UV"
+   },
+   {
+    "value": "8 mW cm−2",
+    "what": "UV intensity"
+   },
+   {
+    "value": "700 nm",
+    "what": "two-photon writing wavelength"
+   },
+   {
+    "value": "10:1",
+    "what": "alkene excess needed for efficient functionalization"
+   }
+  ],
+  "modules": [
+   5
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W1994093586",
+  "relevance": "not-dlw",
+  "topics": [
+   "terahertz and other applications"
+  ],
+  "summary": "Pump-probe experiments on silver split-ring resonators coupled to quantum wells vary the spacing between them. The coupling falls off exponentially with distance, consistent with near-field coupling.",
+  "learn": null,
+  "structure": null,
+  "numbers": [
+   {
+    "value": "8 nm",
+    "what": "1/e length of the distance dependence"
+   }
+  ],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2990480108",
+  "relevance": "core",
+  "topics": [
+   "review or tutorial",
+   "resists and materials"
+  ],
+  "summary": "A review of cleavable photoresists for 3D direct laser writing and the combination of additive and subtractive manufacturing. It covers resist design, resolution, cleavage conditions and limitations, and suggests further labile bonds and triggers.",
+  "learn": "Read this to learn which cleavable resists exist for removing support material after DLW.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   5,
+   11,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2410682411",
+  "relevance": "not-dlw",
+  "topics": [
+   "terahertz and other applications"
+  ],
+  "summary": "Electrogastrography amplitudes are compared with ultrasound-measured antral contractions in healthy volunteers. No significant correlation was found between amplitude and mechanical activity.",
+  "learn": null,
+  "structure": null,
+  "numbers": [
+   {
+    "value": "8",
+    "what": "healthy volunteers"
+   },
+   {
+    "value": "R = 0.1",
+    "what": "correlation between contraction number and amplitude"
+   },
+   {
+    "value": "p = 0.02",
+    "what": "significance of postprandial vs preprandial contraction count"
+   }
+  ],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4381664529",
+  "relevance": "made-with",
+  "topics": [
+   "cells and biology",
+   "mechanical, acoustic and thermal metamaterials"
+  ],
+  "summary": "Soft planar elastic metamaterials from a silicone-like resist are printed by two-photon polymerization and used as substrates for human stem cells. Cell response and traction forces depend on the calculated effective elasticity of the design.",
+  "learn": "Read this to learn how printed metamaterial substrates are used to control the mechanical environment of cells.",
+  "structure": {
+   "name": "planar elastic bio-metamaterial",
+   "what": "Periodic planar microstructures of three unit-cell types, printed from a silicone elastomer-like photoresist, soft enough to be deformed by cells.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4389640032",
+  "relevance": "core",
+  "topics": [
+   "metrology, accuracy and calibration",
+   "micro-optics"
+  ],
+  "summary": "An iterative workflow corrects systematic deviations of printed micro-optics by comparing confocal-microscopy measurements to the target and adjusting the next target. It deals with measurement noise and coordinate misalignment, and improves a micro-lens array and a diffractive element.",
+  "learn": "Read this to learn how measuring and iteratively correcting a design gives sub-micrometer accuracy.",
+  "structure": {
+   "name": "1D micro-lens array and diffractive optical element",
+   "what": "A large 1D array of printed microlenses and a printed diffractive optical element, both needing sub-micrometer accuracy.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   12,
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W1912103651",
+  "relevance": "context",
+  "topics": [
+   "resists and materials",
+   "cells and biology"
+  ],
+  "summary": "Photolithography, including direct laser writing, of a modified cyclodextrin on a tetrazole surface on polydopamine yields patterned receptor surfaces. Guest patterns can be written, erased and rewritten.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   5
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2006825575",
+  "relevance": "made-with",
+  "topics": [
+   "photonic crystals",
+   "terahertz and other applications"
+  ],
+  "summary": "An air waveguide in a silicon 3D photonic bandgap crystal, made by direct laser writing and silicon double inversion, is built for a proposed on-chip particle accelerator design. Spectroscopy shows the accelerating waveguide mode with axial polarization.",
+  "learn": "Read this to learn how DLW templates become silicon photonic crystals with embedded waveguides.",
+  "structure": {
+   "name": "waveguide in silicon 3D photonic bandgap material",
+   "what": "A silicon woodpile-type photonic crystal with an air waveguide defect carrying an optical mode with axial electric field.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4402471952",
+  "relevance": "context",
+  "topics": [
+   "review or tutorial",
+   "resists and materials"
+  ],
+  "summary": "A review argues that photochemical reactivity can peak far from the absorption maximum, based on action plots. It discusses consequences for light penetration in resists, energy needs and volumetric 3D printing.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   5
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4387124308",
+  "relevance": "made-with",
+  "topics": [
+   "mechanical, acoustic and thermal metamaterials"
+  ],
+  "summary": "The coupling of a normal acoustic phonon mode with the back-folded soft mode of a monomode elastic metamaterial gives an avoided crossing and backward-wave behavior in the lowest band. Theory and ultrasound experiments on printed polymer metamaterials show this.",
+  "learn": null,
+  "structure": {
+   "name": "monomode elastic metamaterial",
+   "what": "A 3D printed polymer lattice with a single easy deformation mode measured at ultrasound frequencies.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3091865663",
+  "relevance": "core",
+  "topics": [
+   "resists and materials",
+   "cells and biology"
+  ],
+  "summary": "A resist with a tyramine-containing crosslinker is degradable by the enzyme chymotrypsin and is processed by direct laser writing. Multi-material structures can be selectively degraded, and cells attach and grow on the material for a week.",
+  "learn": "Read this to learn how an enzyme-removable resist is used for biocompatible multi-material structures.",
+  "structure": {
+   "name": "boxing ring microstructure",
+   "what": "A multi-material boxing-ring-shaped microstructure in which one material is selectively degraded by an enzyme.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "one week",
+    "what": "cell proliferation time on the material"
+   }
+  ],
+  "modules": [
+   5,
+   11,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2120187763",
+  "relevance": "core",
+  "topics": [
+   "resists and materials",
+   "metals"
+  ],
+  "summary": "Gold nanoparticles carrying photo-caged dienes are encoded with patterns by direct laser writing through Diels-Alder reaction. Residual caged dienes can be reactivated for a second encoding.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   5
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2081743227",
+  "relevance": "made-with",
+  "topics": [
+   "quantum and integrated photonics",
+   "micro-optics"
+  ],
+  "summary": "Parabolic micro-antennas made by two-photon direct laser writing collect light from solid-state single-photon emitters into a small solid angle. They can be written at the position of a pre-selected emitter.",
+  "learn": "Read this to learn how printed micro-antennas improve photon collection from single emitters.",
+  "structure": {
+   "name": "parabolic micro-antenna",
+   "what": "A parabolic polymer reflector structure written over a single-photon emitter that directs the emitted light into a small solid angle.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ }
+]

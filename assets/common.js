@@ -12,6 +12,19 @@
 (function () {
   "use strict";
 
+  // ---------------------------------------------------------------- the parts of the site
+  // The navigation of every page, in this order. A part is shown only when its last entry is
+  // true: set it to true when the page exists, and add the folder to the copy step of
+  // .github/workflows/site.yml if it is not there yet. Nothing else has to change.
+  // name in the navigation, folder (the page is <folder>/index.html), ready?
+  const PARTS = [
+    ["Course", "", true], // the home page and the modules
+    ["Print lab", "lab", false],
+    ["Showcase", "showcase", false],
+    ["Data", "dashboard", false],
+    ["Library", "library", true],
+  ];
+
   // ---------------------------------------------------------------- the course
   const CHAPTERS = [
     ["The idea", "Why light can harden a single point inside a liquid."],
@@ -175,6 +188,16 @@
   let folder = (location.pathname.replace(/index\.html$/, "").match(/modules\/([^/]+)\/?$/) || [])[1];
   try { folder = folder && decodeURIComponent(folder); } catch (e) { /* leave it as it is */ }
   const here = modules.find(function (m) { return m.folder.toLowerCase() === (folder || "").toLowerCase(); }) || null;
+  // Which part of the site this page is: "" for the home page, "library" for library/index.html,
+  // null for a module and for any other page (the task board).
+  let part = null;
+  try {
+    const base = new URL(ROOT).pathname, path = location.pathname;
+    if (ROOT && path.indexOf(base) === 0) {
+      const rest = path.slice(base.length).replace(/index\.html$/, "").replace(/\/$/, "");
+      if (rest === "" || PARTS.some(function (p) { return p[1] === rest; })) part = rest;
+    }
+  } catch (e) { /* no usable address: no part is lit */ }
 
   if (!document.querySelector("link[rel~=icon]")) {
     const icon = el("link", { rel: "icon", type: "image/svg+xml", href: "data:image/svg+xml," + encodeURIComponent(
@@ -189,15 +212,29 @@
     Array.from(header.children).forEach(function (n) { if (!n.matches("a.home")) n.remove(); });
     const item = function (text, href, current) {
       const a = el("a", { href: href }, [text]);
-      if (current) a.setAttribute("aria-current", "page");
+      if (current) a.setAttribute("aria-current", current);
       return a;
     };
-    header.append(el("nav", { class: "site-nav", "aria-label": "Site" }, [
-      item("Course", ROOT + "index.html#course", false),
-      item("Glossary", modules[16].url, here === modules[16]),
-      item("Quiz", modules[17].url, here === modules[17]),
-      themeButton(),
-    ]));
+    // "Course" is lit on the home page and, as the part one is in, on every module page.
+    header.append(el("nav", { class: "site-nav", "aria-label": "Site" }, PARTS.filter(function (p) { return p[2]; }).map(function (p) {
+      if (p[1]) return item(p[0], ROOT + p[1] + "/index.html", p[1] === part && "page");
+      return item(p[0], ROOT + "index.html#course", part === "" ? "page" : here ? "true" : false);
+    }).concat([themeButton()])));
+  }
+
+  // A part of the site that is not a module (print lab, showcase, data, library) gets the same
+  // footer as a module, without the module count.
+  const partHere = PARTS.find(function (p) { return p[1] && p[1] === part; });
+  const partFooter = partHere && document.querySelector("footer.site");
+  if (partFooter) {
+    partFooter.textContent = "";
+    partFooter.append(
+      el("span", {}, [partHere[0] + " · part of the direct laser writing course · built in a workshop by people and their coding agents"]),
+      el("span", {}, [
+        el("a", { href: ROOT + "index.html#course" }, ["Course overview"]),
+        el("a", { href: ROOT + "board.html" }, ["Task board"]),
+        el("a", { href: SOURCE }, ["Source"]),
+      ]));
   }
 
   // Parts of a page rise into place when they scroll into view: DLW.reveal(elements).
