@@ -4,10 +4,12 @@ This file is for the agent (or person) who takes over. It says what the owner as
 exists, what is running, what comes next and how to do it. **Keep it true:** when you finish
 something, tick it off in [the work queue](#5-the-work-queue) and change the "state" line below.
 
-State: 2026-12-17 19:00 UTC. **The library is live** (`main` at `3f321c7`, a squash of `next` without
+State: 2026-12-17 19:40 UTC. A new session took over; **its work branch is `alaa/relaxed-knuth-6x2d3f`** (it holds all of `next` and may not push elsewhere; where this file says `next`, read that branch). Running now: brief `dlw-continue-engine-lab-data.js` (physics revision, data page, lab page, the owed reviews, fixes). Before that: **The library is live** (`main` at `3f321c7`, a squash of `next` without
 `assets/lab/`, `tools/lab/` and `data/facts.*`, which are unfinished or unreviewed). Everything else
 new is on the branch `next` (this file too). `next` has `main` merged in, so the next squash merge
 carries only what is new.
+
+**Who is working on what right now:** `agents/tinsel/job.md` (files in work, status, log). Look there before you edit anything under `assets/lab/`, `lab/`, `dashboard/`, `assets/stage3d.js` or `assets/plot.js`.
 
 ## 1. What the owner asked for
 
