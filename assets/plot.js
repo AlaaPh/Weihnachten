@@ -1,16 +1,21 @@
 // The shared 2D chart of the DLW course: window.Plot. Plain canvas, no dependency.
 // Load it after assets/common.js. The reference with examples is assets/PLOT.md, and
-// tools/demo/plot.html shows four charts of the course made with it.
+// tools/demo/plot.html shows five charts of the course made with it.
 //
 //   const plot = Plot.create(canvas, { x: { label, unit, min, max }, y: { ... }, aspect: 0.5 });
-//   plot.curve((x) => Math.exp(-x * x), { color: "dose", label: "dose" });
+//   plot.curve((x) => Math.exp(-x * x), { name: "dose", color: "dose", label: "dose" });
 //   plot.hline(0.5, { label: "threshold" });
 //   plot.set("dose", (x) => 2 * Math.exp(-x * x), { animate: true });   // from a slider
 //
 // How it is built, from top to bottom of this file:
 //   colours, numbers and ticks      small helpers
-//   create()                        one chart: its parts, its geometry, its labels, its picture,
-//                                   the crosshair, and the functions the page calls
+//   create()                        one chart: scales, text, its parts and the functions that add
+//                                   and change them, geometry (the size of the canvas, where
+//                                   everything goes), labels (the places a label may take and
+//                                   how one is chosen), the picture, the crosshair with its
+//                                   readout, when to draw, and what readers get who do not see
+//                                   the picture
+//   link()                          charts that share their x-axis
 // A chart is drawn only when something changed (there is no loop running all the time), never
 // while it is scrolled out of view, and without any tweening when the visitor asked the system
 // for reduced motion: the same conventions as Anim.loop in assets/common.js.
@@ -87,18 +92,22 @@
     if (v === 0) return "0";
     return fixed(v, clamp(2 - Math.floor(Math.log10(Math.abs(v))), 0, 8));
   }
+  // A label without its mark-up, for screen readers and tables: "z_R" is read "zR", "I^2" is "I2".
+  const plain = (s) => String(s).replace(/([^\s_^])[_^]\{([^}]*)\}/g, "$1$2").replace(/([^\s_^])[_^](?=[\u2212\-+]?[A-Za-z0-9])/g, "$1");
   // A round step (1, 2 or 5 times a power of ten) that cuts a span into about `count` parts.
   function niceStep(span, count) {
     const raw = span / Math.max(1, count), power = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / power;
     return (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * power;
   }
   function linearTicks(lo, hi, count) {
+    if (!(hi > lo)) return [];
     const step = niceStep(hi - lo, count), decimals = clamp(-Math.floor(Math.log10(step) + 1e-9), 0, 8), out = [];
     for (let i = Math.ceil(lo / step - 1e-6); i * step <= hi + step * 1e-6; i++) out.push({ v: i * step, text: fixed(i * step, decimals) });
     return out;
   }
   // On a logarithmic axis: 1, 2, 5, 10, 20 ... when there is room, otherwise the powers of ten.
   function logTicks(lo, hi, count) {
+    if (!(lo > 0 && hi > lo)) return [];
     const k0 = Math.floor(Math.log10(lo)), k1 = Math.ceil(Math.log10(hi));
     let out = [];
     [[1, 2, 5], [1, 3], [1]].some(function (set) {
@@ -139,6 +148,9 @@
     style.id = "plot-style";
     style.textContent =
       "canvas.plot{display:block;width:100%;touch-action:pan-y;cursor:crosshair;-webkit-tap-highlight-color:transparent}" +
+      // inside a stage (.animation) the stage shows through; a chart that stands alone gets a stage of its own
+      ".animation canvas.plot{background:none}" +
+      "canvas.plot.plot-alone{background:radial-gradient(120% 90% at 50% 0%,#171d42 0%,#0a0d1b 62%);border-radius:16px;box-shadow:0 0 0 1px #232a4d}" +
       "canvas.plot:focus-visible{outline:2px solid #8f97ff;outline-offset:2px;border-radius:12px}" +
       ".plot-live{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}" +
       "table.plot-table{border-collapse:collapse;font:400 13px/1.5 " + MONO + ";font-variant-numeric:tabular-nums}" +
@@ -177,6 +189,8 @@
     const tables = [];
     const remembered = new Map();  // where each label sat in the last picture
     const fixedCss = !o.height && !o.aspect && canvas.style.height !== "";
+    const alone = !canvas.closest(".animation");          // not in a stage of the look: it gets its own, and a margin
+    const pad = o.pad != null ? Number(o.pad) : alone ? 12 : 0;
 
     let W = 0, H = 0, ratio = 1;   // the size in CSS pixels, and device pixels per CSS pixel
     let P = null;                  // the rectangle the data is drawn in: { x0, y0, x1, y1 }
@@ -184,6 +198,8 @@
     let compact = false;           // a narrow chart: smaller type, fewer ticks, the short labels
     let cols = null;               // the columns a curve is sampled at: { n, x[], px[], step, key }
     let legendOn = o.legend === true, legend = null;
+    let legendRows = 0, extra = 0;   // the height of a legend above the plot, and how much taller the canvas is for it
+    let tweening = false;            // something is on its way from old numbers to new ones in this picture
     let labels = [], placed = [], labelsFailed = false;
     let hover = null, hoverByKey = false, hoverShown = null;
     let ready = false, inView = null, raf = 0, busy = false, destroyed = false, drawn = false, stale = true;
@@ -207,29 +223,60 @@
     const widths = new Map();
     function textWidth(text, f) {
       const key = f + "|" + text;
-      if (!widths.has(key)) { ctx.font = f; widths.set(key, ctx.measureText(text).width); }
+      if (!widths.has(key)) {
+        if (widths.size > 4000) widths.clear();            // labels that change with a slider: do not keep them for ever
+        ctx.font = f; widths.set(key, ctx.measureText(text).width);
+      }
       return widths.get(key);
     }
     // A label is cut into runs: the numbers in it ("168 nm", the 0.59 of "0.59 between the lines")
     // are set in the monospaced face like every number of the course, the words in the text face.
-    function runsOf(text, size) {
-      const out = [], number = /[\u2212\-+]?\d[\d.,]*(?:\s?(?:nm|µm|mm|ms|fs|mW|%|°)(?![A-Za-z]))?/g;
-      const push = function (t, mono) { if (t) out.push({ t: t, f: font(mono ? "mono" : "sans", mono ? size - 0.5 : size, 500) }); };
+    // Between a number and its unit there is a narrow gap (`lead`), not the wide space of the
+    // monospaced face. And a little mark-up for symbols: "z_R" and "D_th" set a subscript, "I^2" a
+    // superscript, with braces for more than a word: "t^{-1/2}".
+    const runCache = new Map();
+    function runsOf(text, size, weight) {
+      const key = size + "|" + (weight || 500) + "|" + text;
+      if (runCache.has(key)) return runCache.get(key);
+      const out = [], number = /([\u2212\-+]?\d[\d.,]*)(?:(\s?)((?:nm|µm|mm|ms|fs|mW|%|°)(?![A-Za-z])))?/g;
+      const push = function (t, mono, lead, shift) {
+        if (t) out.push({ t: t, f: font(mono ? "mono" : "sans", shift ? Math.max(11, size * 0.76) : mono ? size - 0.5 : size, weight || 500), lead: lead || 0, dy: (shift || 0) * size });
+      };
+      const words = function (part) {                      // a stretch without mark-up: words and numbers
+        let last = 0, m;
+        number.lastIndex = 0;
+        while ((m = number.exec(part))) {
+          if (m.index > 0 && /[A-Za-z]/.test(part[m.index - 1])) continue;   // the 0 of "t0" is not a number
+          push(part.slice(last, m.index), false); push(m[1], true); push(m[3], true, m[2] ? size * 0.3 : 0);
+          last = m.index + m[0].length;
+        }
+        push(part.slice(last), false);
+      };
+      const script = /([_^])(\{[^}]*\}|[\u2212\-+]?[A-Za-z0-9]+)/g;
       let last = 0, m;
-      while ((m = number.exec(text))) {
-        if (m.index > 0 && /[A-Za-z]/.test(text[m.index - 1])) continue;   // the 0 of "t0" is not a number
-        push(text.slice(last, m.index), false); push(m[0], true);
+      while ((m = script.exec(text))) {
+        if (m.index === 0 || /[\s_^]/.test(text[m.index - 1])) continue;     // nothing to hang it on
+        words(text.slice(last, m.index));
+        push(minus(m[2][0] === "{" ? m[2].slice(1, -1) : m[2]), false, size * 0.05, m[1] === "_" ? 0.27 : -0.36);
         last = m.index + m[0].length;
       }
-      push(text.slice(last), false);
+      words(text.slice(last));
+      if (runCache.size > 2000) runCache.clear();
+      runCache.set(key, out);
       return out;
     }
-    const runsWidth = (runs) => runs.reduce(function (w, r) { return w + textWidth(r.t, r.f); }, 0);
+    const runsWidth = (runs) => runs.reduce(function (w, r) { return w + r.lead + textWidth(r.t, r.f); }, 0);
+    const richWidth = (text, size, weight) => runsWidth(runsOf(text, size, weight));
     function axisTitle(a, room) {
-      const unit = a.unit ? " (" + a.unit + ")" : "", f = font("sans", F.title, 500);
+      const unit = a.unit ? " (" + a.unit + ")" : "", wide = (t) => richWidth(t, F.title, 500);
       if (!a.label) return "";
       const full = a.label + unit;
-      return a.short && (compact || textWidth(full, f) > room) ? a.short + unit : full;
+      let text = a.short && (compact || wide(full) > room) ? a.short + unit : full;
+      if (wide(text) > room) {                             // still too long: cut it, with an ellipsis
+        while (text.length > 4 && wide(text + "\u2026") > room) text = text.slice(0, -1);
+        text = text.replace(/\s+$/, "") + "\u2026";
+      }
+      return text;
     }
     function tickText(a, v, fallback) { return a.format ? String(a.format(v)) : fallback; }
     function ticksFor(a, count) {
@@ -268,7 +315,7 @@
         nums: [], fromNums: null, t0: 0, dur: 0, shown: [] }, init);
       const i = items.findIndex(function (it) { return it.name === name; });
       if (i >= 0) items[i] = item; else items.push(item);
-      legendOn = o.legend === true;                      // a new part: decide again whether a legend is needed
+      resetLegend();                                     // a new part: decide again whether a legend is needed
       changed(true);
       return api;
     }
@@ -278,7 +325,8 @@
       item.pts = (data || []).map(function (p) { return Array.isArray(p) ? [Number(p[0]), Number(p[1])] : [Number(p.x), Number(p.y)]; })
         .filter(function (p) { return isFinite(p[0]); }).sort(function (a, b) { return a[0] - b[0]; });
     }
-    // The value of a curve at x: the function itself, or a straight line between two of its points.
+    // The value of a curve at x: the function itself, or a straight line between two of its points
+    // (straight as it is drawn: on a logarithmic axis that is a straight line in the logarithm).
     function valueOf(item, x) {
       if (item.fn) return Number(item.fn(x));
       const p = item.pts, n = p.length;
@@ -286,8 +334,8 @@
       let lo = 0, hi = n - 1;
       while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (p[mid][0] <= x) lo = mid; else hi = mid; }
       if (hi === lo) return p[lo][1];
-      const u = (x - p[lo][0]) / (p[hi][0] - p[lo][0] || 1);
-      return p[lo][1] + (p[hi][1] - p[lo][1]) * u;
+      const u = (tx(x) - tx(p[lo][0])) / (tx(p[hi][0]) - tx(p[lo][0]) || 1), a = p[lo][1], b = p[hi][1];
+      return Y.log && a > 0 && b > 0 ? Math.pow(10, Math.log10(a) + (Math.log10(b) - Math.log10(a)) * u) : a + (b - a) * u;
     }
     function tweenNums(item, nums, dur, now) {
       item.fromNums = dur > 0 && item.shown.length === nums.length ? item.shown.slice() : null;
@@ -376,7 +424,7 @@
     };
     api.remove = function (name) {
       const i = items.findIndex(function (it) { return it.name === name; });
-      if (i >= 0) { items.splice(i, 1); legendOn = o.legend === true; changed(true); }
+      if (i >= 0) { items.splice(i, 1); resetLegend(); changed(true); }
       return api;
     };
     // Change the range of an axis: plot.domain({ x: [0, 10], y: [0, 5] }, { animate: true }).
@@ -423,6 +471,19 @@
         }
         if (now && drawn && !still && was[0] != null && (was[0] !== Y.min || was[1] !== Y.max)) { Y.from = { lo: Y.lo, hi: Y.hi }; Y.t0 = now; Y.dur = 300; }
       }
+      sane(X); sane(Y);
+    }
+    // Whatever the page asked for, an axis has a range that can be drawn: it runs from the smaller
+    // to the larger value, it is not empty, and a logarithmic axis has no zero and nothing negative.
+    function sane(a) {
+      if (!isFinite(a.min)) a.min = a.log ? 1 : 0;
+      if (!isFinite(a.max)) a.max = a.log ? 10 : 1;
+      if (a.min > a.max) { const t = a.min; a.min = a.max; a.max = t; }
+      if (a.log) {
+        if (!(a.max > 0)) a.max = 10;
+        if (!(a.min > 0)) a.min = a.max / 1000;
+      }
+      if (a.min === a.max) a.max = a.log ? a.min * 10 : a.min + 1;
     }
 
     // ---------------------------------------------------------------- geometry
@@ -431,27 +492,38 @@
     function fit() {
       const w = canvas.clientWidth;
       if (!w) return false;
-      const h = o.height ? o.height : fixedCss ? canvas.clientHeight
-        : clamp(Math.round(w * (o.aspect || 0.5)), o.minHeight || 250, o.maxHeight || 460);
+      // A legend that needs rows of its own above the plot makes the canvas taller by these rows
+      // (`extra`), so that the plot keeps its size. Only a height fixed in CSS stays as it is.
+      const h = fixedCss ? canvas.clientHeight
+        : (o.height ? o.height : clamp(Math.round(w * (o.aspect || 0.5)), o.minHeight || 280, o.maxHeight || 460)) + extra;
       if (!fixedCss && canvas.style.height !== h + "px") canvas.style.height = h + "px";
       ratio = window.devicePixelRatio || 1;
       const bw = Math.round(w * ratio), bh = Math.round(h * ratio);
       if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }
-      if (w !== W) legendOn = o.legend === true;          // another width: the direct labels may fit again
+      if (w !== W) resetLegend();                         // another width: the direct labels may fit again
       W = w; H = h;
       return true;
     }
     function moveAxis(a, now) {
       let u = 1;
-      if (a.from) { u = ease((now - a.t0) / a.dur); if (u >= 1) a.from = null; else busy = true; }
+      if (a.from) { u = ease((now - a.t0) / a.dur); if (u >= 1) a.from = null; else busy = tweening = true; }
       const t = a.log ? Math.log10 : (v) => v, back = a.log ? (v) => Math.pow(10, v) : (v) => v;
       a.lo = a.from ? back(t(a.from.lo) + (t(a.min) - t(a.from.lo)) * u) : a.min;
       a.hi = a.from ? back(t(a.from.hi) + (t(a.max) - t(a.from.hi)) * u) : a.max;
     }
 
     // The entries of the legend, when there is one: every curve, area and band with a label.
+    // A reference line keeps its label on the line; it joins the legend only when the page asks
+    // for that (legend: true on the line) or when its label found no clean place (it.toLegend).
+    const isLine = (it) => it.kind === "hline" || it.kind === "vline";
+    const lineInLegend = (it) => isLine(it) && it.opts.legend !== false && (it.opts.legend === true || it.toLegend);
     function legendEntries() {
-      return items.filter(function (it) { return (it.kind === "curve" || it.kind === "band") && labelOf(it) && it.alpha > 0; });
+      return items.filter(function (it) { return (it.kind === "curve" || it.kind === "band" || lineInLegend(it)) && labelOf(it) && it.alpha > 0; });
+    }
+    // Start again with direct labels: after a part was added or taken away, and at another width.
+    function resetLegend() {
+      legendOn = o.legend === true;
+      items.forEach(function (it) { it.toLegend = false; });
     }
     function labelOf(item) {
       const l = compact && item.opts.short != null ? item.opts.short : item.opts.label;
@@ -463,30 +535,33 @@
     function layout() {
       compact = W < 480;
       F = { tick: compact ? 11.5 : 12, title: compact ? 12.5 : 13.5, label: compact ? 12.5 : 13, read: 12.5 };
-      const tickFont = font("mono", F.tick), titleFont = font("sans", F.title, 500);
-      Y.title = axisTitle(Y, W - 12);
-      X.title = axisTitle(X, W - 12);
+      const tickFont = font("mono", F.tick);
+      const inner = W - 2 * pad;                           // the width there is for titles and the legend
+      Y.title = axisTitle(Y, inner - 4);
+      X.title = axisTitle(X, inner - 4);
 
       legend = null;
       let legendHeight = 0;
       if (legendOn) {
-        const labelFont = font("sans", F.label, 500), rows = [[]];
+        const rows = [[]];
         let x = 0;
         legendEntries().forEach(function (it) {
-          const w = 22 + textWidth(labelOf(it), labelFont);
-          if (x > 0 && x + w > W - 12) { rows.push([]); x = 0; }
+          const w = KEY + 8 + richWidth(labelOf(it), F.label, 500);
+          if (x > 0 && x + w > inner - 4) { rows.push([]); x = 0; }
           rows[rows.length - 1].push({ item: it, x: x, w: w });
           x += w + 18;
         });
         const one = rows.length === 1 ? x - 18 : Infinity;
-        const inline = textWidth(Y.title, titleFont) + 28 + one <= W - 8;   // beside the title when it fits
+        const inline = richWidth(Y.title, F.title, 500) + 28 + one <= inner - 4;   // beside the title when it fits
         legend = { rows: rows, inline: inline, width: one };
-        legendHeight = inline ? 0 : rows.length * 22 + 2;
+        legendHeight = inline || !rows[0].length ? 0 : rows.length * 22 + 2;
       }
+      legendRows = legendHeight;
       const head = Y.title || (legend && legend.inline) ? F.title + 12 : 4;
-      const y0 = 6 + head + legendHeight + 8;
-      const y1 = H - (9 + F.tick + (X.title ? F.title + 13 : 4) + 4);
+      const y0 = pad + 6 + head + legendHeight + 8;
+      const y1 = H - pad - (9 + F.tick + (X.title ? F.title + 13 : 4) + 4);
 
+      // left and right: the room beside the plot, counted from the margin
       Y.tk = ticksFor(Y, Math.max(2, Math.floor((y1 - y0) / (compact ? 46 : 58))));
       let left = compact ? 22 : 26;
       Y.tk.forEach(function (t) { left = Math.max(left, Math.ceil(textWidth(t.text, tickFont)) + 11); });
@@ -494,7 +569,7 @@
       if (group) { left = Math.max(left, group.left); right = Math.max(right, group.right); }   // linked charts share their margins
       const fraction = (v) => (tx(v) - tx(X.lo)) / (tx(X.hi) - tx(X.lo));
       for (let pass = 0; pass < 3; pass++) {
-        const room = W - left - right;
+        const room = Math.max(40, inner - left - right);
         // a tick about every 120 pixels (70 on a narrow chart): fewer when the numbers would touch,
         // more when that leaves fewer than three ticks
         const fits = function (list) {
@@ -512,9 +587,9 @@
           if (!fits(more)) break;
           X.tk = more;
         }
-        // the last number may reach over the right edge of the plot: make room for it
+        // the last number may reach over the right edge of the canvas: make room for it
         const last = X.tk[X.tk.length - 1];
-        const over = last ? left + fraction(last.v) * room + textWidth(last.text, tickFont) / 2 + 3 - W : 0;
+        const over = last ? pad + left + fraction(last.v) * room + textWidth(last.text, tickFont) / 2 + 3 - W : 0;
         if (over <= 0) break;
         right += Math.ceil(over);
       }
@@ -522,9 +597,9 @@
         group.left = left; group.right = right;
         group.plots.forEach(function (p) { if (p !== api) p.redraw(); });
       }
-      P = { x0: left, y0: y0, x1: W - right, y1: y1 };
-      P.titleY = 6 + (F.title + 12) / 2;
-      P.legendY = legend && !legend.inline ? 6 + head + 4 : 0;
+      P = { x0: pad + left, y0: y0, x1: Math.max(pad + left + 40, W - pad - right), y1: Math.max(y0 + 30, y1) };
+      P.titleY = pad + 6 + (F.title + 12) / 2;
+      P.legendY = legend && !legend.inline ? pad + 6 + head + 4 : 0;
     }
 
     // The columns: one about every 1.25 pixels across the plot. A curve is sampled there.
@@ -546,7 +621,7 @@
       items.forEach(function (it) {
         if (it.shownAlpha !== it.alpha) busy = true;        // still fading in or out (see fade)
         let u = 1;
-        if (it.fromNums) { u = ease((now - it.t0) / it.dur); if (u >= 1) it.fromNums = null; else busy = true; }
+        if (it.fromNums) { u = ease((now - it.t0) / it.dur); if (u >= 1) it.fromNums = null; else busy = tweening = true; }
         it.shown = it.nums.map(function (v, i) {
           const f = it.fromNums ? it.fromNums[i] : NaN;
           return isFinite(f) && isFinite(v) ? f + (v - f) * u : v;
@@ -566,7 +641,7 @@
           } else { it.baseTarget = it.baseVals = null; }
         }
         let cu = 1;
-        if (it.snap) { cu = ease((now - it.ct0) / it.cdur); if (cu >= 1) it.snap = it.snapBase = null; else busy = true; }
+        if (it.snap) { cu = ease((now - it.ct0) / it.cdur); if (cu >= 1) it.snap = it.snapBase = null; else busy = tweening = true; }
         it.moving = !!it.snap;
         for (let i = 0; i < n; i++) {
           const t = it.target[i], s = it.snap ? it.snap[i] : NaN;
@@ -600,8 +675,9 @@
     // it. The cheapest place wins, and the place of the last picture gets a bonus, so that a label
     // does not jump back and forth while a slider moves. When a label has to move it glides.
     const KEY = 14;                                    // the length of the little line in front of a label
-    function overlap(a, b, pad) {
-      const w = Math.min(a.x + a.w + pad, b.x + b.w) - Math.max(a.x - pad, b.x), h = Math.min(a.y + a.h + pad, b.y + b.h) - Math.max(a.y - pad, b.y);
+    const CROWDED = 14;                                // so many pixels of curve under a label are too many
+    function overlap(a, b, gap) {
+      const w = Math.min(a.x + a.w + gap, b.x + b.w) - Math.max(a.x - gap, b.x), h = Math.min(a.y + a.h + gap, b.y + b.h) - Math.max(a.y - gap, b.y);
       return w > 0 && h > 0 ? w * h : 0;
     }
     // How much drawn line lies under a box (in pixels of line, roughly).
@@ -633,23 +709,49 @@
       });
       return hits;
     }
+    const bounds = () => ({ x0: P.x0 + 3, x1: P.x1 - 3, y0: P.y0 + 1, y1: P.y1 - 3 });   // where a label may sit
     function choose(id, cands, skip) {
-      const B = { x0: P.x0 + 3, x1: P.x1 - 3, y0: P.y0 + 1, y1: P.y1 - 3 };
-      const before = remembered.get(id);
+      const B = bounds(), before = remembered.get(id);
       let best = null;
       cands.forEach(function (c) {
         const out = Math.max(0, B.x0 - c.x) + Math.max(0, c.x + c.w - B.x1) + Math.max(0, B.y0 - c.y) + Math.max(0, c.y + c.h - B.y1);
         let hard = out > 0.5, cost = (c.cost || 0) + out * 40;
         placed.forEach(function (p) { const ov = overlap(c, p, 6); if (ov > 0) { hard = true; cost += 300 + ov; } });
-        cost += inkUnder(c, skip) * 7;
+        const ink = inkUnder(c, skip);
+        cost += ink * 7;
         if (hard) cost += 1e5;
         if (before && before.id === c.id) cost -= 45;
-        if (!best || cost < best.cost) best = { c: c, cost: cost, hard: hard };
+        if (!best || cost < best.cost) best = { c: c, cost: cost, hard: hard, ink: ink };
       });
       return best;
     }
+    // When every place of a label is taken (it would cover another label or leave the plot), it
+    // looks for the nearest free spot around (x, y), ring by ring. When there is none (a chart
+    // too small for all its labels) the label is left out: a missing label is better than two
+    // that cannot be read. The readout and the table still carry it.
+    // `picky` (for notes, whose text is long): also when the best place lies on a curve.
+    function settle(best, L, x, y, skip, picky) {
+      const usable = best && !best.hard;
+      if (usable && !(picky && best.ink > CROWDED)) return best;
+      const B = bounds();
+      if (L.w > B.x1 - B.x0 || L.h > B.y1 - B.y0) return usable ? best : null;
+      let found = null;
+      for (let r = 12; r <= 156; r += 12) {
+        for (let k = 0; k < 16; k++) {
+          const a = k * Math.PI / 8;
+          const c = { x: clamp(x + Math.cos(a) * r * 1.5 - L.w / 2, B.x0, B.x1 - L.w), y: clamp(y + Math.sin(a) * r - L.h / 2, B.y0, B.y1 - L.h), w: L.w, h: L.h, id: "free" };
+          if (placed.some(function (q) { return overlap(c, q, 6) > 0; })) continue;
+          const ink = inkUnder(c, skip), cost = r + ink * 6;
+          if (!found || cost < found.cost) found = { c: c, cost: cost, hard: false, ink: ink, far: true };
+        }
+        if (found && found.cost < r + 12) break;         // nothing further out can be better
+      }
+      if (usable && (!found || best.ink * 6 <= found.cost)) return best;   // the planned place is still the better one
+      return found;
+    }
     // Put a label on the list. It glides from where it was when its place changed.
     function putLabel(item, id, text, best, now, more) {
+      if (!best) { remembered.delete(id); return; }       // no free place: left out
       const c = best.c, mem = remembered.get(id) || { id: c.id, dx: 0, dy: 0, t0: 0, x: c.x, y: c.y };
       if (mem.id !== c.id && drawn && !still) { mem.dx = mem.x - c.x; mem.dy = mem.y - c.y; mem.t0 = now; }
       mem.id = c.id;
@@ -658,11 +760,15 @@
       mem.x = c.x + mem.dx * k; mem.y = c.y + mem.dy * k;
       remembered.set(id, mem);
       placed.push({ x: c.x, y: c.y, w: c.w, h: c.h });
-      labels.push(Object.assign({ text: text, x: mem.x, y: mem.y, w: c.w, h: c.h, alpha: item.shownAlpha }, more));
+      labels.push(Object.assign({ name: id, text: text, x: mem.x, y: mem.y, w: c.w, h: c.h, alpha: item.shownAlpha, ink: best.ink || 0 }, more));
     }
 
     function planLabels(now) {
       labels = []; placed = []; labelsFailed = false;
+      // When a direct label does not fit, a legend takes over (unless the page said legend: false).
+      // Not in the middle of a tween: what does not fit for a moment while a slider moves is no
+      // reason to rebuild the chart, so the decision waits until the picture is at rest.
+      const wantLegend = o.legend !== false && !tweening;
       const h = Math.round(F.label + 6);
       const make = function (it, withKey) {
         const text = labelOf(it), runs = runsOf(text, F.label);
@@ -671,44 +777,74 @@
       const visible = (it) => it.shownAlpha > 0.02 && labelOf(it);
       const at = (L, x, y, cost, id) => ({ x: x, y: y, w: L.w, h: L.h, cost: cost, id: id });
 
-      // reference lines: the label sits on its line, at one end
-      items.forEach(function (it) {
-        if (!visible(it) || (it.kind !== "hline" && it.kind !== "vline")) return;
-        const L = make(it, false), cands = [];
-        if (it.kind === "hline") {
-          const y = sy(it.shown[0]), right = P.x1 - 6 - L.w, left = P.x0 + 8, first = it.opts.at === "left";
-          [[right, first ? 6 : 0], [left, first ? 0 : 6], [(P.x0 + P.x1 - L.w) / 2, 14]].forEach(function (p, i) {
-            cands.push(at(L, p[0], y - L.h - 2, p[1], "a" + i), at(L, p[0], y + 4, p[1] + 3, "b" + i));
-          });
-        } else {
-          const x = sx(it.shown[0]);
-          for (let row = 0; row < 6; row++) {
-            const y = P.y0 + 5 + row * (L.h + 3);
-            cands.push(at(L, x + 7, y, row * 4, "r" + row), at(L, x - 7 - L.w, y, row * 4 + 2, "l" + row));
-          }
-        }
-        putLabel(it, it.name, L.text, choose(it.name, cands, it), now, { runs: L.runs });
-      });
+      // The parts with the fewest places choose first.
       // measures: the label sits over the bar, or under it, or beside it
       items.forEach(function (it) {
         if (!visible(it) || it.kind !== "span") return;
         const L = make(it, false), a = sx(Math.min(it.shown[0], it.shown[1])), b = sx(Math.max(it.shown[0], it.shown[1])), y = sy(it.shown[2]), c = (a + b) / 2;
-        const cands = [at(L, c - L.w / 2, y - L.h - 5, 0, "up"), at(L, c - L.w / 2, y + 7, 4, "down"),
+        const B = bounds(), keep = (x) => clamp(x, B.x0, Math.max(B.x0, B.x1 - L.w));   // a long label stays inside the plot
+        const cands = [at(L, keep(c - L.w / 2), y - L.h - 5, 0, "up"), at(L, keep(c - L.w / 2), y + 7, 4, "down"),
           at(L, b + 8, y - L.h / 2, 8, "right"), at(L, a - 8 - L.w, y - L.h / 2, 8, "left")];
-        putLabel(it, it.name, L.text, choose(it.name, cands, it), now, { runs: L.runs });
+        putLabel(it, it.name, L.text, settle(choose(it.name, cands, it), L, c, y - L.h / 2 - 5, it), now, { runs: L.runs });
+      });
+      // reference lines: the label sits on its line, at one end
+      items.forEach(function (it) {
+        if (!visible(it) || !isLine(it)) return;
+        if (legendOn && lineInLegend(it)) return;         // its label is in the legend
+        const L = make(it, false), B = bounds(), cands = [], anywhere = [];
+        if (it.kind === "hline") {
+          const y = sy(it.shown[0]), right = P.x1 - 6 - L.w, left = P.x0 + 8, first = it.opts.at === "left";
+          if (!(y >= P.y0 - 1 && y <= P.y1 + 1)) return;  // the line is outside the plot: no label
+          const span = right - left;
+          [[right, first ? 6 : 0], [left, first ? 0 : 6], [left + span / 2, 14], [left + span * 0.75, 18], [left + span * 0.25, 18]].forEach(function (q, i) {
+            cands.push(at(L, q[0], y - L.h - 2, q[1], "a" + i), at(L, q[0], y + 4, q[1] + 3, "b" + i));
+          });
+          for (let x = B.x0; x <= B.x1 - L.w; x += 12) anywhere.push(at(L, x, y - L.h - 2, 0, "free"), at(L, x, y + 4, 3, "free"));
+        } else {
+          const x = sx(it.shown[0]);
+          if (!(x >= P.x0 - 1 && x <= P.x1 + 1)) return;
+          for (let row = 0; row < 6; row++) {
+            const y = P.y0 + 5 + row * (L.h + 3);
+            cands.push(at(L, x + 7, y, row * 4, "r" + row), at(L, x - 7 - L.w, y, row * 4 + 2, "l" + row));
+          }
+          for (let y = B.y0; y <= B.y1 - L.h; y += 8) anywhere.push(at(L, x + 7, y, 0, "free"), at(L, x - 7 - L.w, y, 2, "free"));
+        }
+        let best = choose(it.name, cands, it);
+        if ((best.hard || best.ink > 2 * CROWDED + 12) && wantLegend && it.opts.legend !== false) {   // no place on the line: into the legend
+          it.toLegend = true; labelsFailed = true;
+          return;
+        }
+        // The label of a line belongs on the line: when its usual places are taken, any free
+        // place along the line will do; when there is none, the label is left out.
+        if (best.hard) { best = anywhere.length ? choose("", anywhere, it) : null; if (best && best.hard) best = null; }
+        putLabel(it, it.name, L.text, best, now, { runs: L.runs });
       });
       // markers: the label sits around the dot
       items.forEach(function (it) {
         if (!visible(it) || it.kind !== "marker") return;
         const L = make(it, false), x = sx(it.shown[0]), y = sy(it.shown[1]), g = 9, cands = [];
+        if (!(x >= P.x0 - 1 && x <= P.x1 + 1 && y >= P.y0 - 1 && y <= P.y1 + 1)) return;   // the dot is outside the plot: no label
         [[g, 3, 0], [g + 8, 13, 7], [g + 14, 24, 12]].forEach(function (ring, i) {   // close to the dot, then further out
           const dx = ring[0], dy = ring[1], c = ring[2];
           cands.push(at(L, x + dx, y - L.h - dy, c, "ne" + i), at(L, x - dx - L.w, y - L.h - dy, c + 2, "nw" + i),
             at(L, x + dx, y + dy + 1, c + 3, "se" + i), at(L, x - dx - L.w, y + dy + 1, c + 4, "sw" + i));
         });
         cands.push(at(L, x - L.w / 2, y - L.h - g, 5, "n"), at(L, x - L.w / 2, y + g, 6, "s"),
-          at(L, x + g + 3, y - L.h / 2, 5, "e"), at(L, x - g - 3 - L.w, y - L.h / 2, 5, "w"));
-        putLabel(it, it.name, L.text, choose(it.name, cands, it), now, { runs: L.runs });
+          at(L, x + g + 3, y - L.h / 2, 5, "e"), at(L, x - g - 3 - L.w, y - L.h / 2, 5, "w"),
+          at(L, x - L.w / 2, y - L.h - g - 15, 11, "n1"), at(L, x - L.w / 2, y + g + 15, 13, "s1"),   // straight above or below, further out
+          at(L, x - L.w / 2, y - L.h - g - 30, 17, "n2"), at(L, x - L.w / 2, y + g + 30, 19, "s2"));
+        // A label belongs to the nearest dot: a place that is nearer to another marker than to this one costs a lot.
+        const others = items.filter(function (q) { return q !== it && q.kind === "marker" && q.shownAlpha > 0.3; })
+          .map(function (q) { return [sx(q.shown[0]), sy(q.shown[1])]; });
+        const reach = function (c, px, py) { return Math.hypot(px - clamp(px, c.x, c.x + c.w), py - clamp(py, c.y, c.y + c.h)); };
+        cands.forEach(function (c) {
+          const own = reach(c, x, y);
+          if (others.some(function (q) { return reach(c, q[0], q[1]) < own + 2; })) c.cost += 120;
+        });
+        const best = settle(choose(it.name, cands, it), L, x, y, it);
+        // a label that had to go far from its dot gets a thin line back to it
+        const far = best && (best.far || /2$/.test(best.c.id));
+        putLabel(it, it.name, L.text, best, now, { runs: L.runs, leader: far ? [x, y] : null });
       });
       // notes: at the offset the page asked for, or mirrored, or further out
       items.forEach(function (it) {
@@ -728,8 +864,8 @@
             cands.push(at(L, x + q[0] - L.w / 2, y + q[1] - L.h / 2, q[2], "p" + i));
           });
         }
-        const best = choose(it.name, cands, it);
-        putLabel(it, it.name, L.text, best, now, { runs: L.runs, leader: it.opts.leader ? [x, y] : null });
+        const best = settle(choose(it.name, cands, it), L, x, y, it, true);
+        putLabel(it, it.name, L.text, best, now, { runs: L.runs, leader: it.opts.leader || (best && best.far) ? [x, y] : null });
       });
       if (legendOn) return;
 
@@ -754,8 +890,8 @@
         }
         if (!cands.length) return;
         const best = choose(it.name, cands, it);
-        if (best.hard) labelsFailed = true;
-        putLabel(it, it.name, L.text, best, now, { runs: L.runs, key: it });
+        if (best.hard && wantLegend) { labelsFailed = true; return; }
+        putLabel(it, it.name, L.text, settle(best, L, best.c.x + L.w / 2, best.c.y + L.h / 2, it), now, { runs: L.runs, key: it });
       });
 
       // curves: along the curve, over it, under it or beside it. The curves with the fewest good
@@ -803,19 +939,29 @@
           const tail = 16 * (py - high) / Math.max(40, low - high);
           // Not where another curve touches this one: there a label could mean either.
           const touching = others.some(function (q) { return Math.abs(q.py[i] - py) < 14; }) ? 40 : 0;
-          const add = function (bx, by, cost, id) { cands.push(at(L, bx, by, cost + tail + touching - room(bx, by) + inBand(bx), k + id)); };
-          add(px - L.w / 2, top - L.h - 6, (mean - top) * 0.7, "up");
-          add(px - L.w / 2, bottom + 6, 3 + (bottom - mean) * 0.7, "down");
-          add(px + 9, py - L.h / 2, 6, "right");
-          add(px - 9 - L.w, py - L.h / 2, 6, "left");
+          const offer = function (bx, by, cost, id) { cands.push(at(L, bx, by, cost + tail + touching - room(bx, by) + inBand(bx), k + id)); };
+          offer(px - L.w / 2, top - L.h - 6, (mean - top) * 0.7, "up");
+          offer(px - L.w / 2, bottom + 6, 3 + (bottom - mean) * 0.7, "down");
+          offer(px + 9, py - L.h / 2, 6, "right");
+          offer(px - 9 - L.w, py - L.h / 2, 6, "left");
         }
         jobs.push({ it: it, L: L, cands: cands });
       });
       jobs.sort(function (a, b) { return a.cands.length - b.cands.length; });
       jobs.forEach(function (job) {
-        if (!job.cands.length) { labelsFailed = true; return; }
-        const best = choose(job.it.name, job.cands, null);
-        if (best.hard) labelsFailed = true;
+        if (!job.cands.length) {                          // no place at all: a legend, unless nothing of the curve is in view
+          const shows = Array.prototype.some.call(job.it.py, function (y) { return y >= P.y0 && y <= P.y1; });
+          if (shows && wantLegend) labelsFailed = true;
+          return;
+        }
+        // A direct label does not fit when it would cover another label, leave the plot, or lie
+        // on a good piece of a curve (CROWDED pixels of line or more under it).
+        let best = choose(job.it.name, job.cands, null);
+        if (best.hard || best.ink > CROWDED) {
+          if (wantLegend) { labelsFailed = true; return; }
+          if (o.legend === false) best.hard = true;       // no legend allowed: the nearest free spot instead
+        }
+        best = settle(best, job.L, best.c.x + job.L.w / 2, best.c.y + job.L.h / 2, null);
         putLabel(job.it, job.it.name, job.L.text, best, now, { runs: job.L.runs, key: job.it });
       });
     }
@@ -838,8 +984,13 @@
     // The little sign in front of a label or in the legend: a piece of line for a curve, a
     // patch for an area or a band.
     function drawKey(it, x, cy) {
-      const c = color(it.opts.color || (it.kind === "band" ? "polymer" : "ink"));
-      if (it.kind === "curve" && it.stroke) {
+      const c = color(it.opts.color || (it.kind === "band" ? "polymer" : isLine(it) ? "mute" : "ink"));
+      if (isLine(it)) {
+        ctx.strokeStyle = rgba(c, 0.95); ctx.lineWidth = 1.5; ctx.lineCap = "butt";
+        ctx.setLineDash(dashOf(it.opts, true).length ? [4, 3] : []);
+        line(x, cy, x + KEY, cy);
+        ctx.setLineDash([]);
+      } else if (it.kind === "curve" && it.stroke) {
         ctx.strokeStyle = rgba(c, it.opts.opacity == null ? 1 : Math.max(0.6, it.opts.opacity));
         ctx.lineWidth = Math.min(2.5, it.opts.width || 2); ctx.lineCap = "round";
         ctx.setLineDash(dashOf(it.opts, false).length ? [4, 3] : []);
@@ -855,12 +1006,17 @@
       ctx.fillStyle = fill; ctx.fillText(text, x, y + 0.5);
     }
     // A label, run by run, with a dark rim so that it stays readable where a curve passes behind it.
-    function drawRuns(runs, x, y, fill) {
+    function drawRuns(runs, x, y, fill, bare) {
       ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.lineWidth = 3.5; ctx.strokeStyle = HALO;
       let at = x;
-      runs.forEach(function (r) { ctx.font = r.f; ctx.strokeText(r.t, at, y + 0.5); at += textWidth(r.t, r.f); });
+      if (!bare) runs.forEach(function (r) { at += r.lead; ctx.font = r.f; ctx.strokeText(r.t, at, y + 0.5 + r.dy); at += textWidth(r.t, r.f); });
       ctx.fillStyle = fill; at = x;
-      runs.forEach(function (r) { ctx.font = r.f; ctx.fillText(r.t, at, y + 0.5); at += textWidth(r.t, r.f); });
+      runs.forEach(function (r) { at += r.lead; ctx.font = r.f; ctx.fillText(r.t, at, y + 0.5 + r.dy); at += textWidth(r.t, r.f); });
+    }
+    // Text with the same mark-up but without the rim: titles, the legend, the names in the readout.
+    function drawRich(text, x, y, size, weight, fill, align) {
+      const runs = runsOf(text, size, weight), w = runsWidth(runs);
+      drawRuns(runs, align === "center" ? x - w / 2 : align === "right" ? x - w : x, y, fill, true);
     }
 
     // The outline of a curve between two columns, as a path (broken where the curve has no value).
@@ -886,8 +1042,13 @@
     // The surface between the curve and its base line, soft: strong at the top of the plot, fading downwards.
     function drawFill(it, c, strength) {
       const flat = typeof it.opts.base === "function" ? null : sy(isFinite(it.shown[2]) ? it.shown[2] : Y.log ? Y.lo : Math.max(0, Math.min(Y.lo, Y.hi)));
-      const g = ctx.createLinearGradient(0, P.y0, 0, P.y1);
-      g.addColorStop(0, rgba(c, strength)); g.addColorStop(1, rgba(c, strength * 0.12));
+      // lit from its own top: strongest under the highest point of the curve, fading towards the base line
+      let top = P.y1;
+      for (let j = 0; j < cols.n; j++) if (it.py[j] < top) top = it.py[j];
+      top = Math.max(P.y0, top);
+      const foot = flat === null ? P.y1 : clamp(flat, P.y0, P.y1), down = foot > top + 8;
+      const g = ctx.createLinearGradient(0, down ? top : P.y0, 0, down ? foot : P.y1);
+      g.addColorStop(0, rgba(c, strength * 1.2)); g.addColorStop(0.55, rgba(c, strength * 0.5)); g.addColorStop(1, rgba(c, strength * 0.12));
       ctx.fillStyle = g;
       let i = 0;
       while (i < cols.n) {
@@ -907,7 +1068,7 @@
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       ctx.clearRect(0, 0, W, H);
       ctx.lineCap = "butt"; ctx.lineJoin = "round"; ctx.setLineDash([]); ctx.globalAlpha = 1;
-      const tickFont = font("mono", F.tick), titleFont = font("sans", F.title, 500), pw = P.x1 - P.x0, ph = P.y1 - P.y0;
+      const tickFont = font("mono", F.tick), pw = P.x1 - P.x0, ph = P.y1 - P.y0;
 
       // The first time the chart is seen its curves are drawn from left to right.
       let reveal = 1;
@@ -1025,8 +1186,11 @@
       line(crisp(P.x0), P.y0, crisp(P.x0), P.y1);
       X.tk.forEach(function (t) { drawText(t.text, sx(t.v), P.y1 + 9 + F.tick / 2, tickFont, MUTE, "center"); });
       Y.tk.forEach(function (t) { drawText(t.text, P.x0 - 8, sy(t.v), tickFont, MUTE, "right"); });
-      if (Y.title) drawText(Y.title, 2, P.titleY, titleFont, TEXT, "left");
-      if (X.title) drawText(X.title, (P.x0 + P.x1) / 2, H - 5 - F.title / 2, titleFont, TEXT, "center");
+      if (Y.title) drawRich(Y.title, pad + 2, P.titleY, F.title, 500, TEXT, "left");
+      if (X.title) {                                       // centred under the plot, but never over the edge of the canvas
+        const half = richWidth(X.title, F.title, 500) / 2;
+        drawRich(X.title, clamp((P.x0 + P.x1) / 2, pad + 2 + half, Math.max(pad + 2 + half, W - pad - 2 - half)), H - pad - 5 - F.title / 2, F.title, 500, TEXT, "center");
+      }
 
       // ---- markers: a dot with a ring in the colour of the stage, and a little light around it
       items.forEach(function (it) {
@@ -1063,14 +1227,13 @@
         ctx.globalAlpha = 1;
       });
       if (legend) {
-        const labelFont = font("sans", F.label, 500);
         legend.rows.forEach(function (row, r) {
           const y = legend.inline ? P.titleY : P.legendY + r * 22 + 11;
-          const shift = legend.inline ? W - 4 - legend.width : 2;
+          const shift = legend.inline ? W - pad - 4 - legend.width : pad + 2;
           row.forEach(function (e) {
             ctx.globalAlpha = soft;
             drawKey(e.item, shift + e.x, y);
-            drawText(labelOf(e.item), shift + e.x + KEY + 6, y, labelFont, TEXT, "left");
+            drawRich(labelOf(e.item), shift + e.x + KEY + 6, y, F.label, 500, TEXT, "left");
             ctx.globalAlpha = 1;
           });
         });
@@ -1091,27 +1254,37 @@
     function hoverBox() {
       if (hover === null || !P) return null;
       const x = sx(clamp(hover, Math.min(X.lo, X.hi), Math.max(X.lo, X.hi))), rows = readoutRows();
-      const nameFont = font("sans", F.read, 400), numFont = font("mono", F.read, 500), unitFont = font("mono", F.read - 1, 400);
-      const head = X.short || X.label || "x", headValue = xText(hover), pad = 10, rowH = 20;
-      let w = textWidth(head, nameFont) + 10 + textWidth(headValue, numFont) + (X.unit ? 5 + textWidth(X.unit, unitFont) : 0);
+      const numFont = font("mono", F.read, 500), unitFont = font("mono", F.read - 1, 400);
+      const head = X.short || X.label || "x", headValue = xText(hover), inset = 10, rowH = 20;
+      let w = richWidth(head, F.read, 400) + 10 + textWidth(headValue, numFont) + (X.unit ? 5 + textWidth(X.unit, unitFont) : 0);
       const texts = rows.map(function (r) {
         const value = isFinite(r.y) ? (r.item.opts.format ? String(r.item.opts.format(r.y)) : valueText(Y, r.y)) : "\u2013";
-        const need = KEY + 6 + textWidth(r.label, nameFont) + 16 + textWidth(value, numFont) + (r.unit ? 5 + textWidth(r.unit, unitFont) : 0);
+        const need = KEY + 6 + richWidth(r.label, F.read, 400) + 16 + textWidth(value, numFont) + (r.unit ? 5 + textWidth(r.unit, unitFont) : 0);
         w = Math.max(w, need);
         return value;
       });
-      w = Math.ceil(w) + pad * 2;
-      const h = pad * 2 + rowH * (rows.length + 1) - 4 + (rows.length ? 5 : 0);
-      let bx = x + 14;
+      w = Math.ceil(w) + inset * 2;
+      const h = inset * 2 + rowH * (rows.length + 1) - 4 + (rows.length ? 5 : 0);
+      let bx = x + 14, by = P.y0 + 6;
       if (bx + w > W - 3) bx = x - 14 - w;
-      if (bx < 3) bx = x < W / 2 ? W - 3 - w : 3;         // too narrow for either side: the far corner
-      return { x: bx, y: P.y0 + 6, w: w, h: h, at: x, rows: rows, texts: texts, head: head, headValue: headValue,
-        pad: pad, rowH: rowH, nameFont: nameFont, numFont: numFont, unitFont: unitFont };
+      if (bx < 3) {
+        // too narrow for either side: the far corner. There the box may cover the crosshair, so
+        // it goes to the bottom of the plot when it would hide fewer of the dots there.
+        bx = clamp(x < W / 2 ? W - 3 - w : 3, 3, Math.max(3, W - 3 - w));
+        const low = P.y1 - 6 - h;
+        const hidden = function (top) {
+          return x > bx - 7 && x < bx + w + 7 ? rows.filter(function (r) { const y = sy(r.y); return y > top - 7 && y < top + h + 7; }).length : 0;
+        };
+        if (low > by && hidden(low) < hidden(by)) by = low;
+      }
+      by = clamp(by, 3, Math.max(3, H - 3 - h));          // never over the edge of the canvas
+      return { x: bx, y: by, w: w, h: h, at: x, rows: rows, texts: texts, head: head, headValue: headValue,
+        inset: inset, rowH: rowH, numFont: numFont, unitFont: unitFont };
     }
     function paintHover(box) {
       if (!box) return;
       const x = box.at, cx = crisp(x), rows = box.rows, texts = box.texts, bx = box.x, by = box.y, w = box.w, h = box.h;
-      const pad = box.pad, rowH = box.rowH, nameFont = box.nameFont, numFont = box.numFont, unitFont = box.unitFont, head = box.head, headValue = box.headValue;
+      const inset = box.inset, rowH = box.rowH, numFont = box.numFont, unitFont = box.unitFont, head = box.head, headValue = box.headValue;
       ctx.strokeStyle = rgba(INK, 0.5); ctx.lineWidth = hair(1);
       line(cx, P.y0, cx, P.y1 + 5);
       rows.forEach(function (r) {
@@ -1125,24 +1298,24 @@
       roundRect(bx, by, w, h, 9); ctx.fillStyle = "rgba(16,20,46,.98)"; ctx.fill();
       ctx.restore();
       roundRect(bx + 0.5, by + 0.5, w - 1, h - 1, 9); ctx.strokeStyle = "rgba(124,134,224,.45)"; ctx.lineWidth = 1; ctx.stroke();
-      let y = by + pad + rowH / 2 - 2;
-      const right = bx + w - pad;
+      let y = by + inset + rowH / 2 - 2;
+      const right = bx + w - inset;
       const value = function (text, unit, yy) {
         let xx = right;
         if (unit) { drawText(unit, xx, yy, unitFont, MUTE, "right"); xx -= textWidth(unit, unitFont) + 5; }
         drawText(text, xx, yy, numFont, INK, "right");
       };
-      drawText(head, bx + pad, y, nameFont, MUTE, "left");
+      drawRich(head, bx + inset, y, F.read, 400, MUTE, "left");
       value(headValue, X.unit, y);
       if (rows.length) {
         ctx.strokeStyle = "rgba(124,134,224,.25)"; ctx.lineWidth = hair(1);
-        line(bx + pad, crisp(y + rowH / 2 + 2), bx + w - pad, crisp(y + rowH / 2 + 2));
+        line(bx + inset, crisp(y + rowH / 2 + 2), bx + w - inset, crisp(y + rowH / 2 + 2));
         y += 5;
       }
       rows.forEach(function (r, i) {
         y += rowH;
-        drawKey(r.item, bx + pad, y);
-        drawText(r.label, bx + pad + KEY + 6, y, nameFont, rgba(INK, 0.82), "left");
+        drawKey(r.item, bx + inset, y);
+        drawRich(r.label, bx + inset + KEY + 6, y, F.read, 400, rgba(INK, 0.82), "left");
         value(texts[i], r.unit, y);
       });
     }
@@ -1160,17 +1333,26 @@
       const info = hover === null || !cols ? null : { x: hover, values: readoutRows().map(function (r) { return { name: r.name, label: r.label, y: r.y }; }) };
       if (calls) hoverCalls.forEach(function (f) { f(info); });
       if (info && hoverByKey) {
-        live.textContent = (X.short || X.label || "x") + " " + xText(hover) + (X.unit ? " " + X.unit : "") + ": " +
-          info.values.map(function (v) { return v.label + " " + valueText(Y, v.y); }).join(", ");
+        live.textContent = plain((X.short || X.label || "x") + " " + xText(hover) + (X.unit ? " " + X.unit : "") + ": " +
+          readoutRows().map(function (r) { return r.label + " " + (r.item.opts.format ? r.item.opts.format(r.y) : valueText(Y, r.y)) + (r.unit ? " " + r.unit : ""); }).join(", "));
       }
     }
     function pointerX(e) {
       const box = canvas.getBoundingClientRect();
       return xAt(clamp(e.clientX - box.left, P.x0, P.x1));
     }
-    function onMove(e) { if (P && (e.pointerType === "mouse" || e.buttons || e.pressure > 0)) setHover(pointerX(e), false); }
-    function onDown(e) { if (P) setHover(pointerX(e), false); }
-    function onLeave(e) { if (e.pointerType === "mouse") setHover(null, false); }
+    // A mouse or a pen moves the crosshair by hovering. A finger sets it with a tap and moves it
+    // with a horizontal drag (a vertical drag scrolls the page: touch-action: pan-y); it stays
+    // where the finger left it, until a tap somewhere else on the page takes it away.
+    let byFinger = false;
+    function onMove(e) { if (P && (e.pointerType !== "touch" || e.buttons || e.pressure > 0)) { byFinger = e.pointerType === "touch"; setHover(pointerX(e), false); } }
+    function onDown(e) { if (P) { byFinger = e.pointerType === "touch"; setHover(pointerX(e), false); } }
+    function onLeave(e) { if (e.pointerType !== "touch") setHover(null, false); }
+    function onOutside(e) {
+      if (hover === null || !byFinger || e.target === canvas) return;
+      if (group && group.plots.some(function (p) { return p.canvas === e.target; })) return;   // a linked chart: it takes over
+      setHover(null, false);
+    }
     function onKey(e) {
       if (!P) return;
       const span = P.x1 - P.x0, step = (e.shiftKey ? 10 : 1) * span / 100;
@@ -1188,19 +1370,23 @@
 
     // ---------------------------------------------------------------- when to draw
     function draw(now) {
-      busy = false;
+      busy = tweening = false;
       if (!fit()) return;
       autoRange(now);
       moveAxis(X, now); moveAxis(Y, now);
       fade(now);
       // Lay the chart out and place the labels; when a direct label finds no free place, do it
       // once more with a legend above the plot (unless the page said legend: false).
-      for (let pass = 0; pass < 2; pass++) {
+      // once more with a legend above the plot (unless the page said legend: false). A reference
+      // line whose label finds no clean place joins the legend in a further pass.
+      if (o.legend !== false && items.some(function (it) { return isLine(it) && it.opts.legend === true && labelOf(it); })) legendOn = true;
+      for (let pass = 0; pass < 5; pass++) {
         layout();
+        if (!fixedCss && legendRows !== extra) { extra = legendRows; fit(); layout(); }   // the canvas grows by the legend
         sample();
         update(now);
         planLabels(now);
-        if (!labelsFailed || legendOn || o.legend === false) break;
+        if (!labelsFailed) break;
         legendOn = true;
       }
       paint(now);
@@ -1228,9 +1414,9 @@
       const range = (a) => (a.label || "value") + " from " + short(a.min == null ? a.lo : a.min) + " to " + short(a.max == null ? a.hi : a.max) + (a.unit ? " " + a.unit : "");
       const names = (kind) => items.filter(function (it) { return it.kind === kind && it.opts.label; }).map(function (it) { return it.opts.label; });
       const curves = names("curve"), lines = names("hline").concat(names("vline"));
-      return "Chart. Horizontal axis: " + range(X) + (X.log ? ", logarithmic" : "") + ". Vertical axis: " + range(Y) + (Y.log ? ", logarithmic" : "") + "." +
+      return plain("Chart. Horizontal axis: " + range(X) + (X.log ? ", logarithmic" : "") + ". Vertical axis: " + range(Y) + (Y.log ? ", logarithmic" : "") + "." +
         (curves.length ? " Curves: " + curves.join(", ") + "." : "") + (lines.length ? " Reference lines: " + lines.join(", ") + "." : "") +
-        " Arrow keys move a crosshair that reads the values.";
+        " Arrow keys move a crosshair that reads the values.");
     }
     api.describe = function (text) { described = true; canvas.setAttribute("aria-label", text); return api; };
     // The same numbers as a table: plot.table(9) returns a <table> with 9 rows, kept up to date.
@@ -1245,11 +1431,11 @@
       tables.forEach(function (t) {
         autoRange();
         const curves = items.filter(function (it) { return it.kind === "curve" && it.stroke && it.opts.readout !== false && it.opts.label; });
-        const cell = function (tag, text) { const c = document.createElement(tag); c.textContent = text; return c; };
+        const cell = function (tag, text) { const c = document.createElement(tag); c.textContent = plain(text); return c; };
         const unit = (u) => (u ? " (" + u + ")" : "");
         t.el.textContent = "";
         const head = t.el.createTHead().insertRow();
-        head.append(cell("th", (X.short || X.label || "x") + unit(X.unit)));
+        head.append(cell("th", (X.label || X.short || "x") + unit(X.unit)));
         curves.forEach(function (it) { head.append(cell("th", it.opts.label + unit(it.opts.unit == null ? Y.unit : it.opts.unit))); });
         const body = t.el.createTBody(), a = X.log ? Math.log10(X.min) : X.min, b = X.log ? Math.log10(X.max) : X.max;
         for (let i = 0; i < t.rows; i++) {
@@ -1264,24 +1450,31 @@
     api.onHover = function (f) { hoverCalls.push(f); return api; };
     // Put the crosshair at x (null takes it away) without calling plot.onHover: for linking two charts.
     api.hover = function (x) { hover = x === null || x === undefined ? null : x; hoverByKey = false; hoverShown = hover; invalidate(); return api; };
-    api.redraw = function () { widths.clear(); changed(true); return api; };
+    api.redraw = function () { widths.clear(); runCache.clear(); changed(true); return api; };
     api.destroy = function () {
       destroyed = true;
       cancelAnimationFrame(raf); clearTimeout(tableTimer);
       if (resizer) resizer.disconnect();
       if (watcher) watcher.disconnect();
       window.removeEventListener("resize", invalidate);
+      document.removeEventListener("pointerdown", onOutside, true);
       ["pointermove", "pointerdown", "pointerleave", "keydown", "blur"].forEach(function (type, i) {
         canvas.removeEventListener(type, [onMove, onDown, onLeave, onKey, onBlur][i]);
       });
       live.remove();
     };
     api.canvas = canvas;
+    // For tests: where the labels sit in the last picture, and the rectangle of the plot.
+    api._layout = function () {
+      return { plot: P && { x0: P.x0, y0: P.y0, x1: P.x1, y1: P.y1 }, width: W, height: H, legend: !!legend, fonts: F, x: [X.lo, X.hi], y: [Y.lo, Y.hi],
+        labels: labels.map(function (L) { return { name: L.name, text: L.text, x: L.x, y: L.y, w: L.w, h: L.h, ink: L.ink, alpha: L.alpha }; }) };
+    };
     api._join = function (g) { group = g; changed(true); };
 
     // ---------------------------------------------------------------- start
     addStyle();
     canvas.classList.add("plot");
+    if (alone) canvas.classList.add("plot-alone");
     canvas.setAttribute("role", "img");
     canvas.setAttribute("aria-roledescription", "chart");
     if (!canvas.hasAttribute("tabindex")) canvas.tabIndex = 0;
@@ -1298,6 +1491,7 @@
     canvas.addEventListener("pointermove", onMove);
     canvas.addEventListener("pointerdown", onDown);
     canvas.addEventListener("pointerleave", onLeave);
+    document.addEventListener("pointerdown", onOutside, true);
     canvas.addEventListener("keydown", onKey);
     canvas.addEventListener("blur", onBlur);
     window.addEventListener("resize", invalidate);        // also when the visitor zooms the page

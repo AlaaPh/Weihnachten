@@ -5,7 +5,7 @@
 // direct laser writing: a substrate, a volume of liquid resist, a laser with its real cone, written
 // lines with the cross-section of a voxel, a dose isosurface, labels and a scale bar.
 //
-//     const stage = await Stage3D.create(canvas, { size: 12, target: [0, 0, 1.5] });
+//     const stage = await Stage3D.create(canvas, { size: [12, 4], target: [0, 0, 1.5] });
 //     stage.substrate({ shape: "disc", size: 12 });
 //     const lines = stage.lines({ width: 0.26, height: 0.62 });
 //     lines.add([-2, 0, 0.31], [2, 0, 0.31]);
@@ -46,7 +46,7 @@
     polymerShade: "#7078e8", // ... and in its own shade: a cool white with a violet shadow
     hot: "#ffeef2",          // resist the focus has just exposed: pink-white
     latent: "#b0965c",       // exposed but still inside the liquid resist: a faint amber
-    glass: "#8792f0",        // glass: a faint blue-violet
+    glass: "#a3aef8",        // glass: a faint blue-violet
     gold: [1.0, 0.766, 0.336],     // metals: the reflectance at normal incidence, linear RGB
     silver: [0.972, 0.96, 0.915],
     silicon: [0.33, 0.34, 0.4],
@@ -140,7 +140,7 @@
   // with its opacity), so "glassy" rewrites the last step of the shader: the body is blended in by
   // its opacity, more at grazing angles (the rim that makes a volume readable), and the
   // reflections are added on top.
-  function glassy(material, rim) {
+  function glassy(material, rim, mirror, tint) {
     material.transparent = true;
     material.depthWrite = false;
     material.premultipliedAlpha = true; // the colour below is already multiplied by its coverage
@@ -154,12 +154,17 @@
         .replace("#include <opaque_fragment>", [
           "float gFacing = saturate( abs( dot( normal, normalize( vViewPosition ) ) ) );",
           "float gBody = saturate( diffuseColor.a * uBody * ( 1.0 + " + rim.toFixed(2) + " * pow( 1.0 - gFacing, 3.0 ) ) );",
-          "vec3 gMirror = totalSpecular * min( 1.0, uBody * 4.0 );",
-          "gl_FragColor = vec4( ( totalDiffuse + totalEmissiveRadiance ) * gBody + gMirror, saturate( gBody + max( gMirror.r, max( gMirror.g, gMirror.b ) ) ) );",
+          "vec3 gMirror = totalSpecular * " + mirror.toFixed(2) + " * min( 1.0, uBody * 4.0 );",
+          "// a clear body has the colour of what it lets through, whatever the lamps do: mostly its own",
+          "// colour, with a little of the light on it so that its faces differ",
+          "// (" + tint.toFixed(2) + ": the picture is mixed in linear light, where a pale colour at a tenth of",
+          "// full coverage would look far denser than the same on a web page)",
+          "vec3 gTint = mix( diffuseColor.rgb, totalDiffuse, 0.35 ) * " + tint.toFixed(2) + " + totalEmissiveRadiance;",
+          "gl_FragColor = vec4( gTint * gBody + gMirror, saturate( gBody + max( gMirror.r, max( gMirror.g, gMirror.b ) ) ) );",
         ].join("\n"))
         .replace("#include <premultiplied_alpha_fragment>", "");
     };
-    material.customProgramCacheKey = function () { return "s3d-glassy-" + rim; };
+    material.customProgramCacheKey = function () { return "s3d-glassy-" + [rim, mirror, tint].join("-"); };
     return material;
   }
   function standard(base, o) { return new T.MeshStandardMaterial(Object.assign(base, o || {})); }
@@ -170,9 +175,9 @@
     // Exposed resist that still sits in the liquid: its refractive index differs from the liquid's
     // by a few hundredths only, so it is faint.
     latent(o) { return standard({ color: color("latent"), roughness: 0.9, metalness: 0, envMapIntensity: 0.5 }, o); },
-    glass(o) { return glassy(standard({ color: color("glass"), roughness: 0.06, metalness: 0, opacity: 0.1 }, o), 2.2); },
-    resist(o) { return glassy(standard({ color: color("resist"), roughness: 0.16, metalness: 0, opacity: 0.11 }, o), 1.6); },
-    gold(o) { return standard({ color: color(LOOK.gold), roughness: 0.3, metalness: 1 }, o); },
+    glass(o) { return glassy(standard({ color: color("glass"), roughness: 0.06, metalness: 0, opacity: 0.1 }, o), 2.2, 0.3, 0.3); },
+    resist(o) { return glassy(standard({ color: color("resist"), roughness: 0.16, metalness: 0, opacity: 0.11 }, o), 1.6, 0.4, 0.42); },
+    gold(o) { return standard({ color: color(LOOK.gold), roughness: 0.36, metalness: 1 }, o); },
     silver(o) { return standard({ color: color(LOOK.silver), roughness: 0.28, metalness: 1 }, o); },
     // A polished wafer: a dark, slightly blue mirror.
     silicon(o) { return standard({ color: color(LOOK.silicon), roughness: 0.2, metalness: 1 }, o); },
@@ -180,6 +185,7 @@
   Object.keys(materials).forEach(function (name) {
     const make = materials[name];
     materials[name] = function (o) {
+      if (!T && !hasWebGL()) return blackHole(); // the stage is a stub (see "without WebGL"): so is its material
       if (!T) throw new Error("Stage3D.materials can be used once Stage3D.create() has resolved");
       const m = make(o);
       m.name = name;
@@ -259,6 +265,8 @@
     "uniform float uWaist;     // the cone is never drawn thinner than this",
     "uniform float uLength;    // the cone is drawn this far towards the objective ...",
     "uniform float uBeyond;    // ... and this far past the focus",
+    "uniform float uFade;      // from this share of the length on it fades out (1: it ends sharply)",
+    "uniform float uFalloff;   // how fast the cone gets fainter away from the focus",
     "uniform vec4 uPiece[4];   // per piece: tan(half angle) squared, apex, start and end along the axis",
     "uniform int uPieces;",
     "varying vec2 vUv;",
@@ -312,8 +320,8 @@
     "      if ( A > 0.0 ) { u0 = max( ta, lo ); u1 = min( tb, hi ); }",
     "      else { u1 = min( tb, lo ); w0 = max( ta, hi ); w1 = tb; }",
     "    }",
-    "    for ( int half = 0; half < 2; half ++ ) {",
-    "      float a = half == 0 ? u0 : w0, b = half == 0 ? u1 : w1;",
+    "    for ( int part = 0; part < 2; part ++ ) {",
+    "      float a = part == 0 ? u0 : w0, b = part == 0 ? u1 : w1;",
     "      if ( b <= a ) continue;",
     "      float dt = ( b - a ) / 8.0;",
     "      for ( int i = 0; i < 8; i ++ ) {",
@@ -323,14 +331,16 @@
     "        float rho = min( length( op + t * dp ) / radius, 1.0 );",
     "        // how bright a line straight across the cone would be at this distance from the focus",
     "        float far = s > 0.0 ? s / uLength : - s / uBeyond;",
-    "        float across = pow( 1.0 + 8.0 * abs( s ) / uLength, - 1.2 ) * ( 1.0 - smoothstep( 0.45, 1.0, far ) );",
+    "        float across = pow( 1.0 + 8.0 * abs( s ) / uLength, - uFalloff ) * ( 1.0 - smoothstep( s > 0.0 ? uFade : 0.45, 1.0001, far ) );",
     "        beam += across * ( 0.7 + 0.9 * rho * rho * rho * rho ) / ( 2.0 * radius ) * dt;",
     "      }",
     "    }",
     "  }",
     "  // a bright centre goes towards white, as an overexposed laser spot does",
     "  vec3 light = uColor * ( core + uBeam * beam ) + vec3( 1.0, 0.86, 0.9 ) * 0.22 * core * core / ( 1.0 + core );",
-    "  gl_FragColor = vec4( light, 0.0 );",
+    "  // towards the edge of the picture the cone fades out, so that it never ends in a hard line",
+    "  vec2 rim = smoothstep( vec2( 0.0 ), vec2( 0.07, 0.12 ), min( vUv, 1.0 - vUv ) );",
+    "  gl_FragColor = vec4( light * mix( rim.x * rim.y, 1.0, min( 1.0, core ) ), 0.0 );",
     "}",
   ].join("\n");
 
@@ -432,7 +442,7 @@
         tDepth: { value: null }, uProjInv: { value: new T.Matrix4() }, uCamWorld: { value: new T.Matrix4() },
         uFocus: { value: new T.Vector3() }, uAxis: { value: new T.Vector3(0, 0, -1) }, uColor: { value: new T.Color() },
         uVox: { value: new T.Vector3(1, 1, 1) }, uCore: { value: 0 }, uBeam: { value: 0 }, uWaist: { value: 0.1 },
-        uLength: { value: 1 }, uBeyond: { value: 1 },
+        uLength: { value: 1 }, uBeyond: { value: 1 }, uFade: { value: 0.45 }, uFalloff: { value: 1.2 },
         uPiece: { value: [new T.Vector4(), new T.Vector4(), new T.Vector4(), new T.Vector4()] }, uPieces: { value: 0 },
       }, true);
       this.bright = pass(BRIGHT_FRAGMENT, { tMap: { value: null }, uTexel: { value: new T.Vector2() }, uThreshold: { value: 1 } });
@@ -546,6 +556,10 @@
     ".s3d-status{left:16px;display:flex;align-items:center;gap:9px;line-height:1.3;max-width:calc(100% - 190px)}",
     ".s3d-status::before{content:\"\";flex:none;width:8px;height:8px;border-radius:50%;background:var(--dot,#8f97ff);box-shadow:0 0 8px var(--dot,#8f97ff)}",
     ".s3d-status:empty{display:none}",
+    // on a narrow canvas (a phone) the status line gets the whole width and the scale bar moves to the top
+    ".s3d-narrow .s3d-status{left:12px;bottom:10px;max-width:calc(100% - 24px);font-size:11.5px}",
+    ".s3d-narrow .s3d-bar{bottom:auto;top:12px;right:12px;font-size:11.5px}",
+    ".s3d-narrow .s3d-label{font-size:12px}",
     ".s3d-notice{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;font:400 15px/1.5 var(--sans,system-ui,sans-serif);color:#9ba2c4}",
   ].join("\n");
   function addStyle() {
@@ -609,7 +623,7 @@
       this.unitScale = pick(o.unitScale, 1); // how many `units` one length unit of the scene is
       const dom = mount(canvas);
       this.wrap = dom.wrap; this.over = dom.over;
-      this._labels = []; this._lasers = []; this._kit = []; this._layers = []; this._frame = [];
+      this._labels = []; this._lasers = []; this._kit = []; this._layers = []; this._frame = []; this._drawn = [];
       this._materials = new Map();
 
       // ---- the renderer. The scene is drawn off-screen (see Pipeline), so the canvas itself
@@ -626,7 +640,9 @@
       renderer.shadowMap.type = T.PCFShadowMap;
       renderer.shadowMap.autoUpdate = false;   // only when the content changed, not when the camera turned
       this.pipeline = new Pipeline(renderer);
-      this.look = { bloom: pick(o.bloom, 0.7), threshold: 1.0, exposure: pick(o.exposure, 1) };
+      // Only what shines by itself glows: the focus and a line just exposed are 12 to 14 times
+      // brighter than white, the reflection of a lamp on gold a few times.
+      this.look = { bloom: pick(o.bloom, 0.7), threshold: pick(o.bloomThreshold, 4), exposure: pick(o.exposure, 1) };
 
       // ---- the scene and its light
       const scene = this.scene = new T.Scene();
@@ -635,8 +651,7 @@
       scene.environmentIntensity = pick(o.ambient, 1);
 
       // ---- what is in view: the region to fit and the point to look at
-      const size = pick(o.size, 10);
-      this.radius = Array.isArray(size) ? 0.5 * Math.hypot(size[0], size[1], size[2] || 0) : size / 2;
+      this._region(pick(o.size, 10), true);
       const orbit = o.orbit === undefined || o.orbit === true ? {} : o.orbit;
       this.orbit = orbit ? Object.assign({ minElevation: -8, maxElevation: 89, minZoom: 0.5, maxZoom: 8, wheel: "active" }, orbit) : null;
       this.home = { azimuth: pick(o.azimuth, 30), elevation: pick(o.elevation, 22), zoom: pick(o.zoom, 1), target: v3(o.target || [0, 0, 0]).clone() };
@@ -674,6 +689,7 @@
       this._bar = null;
       if (o.scaleBar !== false) {
         this._bar = el("div", "s3d-bar", this.over);
+        this._bar.style.visibility = "hidden";   // until the first picture says how long it is
         this._barText = el("span", "", this._bar);
         this._barLine = el("i", "", this._bar);
       }
@@ -688,7 +704,8 @@
       // _dirty: the content changed (run the callbacks, draw, renew the shadows);
       // _redraw: only the view or the size changed (draw)
       this._dirty = true; this._redraw = true; this._content = true; this._inFrame = false;
-      this._moving = false; this._touched = -1e9;
+      this._moving = false; this._touched = -1e9; this._shadowed = -1e9; this._late = 0;
+      this._shown = false;                     // has a first picture been drawn?
       this._disposed = false;
       const box = canvas.closest(".animation") || document;
       this._button = box.querySelector("[data-play]");
@@ -698,6 +715,8 @@
 
       this._watch();
       if (this.orbit) this._hands();
+      // the fonts of the site may arrive after the first picture: the labels are measured again
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (this._disposed) return; this._labels.forEach(function (l) { l.w = 0; }); this._look(); });
       this._request();
     }
 
@@ -715,6 +734,9 @@
       else { this._dirty = true; this._request(); }
       return this;
     }
+    // fn() runs after every picture that was drawn, also when only the view changed (a drag, a
+    // new size): the place to move overlays of your own with stage.project().
+    onDraw(fn) { this._drawn.push(fn); this._look(); return this; }
     play() { this.playing = true; this._label(); this._last = null; this._request(); return this; }
     pause() { this.playing = false; this._label(); return this; }
     setTime(t) { this.time = Math.max(0, t); return this.invalidate(); }
@@ -723,13 +745,21 @@
       this._button.textContent = this.playing ? "Pause" : "Play";
       this._button.dataset.state = this.playing ? "playing" : "paused";
     }
+    // The view or the overlay changed (not the content): draw, without renewing the shadows.
+    _look() {
+      if (this._inFrame) this._again = true; // asked from inside a callback: it is this very frame
+      else { this._redraw = true; this._request(); }
+    }
     _request() {
-      if (this._raf || this._disposed || !this._inView) return;
+      // out of view nothing is drawn, except the very first picture (like Anim.loop: a page that
+      // is printed, or captured as a whole, shows every stage)
+      if (this._raf || this._disposed || (!this._inView && this._shown)) return;
       this._raf = requestAnimationFrame((now) => this._tick(now));
     }
     _tick(now) {
       this._raf = 0;
       if (this._disposed) return;
+      if (!this._inView && this._shown) { this._last = null; return; } // scrolled away since this frame was asked for
       // A long gap (the tab was in the background) counts as a tenth of a second, not as a jump.
       const dt = this._last === null ? 0 : Math.min(0.1, (now - this._last) / 1000);
       this._last = now;
@@ -749,6 +779,7 @@
       // Go on while something moves; otherwise rest until someone asks (invalidate, a drag, Play).
       if ((this.playing && (this._frame.length || this.autoRotate)) || this._moving || this._dirty || this._redraw) this._request();
       else this._last = null;
+      if (!this._inView) this._last = null;
     }
     // Rest while scrolled out of view; follow the size of the element.
     _watch() {
@@ -764,7 +795,14 @@
         this._ro.observe(this.canvas);
       }
       this._onLost = (e) => { e.preventDefault(); };
-      this._onRestored = () => { this.pipeline.release(); this.invalidate(); };
+      this._onRestored = () => {
+        // Everything on the graphics card is gone. three.js sends geometry and pictures again by
+        // itself when they are next used; only the studio, which was drawn once, is drawn anew.
+        // (The old one is not disposed: its memory went with the old context.)
+        this._studio = studio(this.renderer);
+        this.scene.environment = this._studio.texture;
+        this.invalidate();
+      };
       this.canvas.addEventListener("webglcontextlost", this._onLost);
       this.canvas.addEventListener("webglcontextrestored", this._onRestored);
     }
@@ -780,12 +818,47 @@
       if (view.elevation !== undefined) g.elevation = view.elevation;
       if (view.zoom !== undefined) g.zoom = view.zoom;
       if (view.target) g.target.copy(v3(view.target));
-      if (view.size !== undefined) this.radius = Array.isArray(view.size) ? 0.5 * Math.hypot(view.size[0], view.size[1], view.size[2] || 0) : view.size / 2;
-      if (jump) { const v = this.view; v.azimuth = g.azimuth; v.elevation = g.elevation; v.zoom = g.zoom; v.target.copy(g.target); }
-      this._redraw = true; this._request();
+      if (view.size !== undefined) this._region(view.size, jump);
+      if (jump) { const v = this.view; v.azimuth = g.azimuth; v.elevation = g.elevation; v.zoom = g.zoom; v.target.copy(g.target); Object.assign(this.region, this.goalRegion); }
+      this._look();
       return this;
     }
     resetView() { return this.setView(this.home); }
+    // The region that must fit in the picture, around the point the camera looks at:
+    //   a number      a ball of this diameter
+    //   [d, h]        an upright cylinder: diameter d, height h (a disc with what stands on it)
+    //   [x, y, z]     a box
+    // The camera turns around the z axis, so a box is fitted as the cylinder around it.
+    _region(size, jump) {
+      let g;
+      if (!Array.isArray(size)) g = { ball: true, r: size / 2, h: size / 2 };
+      else if (size.length === 2) g = { ball: false, r: size[0] / 2, h: size[1] / 2 };
+      else g = { ball: false, r: 0.5 * Math.hypot(size[0], size[1]), h: (size[2] || 0) / 2 };
+      this.goalRegion = g;                       // the view glides there (see _eye)
+      if (jump || !this.region) this.region = Object.assign({}, g);
+      this.region.ball = g.ball;
+      // the radius of the ball around the region: a measure for "the size of the scene"
+      this.radius = g.ball ? g.r : Math.hypot(g.r, g.h);
+    }
+    // How far the eye must be for the region to fit, seen from the elevation el (radians), with
+    // tanV and tanH the tangents of half the opening angle of the camera, up and across. For
+    // every point of the two rims of the cylinder: it is seen inside the picture when
+    // |y| <= (distance - z) tanV, with y up in the picture and z towards the eye.
+    _fit(el, tanV, tanH) {
+      const g = this.region, margin = 1.07;
+      if (g.ball) return g.r * margin / Math.sin(Math.atan(Math.min(tanV, tanH)));
+      const sin = Math.sin(el), cos = Math.cos(el);
+      let d = 0;
+      for (let i = 0; i < 24; i++) {
+        const phi = (i / 24) * 2 * Math.PI, x = g.r * Math.cos(phi), y = g.r * Math.sin(phi);
+        for (let side = -1; side <= 1; side += 2) {
+          const z = side * g.h;
+          const up = y * sin + z * cos, toEye = -y * cos + z * sin;
+          d = Math.max(d, Math.abs(up) * margin / tanV + toEye, Math.abs(x) * margin / tanH + toEye);
+        }
+      }
+      return d;
+    }
     // Ease the view towards its goal and add the slow turn. True while it is still moving.
     _eye(dt) {
       const v = this.view, g = this.goal;
@@ -793,10 +866,12 @@
         g.azimuth += this.autoRotate * dt; v.azimuth += this.autoRotate * dt;
       }
       const k = 1 - Math.exp(-dt * 14);
-      const far = Math.abs(g.azimuth - v.azimuth) + Math.abs(g.elevation - v.elevation) + Math.abs(Math.log(g.zoom / v.zoom)) * 40 + v.target.distanceTo(g.target) / this.radius * 40;
+      const now = this.region, to = this.goalRegion;
+      const far = Math.abs(g.azimuth - v.azimuth) + Math.abs(g.elevation - v.elevation) + Math.abs(Math.log(g.zoom / v.zoom)) * 40 + v.target.distanceTo(g.target) / this.radius * 40
+        + (Math.abs(to.r - now.r) + Math.abs(to.h - now.h)) / this.radius * 40;
       if (far < 0.02 || dt === 0) {
         const jumped = far > 0;
-        if (far < 0.02) { v.azimuth = g.azimuth; v.elevation = g.elevation; v.zoom = g.zoom; v.target.copy(g.target); }
+        if (far < 0.02) { v.azimuth = g.azimuth; v.elevation = g.elevation; v.zoom = g.zoom; v.target.copy(g.target); now.r = to.r; now.h = to.h; }
         this._moving = far >= 0.02;
         return jumped || (this.autoRotate && this.playing);
       }
@@ -804,6 +879,7 @@
       v.elevation += (g.elevation - v.elevation) * k;
       v.zoom *= Math.pow(g.zoom / v.zoom, k);
       v.target.lerp(g.target, k);
+      now.r += (to.r - now.r) * k; now.h += (to.h - now.h) * k;
       this._moving = true;
       return true;
     }
@@ -812,20 +888,20 @@
       const v = this.view, cam = this.camera, aspect = w / h;
       const az = v.azimuth * RAD, el = v.elevation * RAD;
       const dir = new T.Vector3(Math.sin(az) * Math.cos(el), -Math.cos(az) * Math.cos(el), Math.sin(el));
-      const r = this.radius * 1.04;
       if (cam.isPerspectiveCamera) {
-        // far enough for a sphere of the region's radius to fit, in the narrower direction
-        const half = Math.atan(Math.tan((this.fov / 2) * RAD) * Math.min(1, aspect));
-        const d = r / Math.sin(half) / v.zoom;
+        // as near as the region allows: it fills the picture from whatever height it is seen
+        const tanV = Math.tan((this.fov / 2) * RAD);
+        const d = this._fit(el, tanV, tanV * aspect) / v.zoom;
         cam.fov = this.fov; cam.aspect = aspect;
-        cam.near = d * 0.02; cam.far = d + this.radius * 8;
+        cam.near = d * 0.02; cam.far = d + this.radius * 12;
         cam.position.copy(v.target).addScaledVector(dir, d);
-        this.pxPerUnit = (h / 2) / (d * Math.tan((this.fov / 2) * RAD));
+        this.pxPerUnit = (h / 2) / (d * tanV);
       } else {
-        const halfH = r / v.zoom / Math.min(1, aspect);
+        // without perspective the distance does not matter: the same fit with a far, narrow camera
+        const far = 1e4 * this.radius, halfH = this._fit(el, 1 / far, aspect / far) / far / v.zoom;
         cam.left = -halfH * aspect; cam.right = halfH * aspect; cam.top = halfH; cam.bottom = -halfH;
-        cam.near = 0.01; cam.far = this.radius * 16;
-        cam.position.copy(v.target).addScaledVector(dir, this.radius * 8);
+        cam.near = 0.01; cam.far = this.radius * 24;
+        cam.position.copy(v.target).addScaledVector(dir, this.radius * 12);
         this.pxPerUnit = (h / 2) / halfH;
       }
       cam.up.set(0, 0, 1);
@@ -839,7 +915,7 @@
     _hands() {
       const c = this.canvas, o = this.orbit, g = this.goal;
       const pointers = new Map();
-      let pinch = 0, active = false;
+      let pinch = 0, active = false, held = null, moved = 0;
       c.classList.add("s3d-turn");
       if (!c.hasAttribute("tabindex")) c.tabIndex = 0;
       const touch = () => { this._touched = performance.now(); this._redraw = true; this._request(); };
@@ -853,6 +929,7 @@
         if (e.pointerType === "mouse" && e.button !== 0) return;
         pointers.set(e.pointerId, [e.clientX, e.clientY]);
         try { c.setPointerCapture(e.pointerId); } catch (err) { /* the pointer is gone already */ }
+        if (pointers.size === 1) { held = { azimuth: g.azimuth, elevation: g.elevation, zoom: g.zoom }; moved = 0; }
         active = true; this._drag = true; pinch = 0;
         c.classList.add("s3d-turning");
         touch();
@@ -862,8 +939,13 @@
         if (!was) return;
         pointers.set(e.pointerId, [e.clientX, e.clientY]);
         if (pointers.size === 1) {
-          g.azimuth -= (e.clientX - was[0]) * 0.4;
-          g.elevation += (e.clientY - was[1]) * 0.4;
+          // A finger first has to travel a little: if it is on its way down the page, the browser
+          // takes the gesture over within these few pixels (and says so with pointercancel).
+          moved += Math.abs(e.clientX - was[0]) + Math.abs(e.clientY - was[1]);
+          if (e.pointerType !== "touch" || moved > 12) {
+            g.azimuth -= (e.clientX - was[0]) * 0.4;
+            g.elevation += (e.clientY - was[1]) * 0.4;
+          }
         } else if (pointers.size === 2) {
           const p = Array.from(pointers.values()), d = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]);
           if (pinch > 0 && d > 0) g.zoom *= d / pinch;
@@ -877,7 +959,8 @@
         if (!pointers.size) { this._drag = false; c.classList.remove("s3d-turning"); }
       };
       on("pointerup", release);
-      on("pointercancel", release);
+      // the browser took the gesture over to scroll the page: the scene stays as it was
+      on("pointercancel", (e) => { if (held && pointers.size === 1) { Object.assign(g, held); touch(); } release(e); });
       on("pointerleave", (e) => { if (e.pointerType === "mouse" && !pointers.size) active = false; });
       on("blur", () => { active = false; });
       on("wheel", (e) => {
@@ -919,9 +1002,20 @@
       this._layers.sort(function (a, b) { return Math.abs(eyeZ - b.z) - Math.abs(eyeZ - a.z); });
       for (let i = 0; i < this._layers.length; i++) this._layers[i].objects.forEach(function (obj) { obj.renderOrder = 10 + i; });
 
-      if (this._content) { this.renderer.shadowMap.needsUpdate = true; this._content = false; }
+      // The shadows are drawn again only when the content changed, and for a very large batch of
+      // lines (which has to be drawn twice for it) at most six times a second.
+      if (this._content) {
+        const now = performance.now();
+        let cost = 0;
+        for (let i = 0; i < this._kit.length; i++) if (this._kit[i].shadowCost) cost += this._kit[i].shadowCost();
+        if (cost > 300000 && now - this._shadowed < 160) {
+          if (!this._late) this._late = setTimeout(() => { this._late = 0; this._look(); }, 170);
+        } else { this.renderer.shadowMap.needsUpdate = true; this._content = false; this._shadowed = now; }
+      }
       this.pipeline.render(this.scene, this.camera, this._lasers, this.look);
+      this._shown = true;
       this._overlay(w, h);
+      for (let i = 0; i < this._drawn.length; i++) this._drawn[i]();
     }
 
     // Where a point of the scene is on the canvas: { x, y } in CSS pixels from the top left
@@ -933,31 +1027,44 @@
       return { x: x, y: y, depth: q.z, visible: q.z > -1 && q.z < 1 && x >= 0 && x <= w && y >= 0 && y <= h };
     }
     _overlay(w, h) {
+      this.over.classList.toggle("s3d-narrow", w < 520);
       if (this._bar) {
         // The bar is exact at the distance of the point the camera looks at. With the default
         // perspective, nearer things are drawn a little larger, farther ones a little smaller.
         const length = roundLength(clamp(w * 0.2, 64, 150) / this.pxPerUnit * this.unitScale);
         this._barLine.style.width = (length / this.unitScale * this.pxPerUnit).toFixed(1) + "px";
         const text = lengthText(length, this.units);
-        if (this._barText.textContent !== text) this._barText.textContent = text;
+        if (this._barText.textContent !== text) { this._barText.textContent = text; this._bar.style.visibility = ""; }
       }
+      // labels keep clear of the strip at the bottom that holds the status line and the scale bar
+      const floor = h - 4 - (this._statusText || (this._bar && w >= 520) ? 34 : 0);
       let path = "", dots = "";
       for (let i = 0; i < this._labels.length; i++) {
         const l = this._labels[i], at = this.project(l.point);
-        const show = l.visible && at.depth > -1 && at.depth < 1 && at.x > -40 && at.x < w + 40 && at.y > -40 && at.y < h + 40;
+        const show = l.visible && w >= l.minWidth && at.depth > -1 && at.depth < 1 && at.x > -40 && at.x < w + 40 && at.y > -40 && at.y < h + 40;
         l.node.style.display = show ? "" : "none";
         if (!show) continue;
-        let x = at.x, y = at.y, tx = "-50%", ty = "-135%";
+        if (!l.w) { l.w = l.node.offsetWidth; l.h = l.node.offsetHeight; }
+        // the top left corner of the text; it never leaves the picture
+        let x = at.x - l.w / 2, y = at.y - l.h * 1.35;
         if (l.leader) {
-          // the leader runs from the point to the nearest side of the text
-          x += l.leader[0]; y += l.leader[1];
-          const flat = Math.abs(l.leader[0]) >= Math.abs(l.leader[1]) * 0.6;
-          tx = flat ? (l.leader[0] > 0 ? "6px" : "calc(-100% - 6px)") : "-50%";
-          ty = flat ? "-50%" : (l.leader[1] > 0 ? "4px" : "calc(-100% - 4px)");
-          path += "M" + at.x.toFixed(1) + " " + at.y.toFixed(1) + "L" + x.toFixed(1) + " " + y.toFixed(1);
+          // The leader runs from the point to the nearest side of the text. Where the text would
+          // leave the picture, it moves above or below the end of the leader, or the leader is turned.
+          let dx = l.leader[0], dy = l.leader[1];
+          let flat = Math.abs(dx) >= Math.abs(dy) * 0.6;   // the text stands beside the end of the leader, not above or below it
+          if (flat && ((dx > 0 && at.x + dx + 6 + l.w > w - 4) || (dx < 0 && at.x + dx - 6 - l.w < 4))) {
+            flat = false; dx *= 0.4;                       // no room beside it: above or below instead
+            if (Math.abs(dy) < 20) dy = dy > 0 ? 22 : -22;
+          }
+          if ((dy < 0 && at.y + dy - l.h < 4) || (dy > 0 && at.y + dy + l.h > floor)) dy = -dy;
+          const ex = at.x + dx, ey = at.y + dy;
+          x = flat ? (dx > 0 ? ex + 6 : ex - 6 - l.w) : ex - l.w / 2;
+          y = flat ? ey - l.h / 2 : (dy > 0 ? ey + 4 : ey - 4 - l.h);
+          path += "M" + at.x.toFixed(1) + " " + at.y.toFixed(1) + "L" + ex.toFixed(1) + " " + ey.toFixed(1);
           dots += '<circle cx="' + at.x.toFixed(1) + '" cy="' + at.y.toFixed(1) + '" r="2.2"/>';
         }
-        l.node.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px) translate(" + tx + "," + ty + ")";
+        x = clamp(x, 4, Math.max(4, w - l.w - 4)); y = clamp(y, 4, Math.max(4, floor - l.h));
+        l.node.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)";
       }
       const svg = '<path d="' + path + '"/>' + dots;
       if (svg !== this._svgText) { this._svg.innerHTML = svg; this._svgText = svg; }
@@ -966,6 +1073,7 @@
     // look ("laser", "resist", "accent" ...) or any CSS colour: what is happening right now.
     status(text, dot) {
       if (this._status.textContent !== text) this._status.textContent = text;
+      this._statusText = text;
       this._status.style.setProperty("--dot", LOOK[dot] && typeof LOOK[dot] === "string" ? LOOK[dot] : dot || LOOK.accent);
       return this;
     }
@@ -991,10 +1099,12 @@
     lines(o) { return this._add(new Lines(this, o || {})); }
     spheres(o) { return this._add(new Spheres(this, o || {})); }
     isosurface(field, dims, iso, bounds, o) { return this._add(new Isosurface(this, field, dims, iso, bounds, o || {})); }
-    label(point, text, o) { const l = new Label(this, point, text, o || {}); this._labels.push(l); this._redraw = true; this._request(); return l; }
+    label(point, text, o) { const l = new Label(this, point, text, o || {}); this._labels.push(l); this._look(); return l; }
     // Anything else: a geometry of three.js (build it with stage.THREE) and a material.
     // options.at: a list of points; the geometry is then drawn once at each of them (an array of
-    // identical unit cells costs one draw call). Returns the THREE.Mesh, which you may move.
+    // identical unit cells costs one draw call). options.layer: for a clear body (glass, resist):
+    // the height z of its middle, so that it is drawn in the right order among the other clear
+    // bodies. Returns the THREE.Mesh, which you may move.
     mesh(geometry, material, o) {
       o = o || {};
       const mat = this.material(material);
@@ -1008,6 +1118,7 @@
       } else mesh = new T.Mesh(geometry, mat);
       mesh.castShadow = pick(o.castShadow, !mat.transparent);
       mesh.receiveShadow = pick(o.receiveShadow, !mat.transparent);
+      if (o.layer !== undefined) this._layers.push({ objects: [mesh], z: o.layer, item: mesh });
       this.scene.add(mesh);
       this.invalidate();
       return mesh;
@@ -1016,7 +1127,7 @@
     remove(item) {
       if (!item) return this;
       const drop = function (list, x) { const i = list.indexOf(x); if (i >= 0) list.splice(i, 1); };
-      if (item instanceof Label) { item.node.remove(); drop(this._labels, item); this._redraw = true; this._request(); return this; }
+      if (item instanceof Label) { item.node.remove(); drop(this._labels, item); this._look(); return this; }
       drop(this._kit, item); drop(this._lasers, item);
       this._layers = this._layers.filter(function (l) { return l.item !== item; });
       const object = item.isObject3D ? item : item.object;
@@ -1028,6 +1139,7 @@
       if (this._disposed) return;
       this._disposed = true;
       cancelAnimationFrame(this._raf);
+      clearTimeout(this._late);
       if (this._io) this._io.disconnect();
       if (this._ro) this._ro.disconnect();
       (this._off || []).forEach(function (off) { off(); });
@@ -1043,7 +1155,7 @@
       this.renderer.dispose();
       this.over.remove();
       unmount(this.canvas, this.wrap);
-      this._frame = []; this._labels = []; this._lasers = []; this._kit = []; this._layers = [];
+      this._frame = []; this._drawn = []; this._labels = []; this._lasers = []; this._kit = []; this._layers = [];
     }
   }
   // Free the geometry and the materials below an object (shared materials of a stage are kept).
@@ -1186,6 +1298,8 @@
   //   height  how high it stands
   //   at      the height z of the surface it sits on (default 0); side: "bottom" lets it hang
   //   center  [x, y]
+  //   look    options for its material, e.g. { color: "#aab4ff", opacity: 0.06 } for another
+  //           clear liquid (immersion oil)
   // setLevel(h) lowers the surface (development drains it), setOpacity(a) fades it (1 is the
   // normal look, 0 is gone).
   class Resist {
@@ -1218,7 +1332,7 @@
         const pts = [];
         if (shape === "slab") [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (c) { pts.push(new T.Vector3(c[0] * sx / 2, c[1] * sy / 2, 1)); });
         else for (let i = 0; i < 128; i++) pts.push(new T.Vector3(Math.cos(i / 128 * 2 * Math.PI) * sx / 2, Math.sin(i / 128 * 2 * Math.PI) * sx / 2, 1));
-        rim = new T.LineLoop(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: color("resist").multiplyScalar(1.1), transparent: true, opacity: 0.5, depthWrite: false }));
+        rim = new T.LineLoop(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: this.material.color.clone().multiplyScalar(1.1), transparent: true, opacity: 0.5, depthWrite: false }));
         group.add(rim);
       }
       this.rim = rim;
@@ -1227,10 +1341,11 @@
     }
     _fit() {
       this.object.scale.z = this.down * Math.max(this.level, 1e-5);
-      this.object.visible = this.level > 1e-4 && this.opacity > 0.003;
+      this.object.visible = !this.hidden && this.level > 1e-4 && this.opacity > 0.003;
       this.material.userData.glassy.value = this.opacity;
       if (this.rim) this.rim.material.opacity = 0.5 * this.opacity;
     }
+    show(on) { this.hidden = on === false; this._fit(); this.stage.invalidate(); return this; }
     setLevel(h) { h = clamp(h, 0, this.height * 4); if (h !== this.level) { this.level = h; this._fit(); this.stage.invalidate(); } return this; }
     setOpacity(a) { a = clamp(a, 0, 1); if (a !== this.opacity) { this.opacity = a; this._fit(); this.stage.invalidate(); } return this; }
   }
@@ -1244,6 +1359,10 @@
   //               glows in this shape
   //   length      how far the cone is drawn towards the objective (default: the size of the view)
   //   beyond      how far past the focus (default 0.35 x length)
+  //   fade        from this share of the length on the cone fades out (default 0.45); 1 ends it
+  //               sharply, at a lens
+  //   falloff     how fast the cone gets fainter away from the focus (default 1.2; 0.5 keeps it
+  //               visible all the way to a lens)
   //   interfaces  [{ z, n }, ...]: beyond the plane z, on the objective's side of it, the
   //               refractive index is n. The cone bends there as Snell's law says, e.g. an air
   //               objective below glass: interfaces: [{ z: -170, n: 1 }].
@@ -1257,6 +1376,8 @@
       this.voxel = o.voxel || [0.26, 0.62];
       this.length = pick(o.length, stage.radius * 2);
       this.beyond = pick(o.beyond, this.length * 0.35);
+      this.fade = pick(o.fade, 0.45);
+      this.falloff = pick(o.falloff, 1.2);
       this.interfaces = (o.interfaces || []).slice();
       this.focus = new T.Vector3(0, 0, 0);
       this.power = 1;
@@ -1272,8 +1393,13 @@
       return this;
     }
     setPower(p) { p = clamp(p, 0, 1); if (p !== this.power) { this.power = p; this.stage.invalidate(); } return this; }
-    setNA(na, n) { this.na = na; if (n) this.n = n; this.stage.invalidate(); return this; }
-    show(on) { if (this.visible !== !!on) { this.visible = !!on; this.stage.invalidate(); } return this; }
+    // Change what the laser was made with: any of { na, n, voxel, length, beyond, fade, falloff, interfaces, brightness }.
+    set(o) {
+      ["na", "n", "voxel", "length", "beyond", "fade", "falloff", "interfaces", "brightness"].forEach((key) => { if (o[key] !== undefined) this[key] = o[key]; });
+      this.stage.invalidate();
+      return this;
+    }
+    show(on) { on = on !== false; if (this.visible !== on) { this.visible = on; this.stage.invalidate(); } return this; }
     // Fill the uniforms of the laser pass. False when there is nothing to draw.
     fill(u) {
       if (!this.visible || this.power <= 0) return false;
@@ -1281,7 +1407,7 @@
       // The glow of the focus is a Gaussian whose centre is CORE times brighter than white. It
       // falls to white (the edge of what the screen shows as the bright core) exactly on the
       // surface of the voxel. At lower power the core shrinks, as the voxel does.
-      const CORE = 10, fall = Math.sqrt(Math.log(CORE));
+      const CORE = 14, fall = Math.sqrt(Math.log(CORE));
       u.uFocus.value.copy(this.focus);
       u.uAxis.value.set(0, 0, this.dir);
       u.uColor.value.copy(this.color);
@@ -1291,6 +1417,8 @@
       u.uWaist.value = this.voxel[0] / 2;
       u.uLength.value = this.length;
       u.uBeyond.value = this.beyond;
+      u.uFade.value = this.fade;
+      u.uFalloff.value = this.falloff;
       // The pieces of the cone. s is the distance from the focus along the axis, positive towards
       // the objective. Each piece is a cone of its own: radius = tan(angle) x (s - apex).
       const tan = (n) => Math.tan(Math.asin(clamp(this.na / n, 0, 0.9995)));
@@ -1365,6 +1493,7 @@
           index.push(a, b, c, b, d, c);
         }
       }
+      this._triangles = index.length / 3;   // of one segment
       const g = this.geometry = new T.InstancedBufferGeometry();
       g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
       g.setAttribute("normal", new T.Float32BufferAttribute(pos, 3)); // replaced in the shader; three.js wants one
@@ -1379,7 +1508,7 @@
         uHot: { value: 0 },
         uDevelop: { value: new T.Vector3(1, 1e9, 0.3) }, // all developed; the level above which; its softness
         uLatent: { value: color("latent") },
-        uGlow: { value: color("hot").multiplyScalar(pick(o.glow, 5)) },
+        uGlow: { value: color("hot").multiplyScalar(pick(o.glow, 12)) },
       };
       const uniforms = this.uniforms;
       // the vertex shader, shared by the picture and by the shadow
@@ -1432,6 +1561,8 @@
       mesh.castShadow = o.castShadow !== false;
       mesh.receiveShadow = o.receiveShadow !== false;
     }
+    // how many triangles the shadow of this batch costs (the stage renews heavy shadows less often)
+    shadowCost() { return this.object.visible && this.object.castShadow ? this.geometry.instanceCount * this._triangles : 0; }
     // make room for n segments, keeping what is there
     _room(n) {
       const grow = function (old, size) { const a = new Float32Array(n * size); if (old) a.set(old); return a; };
@@ -1571,21 +1702,27 @@
   //   leader   [dx, dy] in pixels from the point to the text (y points down): a thin line with a
   //            dot at the point. true stands for [34, -26]. Without it the text sits above the point.
   //   mono     true for the monospaced face (numbers, readouts)
+  //   minWidth the label is shown only when the canvas is at least this many CSS pixels wide
+  //            (leave the less important labels out on a phone)
   // set(text), moveTo([x, y, z]), show(true or false), remove().
   class Label {
     constructor(stage, point, text, o) {
       this.stage = stage;
       this.point = v3(point).clone();
       this.leader = o.leader === true ? [34, -26] : o.leader || null;
+      this.minWidth = o.minWidth || 0;   // shown only when the canvas is at least this wide (CSS pixels)
       this.visible = true;
+      this.w = 0; this.h = 0;            // the size of the text, measured when it changes
       this.node = el("div", "s3d-label" + (o.mono ? " mono" : ""), stage.over);
       this.node.style.display = "none"; // until the first frame has placed it
       this.set(text);
     }
-    _again() { this.stage._redraw = true; this.stage._request(); return this; }
+    _again() { this.stage._look(); return this; }
     set(text) {
       if (text && text.nodeType) { this.node.textContent = ""; this.node.appendChild(text); }
       else if (this.node.textContent !== String(text)) this.node.textContent = String(text);
+      else return this;
+      this.w = 0;
       return this._again();
     }
     moveTo(p) { this.point.copy(v3(p)); return this._again(); }
@@ -1719,7 +1856,7 @@
                 const size = Math.max(3 * 4096, pos.length * 2), p2 = new Float32Array(size), n2 = new Float32Array(size);
                 p2.set(pos); n2.set(nor); pos = this.position = p2; nor = this.normal = n2;
               }
-              const a = triTable[t], b = triTable[t + 2], c = triTable[t + 1]; // this order turns the front outwards
+              const a = triTable[t], b = triTable[t + 1], c = triTable[t + 2]; // in this order the front faces out of the solid
               const flat = lid[a] && lid[a] === lid[b] && lid[a] === lid[c] ? lid[a] : 0; // a triangle of a lid
               for (let v = 0; v < 3; v++) {
                 const e = v === 0 ? a : v === 1 ? b : c, o = n * 3;
@@ -1735,6 +1872,11 @@
       return n;
     }
   }
+
+  // Everything of the kit can be hidden and shown again: item.show(false), item.show(true).
+  [Substrate, Lines, Spheres, Isosurface].forEach(function (Kind) {
+    Kind.prototype.show = function (on) { this.object.visible = on !== false; this.stage.invalidate(); return this; };
+  });
 
   // ------------------------------------------------------------------ without WebGL
   // An object that accepts everything and does nothing: any property is itself, any call
@@ -1820,7 +1962,9 @@
   // ------------------------------------------------------------------ Stage3D
   window.Stage3D = {
     // Stage3D.create(canvas, options) -> a promise of a stage. options (all optional):
-    //   size         what must fit in the picture: a diameter, or a box [x, y, z]   (10)
+    //   size         what must fit in the picture, around the target: a number (a ball of
+    //                this diameter), [d, h] (an upright cylinder: a disc and what stands
+    //                on it) or [x, y, z] (a box)                                     (10)
     //   target       the point the camera looks at                                   ([0, 0, 0])
     //   azimuth      degrees; 0 looks along +y, larger walks around anticlockwise    (30)
     //   elevation    degrees above the horizon                                       (22)
@@ -1834,7 +1978,8 @@
     //   scaleBar     false to hide it                                                (true)
     //   light        { azimuth, elevation, intensity, shadow } of the key light
     //   shadows      false for none; shadowSize: the width of the region with shadows
-    //   bloom        the strength of the glow (0 for none)                           (0.7)
+    //   bloom        the strength of the glow (0 for none); bloomThreshold: how many
+    //                times brighter than white something must be to glow            (0.7, 4)
     //   exposure     overall brightness; ambient: the strength of the soft light     (1, 1)
     //   paused       true to start paused; still: the time shown when the visitor
     //                asked for reduced motion (the stage then starts paused)         (false, 0)
