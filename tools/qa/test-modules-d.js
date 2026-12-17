@@ -229,7 +229,7 @@ async function module02(browser) {
     const one = within(z.one), two = within(z.two), evenly = Math.min(1, 2 * m.zR / D.film);
     const chance = (p, n) => 3.5 * Math.sqrt(p * (1 - p) / n) + 0.005;
     check("m02 NA " + na + ": the one-photon dots are spread evenly over the film, the two-photon dots crowd around the focal plane",
-      z.one.length === D.dots && z.two.length > 100 && near(one, evenly, chance(evenly, z.one.length)) && near(two, m.nearFocus, chance(m.nearFocus, z.two.length)) && z.one.every((h) => h >= 0 && h <= D.film) && z.two.every((h) => h >= 0 && h <= D.film) && two > 1.2 * one, [one, evenly, two, m.nearFocus]);
+      z.one.length === D.dots && z.two.length > 100 && near(one, evenly, chance(evenly, z.one.length)) && near(two, m.nearFocus, chance(m.nearFocus, z.two.length)) && z.one.every((h) => h >= 0 && h <= D.film) && z.two.every((h) => h >= 0 && h <= D.film) && two > one + 0.08, [one, evenly, two, m.nearFocus]);
   }
   await slide(page, "power", 50);
   const names2 = await names(page);

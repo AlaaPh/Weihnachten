@@ -7,6 +7,8 @@
 <link rel="stylesheet" href="../../assets/style.css">
 <style>
 .choice{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
+.choice.step{flex-wrap:nowrap}
+.choice.step label{flex-wrap:nowrap}
 .choice button[aria-pressed="true"]{border-color:var(--laser);color:#fff}
 #note,#light,#mover-note,#scale-note{flex-basis:100%}
 #note{color:var(--ink)}
@@ -25,9 +27,9 @@
     <div class="controls">
       <button data-play>Pause</button>
       <label>Laser power <input id="power" type="range" min="0" max="100" value="50" step="1"> <span id="power-val">50&nbsp;%</span></label>
-      <span class="choice" role="group" aria-label="Follow the beam, part by part">
+      <span class="choice step" role="group" aria-label="Follow the beam, part by part">
         <button type="button" id="prev" aria-label="Previous part">&larr;</button>
-        <label>Part <select id="part"></select> <span id="part-val"></span></label>
+        <label>Part <select id="part" style="max-width:40vw"></select> <span id="part-val"></span></label>
         <button type="button" id="next" aria-label="Next part">&rarr;</button>
       </span>
       <span class="choice" id="mover" role="group" aria-label="What moves the focus through the resist">
@@ -173,7 +175,7 @@
   const power = () => Number(powerIn.value) / 100;
   const pct = (x) => (x * 100).toFixed(x > 0 && x < 0.1 ? 1 : 0) + "\u00a0%";
 
-  const stage = await Stage3D.create("scene", { size: [14.5, 6, 6.6], target: [-2.6, 1.2, 2.5], azimuth: 24, elevation: 20, zoom: 1.3, scaleBar: false, still: 7.8,
+  const stage = await Stage3D.create("scene", { size: [14.5, 6, 6.6], target: [-2.6, 1.2, 2.5], azimuth: 24, elevation: 20, zoom: 1.3, scaleBar: false, still: 8.5,
     shadowSize: 20, orbit: { minElevation: 2, maxElevation: 80 },
     label: "The beam path of a direct laser writing setup, not to scale." });
   const THREE = stage.THREE, LOOK = Stage3D.look;
@@ -181,7 +183,7 @@
   // ---- helpers: everything is a plain mesh of the stage, moved with numbers
   const METAL = Stage3D.materials.silver({ color: "#8087b8", metalness: 0.55, roughness: 0.5, envMapIntensity: 0.6 });
   const DARK = Stage3D.materials.silver({ color: "#2b3160", metalness: 0.35, roughness: 0.65, envMapIntensity: 0.4 });
-  const MIRROR = Stage3D.materials.silver({ roughness: 0.5, envMapIntensity: 0.5 });   // matt on purpose: a mirror that reflects the lamp of the studio would outshine the beam
+  const MIRROR = Stage3D.materials.silver({ color: "#b4b9e2", metalness: 0.1, roughness: 0.9, envMapIntensity: 0.2 });   // matt on purpose: a mirror that reflects the lamp of the studio would outshine the beam
   const Y = new THREE.Vector3(0, 1, 0);
   function put(mesh, at, parent) { mesh.position.set(at[0], at[1], at[2]); if (parent) parent.add(mesh); return mesh; }
   const box = (size, at, material, parent) => put(stage.mesh(new THREE.BoxGeometry(size[0], size[1], size[2]), material), at, parent);
@@ -222,7 +224,7 @@
   lens(P_E1, 0.34); lens(P_E2, 0.6);
   function mirror(at, radius) { return put(stage.mesh(new THREE.CylinderGeometry(radius, radius, 0.07, 36), MIRROR), at); }
   const galvo1 = mirror(P_G1, 0.5), galvo2 = mirror(P_G2, 0.5);
-  post([P_G1[0], P_G1[1], ZB - 0.2], 0.2);                                                    // the motor of the first mirror: its axis is upright
+  post([P_G1[0], P_G1[1], ZB - 0.52], 0.2);                                                    // the motor of the first mirror: its axis is upright
   const motor2 = stage.mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.8, 20), DARK); aim(motor2, [1, 0, 0]); put(motor2, [P_G2[0] + 0.85, P_G2[1], ZB]);   // the second one: its axis lies along x
   post([P_G2[0] + 0.95, P_G2[1], ZB - 0.2]);
   const splitter = box([1.0, 0.9, 0.05], P_BS, Stage3D.materials.glass({ opacity: 0.3 }));
@@ -342,7 +344,7 @@
   $("open-lab").href = "../../lab/index.html#script=" + base64Url(SCRIPT) + "&objective=63x&resist=ip-dip";
 
   window.DLWModule = { stage: stage, script: SCRIPT, pose: pose, parts: PARTS, total: T_TOTAL, choosePart: (i) => choosePart(i, true), chooseMover: chooseMover,
-    get part() { return part; }, get mover() { return mover; }, data: { end: 7.8 },
+    get part() { return part; }, get mover() { return mover; }, data: { end: 8.5 },
     get shown() { return { motor: [motorStage.position.x, motorStage.position.y], piezo: [piezoStage.position.x, piezoStage.position.y], rows: rows.filter((r) => r.visible).length } } };
 })();
 </script>
