@@ -104,7 +104,7 @@ def main(argv: list[str]) -> int:
     page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="60">
 <title>Task board · DLW teaching platform</title><link rel="stylesheet" href="assets/style.css">
-<style>main{{max-width:1300px}}.tiles{{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0}}
+<style>main{{max-width:1300px}}header.site{{padding-inline:max(var(--gutter),calc((100% - 1300px)/2 + var(--gutter)))}}.tiles{{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0}}
 .tile{{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 18px;min-width:110px;text-align:center}}
 .tile b{{display:block;font-size:34px;line-height:1.1}}.wrap{{overflow-x:auto}}
 table{{border-collapse:collapse;width:100%;font-size:15px}}th,td{{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}}

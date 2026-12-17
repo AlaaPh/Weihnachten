@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Glossary · DLW teaching platform</title>
+<title>Glossary · Direct laser writing</title>
 <link rel="stylesheet" href="../../assets/style.css">
 <style>
 .filter{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap;margin:28px 0 12px}
@@ -72,30 +72,30 @@
 const terms = [
   { term: "AOM", def: "Acousto-Optic Modulator: a device that uses sound waves to diffract and modulate laser light, often used for fast power control.", mod: null },
   { term: "Aspect ratio", def: "The ratio of height to width of a structure. High aspect ratios (tall and thin) are challenging because of shrinkage and stability.", mod: null },
-  { term: "Critical point drying", def: "A technique to dry microstructures without surface tension damage by replacing water with CO₂ and crossing its critical point.", mod: null },
+  { term: "Critical point drying", def: "A way to dry microstructures without capillary forces: the rinsing liquid is exchanged for liquid CO₂, which is then taken past its critical point (31 °C, 74 bar), so no liquid surface ever crosses the structure.", mod: null },
   { term: "Development", def: "Washing away the unexposed (liquid) photoresist after writing, leaving only the hardened structure. See ", mod: "11-development" },
-  { term: "Dip-in (DiLL)", def: "Dip-in Lithography: the objective dips directly into the photoresist, which acts as the immersion medium. Allows opaque substrates and unlimited height.", mod: "09-immersion" },
-  { term: "Dose", def: "The energy deposited per unit volume, proportional to laser power times exposure time (or power divided by writing speed).", mod: "10-proximity-dose" },
-  { term: "Femtosecond laser", def: "A laser emitting pulses of about 100 fs duration. The short pulses enable two-photon absorption with minimal heat.", mod: "01-what-is-dlw" },
-  { term: "Galvo scanner", def: "Mirrors that tilt to steer the beam rapidly across the sample. Fast (cm/s) but limited to x and y, with a field of a few hundred µm.", mod: "07-scanning" },
+  { term: "Dip-in (DiLL)", def: "Dip-in Lithography: the objective dips directly into the photoresist, which acts as the immersion medium. Allows opaque substrates and structures taller than the working distance.", mod: "09-immersion" },
+  { term: "Dose", def: "The exposure a spot of resist receives. With two-photon absorption it grows with the square of the laser power times the exposure time (power² divided by the writing speed).", mod: "10-proximity-dose" },
+  { term: "Femtosecond laser", def: "A laser emitting pulses of about 100 fs. Packing the light into such short pulses gives the very high peak intensity that two-photon absorption needs, at a low average power.", mod: "01-what-is-dlw" },
+  { term: "Galvo scanner", def: "Mirrors that tilt to steer the beam rapidly across the sample. Fast (typically 10 mm/s and more) but limited to x and y, with a field about 200 µm across for a 63× objective.", mod: "07-scanning" },
   { term: "Hatching", def: "Filling a sliced layer with parallel lines. The spacing (0.1–0.5 µm) determines surface quality and writing time.", mod: "08-slicing-hatching" },
   { term: "IP-Dip", def: "A commercial photoresist from Nanoscribe, optimized for two-photon polymerization at 780 nm.", mod: null },
   { term: "IPA", def: "Isopropyl alcohol: a common solvent used to rinse samples after development.", mod: null },
-  { term: "Numerical aperture (NA)", def: "A measure of the objective's light-gathering ability and resolution. NA ≈ 1.4 for oil immersion; resolution ≈ λ/(2 NA).", mod: "13-resolution" },
+  { term: "Numerical aperture (NA)", def: "NA = n · sin(α): the refractive index in front of the lens times the sine of the half angle of its light cone. It sets how tightly light can be focused: the focus is about λ/(2 NA) wide. NA ≈ 1.4 for oil immersion (α ≈ 67°).", mod: "13-resolution" },
   { term: "Objective", def: "The lens that focuses the laser into the resist. Oil immersion and dip-in objectives have high NA (~1.4); air objectives have lower NA.", mod: "09-immersion" },
-  { term: "PGMEA", def: "Propylene glycol monomethyl ether acetate: a solvent used in photoresist processing and cleaning.", mod: null },
+  { term: "PGMEA", def: "Propylene glycol monomethyl ether acetate: a solvent, and the usual developer for many negative resists.", mod: null },
   { term: "Photoinitiator", def: "A molecule in the photoresist that absorbs light (via two-photon absorption) and starts the polymerization reaction.", mod: "02-two-photon-absorption" },
-  { term: "Photoresist", def: "A light-sensitive liquid polymer that hardens when exposed. Negative resists harden where exposed; positive resists soften.", mod: "05-photoresists" },
-  { term: "Piezo stage", def: "A stage that moves the sample with nanometre precision. Slower than galvo (mm/s) but works in x, y and z, with a range of 100–300 µm.", mod: "07-scanning" },
+  { term: "Photoresist", def: "A light-sensitive material. Negative resists harden where they are exposed; positive resists become soluble there.", mod: "05-photoresists" },
+  { term: "Piezo stage", def: "A stage that moves the sample with nanometre precision in x, y and z, over up to 300 µm. Much slower than a galvo scanner: typically about 100 µm/s.", mod: "07-scanning" },
   { term: "Polymerization", def: "The chemical reaction that links monomer molecules into a solid polymer network, triggered by the photoinitiator.", mod: "01-what-is-dlw" },
   { term: "Proximity effect", def: "Neighbouring lines add to each other's dose, so dense regions harden more than isolated lines.", mod: "10-proximity-dose" },
-  { term: "Shrinkage", def: "Structures shrink during development and drying, typically a few percent, up to 10–20 % for weakly exposed parts. Anchored bases distort.", mod: "12-shrinkage" },
+  { term: "Shrinkage", def: "Structures shrink during development and drying: typically 5 to 10 % for common acrylate resists, up to about 20 %, and more for weakly exposed parts. Anchored bases distort.", mod: "12-shrinkage" },
   { term: "Slicing", def: "Cutting a 3D model into horizontal layers (0.1–1 µm apart) for layer-by-layer writing.", mod: "08-slicing-hatching" },
   { term: "Stitching", def: "Joining multiple writing fields to create structures larger than the galvo or piezo range.", mod: "15-stitching" },
-  { term: "Threshold", def: "The intensity (or dose) at which the resist hardens. Below threshold: liquid; above: solid. Enables features smaller than the focus.", mod: "04-threshold" },
+  { term: "Threshold", def: "The dose above which the resist hardens. Below it the resist stays liquid, above it it turns solid. This is what allows features narrower than the focus.", mod: "04-threshold" },
   { term: "Two-photon absorption", def: "A nonlinear process where two photons are absorbed together, providing the energy of their sum. Enables 3D confinement.", mod: "02-two-photon-absorption" },
-  { term: "Voxel", def: "The smallest hardened volume element, an ellipsoid about 2.5–3× longer along the optical axis than wide.", mod: "03-voxel" },
-  { term: "Woodpile", def: "A photonic crystal structure of stacked rods, each layer rotated 90°. Blocks light of certain wavelengths.", mod: "14-structures" }
+  { term: "Voxel", def: "The smallest hardened volume element: an ellipsoid about 2.5 to 3.5 times longer along the optical axis than wide, at NA 1.4.", mod: "03-voxel" },
+  { term: "Woodpile", def: "A photonic crystal of stacked rods, each layer turned by 90° and every second pair shifted by half a rod spacing. Reflects light of certain wavelengths.", mod: "14-structures" }
 ];
 
 const glossary = document.getElementById("glossary");

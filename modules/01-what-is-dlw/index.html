@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>What is direct laser writing? · DLW teaching platform</title>
+<title>What is direct laser writing? · Direct laser writing</title>
 <link rel="stylesheet" href="../../assets/style.css">
 </head>
 <body>
@@ -13,11 +13,11 @@
   <p class="lead">A focused laser moves through a liquid photoresist and leaves a solid 3D structure behind — like a pencil drawing a sculpture out of light, hundreds of times thinner than a human hair.</p>
 
   <div class="animation">
-    <canvas id="scene" style="height:340px"></canvas>
+    <canvas id="scene" style="height:400px" role="img" aria-label="Cross-section through the sample, to scale: liquid photoresist on a glass cover slip. Laser light arrives from below in a wide cone and comes to a focus in the resist. The focus winds a helix of solid voxels from the glass upwards."></canvas>
     <div class="controls">
       <button data-play>Pause</button>
       <label>Development <input id="develop" type="range" min="0" max="100" value="0" step="1"> <span id="develop-val">0&nbsp;%</span></label>
-      <span id="develop-note">Resist still liquid — the structure hides inside it.</span>
+      <span id="develop-note">Resist still liquid: the structure hides inside it.</span>
     </div>
   </div>
 
@@ -37,9 +37,12 @@
     liquid, because the light there is far too weak.
   </p>
   <p>
-    A computer moves this focus point by point through the resist — in x, y and z — so the
+    A computer moves this focus point by point through the resist, in x, y and z, so the
     voxels join into lines, lines into shapes, and shapes into a complete 3D structure. The
-    animation above shows the focus winding a helix inside the liquid resist.
+    animation above shows the focus winding a helix inside the liquid resist, in cross-section
+    and to scale. The light comes from the objective below, through immersion oil and the
+    glass; at a numerical aperture of 1.4 it arrives in a cone that opens about 67° to each
+    side, which is what makes the focus so small.
   </p>
   <p>
     Afterwards comes the <b>development</b>: the sample is rinsed with a solvent that washes
@@ -60,126 +63,153 @@
 <footer class="site">Task T01 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
 <script src="../../assets/common.js"></script>
 <script>
-// One frame of the scene: laser objective above, liquid photoresist below,
-// the focus writes a helix; the Development slider washes the liquid away.
+// T01: a cross-section through the sample, drawn to scale (see the scale bar).
+// A glass cover slip carries the liquid photoresist. The laser comes from the objective below,
+// through immersion oil and the glass. With a numerical aperture of 1.4 in glass (n = 1.52) the
+// light arrives in a cone of asin(1.4 / 1.52) = 67 degrees to each side. The focus winds a helix
+// from the glass upwards; every spot it exposes hardens into a voxel, about 0.26 µm wide and
+// 0.62 µm tall. The Development slider dissolves the unexposed resist.
+// Only the glass is not to scale: it is 170 µm thick and is cut short in the picture.
 const canvas = document.getElementById("scene");
 const developSlider = document.getElementById("develop");
 const developVal = document.getElementById("develop-val");
 const developNote = document.getElementById("develop-note");
 
-const WRITE_SECONDS = 10;   // time to write the whole helix
-const CYCLE = 14;           // then a short pause before the writing repeats
-const TURNS = 3;            // turns of the helix
-
-function helixPoint(u, w, h) {
-  // u in [0,1]: bottom of the helix (u=0) to its top (u=1)
-  const theta = u * TURNS * 2 * Math.PI;
-  const cx = w / 2;
-  const R = Math.min(w * 0.14, 80);
-  const baseY = h * 0.805;   // bottom voxel sits on the substrate (top at h * 0.82)
-  const topY = h * 0.40;
-  return {
-    x: cx + R * Math.sin(theta),
-    y: baseY - (baseY - topY) * u,
-    depth: Math.cos(theta)          // +1 in front, -1 in back: size and fade cues
-  };
-}
+const WRITE_SECONDS = 11;   // time to write the whole helix
+const CYCLE = 15;           // then a short pause before the writing repeats
+const TURNS = 4, RADIUS = 1.5, PITCH = 1.2, Z0 = 0.31;   // the helix, in micrometres
+const VOX_W = 0.26, VOX_H = 0.62;                         // one voxel, in micrometres
+const CONE = Math.asin(1.4 / 1.52);                       // half angle of the light cone
+const STEPS = 420;                                        // voxels along the helix
+const LATENT = [176, 150, 92], HOT = [255, 238, 242], LOW = [112, 120, 232], HIGH = [242, 245, 255];
+const mix = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+const rgb = (c) => "rgb(" + Math.round(c[0]) + "," + Math.round(c[1]) + "," + Math.round(c[2]) + ")";
+const red = (a) => "rgba(255,46,95," + a + ")";
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 Anim.loop(canvas, (ctx, t, w, h) => {
-  const resistTop = h * 0.30;
-  const substrateTop = h * 0.82;
+  const S = Math.min(h / 9.6, w / 9);                    // pixels per micrometre
+  const cx = w / 2, glassY = h - 2.3 * S;                // the top of the glass
   const develop = Number(developSlider.value) / 100;
-  const writing = (t % CYCLE) / WRITE_SECONDS;
-  const u = Math.min(writing, 1);
-  const laserOn = writing < 1 && develop < 0.35;
+  const u = Math.min((t % CYCLE) / WRITE_SECONDS, 1);    // how much of the helix is written
+  const laserOn = u < 1 && develop < 0.35;
+  const point = (v) => {                                  // v from 0 (on the glass) to 1 (the top)
+    const angle = v * TURNS * 2 * Math.PI;
+    return { x: cx + RADIUS * S * Math.sin(angle), y: glassY - (Z0 + v * TURNS * PITCH) * S, depth: Math.cos(angle), v };
+  };
 
-  // --- glass substrate ---
-  ctx.fillStyle = Anim.color("--line");
-  ctx.globalAlpha = 0.5;
-  ctx.fillRect(0, substrateTop, w, h - substrateTop);
-  ctx.globalAlpha = 1;
-
-  // --- liquid photoresist (fades away as development progresses) ---
-  const liquid = 0.42 * (1 - develop);
+  // --- the liquid photoresist: everything above the glass, until it is developed away ---
+  const liquid = 1 - develop;
   if (liquid > 0.01) {
-    ctx.fillStyle = Anim.color("--resist");
-    ctx.globalAlpha = liquid;
-    ctx.fillRect(0, resistTop, w, substrateTop - resistTop);
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = Anim.color("--resist");
-    ctx.globalAlpha = 0.8 * (1 - develop);
+    const g = ctx.createLinearGradient(0, 0, 0, glassY);
+    g.addColorStop(0, "rgba(242,201,76," + 0.07 * liquid + ")");
+    g.addColorStop(1, "rgba(242,201,76," + 0.17 * liquid + ")");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, glassY);
+  }
+
+  // --- the glass cover slip, cut short: it is far thicker than the picture is tall ---
+  ctx.fillStyle = "rgba(135,146,240,.17)";
+  ctx.fillRect(0, glassY, w, h - glassY);
+  ctx.strokeStyle = "rgba(175,184,255,.55)";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(0, glassY); ctx.lineTo(w, glassY); ctx.stroke();
+  ctx.strokeStyle = "rgba(175,184,255,.4)";              // the break: two wavy lines
+  ctx.lineWidth = 1;
+  [1.25, 1.42].forEach((depth) => {
     ctx.beginPath();
-    ctx.moveTo(0, resistTop);
-    ctx.lineTo(w, resistTop);
+    for (let x = 0; x <= w; x += 6) {
+      const y = glassY + depth * S + 2.5 * Math.sin(x / 9);
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
     ctx.stroke();
-    ctx.globalAlpha = 1;
-  }
+  });
 
-  // --- the written structure (helix of voxels) ---
-  const steps = 160;
-  for (let i = 0; i <= steps * u; i++) {
-    const s = i / steps;
-    const p = helixPoint(s, w, h);
-    const r = 3.2 + p.depth * 1.2;               // front voxels a bit bigger
-    ctx.globalAlpha = 0.35 + 0.3 * (p.depth + 1) / 2 + develop * 0.35;
-    ctx.fillStyle = Anim.color("--accent");
+  // --- the written helix: one ellipse per voxel, the far side first ---
+  const voxels = [];
+  for (let i = 0; i <= STEPS * u; i++) voxels.push(point(i / STEPS));
+  voxels.sort((a, b) => a.depth - b.depth);
+  const elapsed = u * WRITE_SECONDS;
+  voxels.forEach((p) => {
+    const age = elapsed - p.v * WRITE_SECONDS;            // seconds since this voxel was exposed
+    const inResist = mix(LATENT, HOT, clamp(1 - age / 0.5, 0, 1));
+    const inAir = mix(LOW, HIGH, p.v);
+    const light = 0.7 + 0.3 * (p.depth + 1) / 2;          // the near side is brighter
+    const colour = mix(inResist, inAir, develop).map((c) => c * light);
+    const near = 1 + 0.1 * p.depth;                       // and a little larger
+    ctx.fillStyle = rgb(colour);
     ctx.beginPath();
-    ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+    ctx.ellipse(p.x, p.y, (VOX_W / 2) * S * near, (VOX_H / 2) * S * near, 0, 0, Math.PI * 2);
     ctx.fill();
-  }
-  ctx.globalAlpha = 1;
+  });
 
-  // --- laser beam, objective and focus ---
-  const f = helixPoint(u, w, h);
+  // --- the laser: a wide cone from below, and the focus, which has the shape of a voxel ---
   if (laserOn) {
-    // converging beam from the top of the scene down to the focus
-    ctx.strokeStyle = Anim.color("--laser");
-    ctx.globalAlpha = 0.35;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(f.x - 42, 6);
-    ctx.lineTo(f.x, f.y);
-    ctx.lineTo(f.x + 42, 6);
-    ctx.stroke();
-    // objective, sitting just above the resist
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = Anim.color("--mute");
-    ctx.beginPath();
-    ctx.moveTo(f.x - 20, resistTop - 26);
-    ctx.lineTo(f.x + 20, resistTop - 26);
-    ctx.lineTo(f.x + 6, resistTop - 4);
-    ctx.lineTo(f.x - 6, resistTop - 4);
-    ctx.closePath();
-    ctx.fill();
-    // bright focus glow
-    const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, 16);
-    g.addColorStop(0, Anim.color("--glow"));
-    g.addColorStop(1, "rgba(255,46,95,0)");
+    const f = point(u), slope = Math.tan(CONE), down = h - f.y + 10;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    let g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, Math.max(w, h) * 0.7);
+    g.addColorStop(0, red(0.55));
+    g.addColorStop(0.06, red(0.32));
+    g.addColorStop(0.3, red(0.13));
+    g.addColorStop(1, red(0.03));
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.arc(f.x, f.y, 16, 0, Math.PI * 2);
+    ctx.moveTo(f.x, f.y); ctx.lineTo(f.x - slope * down, f.y + down); ctx.lineTo(f.x + slope * down, f.y + down);
     ctx.fill();
+    const up = 2.2 * S;                                   // past the focus the light spreads out again
+    g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, up * 2.4);
+    g.addColorStop(0, red(0.26));
+    g.addColorStop(1, red(0));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(f.x, f.y); ctx.lineTo(f.x - slope * up, f.y - up); ctx.lineTo(f.x + slope * up, f.y - up);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,150,175,.4)";             // the outermost rays
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(f.x - slope * down, f.y + down); ctx.lineTo(f.x, f.y); ctx.lineTo(f.x + slope * down, f.y + down);
+    ctx.stroke();
+    ctx.translate(f.x, f.y);
+    ctx.scale(1, VOX_H / VOX_W);
+    const glow = 1.6 * VOX_W * S;
+    g = ctx.createRadialGradient(0, 0, 0, 0, 0, glow);
+    g.addColorStop(0, "rgba(255,255,255,1)");
+    g.addColorStop(0.3, "rgba(255,170,190,.85)");
+    g.addColorStop(0.6, red(0.35));
+    g.addColorStop(1, red(0));
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, glow, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
   }
-  ctx.globalAlpha = 1;
-  ctx.lineWidth = 1;
 
-  // --- labels ---
+  // --- labels and the scale ---
+  ctx.font = "13px 'Instrument Sans', system-ui, sans-serif";
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
   ctx.fillStyle = Anim.color("--mute");
-  ctx.font = "13px system-ui, sans-serif";
-  ctx.fillText("femtosecond laser + objective", 10, 18);
-  ctx.fillText("photoresist (liquid)", 10, resistTop + 18);
-  ctx.fillText("glass substrate", 10, substrateTop + (h - substrateTop) / 2 + 4);
-  if (develop > 0.9) ctx.fillText("written structure", w - 140, h * 0.42);
+  if (liquid > 0.3) ctx.fillText("liquid photoresist", 14, 20);
+  ctx.fillText("glass cover slip, 170 µm thick (cut short here)", 14, glassY + 0.62 * S);
+  if (laserOn && w > 560) ctx.fillText("laser light from the objective below, through oil and glass: NA 1.4, ±67°", 14, h - 14);
+  if (develop > 0.9) ctx.fillText("the written helix: solid polymer on the glass", 14, 20);
+  ctx.strokeStyle = ctx.fillStyle = Anim.color("--ink");
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(w - 14 - S, 24); ctx.lineTo(w - 14, 24);
+  ctx.moveTo(w - 14 - S, 20); ctx.lineTo(w - 14 - S, 28); ctx.moveTo(w - 14, 20); ctx.lineTo(w - 14, 28);
+  ctx.stroke();
+  ctx.textAlign = "right";
+  ctx.fillText("1 µm", w - 14, 40);
 });
 
 developSlider.addEventListener("input", () => {
   const d = Number(developSlider.value);
   developVal.textContent = d + " %";
   developNote.textContent = d < 25
-    ? "Resist still liquid — the structure hides inside it."
+    ? "Resist still liquid: the structure hides inside it."
     : d < 80
-      ? "Developing: the solvent washes away the unexposed resist…"
-      : "Developed: only the solid structure remains on the substrate.";
+      ? "Developing: the solvent dissolves the unexposed resist…"
+      : "Developed: only the solid structure remains on the glass.";
 });
 </script>
 </body>

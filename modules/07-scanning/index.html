@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Galvo or piezo: two ways to move the focus · DLW teaching platform</title>
+<title>Galvo or piezo: two ways to move the focus · Direct laser writing</title>
 <link rel="stylesheet" href="../../assets/style.css">
 <style>
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -32,7 +32,7 @@
     <div class="controls">
       <button data-play>Pause</button>
       <label>Field <input id="field" type="range" min="100" max="300" value="200" step="10"> <span id="field-val">200&nbsp;&micro;m</span></label>
-      <span id="note">Same pattern, same scale. The piezo panel is drawn 4&times; slower.</span>
+      <span id="note">Same pattern, same scale. The piezo panel is drawn 4&times; slower; a real piezo stage is about 100&times; slower than a galvo.</span>
     </div>
   </div>
 
@@ -40,17 +40,16 @@
   <p>
     The focus is where the resist hardens, so writing means moving that point relative to the
     sample. A <b>galvo scanner</b> does it by moving the light: two small mirrors on fast
-    galvanometer motors tilt and send the beam across the field. The mirrors have almost no
-    inertia, so the focus can sweep at centimetres per second over a field of a few hundred
+    galvanometer motors tilt and send the beam across the field. The mirrors have very little inertia, so the focus can sweep at centimetres per second over a field of a few hundred
     micrometres, while the sample never moves. What the galvo cannot do is change the depth: it
     steers in x and y only.
   </p>
   <p>
     A <b>piezo scanner</b> does the opposite. The beam stays where it is and the sample sits on a
-    stage that piezoelectric actuators push and bend. That is slower — millimetres per second
-    rather than centimetres — but very precise, with a range of about 100 to 300&nbsp;&micro;m in
-    x, y <i>and</i> z. Because it moves the sample, it can also step between layers, which a
-    mirror cannot.
+    stage that piezoelectric actuators push and bend. That is far slower: typically about
+    100&nbsp;µm per second, against about 10&nbsp;mm per second for the galvo, a factor of a
+    hundred. But it is very precise, with a range of up to 300&nbsp;µm in x, y and z. Because it
+    moves the sample, it can also step between layers, which a mirror cannot.
   </p>
   <p>
     Real machines therefore combine them: galvo mirrors for x and y, a piezo stage for z and for
@@ -62,8 +61,8 @@
 
   <h2>Key points</h2>
   <ul class="keypoints">
-    <li>Galvo: mirrors tilt the beam — very fast (cm/s) over a few hundred micrometres, in x and y only.</li>
-    <li>Piezo: the stage moves the sample — slower, very precise, about 100–300 µm in x, y and z.</li>
+    <li>Galvo: mirrors tilt the beam. Very fast (typically 10 mm/s) over a field about 200 µm across, in x and y only.</li>
+    <li>Piezo: the stage moves the sample. About a hundred times slower (typically 100 µm/s), very precise, up to 300 µm in x, y and z.</li>
     <li>A typical machine uses galvo for x/y, piezo for z, and a motor stage for large travel.</li>
     <li>Same pattern, different time: galvo buys speed, the piezo stage buys precision and depth.</li>
   </ul>

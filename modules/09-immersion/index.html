@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oil immersion, dip-in and air objectives · DLW teaching platform</title>
+<title>Oil immersion, dip-in and air objectives · Direct laser writing</title>
 <link rel="stylesheet" href="../../assets/style.css">
 <style>
 .trio{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
@@ -41,10 +41,10 @@
     <div class="controls">
       <button data-play>Pause</button>
       <label>Height target <input id="target" type="range" min="20" max="120" value="90" step="10">
-        <span id="target-val">90&nbsp;&micro;m</span></label>
+        <span id="target-val">270&nbsp;&micro;m</span></label>
       <label>Speed <input id="speed" type="range" min="0.5" max="3" value="1" step="0.25">
         <span id="speed-val">1&times;</span></label>
-      <span id="note">Same height scale in all panels: 1 pixel = 1 µm; widths exaggerated.</span>
+      <span id="note">Same height scale in all panels: 1 pixel = 3 µm; widths exaggerated. The light cones are drawn at their real angles: about ±67° at NA&nbsp;1.4, about ±20° inside the resist for an air objective of NA&nbsp;0.5.</span>
     </div>
   </div>
 
@@ -55,11 +55,13 @@
     problem three ways.
   </p>
   <p>
-    <b>Oil immersion.</b> A drop of oil sits between the objective and the glass substrate, and the
-    resist is on the other side of the glass. Oil and glass bend light like the resist does, so the
-    high NA survives and the voxel stays small. The structure grows from the glass surface into the
-    resist — but the lens cannot focus further than its <i>working distance</i>, so a tall pillar
-    reaches a ceiling, as the left panel shows.
+    <b>Oil immersion.</b> A drop of oil sits between the objective and the glass substrate, and
+    the resist is on the other side of the glass. Oil and glass bend light almost exactly as the
+    resist does, so the high NA survives and the voxel stays small. The structure grows from
+    the glass surface into the resist, but the lens cannot focus further than its
+    <i>working distance</i>, about 0.2&nbsp;mm for a 63× objective of NA&nbsp;1.4, so a tall
+    pillar reaches a ceiling, as the left panel shows. In practice the focus gets worse before
+    that, because the resist does not bend light exactly like oil and glass.
   </p>
   <p>
     <b>Dip-in writing (DiLL).</b> The objective is lowered until its tip dips straight into the
@@ -67,9 +69,10 @@
     substrates work, and when the structure grows the lens moves up with it.
   </p>
   <p>
-    <b>Air objective.</b> With air in between, the NA is lower: voxels are several times larger and
-    lines coarser. Not a fault — for large parts a big voxel covers more resist per pass
-    and finishes faster. The right panel draws the same pillar with thick strokes.
+    <b>Air objective.</b> With air in between, the NA stays below 1, often far below: voxels are
+    several times wider, much longer still, and lines are coarser. Not a fault: for large parts
+    a big voxel covers more resist per pass and finishes faster. The right panel draws the same
+    pillar with thick strokes.
   </p>
 
   <h2>Key points</h2>
@@ -91,7 +94,8 @@
 const targetSlider = document.getElementById("target");
 const speedSlider = document.getElementById("speed");
 
-const WD_UM = 60;        // working distance of the oil objective, micrometres
+const UM_PER_PX = 3;     // the height scale of all three panels: 1 pixel is 3 micrometres
+const WD_UM = 63;        // pixels: the free working distance of a 63x NA 1.4 oil objective, 190 micrometres
 const CYCLE = 13;        // seconds: grow for 9, hold for the rest, then start again
 
 function targetUm() { return Number(targetSlider.value); }
@@ -153,17 +157,28 @@ function drawPillar(ctx, cx, baseY, topY, hw, spacing) {
   ctx.lineWidth = 1;
 }
 
-function drawBeam(ctx, srcX, fx, topY, focusY, half) {
-  ctx.strokeStyle = Anim.color("--laser");
+// The light cone, drawn at its real angle. The numerical aperture is NA = n * sin(half angle):
+// 1.4 in oil, glass or resist (n about 1.5) means about 67 degrees to each side; an air objective
+// of NA 0.5 gives 30 degrees in air and about 20 degrees inside the resist. The rays are drawn
+// from the focus back towards the lens (at lensY), and fade out after `reach` pixels.
+function drawBeam(ctx, fx, fy, lensY, halfDegrees, reach) {
+  const dir = lensY < fy ? -1 : 1;
+  const length = Math.min(Math.abs(lensY - fy), reach);
+  const side = Math.tan(halfDegrees * Math.PI / 180) * length;
+  const fade = ctx.createLinearGradient(0, fy, 0, fy + dir * length);
+  fade.addColorStop(0, "rgba(255,46,95,.55)");
+  fade.addColorStop(1, "rgba(255,46,95,0)");
+  ctx.fillStyle = fade;
   ctx.globalAlpha = 0.45;
+  ctx.beginPath();
+  ctx.moveTo(fx, fy); ctx.lineTo(fx - side, fy + dir * length); ctx.lineTo(fx + side, fy + dir * length);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = fade;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(srcX - half, topY);
-  ctx.lineTo(fx, focusY);
-  ctx.moveTo(srcX + half, topY);
-  ctx.lineTo(fx, focusY);
+  ctx.moveTo(fx - side, fy + dir * length); ctx.lineTo(fx, fy); ctx.lineTo(fx + side, fy + dir * length);
   ctx.stroke();
-  ctx.globalAlpha = 1;
   ctx.lineWidth = 1;
 }
 
@@ -178,7 +193,7 @@ function readout(ctx, w, h, um, held) {
   ctx.textAlign = "right";
   ctx.fillStyle = held ? Anim.color("--laser") : Anim.color("--mute");
   ctx.font = "12px system-ui, sans-serif";
-  ctx.fillText(Math.round(um) + " µm" + (held ? " (held)" : ""), w - 10, h - 12);
+  ctx.fillText(Math.round(um * UM_PER_PX) + " µm" + (held ? " (held)" : ""), w - 10, h - 12);
   // vertical 20 um scale bar
   ctx.strokeStyle = Anim.color("--mute");
   ctx.beginPath();
@@ -188,7 +203,7 @@ function readout(ctx, w, h, um, held) {
   ctx.moveTo(9, h - 32); ctx.lineTo(15, h - 32);
   ctx.stroke();
   ctx.textAlign = "left";
-  ctx.fillText("20 µm", 18, h - 18);
+  ctx.fillText(20 * UM_PER_PX + " µm", 18, h - 18);
 }
 
 // --- left: oil immersion. Objective below, looking up through oil and glass (inverted setup). ---
@@ -235,7 +250,7 @@ Anim.loop(document.getElementById("oil"), (ctx, t, w, h) => {
   drawPillar(ctx, cx, baseY, topY, 3, 4);
   const fx = cx + Math.sin(t * speed() * 4) * 3;
   const fy = Math.max(topY, baseY - WD_UM);
-  drawBeam(ctx, cx, fx, h - 6, fy, 14);
+  drawBeam(ctx, fx, fy, h - 6, 67, 30);      // NA 1.4: a very wide cone, from below
   drawObjective(ctx, cx, baseY + 30, true, 1);
   drawFocus(ctx, fx, fy);
 
@@ -274,7 +289,7 @@ Anim.loop(document.getElementById("dip"), (ctx, t, w, h) => {
 
   drawPillar(ctx, cx, baseY, topY, 3, 4);
   const fx = cx + Math.sin(t * speed() * 4) * 3;
-  drawBeam(ctx, cx, fx, 8, topY, 14);
+  drawBeam(ctx, fx, topY, tipY, 67, 30);     // NA 1.4 again: the lens is right above the tip
   drawObjective(ctx, cx, tipY, false, 1);
   drawFocus(ctx, fx, topY);
 
@@ -311,7 +326,7 @@ Anim.loop(document.getElementById("air"), (ctx, t, w, h) => {
 
   drawPillar(ctx, cx, baseY, topY, 8, 9);  // the wide low-NA voxel
   const fx = cx + Math.sin(t * speed() * 4) * 8;
-  drawBeam(ctx, cx, fx, 12, topY, 30);     // the wide cone of a low-NA lens
+  drawBeam(ctx, fx, topY, 96, 20, 400);      // low NA: a narrow cone and a long, wide voxel
   drawObjective(ctx, cx, 78, false, 1.6);
   drawFocus(ctx, fx, topY);
 
@@ -324,7 +339,7 @@ Anim.loop(document.getElementById("air"), (ctx, t, w, h) => {
 });
 
 targetSlider.addEventListener("input", () => {
-  document.getElementById("target-val").textContent = targetSlider.value + "\u00a0\u00b5m";
+  document.getElementById("target-val").textContent = targetSlider.value * UM_PER_PX + "\u00a0\u00b5m";
 });
 speedSlider.addEventListener("input", () => {
   document.getElementById("speed-val").textContent = speedSlider.value + "\u00d7";

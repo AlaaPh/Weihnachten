@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dose and the proximity effect · DLW teaching platform</title>
+<title>Dose and the proximity effect · Direct laser writing</title>
 <link rel="stylesheet" href="../../assets/style.css">
 </head>
 <body>
@@ -25,18 +25,25 @@
 
   <h2>How it works</h2>
   <p>
-    The dose one line leaves in the resist is the laser power times the time the focus dwells in
-    one spot — at a constant writing speed, the power divided by the speed. Both sliders move it:
-    write more slowly and every line carries more dose. But the exposure of a line also spills
-    sideways into the resist, beyond the part that actually hardens, so wherever lines are close
-    their skirts overlap and their doses add.
+    The dose one line leaves in the resist grows with the time the focus dwells on a spot and,
+    because two photons are absorbed together, with the <b>square</b> of the laser power: at a
+    constant writing speed, dose&nbsp;∝&nbsp;power²&nbsp;÷&nbsp;speed. Both sliders move it:
+    write more slowly and every line carries more dose; raise the power and the dose climbs
+    twice as steeply. But the exposure of a line also spills sideways into the resist, beyond
+    the part that actually hardens, so wherever lines are close their skirts overlap and their
+    doses add.
   </p>
   <p>
     That is the <b>proximity effect</b>. The middle of a pattern collects light from several
     neighbouring lines at once, so it crosses the threshold earlier and hardens wider than the
-    single line you drew. At high repetition rates and slow writing, heat accumulates in the same
-    way. You cannot therefore set the dose line by line: you set it for the pattern as a whole,
-    and the denser the pattern, the lower the dose has to be.
+    single line you drew. There is a second, slower contribution. The exposure leaves reactive
+    molecules behind and uses up dissolved oxygen, which normally stops the reaction, and both
+    spread by diffusion. A line written within milliseconds of its neighbour therefore comes out
+    wider than one written much later; in common acrylate resists this reaches over micrometres
+    and fades within a few hundred milliseconds. Heat is not the cause: in normal writing the
+    focus warms the resist by only a few kelvin. You cannot therefore set the dose line by
+    line: you set it for the pattern as a whole, and the denser the pattern, the lower the dose
+    has to be.
   </p>
   <p>
     In the animation the focus writes seven lines one after another, and each finished line adds
@@ -47,11 +54,10 @@
 
   <h2>Key points</h2>
   <ul class="keypoints">
-    <li>The dose of one line is power × dwell time; the faster the focus moves, the shorter the
-        dwell time, so writing twice as fast halves the dose (power ÷ speed).</li>
+    <li>The dose of one line is power² × dwell time, because two photons are absorbed together: writing twice as fast halves it, doubling the power quadruples it.</li>
     <li>A line's exposure spills sideways, so neighbouring doses overlap and add.</li>
     <li>Proximity effect: dense patterns harden earlier and wider than isolated lines.</li>
-    <li>Heat accumulates too, at high repetition rates and slow writing.</li>
+    <li>Diffusing molecules add a time effect: a line written right after its neighbour comes out wider than one written later. Heat plays no part in normal writing.</li>
     <li>Close spacing forces a lower dose, or the block swells and the gaps close.</li>
   </ul>
 </main>
@@ -80,8 +86,10 @@ const CYCLE = 9;      // s for one round, including the pause on the finished bl
 const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function dosePerLine() {
-  // power x dwell time; at a constant speed the dwell time is inversely proportional to it
-  return (Number(powerIn.value) / 100) * (100 / Number(speedIn.value));
+  // two-photon absorption: power squared times dwell time; at a constant speed the dwell time is
+  // inversely proportional to the speed. Scaled so that 45 % power at 100 % speed gives 0.45, as before.
+  const p = Number(powerIn.value) / 100;
+  return (p * p / 0.45) * (100 / Number(speedIn.value));
 }
 function pitch() { return Number(pitchIn.value); }
 function lineX(i) { return (i - (LINES - 1) / 2) * pitch(); }

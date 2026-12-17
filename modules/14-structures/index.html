@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>What people build with DLW · DLW teaching platform</title>
+<title>What people build with DLW · Direct laser writing</title>
 <link rel="stylesheet" href="../../assets/style.css">
 <style>
 .gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 18px;margin:-14px 0 44px}
@@ -33,7 +33,7 @@
     <button type="button" class="pick" aria-pressed="false">
       <canvas id="woodpile"></canvas>
       <b>Woodpile crystal</b>
-      <span>Stacked rods, each layer turned 90°. Light cannot propagate through — a mirror for certain colours.</span>
+      <span>Stacked rods, each layer turned by 90°. Light of certain colours cannot pass in certain directions: for them the lattice is a mirror.</span>
     </button>
     <button type="button" class="pick" aria-pressed="false">
       <canvas id="lens"></canvas>
@@ -43,7 +43,7 @@
     <button type="button" class="pick" aria-pressed="false">
       <canvas id="metamaterial"></canvas>
       <b>Mechanical metamaterial</b>
-      <span>A lattice that gets wider when stretched (negative Poisson's ratio). Impossible in bulk, easy as a micro-structure.</span>
+      <span>A lattice that gets wider when stretched (negative Poisson's ratio). The behaviour comes from the geometry, not from the material.</span>
     </button>
     <button type="button" class="pick" aria-pressed="false">
       <canvas id="scaffold"></canvas>
@@ -59,10 +59,14 @@
     just a few of the things researchers build.
   </p>
   <p>
-    <b>Woodpile photonic crystals</b> are stacks of parallel rods, with each layer rotated by
-    90 degrees. The periodic structure blocks light of certain wavelengths — like a semiconductor
-    blocks electrons, but for photons. These crystals can trap light and are used in lasers and
-    quantum optics.
+    <b>Woodpile photonic crystals</b> are stacks of parallel rods, with each layer turned by
+    90 degrees and every second pair of layers shifted by half a rod spacing. The periodic
+    structure reflects light of certain wavelengths, much as the periodic lattice of a
+    semiconductor forbids certain electron energies. In a polymer woodpile this holds only for
+    certain directions. A complete band gap, for all directions at once, needs a material of
+    much higher refractive index, such as silicon; the written polymer then serves as the
+    template. Photonic crystals are studied for guiding and trapping light and for controlling
+    how atoms and molecules emit it.
   </p>
   <p>
     <b>Micro-optics</b> include lenses, mirrors and even complete optical systems printed directly
@@ -72,17 +76,17 @@
   <p>
     <b>Mechanical metamaterials</b> are lattices designed to have unusual properties. The
     auxetic structure above (re-entrant honeycomb) gets wider when you pull it — a negative
-    Poisson's ratio. Such materials absorb shocks better than ordinary foam.
+    Poisson's ratio. Auxetic materials resist dents unusually well, which makes them interesting for absorbing impacts.
   </p>
   <p>
     <b>Scaffolds for cell biology</b> give cells a 3D home. Cells crawl along the struts, divide
     and differentiate. By printing channels, researchers can flow nutrients through the scaffold
-    — a mini-organ on a chip.
+    : a step towards small models of tissue on a chip.
   </p>
 
   <h2>Key points</h2>
   <ul class="keypoints">
-    <li>Woodpile crystals block light like semiconductors block electrons.</li>
+    <li>Woodpile crystals reflect certain colours of light, as a semiconductor forbids certain electron energies; a complete band gap needs a high-index material.</li>
     <li>Micro-lenses can be printed directly onto fibres — no alignment needed.</li>
     <li>Metamaterials get their properties from structure, not from the material itself.</li>
     <li>Scaffolds let cells grow in 3D, with channels for nutrients and waste.</li>
@@ -102,19 +106,23 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 // ---- the four models: { rods: [[from, to, thickness]], balls, radius and thick of the base, height }
 function woodpile() {
-  const rods = [], PITCH = 3, HALF = 7, DZ = 1.06;
-  for (let k = 0; k < 6; k++) {
-    const n = k % 4 >= 2 ? 4 : 5, z = 0.55 + k * DZ;      // every second pair of layers is shifted
+  // Rods 1 µm apart; four layers make one period c = sqrt(2) a (a face-centred cubic woodpile).
+  // Every rod is one pass of the focus, so it is as wide and as tall as a voxel: 0.26 x 0.62 µm.
+  // The layers are only 0.35 µm apart, so the rods of neighbouring layers grow into each other.
+  const rods = [], A = 1, HALF = 2.3, DZ = Math.SQRT2 / 4;
+  for (let k = 0; k < 8; k++) {
+    const n = k % 4 >= 2 ? 4 : 5, z = 0.31 + k * DZ;      // every second pair of layers is shifted
     for (let j = 0; j < n; j++) {
-      const c = (j - (n - 1) / 2) * PITCH;
-      rods.push(k % 2 ? [[c, -HALF, z], [c, HALF, z], 0.82] : [[-HALF, c, z], [HALF, c, z], 0.82]);
+      const c = (j - (n - 1) / 2) * A;
+      rods.push(k % 2 ? [[c, -HALF, z], [c, HALF, z], 0.26, 0.62] : [[-HALF, c, z], [HALF, c, z], 0.26, 0.62]);
     }
   }
-  return { rods, radius: 12.5, thick: 0.5, height: 6.6 };
+  return { rods, radius: 4.3, thick: 0.2, height: 3.2, bar: [1, "1 µm"] };
 }
 
 function lens() {
-  // a plano-convex lens, printed as stacked rings on the end face of an optical fibre
+  // a plano-convex lens, printed as stacked rings on the end face of an optical fibre.
+  // One unit is 10 µm: the fibre is 125 µm across. Drawn with fewer, thicker layers than a real print.
   const rods = [], A = 6, H = 3.2, R = (A * A + H * H) / (2 * H), N = 30;
   for (let z = 0.2; z < H; z += 0.36) {
     const r = Math.sqrt(R * R - Math.pow(R - H + z, 2));
@@ -124,7 +132,7 @@ function lens() {
     }
   }
   return {
-    rods, balls: [{ p: [0, 0, H - 0.1], r: 0.5, tone: HIGH }], radius: 6.6, thick: 6, height: H + 9.5, fibre: true,
+    rods, balls: [{ p: [0, 0, H - 0.1], r: 0.5, tone: HIGH }], radius: 6.25, thick: 6, height: H + 9.5, fibre: true, bar: [5, "50 µm"],
     // light from the core of the fibre spreads to the lens, and the lens brings it to a focus
     light(ctx, cx, baseY, s) {
       const focusY = baseY - (H + 8.6) * s * COS, wideY = baseY - 1.5 * s * COS, wide = 4.5 * s;
@@ -172,7 +180,7 @@ function auxetic(t) {
       });
     }
   });
-  return { rods, radius: 10.5, thick: 0.5, height: 9.6, pull };
+  return { rods, radius: 10.5, thick: 0.5, height: 9.6, pull, bar: [5, "10 µm"] };   // one unit is 2 µm
 }
 
 function scaffold(t) {
@@ -186,9 +194,9 @@ function scaffold(t) {
   // a few cells that have settled in the pores, each moving a little
   const cells = [[-3.4, 0, 2.2], [3.4, -3.4, 5.6], [0, 3.4, 5.6], [-3.4, -3.4, 9], [3.4, 3.4, 2.2]].map((c, i) => ({
     p: [c[0] + 0.3 * Math.sin(t * 0.7 + i), c[1] + 0.3 * Math.cos(t * 0.6 + i * 2), c[2] + 0.25 * Math.sin(t * 0.9 + i * 3)],
-    r: 1.25, tone: [255, 190, 130], cell: true,
+    r: 0.9, tone: [255, 190, 130], cell: true,           // one unit is 10 µm: a cell about 18 µm across
   }));
-  return { rods, balls: cells, radius: 10.5, thick: 0.5, height: 11.2 };
+  return { rods, balls: cells, radius: 10.5, thick: 0.5, height: 11.2, bar: [5, "50 µm"] };
 }
 
 // ---- drawing one model
@@ -230,16 +238,17 @@ function render(ctx, w, h, model, turn, pad) {
   ctx.beginPath(); ctx.ellipse(cx, baseY, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   if (model.fibre) {                                        // the light-guiding core of the fibre
     ctx.fillStyle = "rgba(255,46,95,.75)";
-    ctx.beginPath(); ctx.ellipse(cx, baseY, 0.8 * s, 0.8 * s * SIN, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx, baseY, 0.45 * s, 0.45 * s * SIN, 0, 0, Math.PI * 2); ctx.fill();
   }
 
   const pieces = [];
   model.rods.forEach((rod) => {
-    const a = rod[0], b = rod[1], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2.2));
+    const a = rod[0], b = rod[1], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / (model.radius * 0.2)));
     for (let q = 0; q < n; q++) {
       const at = (u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
       const mid = at((q + 0.5) / n);
-      pieces.push({ a: project(at(q / n)), b: project(at((q + 1) / n)), depth: project(mid)[2], z: mid[2], width: rod[2] * s });
+      pieces.push({ a: project(at(q / n)), b: project(at((q + 1) / n)), depth: project(mid)[2], z: mid[2], width: rod[2] * s,
+        rise: rod[3] ? ((rod[3] - rod[2]) / 2) * s * COS : 0 });
     }
   });
   (model.balls || []).forEach((ball) => {
@@ -249,7 +258,7 @@ function render(ctx, w, h, model, turn, pad) {
   pieces.sort((p, q) => p.depth - q.depth);
   ctx.lineCap = "round";
   pieces.forEach((p) => {
-    const light = 0.72 + 0.28 * clamp((p.depth + R) / (2 * R), 0, 1);
+    const light = 0.72 + 0.28 * clamp((p.depth + R * 0.7) / (1.4 * R), 0, 1);
     if (p.ball) {
       const g = ctx.createRadialGradient(p.ball[0] - p.r * 0.35, p.ball[1] - p.r * 0.4, p.r * 0.1, p.ball[0], p.ball[1], p.r);
       g.addColorStop(0, rgb(mix(p.tone, [255, 255, 255], 0.55)));
@@ -263,12 +272,14 @@ function render(ctx, w, h, model, turn, pad) {
       return;
     }
     const base = mix(LOW, HIGH, clamp(p.z / model.height, 0, 1) * 0.85 + 0.1).map((v) => v * light);
-    ctx.strokeStyle = rgb(base);
-    ctx.lineWidth = p.width;
-    ctx.beginPath(); ctx.moveTo(p.a[0], p.a[1]); ctx.lineTo(p.b[0], p.b[1]); ctx.stroke();
+    (p.rise ? [[p.rise, 0.7], [0, 0.86], [-p.rise, 1]] : [[0, 1]]).forEach((part) => {   // a rod as tall as a voxel: bottom, middle, top
+      ctx.strokeStyle = rgb(base.map((v) => v * part[1]));
+      ctx.lineWidth = p.width;
+      ctx.beginPath(); ctx.moveTo(p.a[0], p.a[1] + part[0]); ctx.lineTo(p.b[0], p.b[1] + part[0]); ctx.stroke();
+    });
     ctx.strokeStyle = rgb(mix(base, [255, 255, 255], 0.5));
     ctx.lineWidth = p.width * 0.3;
-    ctx.beginPath(); ctx.moveTo(p.a[0], p.a[1] - p.width * 0.2); ctx.lineTo(p.b[0], p.b[1] - p.width * 0.2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(p.a[0], p.a[1] - p.rise - p.width * 0.2); ctx.lineTo(p.b[0], p.b[1] - p.rise - p.width * 0.2); ctx.stroke();
   });
   if (model.light) model.light(ctx, cx, baseY, s);
   return { cx, baseY, s, rx };
@@ -278,13 +289,13 @@ function render(ctx, w, h, model, turn, pad) {
 const still = { woodpile: woodpile(), lens: lens() };
 const figures = [
   { id: "woodpile", model: () => still.woodpile, turn: (t) => 0.6 + t * 0.25,
-    note: "Woodpile crystal: rods stacked crosswise, every second pair of layers shifted by half a period." },
+    note: "Woodpile crystal: rods 1 µm apart, every second pair of layers shifted by half a period. Each rod is one pass of the focus, so it is taller than wide." },
   { id: "lens", model: () => still.lens, turn: (t) => t * 0.25,
     note: "Micro-lens on a fibre tip: the light from the fibre's core is brought to a focus above the lens." },
   { id: "metamaterial", model: auxetic, turn: (t) => -0.3 + 0.3 * Math.sin(t * 0.35),
     note: "Auxetic lattice: pulled sideways it also grows taller, pushed together it also gets shorter." },
   { id: "scaffold", model: scaffold, turn: (t) => 0.5 + t * 0.2,
-    note: "Cell scaffold: a lattice of struts with open pores, and a few cells that have settled in them." },
+    note: "Cell scaffold: a lattice of struts with open pores about two cell diameters wide, and a few cells that have settled in them." },
 ];
 const picks = Array.from(document.querySelectorAll(".pick"));
 const note = document.getElementById("note");
@@ -303,6 +314,18 @@ Anim.loop(document.getElementById("scene"), (ctx, t, w, h) => {
   if (!byHand) { const turnOf = Math.floor(t / 8) % figures.length; if (turnOf !== chosen) choose(turnOf, false); }
   const f = figures[chosen], model = f.model(t);
   const view = render(ctx, w, h, model, f.turn(t), 22);
+  if (model.bar) {                                          // the scale of this figure
+    const length = model.bar[0] * view.s, x = w - 18, y = h - 18;
+    ctx.strokeStyle = ctx.fillStyle = Anim.color("--ink");
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x - length, y); ctx.lineTo(x, y);
+    ctx.moveTo(x - length, y - 4); ctx.lineTo(x - length, y + 4); ctx.moveTo(x, y - 4); ctx.lineTo(x, y + 4);
+    ctx.stroke();
+    ctx.font = "13px 'Instrument Sans', system-ui, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(model.bar[1], x, y - 12);
+  }
   if (model.pull !== undefined) {                           // arrows: the pull on the lattice right now
     const y = view.baseY - model.height * 0.5 * view.s * COS, out = model.pull >= 0 ? 1 : -1;
     ctx.strokeStyle = ctx.fillStyle = Anim.color("--glow");

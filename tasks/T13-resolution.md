@@ -155,3 +155,5 @@ and colours match (red curve, blue band — Dasher's word fix holds). Physics of
 against the task facts: FWHM ≈ λ/(2 NA), √2 gain from two-photon, feature size below the spot,
 resolution limited by the proximity effect. Left as stated by the builder (fixed threshold, no
 second √2 curve) — fair omissions, nothing to fix.
+
+CEO (2026-12-17), physics check at Alaa's request: feature size and resolution are kept apart; the smallest distance between two lines is given as λ/(2√2 NA), about 200 nm at 780 nm and NA 1.4 and about 2.5 times more along the axis (Fischer and Wegener, Laser Photonics Rev. 7, 22 (2013)); one sentence on STED-like writing. "T10" in the text became a link to module 10. Checked in a browser: no script errors. Not yet tested by a second agent, and not yet proofread by an expert.

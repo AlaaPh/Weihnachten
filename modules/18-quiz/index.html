@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quiz: test yourself · DLW teaching platform</title>
+<title>Quiz: test yourself · Direct laser writing</title>
 <link rel="stylesheet" href="../../assets/style.css">
 <style>
 .qcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin:14px 0}
@@ -22,7 +22,7 @@
 <header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a><a href="../../board.html">Task board</a></header>
 <main>
   <h1>Quiz: test yourself</h1>
-  <p class="lead">Twelve questions from all over the workshop. Pick an answer and you get the explanation at once — with a link back to the module that explains it in full.</p>
+  <p class="lead">Twelve questions from all over the course. Pick an answer and you get the explanation at once — with a link back to the module that explains it in full.</p>
 
   <div class="animation">
     <canvas id="scene" style="height:200px"></canvas>
@@ -34,7 +34,7 @@
 
   <h2>How it works</h2>
   <p>
-    This is a self-check over the whole platform. Each question has one correct answer;
+    This is a self-check over the whole course. Each question has one correct answer;
     choosing it scores a point on your first try only, so no guessing twice. Direct laser
     writing rests on a few central ideas: two-photon absorption keeps the resist hardening
     confined to the tiny focus of a femtosecond laser; the voxel — the smallest written unit —
@@ -51,7 +51,7 @@
     <li>The voxel is the pixel of DLW: a few hundred nanometres wide, longer along the optical axis.</li>
     <li>Too little dose writes nothing, too much writes where you did not want it.</li>
     <li>Development reveals the structure by removing what was never written.</li>
-    <li>A class 4 laser and flammable solvents mean: eyewear, interlock, fume hood.</li>
+    <li>A powerful, almost invisible laser and flammable solvents mean: eyewear, interlock, fume hood.</li>
   </ul>
 
   <h2>The quiz</h2>
@@ -71,8 +71,8 @@ const QUESTIONS = [
     c: 1, why: "Two-photon absorption grows with the intensity squared — only the tight focus is intense enough to cross the polymerization threshold.",
     link: "../02-two-photon-absorption/", mod: "Two-photon absorption" },
   { q: "What shape does a typical voxel have?",
-    a: ["A perfect sphere", "An ellipsoid elongated along the optical axis, about 2.5 to 3 times taller than wide", "A flat disc, wider than tall"],
-    c: 1, why: "The focus is a prolate spot: voxels measure roughly 100–300 nm across but 300–900 nm along the beam axis.",
+    a: ["A perfect sphere", "An ellipsoid elongated along the optical axis, about three times taller than wide", "A flat disc, wider than tall"],
+    c: 1, why: "The focus is longer along the beam than across it: voxels measure roughly 100–300 nm across but 300–900 nm along the beam axis.",
     link: "../03-voxel/", mod: "The voxel" },
   { q: "What happens if you write with clearly too little laser power?",
     a: ["The voxel becomes smaller but stays sharp", "Nothing hardens, because the threshold is not reached", "The resist hardens, but very slowly, everywhere along the beam"],
@@ -96,19 +96,19 @@ const QUESTIONS = [
     link: "../08-slicing-hatching/", mod: "Slicing and hatching" },
   { q: "Why does a dip-in objective allow writing deep inside thick resists?",
     a: ["Its front lens dips into the resist, so the focus stays near the surface while the structure grows around it", "It uses a longer wavelength that penetrates deeper", "It cools the resist so heat does not accumulate"],
-    c: 0, why: "With dip-in writing there is no working-distance limit at the cover glass, unlike oil-immersion objectives (about 60 µm here).",
+    c: 0, why: "With dip-in writing the lens moves away as the structure grows, so the working distance no longer limits the height, as it does when writing through a cover glass.",
     link: "../09-immersion/", mod: "Immersion objectives" },
   { q: "What is the proximity effect?",
     a: ["Neighbouring write lines get extra dose and can merge or overgrow", "The structure attracts dust from nearby surfaces", "The objective pulls the structure toward itself while writing"],
-    c: 0, why: "Scattered light from dense lines adds dose nearby, so closely spaced structures can stick together — dose and spacing manage it.",
+    c: 0, why: "The exposure of each line reaches beyond the part that hardens, and the resist adds these doses up, so closely spaced lines grow wider and can merge. A lower dose or a wider spacing prevents it.",
     link: "../10-proximity-dose/", mod: "Dose and proximity effect" },
   { q: "Why do written structures often shrink a little?",
     a: ["The laser heats the resist and it contracts on cooling", "Polymerization packs the molecules closer together, and development plus drying add stress", "The substrate shrinks when the laser hits it"],
-    c: 1, why: "Turning monomer into polymer reduces volume; that shrinkage, sometimes a few percent, can distort fine structures.",
+    c: 1, why: "Turning monomer into polymer reduces the volume, development washes out what did not react, and drying pulls on what is left. Together that is typically 5 to 10 percent, and it can distort fine structures.",
     link: "../12-shrinkage/", mod: "Shrinkage and distortion" },
-  { q: "Which safety rule belongs to the class 4 femtosecond laser?",
+  { q: "Which safety rule belongs to the femtosecond laser?",
     a: ["It is safe to look into the beam briefly because the pulses are so short", "Never look into the beam; use the interlock and laser safety eyewear when the beam path is open", "Only the laser room door needs a sign, nothing else"],
-    c: 1, why: "Class 4 means serious eye and skin danger — invisible 780 nm pulses especially so; interlocks and proper eyewear are mandatory.",
+    c: 1, why: "The laser is class 3B or class 4: it can damage the eye in an instant, and at 780 nm it is almost invisible. The interlocked housing and proper eyewear are what protect you.",
     link: "../16-safety/", mod: "Safety in the DLW lab" }
 ];
 

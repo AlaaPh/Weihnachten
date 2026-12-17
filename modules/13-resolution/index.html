@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Resolution: how small can DLW go? · DLW teaching platform</title>
+<title>Resolution: how small can DLW go? · Direct laser writing</title>
 <link rel="stylesheet" href="../../assets/style.css">
 </head>
 <body>
@@ -27,8 +27,8 @@
   <p>
     The smallest spot a lens can focus light into is limited by diffraction. For a circular
     aperture, the full width at half maximum (FWHM) of the focal spot is roughly
-    <b>wavelength / (2 × NA)</b>. With 780&nbsp;nm light and an NA of 1.4, this gives about
-    280&nbsp;nm. This is the <i>optical</i> resolution — the size of the light focus itself.
+    <b>wavelength&nbsp;/&nbsp;(2&nbsp;×&nbsp;NA)</b>. With 780&nbsp;nm light and an NA of 1.4, this
+    gives about 280&nbsp;nm. That is the size of the light focus itself.
   </p>
   <p>
     Direct laser writing can do better. Because two-photon absorption grows with the square of
@@ -38,10 +38,16 @@
     the full width of the focus.
   </p>
   <p>
-    There is a difference between <b>feature size</b> (how small a single voxel can be) and
-    <b>resolution</b> (how close two lines can be without merging). A single line can be written
-    below 100&nbsp;nm by careful threshold tuning, but two parallel lines need more separation
-    so they do not expose each other — the proximity effect from T10 limits the resolution.
+    There is a difference between <b>feature size</b> (how narrow a single line can be) and
+    <b>resolution</b> (how close two lines can be written without merging). A single line can
+    be written less than 100&nbsp;nm wide by staying close to the threshold. Two neighbouring
+    lines are a different matter: the resist adds up the light of both exposures, the part below
+    the threshold included, so their skirts fill the gap between them (the proximity effect of
+    <a href="../10-proximity-dose/index.html">module 10</a>). For two-photon exposure the
+    smallest distance is about λ&nbsp;/&nbsp;(2&nbsp;√2&nbsp;NA): roughly 200&nbsp;nm sideways at
+    780&nbsp;nm and NA&nbsp;1.4, and about 2.5 times more along the optical axis. Going below
+    that takes a trick borrowed from STED microscopy: a second laser that switches the resist
+    off around the focus.
   </p>
   <p>
     In the animation, the red curve shows the focal intensity profile (a Gaussian). The blue band
@@ -56,7 +62,7 @@
     <li>The diffraction-limited spot is about λ / (2 NA): ~280 nm for 780 nm at NA 1.4.</li>
     <li>Two-photon absorption narrows the effective spot by about √2.</li>
     <li>Threshold writing lets single features be smaller than the focal spot.</li>
-    <li>Resolution (two lines) is larger than feature size (one line) due to the proximity effect.</li>
+    <li>Resolution, the smallest distance between two lines, stays limited by diffraction: about λ / (2 √2 NA), roughly 200 nm here.</li>
   </ul>
 </main>
 <footer class="site">Task T13 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
@@ -204,7 +210,7 @@ Anim.loop(canvas, (ctx, t, w, h) => {
   ctx.textAlign = "left";
   ctx.fillStyle = Anim.color("--mute");
   ctx.fillText("Diffraction-limited spot (FWHM): " + spot.toFixed(0) + " nm", 10, 20);
-  ctx.fillText("Two-photon effective spot: " + tpSpot.toFixed(0) + " nm", 10, 36);
+  ctx.fillText("Two-photon spot (also the closest two lines can be): " + tpSpot.toFixed(0) + " nm", 10, 36);
   ctx.fillText("Voxel at " + (power * 100).toFixed(0) + " % power: " + (voxel > 0 ? voxel.toFixed(0) : "below threshold") + " nm", 10, 52);
 
   // Note

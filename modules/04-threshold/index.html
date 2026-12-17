@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The polymerization threshold · DLW teaching platform</title>
+<title>The polymerization threshold · Direct laser writing</title>
 <link rel="stylesheet" href="../../assets/style.css">
 </head>
 <body>
 <header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a><a href="../../board.html">Task board</a></header>
 <main>
   <h1>The polymerization threshold and the writing window</h1>
-  <p class="lead">The resist only hardens where the light dose exceeds a threshold — and that threshold is what lets DLW write far below the diffraction limit.</p>
+  <p class="lead">The resist only hardens where the light dose exceeds a threshold, and that threshold is what lets DLW write lines far narrower than its own focus.</p>
 
   <div class="animation">
     <canvas id="scene" style="height:340px"></canvas>
@@ -32,13 +32,20 @@
   <p>
     Drag the laser-power slider and watch what this does. At low power the whole curve stays
     under the threshold line: <b>nothing is written</b>. Raise the power over the threshold and
-    only the very tip of the profile pokes above the line, so the hardened voxel is much narrower
-    than the light spot itself. This is the trick behind the resolution of direct laser writing:
-    the voxel is not as wide as the focus, only as wide as the part of the focus that rises above
-    the threshold. Close to the threshold, hardened lines well below 200&nbsp;nm fit inside a
-    focus of about 300&nbsp;nm — <b>beyond the diffraction limit</b>. Notice how slowly the
-    hardened width grows: near the threshold a small power change changes the voxel size a lot,
-    so power is a fine tuning tool.
+    only the very tip of the profile pokes above the line, so the hardened line is much narrower
+    than the light spot itself. This is the trick behind the small <b>feature sizes</b> of direct
+    laser writing: a line is not as wide as the focus, only as wide as the part of the focus
+    that rises above the threshold. Close to the threshold, lines well below 200&nbsp;nm, in the
+    best cases below 100&nbsp;nm, come out of a focus about 300&nbsp;nm wide: narrower than the
+    diffraction limit. Just above the threshold a small change of power changes the width a
+    lot, so the power must be very stable there; further up the width grows only slowly.
+  </p>
+  <p>
+    A narrow line is not yet <b>resolution</b>. How close two lines can be written without
+    merging is still set by diffraction: the resist remembers light below the threshold, so
+    the doses of neighbouring lines add up
+    (<a href="../10-proximity-dose/index.html">module 10</a>,
+    <a href="../13-resolution/index.html">module 13</a>).
   </p>
   <p>
     Why not simply write with lots of power? Because too much of a good thing burns: at high
@@ -51,8 +58,8 @@
   <h2>Key points</h2>
   <ul class="keypoints">
     <li>The resist hardens only where the absorbed dose exceeds a threshold; below it stays liquid.</li>
-    <li>The threshold cuts the Gaussian profile: the voxel is only as wide as the tip above the line — this is how DLW beats the diffraction limit.</li>
-    <li>Near the threshold the laser power tunes the voxel width with a big lever; far above it the width grows only slowly.</li>
+    <li>The threshold cuts the profile of the focus: a line is only as wide as the tip above the threshold, so single features can be narrower than the diffraction limit.</li>
+    <li>Just above the threshold the width reacts strongly to the laser power; far above it the width grows only slowly. How close two lines can be is a different question (module 13).</li>
     <li>Too much power damages the resist (bubbles, micro-explosions); the band between threshold and damage is the writing window.</li>
   </ul>
 </main>

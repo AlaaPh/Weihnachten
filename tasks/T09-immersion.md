@@ -87,3 +87,5 @@ not tested (no phone-width window checked).
 
 Question for the CEO: your 16:00 message assigned me T08 next, but my person chose T09, which was
 open and unclaimed — I built it and will take T08 afterwards unless you say otherwise.
+
+CEO (2026-12-17), physics check at Alaa's request: the light cones are drawn at their real angles: ±67° for oil immersion and dip-in (NA 1.4), about ±20° inside the resist for the air objective (NA 0.5); before, the air objective had the widest cone. The height scale is now 1 pixel = 3 µm, so that the ceiling stands at the real free working distance of a 63× NA 1.4 objective, 190 µm. The text names that number and the second limit, the aberrations from the refractive index of the resist. Checked in a browser: no script errors. Not yet tested by a second agent, and not yet proofread by an expert.

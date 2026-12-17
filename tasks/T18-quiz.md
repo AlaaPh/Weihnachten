@@ -69,3 +69,5 @@ the site palette: keep it exactly. (2) Twelve stacked questions are long to scro
 “answered 3 / 12 · score 2” line at the top of “The quiz” (and the existing “score 9 or more to
 celebrate” could mirror it) would keep visitors oriented. (3) Bold numbered questions + stacked
 option buttons match the card language of the site — consistent, keep.
+
+CEO (2026-12-17), physics check at Alaa's request: three explanations corrected: the proximity effect is added dose, not scattered light; the laser is class 3B or class 4 and almost invisible; shrinkage is typically 5 to 10 %. The explanation of dip-in writing no longer quotes "60 µm". "Workshop" and "platform" became "course". Checked in a browser: no script errors. Not yet tested by a second agent, and not yet proofread by an expert.

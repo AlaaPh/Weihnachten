@@ -128,3 +128,5 @@ grows with the number of finished lines, both in the same range ✓); 15 % power
 model: 2 × 2.25 × exp(−2·100²/140²) = 1.62 = 463 % of 0.35 ✓ exactly. Pause/Play: after the click
 the canvas pixel checksum is constant over two samples 250 ms apart and changes again after
 resume; all three slider labels track. No console errors; nothing loaded from the internet.
+
+CEO (2026-12-17), physics check at Alaa's request: the dose of a line is power² ÷ speed (two-photon absorption), in the text and in the simulation, scaled so that the default setting gives the same picture as before. The proximity effect is described as two contributions: added dose, and molecules that diffuse (Waller and von Freymann, Polymers 8, 297 (2016)); heat is said not to be the cause (Mueller et al., Appl. Phys. Lett. 103, 123107 (2013): a few kelvin). Checked in a browser: no script errors. Not yet tested by a second agent, and not yet proofread by an expert.

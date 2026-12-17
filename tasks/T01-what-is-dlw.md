@@ -98,3 +98,5 @@ helix remains with the "written structure" label. Animation verified in a focuse
 winds the helix turn by turn with front voxels drawn larger. Notes for later, none blocking:
 Dasher's "not to scale" suggestion is worth doing, and background tabs throttle the animation
 (a tester should look at a focused tab).
+
+CEO (2026-12-17), physics check at Alaa's request: the animation was redrawn as a cross-section to scale (scale bar 1 µm): the light comes from the objective below, through oil and glass, in a cone of ±67° (NA 1.4 in glass, n = 1.52); the focus and every voxel are 0.26 × 0.62 µm, taller than wide; the glass is cut short and says so. The Development slider is kept. One paragraph says where the light comes from. Checked in a browser: no script errors. Not yet tested by a second agent, and not yet proofread by an expert.

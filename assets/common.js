@@ -86,14 +86,15 @@
   // same .animation. It starts paused when the visitor asked the system for reduced motion, and
   // it rests while the canvas is scrolled out of view.
   window.Anim = {
-    loop(canvas, draw) {
+    loop(canvas, draw, options) {
       const ctx = canvas.getContext("2d");
       const box = canvas.closest(".animation") || document;
       const button = box.querySelector("[data-play]");
       const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       let running = !still, inView = true, drawn = false, t = 0, last = null;
       function fit() {
-        const ratio = window.devicePixelRatio || 1;
+        // options.maxRatio keeps a very large canvas (the hero of the home page) affordable
+        const ratio = Math.min(window.devicePixelRatio || 1, (options && options.maxRatio) || 8);
         const w = canvas.clientWidth, h = canvas.clientHeight || w * 0.5;
         if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
           canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio);
@@ -199,8 +200,37 @@
     ]));
   }
 
+  // Parts of a page rise into place when they scroll into view: DLW.reveal(elements).
+  // Without JavaScript, or when the visitor asked for reduced motion, they are simply there.
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const watcher = !calm && "IntersectionObserver" in window ? new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (entry.isIntersecting) { entry.target.classList.add("in"); watcher.unobserve(entry.target); }
+    });
+  }, { rootMargin: "0px 0px -6% 0px" }) : null;
+  window.DLW.reveal = function (nodes, step) {
+    if (!watcher) return;
+    Array.from(nodes).forEach(function (node, i) {
+      node.classList.add("reveal");
+      if (step) node.style.setProperty("--d", (i % 6) * step + "ms");
+      watcher.observe(node);
+    });
+  };
+
   const main = document.querySelector("main");
   if (!here || !main) return; // the home page and other pages get the header only
+
+  main.dataset.n = here.label;
+  // The laser line under the header shows how far down the page the reader is.
+  if (header) {
+    const read = function () {
+      const room = document.documentElement.scrollHeight - window.innerHeight;
+      header.style.setProperty("--read", room > 40 ? Math.min(1, window.scrollY / room).toFixed(3) : "0");
+    };
+    window.addEventListener("scroll", read, { passive: true });
+    window.addEventListener("resize", read);
+    read();
+  }
 
   const seen = visited();
   seen.add(here.folder);
@@ -260,6 +290,8 @@
     ? step("next", "Next →", next.label + " · " + next.title, next.url)
     : step("next", "You reached the end →", "Back to the course overview", ROOT + "index.html#course"));
   main.append(nav);
+
+  window.DLW.reveal(main.querySelectorAll(":scope > .animation, :scope > .body-grid, :scope > .gallery, :scope > .module-nav"));
 
   const footer = document.querySelector("footer.site");
   if (footer) {

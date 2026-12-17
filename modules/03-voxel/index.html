@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The voxel: size and shape · DLW teaching platform</title>
+<title>The voxel: size and shape · Direct laser writing</title>
 <link rel="stylesheet" href="../../assets/style.css">
 </head>
 <body>
@@ -26,34 +26,35 @@
   <h2>How it works</h2>
   <p>
     A voxel is not a fixed dot that the laser always draws. It is the volume of resist that
-    received enough <b>dose</b> to polymerize, and that volume depends on how much energy you
-    put in. The dose grows with the laser power — more light per second — and with the exposure
-    time — more seconds. Roughly, it is the product of the two. Real dwell times are often much
-    shorter.
+    received enough <b>dose</b> to polymerize, and that volume depends on how much light you
+    put in. With two-photon absorption the dose grows with the <b>square</b> of the laser power
+    and in proportion to the exposure time: dose&nbsp;∝&nbsp;P²&nbsp;·&nbsp;t. Doubling the power
+    does as much as four times the exposure time. This simple rule holds best for short exposures; over long ones real resists deviate from it. The times here are slow for clarity: when lines are written, a spot is exposed for well under a millisecond.
   </p>
   <p>
     Below a threshold dose <b>nothing hardens at all</b>: the resist there stays liquid and is
-    washed away during development. That is why a voxel does not fade in gradually. When you
-    raise power or time past the threshold, it appears suddenly and then grows quickly. The
-    growth then slows down, because the light intensity falls off away from the focus: the outer
-    parts of the focus only collect enough dose when you push the settings towards their upper
-    end. Try it: turn the power down to see it vanish.
+    washed away during development. When you raise power or time past the threshold, a voxel
+    appears and at first grows quickly; then the growth slows down, because the dose falls off
+    steeply away from the centre of the focus. In the simplest model the width grows only with
+    the square root of the logarithm of the dose, d&nbsp;=&nbsp;w₀&nbsp;·&nbsp;√ln(D/D<sub>th</sub>),
+    which is what the animation draws. The length grows faster than the width, so a strongly exposed voxel is more stretched. Try it: turn the power down to see the voxel vanish.
   </p>
   <p>
-    The voxel is an <b>ellipsoid</b>, not a sphere. A high-NA objective (about 1.4) squeezes the
-    focus sideways by diffraction, but the beam arrives through a wide cone, so the focus stays
-    stretched along the optical axis. The solid volume copies that shape: at NA 1.4 a voxel is
-    roughly 100 to 300&nbsp;nm across but 300 to 900&nbsp;nm long, about 2.5 to 3 times longer
-    than wide. The drawing uses one fixed scale with a scale bar in nanometres, so both diameters
-    can be read straight off the canvas. The writing repeats every few seconds.
+    The voxel is an <b>ellipsoid</b>, not a sphere. Diffraction limits how tightly light can be
+    focused: sideways to about half a wavelength divided by the NA. Along the optical axis the
+    focus is longer, because the light arrives from one side only, inside the cone of the
+    objective, and not from all directions. The higher the NA, the wider that cone and the less
+    stretched the focus. The solid volume copies the shape: at NA&nbsp;1.4 a voxel is roughly
+    100 to 300&nbsp;nm across but 300 to 900&nbsp;nm long, about 2.5 to 3.5 times longer than wide. The drawing uses one fixed scale with a scale bar in nanometres, so both sizes can be
+    read straight off the canvas. The writing repeats every few seconds.
   </p>
 
   <h2>Key points</h2>
   <ul class="keypoints">
-    <li>A voxel is the solid volume that one exposure hardens; its size follows the dose, not the power alone.</li>
-    <li>Below a threshold dose nothing hardens. More power or longer exposure gives a bigger voxel, with diminishing growth.</li>
-    <li>The focus is squeezed sideways but stretched along the optical axis, so the voxel is an ellipsoid, 2.5 to 3 times longer than wide.</li>
-    <li>At NA 1.4 a voxel measures about 100–300 nm across and 300–900 nm along the axis — drawn to scale in the animation.</li>
+    <li>A voxel is the solid volume that one exposure hardens; its size follows the dose, which for two-photon absorption is power² × time.</li>
+    <li>Below a threshold dose nothing hardens. Above it the voxel grows, but slowly: its width only with the square root of the logarithm of the dose. Its length grows faster.</li>
+    <li>Light comes from one side only, so the focus is longer along the optical axis: the voxel is an ellipsoid, roughly three times longer than wide.</li>
+    <li>At NA 1.4 a voxel measures about 100–300 nm across and 300–900 nm along the axis, drawn to scale in the animation.</li>
   </ul>
 </main>
 <footer class="site">Task T03 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
@@ -73,16 +74,27 @@ const stateEl = document.getElementById("voxel-state");
 const NM_PER_PX = 3;          // one fixed scale for every size, so growth is honest
 const CYCLE = 6;              // seconds per writing cycle
 const SHUTTER = 1.0;          // seconds of the cycle in which the shutter is open
-const DOSE_THRESHOLD = 0.08;  // below this the resist stays liquid
-const DOSE_SATURATED = 0.60;  // above this the voxel stops growing (in this model)
+// The threshold model of the voxel (Serbin et al., Optics Letters 28, 301 (2003)).
+// Two-photon absorption: the dose in the focus grows with the SQUARE of the power, times the
+// exposure time. The resist hardens wherever the dose exceeds the threshold dose. Across the
+// beam the two-photon dose falls off as exp(-4 r^2 / W0^2), along the axis as 1 / (1 + z^2/ZR^2)^2,
+// so with ratio = (dose in the centre) / (threshold dose):
+//     diameter = W0 * sqrt( ln(ratio) )          length = 2 * ZR * sqrt( sqrt(ratio) - 1 )
+const W0 = 238;   // nm, 1/e^2 radius of the intensity: a focus 280 nm wide (FWHM), as for 780 nm and NA 1.4
+const ZR = 416;   // nm: makes the two-photon focus about 2.7 times longer than wide, as at NA 1.4
+const GAIN = 5;   // the ratio at full power and the longest exposure the sliders allow
 
-// Sizes from the task facts: 100 to 300 nm across, 300 to 900 nm along the axis.
+function sizes(ratio) {
+  if (ratio <= 1) return { lateral: 0, axial: 0 };
+  return { lateral: W0 * Math.sqrt(Math.log(ratio)), axial: 2 * ZR * Math.sqrt(Math.sqrt(ratio) - 1) };
+}
+
 function model() {
   const p = Number(powerSlider.value) / 100;      // 0 .. 1
   const e = Number(exposureSlider.value) / 10;    // 0.05 .. 1
-  const dose = p * e;
-  const u = Math.max(0, Math.min(1, (dose - DOSE_THRESHOLD) / (DOSE_SATURATED - DOSE_THRESHOLD)));
-  return { u, lateral: 100 + 200 * u, axial: 300 + 600 * u };
+  const ratio = GAIN * p * p * e;                 // dose / threshold dose: power squared times time
+  const size = sizes(ratio);
+  return { ratio, u: ratio > 1 ? 1 : 0, lateral: size.lateral, axial: size.axial };
 }
 
 function readout() {
@@ -90,10 +102,12 @@ function readout() {
   powerVal.textContent = powerSlider.value + "\u00a0%";
   exposureVal.textContent = Number(exposureSlider.value).toFixed(1) + "\u00a0ms";
   if (m.u > 0) {
-    sizesEl.textContent = "voxel: " + Math.round(m.lateral) + " nm \u00d7 " + Math.round(m.axial) + " nm";
-    stateEl.textContent = "Above threshold \u2014 the resist hardens in the focus.";
+    sizesEl.textContent = "dose " + m.ratio.toFixed(1) + " \u00d7 threshold \u00b7 voxel " + Math.round(m.lateral) + " nm \u00d7 " + Math.round(m.axial) + " nm";
+    stateEl.textContent = m.lateral < 80
+      ? "Barely above threshold: in a real resist a voxel this small is too weak to survive development."
+      : "Above threshold \u2014 the resist hardens in the focus.";
   } else {
-    sizesEl.textContent = "no voxel";
+    sizesEl.textContent = "dose " + m.ratio.toFixed(1) + " \u00d7 threshold \u00b7 no voxel";
     stateEl.textContent = "Below threshold \u2014 nothing hardens, the resist stays liquid.";
   }
 }
@@ -120,9 +134,10 @@ Anim.loop(canvas, (ctx, t, w, h) => {
   const phase = t % CYCLE;
   const writing = phase < SHUTTER;
   const grown = writing ? phase / SHUTTER : 1;   // the shutter opens, the voxel grows
-  const u = m.u * grown;
-  const lateral = 100 + 200 * u;
-  const axial = 300 + 600 * u;
+  // While the shutter is open the dose builds up; the voxel appears when it passes the threshold.
+  const now = sizes(m.ratio * grown);
+  const lateral = now.lateral, axial = now.axial;
+  const u = lateral > 0 ? 1 : 0;
   const rx = lateral / 2 / NM_PER_PX;
   const ry = axial / 2 / NM_PER_PX;
   const cx = w / 2;

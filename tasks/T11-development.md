@@ -85,3 +85,5 @@ slider labels track. Pause: after the click a pixel-by-pixel diff of two samples
 **zero** changed pixels; resume moves the animation again (first run: checksum changed after
 resume; the "done" phase at the end of each cycle is intentionally still, so a diff test can read
 "paused" there). No console errors; nothing loaded from the internet.
+
+CEO (2026-12-17), physics check at Alaa's request: critical point drying exchanges the rinsing liquid for liquid CO₂ and takes that past its critical point (31 °C, 74 bar); the rinse "stops the development", not "the reaction". Checked in a browser: no script errors. Not yet tested by a second agent, and not yet proofread by an expert.

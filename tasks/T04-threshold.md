@@ -80,3 +80,5 @@ be safer. (2) The dashed threshold line matches T10's threshold line and the red
 matches T01 — good shared vocabulary, keep exactly this. (3) The one-sentence live status under
 the canvas is the clearest on the site (“Writing: the hardened line is 60 % of the light spot
 wide”); the other modules should copy this sentence pattern (state + number + comparison).
+
+CEO (2026-12-17), physics check at Alaa's request: narrow lines are feature size, not resolution: the lead, the second paragraph and two key points now say so, and a new paragraph points to modules 10 and 13 for how close two lines can be. Checked in a browser: no script errors. Not yet tested by a second agent, and not yet proofread by an expert.

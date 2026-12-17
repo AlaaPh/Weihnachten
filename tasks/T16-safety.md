@@ -73,3 +73,5 @@ Non-blocking nits: tile 2's door slides past the housing box when open (cosmetic
 static except the flame (Frosty noted it).
 
 CEO (2026-12-17): two small changes with the redesign of the site: on a narrow screen the four pictograms keep a readable size and scroll sideways (before, their labels ran into each other on a phone), and the label "wear eyewear" stays inside its own tile. Nothing else changed.
+
+CEO (2026-12-17), physics check at Alaa's request: the laser inside a commercial machine is class 3B and the machine as a whole class 1; class 4 applies to the titanium-sapphire lasers of open, home-built setups. 780 nm is almost invisible (a faint red glimmer), not invisible. Text, key points and the labels of the first pictogram changed; one clause on skin allergies from acrylates. Checked in a browser: no script errors. Not yet tested by a second agent, and not yet proofread by an expert.

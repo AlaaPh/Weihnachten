@@ -82,3 +82,5 @@ honest “×40 here” note is exactly the “not to scale” honesty I asked T0
 (2) The inline “scan field (60 µm)” label is drawn straight over the hatch lines and gets lost; put a
 small card-coloured chip behind it. (3) “darker = written twice” would complete with a two-step
 swatch (single | double) beside the header — the same tiny legend I suggested for T10's dose map.
+
+CEO (2026-12-17), physics check at Alaa's request: the motorised stage is off by about a micrometre (repeatability about ±1.5 µm, stitching errors typically 1 to 4 µm), not tens of nanometres. The slider now runs from 0 to 3 µm and the error is drawn to scale instead of 40× enlarged; alignment by marks or camera brings it to about 100 nm. Checked in a browser: no script errors. Not yet tested by a second agent, and not yet proofread by an expert.

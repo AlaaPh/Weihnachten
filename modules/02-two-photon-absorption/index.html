@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Two-photon absorption · DLW teaching platform</title>
+<title>Two-photon absorption · Direct laser writing</title>
 <link rel="stylesheet" href="../../assets/style.css">
 </head>
 <body>
@@ -23,8 +23,17 @@
 
   <h2>How it works</h2>
   <p>A femtosecond laser (about 780&nbsp;nm wavelength, about 100&nbsp;fs pulses) is focused by a high-NA objective (NA about 1.4) into a liquid photoresist. Only in the focus is the light squeezed to a few hundred nanometres. The resist is transparent at 780&nbsp;nm &mdash; one photon cannot trigger the photo-initiator, which needs light of about 390&nbsp;nm. But if two 780&nbsp;nm photons arrive within a femtosecond of each other, together they carry the energy of one 390&nbsp;nm photon, and the molecule can absorb it.</p>
-  <p>That simultaneous arrival is the trick: two-photon absorption grows with the <em>square</em> of the intensity, I&sup2;. Halve the intensity and the effect drops to a quarter. The light power passes every plane of the cone unchanged, so one-photon absorption would happen everywhere the light goes &mdash; that is why a normal ultraviolet laser cannot write freely in 3D. The squaring behaves differently: in the plot, where both curves are scaled to the same height, the I&sup2; curve is far narrower than the I curve and rises only near the focus.</p>
-  <p>Material hardens above a threshold of absorbed energy per unit time. With the right power the I&sup2; curve crosses that threshold only in a small volume around the focus: one solid spot, the voxel, the smallest grain of direct laser writing. Drag the power slider down and I&sup2; drops below the threshold everywhere &mdash; nothing hardens anywhere in the beam. Writing means staying just above the threshold: too little light does nothing, and too much at a tight focus stretches the voxel along the beam, so power and focus width must be tuned together.</p>
+  <p>That simultaneous arrival is the trick: two-photon absorption grows with the <em>square</em> of the intensity, I&sup2;. Halve the intensity and the effect drops to a quarter. The light power passes every plane of the cone unchanged, so one-photon absorption would happen everywhere the light goes &mdash; that is why a normal ultraviolet laser cannot write freely in 3D. The squaring behaves differently: in the plot, where both curves are scaled to the same height, the I&sup2; curve is far narrower than the I curve and rises only near the focus. The picture is stretched along the beam to make room for the plot: the real cone at NA&nbsp;1.4 opens about 67° to each side. Move the <i>Focus width</i> slider to see the rule behind that: a tighter focus needs a wider cone.</p>
+  <p>
+    The resist hardens where it has absorbed enough: above a <b>threshold dose</b>, enough
+    initiator molecules have been activated to link the resist into a solid network. With the
+    right power the two-photon dose crosses that threshold only in a small volume around the
+    focus: one solid spot, the <b>voxel</b>, the smallest grain of direct laser writing. Drag the
+    power slider down and I² drops below the threshold everywhere: nothing hardens anywhere in
+    the beam. Writing means staying a little above the threshold: too little light does
+    nothing, and too much makes the voxel large, most of all along the beam, so power and
+    focus have to be tuned together.
+  </p>
 
   <h2>Key points</h2>
   <ul class="keypoints">
@@ -78,8 +87,9 @@ Anim.loop(document.getElementById("scene"), (ctx, t, w, h) => {
   // --- geometry (z is shared by the cone and the plot)
   const cx = 0.24 * w;                                  // beam axis
   const lensY = 54, focusY = 175, resistTop = 118, resistBot = h - 26;
-  const w0 = Math.max(3, 8 / s);                        // visual waist radius, px
-  const env = z => Math.hypot(w0, 0.43 * Math.abs(z - focusY));
+  const w0 = Math.min(24, Math.max(3, 8 * s));          // visual waist radius, px: wider focus, wider waist
+  const spread = Math.min(1.1, Math.max(0.16, 0.43 / s)); // a tighter focus needs a wider cone (and the reverse)
+  const env = z => Math.hypot(w0, spread * Math.abs(z - focusY));
   const zTop = 50, zBot = resistBot;
 
   // --- left: the cone of light

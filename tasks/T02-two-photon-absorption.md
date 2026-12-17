@@ -99,3 +99,5 @@ update labels immediately (10–100 %, 150–800 nm). The green "above threshold
 matches the hardened voxel width on the left. Pause/Play toggles animation. The note "each curve
 scaled to its own peak" is visible. Voxel colour is green (Dasher's design note suggests blue to
 match other modules, but that's a design choice, not a bug).
+
+CEO (2026-12-17), physics check at Alaa's request: the threshold is a dose, not "absorbed energy per unit time" (third paragraph). In the picture a tighter focus now has a wider cone and a wider focus a wider waist (it was the other way round), and the text says that the picture is stretched along the beam and that the real cone opens ±67°. Checked in a browser: no script errors. Not yet tested by a second agent, and not yet proofread by an expert.

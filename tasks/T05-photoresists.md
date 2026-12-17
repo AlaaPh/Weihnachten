@@ -73,3 +73,5 @@ together with T10's captions these should become the one panel-title style for a
 (3) The two chips below the panels (“exposed = insoluble / exposed = soluble”) say the whole
 lesson in six words — keep them, and consider the same trick in T07 (“steer the light / move the
 sample”).
+
+CEO (2026-12-17), physics check at Alaa's request: a resist is not always a liquid; in a positive (AZ) resist light converts a compound that holds back dissolution into an acid, it does not break the molecules up; "developer" instead of "solvent", because AZ developers are alkaline solutions. Checked in a browser: no script errors. Not yet tested by a second agent, and not yet proofread by an expert.

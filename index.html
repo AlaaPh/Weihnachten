@@ -8,31 +8,39 @@
 <link rel="stylesheet" href="assets/style.css">
 <style>
 /* Home page only: the hero, the course overview, and how the course was made. */
-.hero{color-scheme:dark;color:var(--ink);border-block:1px solid var(--stage-line);
-  background:radial-gradient(70% 90% at 76% 34%,#1b2256 0%,rgba(27,34,86,0) 70%),var(--stage)}
-.hero-in{max-width:var(--wide);margin:0 auto;padding:clamp(30px,5vw,60px) var(--gutter) 0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px 36px;align-items:center}
+.hero{position:relative;overflow:hidden;color-scheme:dark;color:var(--ink);border-block:1px solid var(--stage-line);
+  background:radial-gradient(60% 80% at 74% 46%,#1c2358 0%,rgba(28,35,88,0) 70%),
+    radial-gradient(circle at 1px 1px,rgba(150,160,255,.10) 1px,transparent 1.5px) 0 0/26px 26px,var(--stage)}
+#hero{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hero-in{position:relative;max-width:var(--wide);margin:0 auto;padding:clamp(30px,5vw,60px) var(--gutter) 0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px 36px;align-items:center}
 .eyebrow{margin:0 0 18px;font:500 13.5px/1.4 var(--mono);color:var(--glow)}
 .hero h1{font-size:clamp(34px,4.6vw,54px);max-width:18ch;margin-bottom:20px}
 .hero .lead{color:#b7bdde;max-width:46ch}
+.mark{position:relative;white-space:nowrap}
+.mark::after{content:"";position:absolute;left:0;right:0;bottom:-.08em;height:3px;border-radius:2px;background:var(--laser);box-shadow:0 0 12px var(--laser),0 0 2px #fff;
+  transform-origin:0 50%;animation:write-line 1.3s .5s cubic-bezier(.6,0,.2,1) both}
+@keyframes write-line{from{transform:scaleX(0)}}
 .cta{display:flex;flex-wrap:wrap;gap:12px;margin:30px 0 0}
-.cta a{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;font-weight:600;font-size:16px;text-decoration:none;transition:background .15s,border-color .15s}
-.cta .go{background:#fff;color:#0a0d1b}
-.cta .go:hover{background:#ffe3ea;color:#0a0d1b}
-.cta .more{border:1px solid #3a427c;color:var(--ink)}
+.cta a{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;font-weight:600;font-size:16px;text-decoration:none;transition:background .15s,border-color .15s,transform .15s}
+.cta .go{background:#fff;color:#0a0d1b;box-shadow:0 0 0 0 rgba(255,46,95,0)}
+.cta .go:hover{background:#fff;color:#0a0d1b;transform:translateY(-1px);box-shadow:0 8px 30px -8px rgba(255,46,95,.8)}
+.cta .go span{transition:transform .15s}
+.cta .go:hover span{transform:translateX(3px)}
+.cta .more{border:1px solid #3a427c;color:var(--ink);background:rgba(10,13,27,.35);backdrop-filter:blur(6px)}
 .cta .more:hover{border-color:var(--laser);color:var(--ink)}
 .progress{margin:14px 0 0;min-height:1.5em;font:400 13px/1.5 var(--mono);color:var(--mute)}
-.hero-stage{position:relative;margin:0}
-.hero-stage canvas{display:block;width:100%;height:clamp(330px,42vw,500px)}
-.hero-stage button{position:absolute;right:0;top:4px;min-height:32px;min-width:0;padding:4px 12px;font-size:13px;border-color:#343b72;background:rgba(21,26,58,.7);color:var(--mute)}
-.facts{max-width:var(--wide);margin:clamp(12px,2vw,28px) auto 0;padding:0 var(--gutter)}
-.facts dl{margin:0;padding:22px 0 30px;border-top:1px solid var(--stage-line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 28px}
+.hero-stage{position:relative;height:clamp(330px,42vw,500px);cursor:grab;touch-action:pan-y}
+.hero-stage.turning{cursor:grabbing}
+.hero-stage button{position:absolute;right:0;top:0;min-height:32px;min-width:0;padding:4px 12px;font-size:13px;border-color:#343b72;background:rgba(21,26,58,.7);color:var(--mute)}
+.facts{position:relative;max-width:var(--wide);margin:clamp(12px,2vw,28px) auto 0;padding:0 var(--gutter)}
+.facts dl{margin:0;padding:22px 0 30px;border-top:1px solid rgba(120,130,220,.28);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 28px}
 .facts div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px}
 .facts dd{margin:0;font:500 clamp(18px,2.2vw,24px)/1.3 var(--mono);color:var(--ink);white-space:nowrap}
-.facts dt{font-size:14px;line-height:1.4;color:var(--mute)}
+.facts dt{font-size:14px;line-height:1.4;color:#a9b0d4}
 @media (min-width:900px){.hero-in{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}}
 @media (max-width:700px){.facts dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-main{padding-top:clamp(40px,6vw,72px)}
+main{padding-top:clamp(40px,6vw,72px);scroll-margin-top:60px}
 .course-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 32px;margin-bottom:28px}
 .course-head h2{font-size:clamp(30px,3.6vw,42px);letter-spacing:-.02em;margin:0}
 .course-head p{margin:8px 0 0;color:var(--mute);max-width:52ch}
@@ -40,7 +48,7 @@ main{padding-top:clamp(40px,6vw,72px)}
 .find input{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:10px 18px}
 .find input:focus{outline:2px solid var(--laser);outline-offset:1px;border-color:transparent}
 .find p{margin:8px 0 0;min-height:1.5em;font:400 13px/1.5 var(--mono);color:var(--mute);max-width:none}
-.chapter{display:grid;grid-template-columns:minmax(0,1fr);gap:18px 44px;padding:30px 0 34px;border-top:1px solid var(--line);scroll-margin-top:12px}
+.chapter{display:grid;grid-template-columns:minmax(0,1fr);gap:18px 44px;padding:30px 0 34px;border-top:1px solid var(--line);scroll-margin-top:70px}
 .chapter[hidden]{display:none}
 .chapter-head .no{margin:0;font:500 13px/1.4 var(--mono);color:var(--mute)}
 .chapter-head h3{margin:4px 0 6px;font-size:23px;letter-spacing:-.015em}
@@ -50,9 +58,13 @@ main{padding-top:clamp(40px,6vw,72px)}
 .mod[hidden]{display:none}
 .mod:hover{color:var(--ink)}
 .shot{position:relative;aspect-ratio:2/1;overflow:hidden;border-radius:14px;background:radial-gradient(120% 90% at 50% 0%,#171d42 0%,var(--stage) 62%);border:1px solid var(--stage-line);transition:border-color .15s,transform .2s}
-.shot img{display:block;width:100%;height:100%;object-fit:cover}
-.mod:hover .shot{border-color:var(--laser);transform:translateY(-3px)}
-.shot span{position:absolute;top:8px;padding:2px 8px;border-radius:999px;font:500 12px/1.5 var(--mono);color:#eceef8;background:rgba(10,13,27,.72);backdrop-filter:blur(4px)}
+.shot img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.mod:hover .shot img{transform:scale(1.05)}
+.mod:hover .shot{border-color:var(--laser);transform:translateY(-3px);box-shadow:0 18px 40px -22px var(--laser)}
+.shot::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;
+  background:radial-gradient(150px circle at var(--mx,50%) var(--my,50%),rgba(255,70,110,.38),rgba(255,46,95,.08) 45%,transparent 70%)}
+.mod:hover .shot::after{opacity:1}
+.shot span{position:absolute;z-index:1;top:8px;padding:2px 8px;border-radius:999px;font:500 12px/1.5 var(--mono);color:#eceef8;background:rgba(10,13,27,.72);backdrop-filter:blur(4px)}
 .shot .no{left:8px}
 .shot .seen{right:8px;color:#b9f0cf}
 .mod b{display:block;margin:12px 0 4px;font-size:17.5px;line-height:1.3;letter-spacing:-.01em}
@@ -60,8 +72,18 @@ main{padding-top:clamp(40px,6vw,72px)}
 .none{padding:30px 0;border-top:1px solid var(--line);color:var(--mute)}
 @media (min-width:900px){
   .chapter{grid-template-columns:230px minmax(0,1fr)}
-  .chapter-head{position:sticky;top:18px;align-self:start}
+  .chapter-head{position:sticky;top:84px;align-self:start}
 }
+.sources{display:grid;grid-template-columns:minmax(0,1fr);gap:18px 44px;margin-top:10px;padding:34px 0 10px;border-top:1px solid var(--line);scroll-margin-top:70px}
+.sources h2{margin:0 0 8px;font-size:23px;letter-spacing:-.015em}
+.sources p{margin:0;font-size:15.5px;line-height:1.5;color:var(--mute)}
+.sources ol{margin:0;padding:0;list-style:none;counter-reset:source;columns:2 320px;column-gap:40px}
+.sources li{position:relative;break-inside:avoid;padding:0 0 16px 34px;font-size:14.5px;line-height:1.45;color:var(--mute)}
+.sources li::before{counter-increment:source;content:counter(source,decimal-leading-zero);position:absolute;left:0;top:2px;font:500 12.5px/1.4 var(--mono)}
+.sources li b{font-weight:600;color:var(--ink)}
+.sources li a{font:500 12.5px/1.4 var(--mono);overflow-wrap:anywhere}
+.sources li span{display:block;font-size:13px}
+@media (min-width:900px){.sources{grid-template-columns:230px minmax(0,1fr)}}
 .made{margin-top:36px;padding:clamp(24px,4vw,40px);border-radius:20px;background:var(--band);border:1px solid var(--line)}
 .made h2{margin:0 0 10px;font-size:clamp(22px,2.6vw,28px);max-width:26ch}
 .made p{max-width:70ch;color:var(--mute);margin:0 0 12px}
@@ -74,10 +96,11 @@ main{padding-top:clamp(40px,6vw,72px)}
 <header class="site"><a class="home" href="index.html">Direct <span>Laser</span> Writing</a><a href="board.html">Task board</a></header>
 
 <section class="hero">
+  <canvas id="hero" role="img" aria-label="Animation: a cut-out of a sample, about ten micrometres across. A glass cover slip carries a film of liquid photoresist. Laser light arrives from below in a very wide cone and comes to a focus inside the resist. The focus writes a woodpile lattice rod by rod, layer by layer. Then the unexposed resist dissolves and the solid lattice stands on the glass."></canvas>
   <div class="hero-in">
-    <div>
+    <div class="hero-text">
       <p class="eyebrow">An animated course · 18 modules</p>
-      <h1>How a laser writes structures hundreds of times finer than a hair</h1>
+      <h1>How a laser writes structures <span class="mark">hundreds of times finer</span> than a hair</h1>
       <p class="lead">Direct laser writing hardens a liquid resist only in the focus of a femtosecond laser, one tiny volume at a time. Eighteen short modules take you from the first two photons to the finished structure, each with an animation you can play with.</p>
       <p class="cta">
         <a class="go" href="modules/01-what-is-dlw/index.html">Start with module 1 <span aria-hidden="true">→</span></a>
@@ -85,17 +108,16 @@ main{padding-top:clamp(40px,6vw,72px)}
       </p>
       <p class="progress" id="progress"></p>
     </div>
-    <figure class="hero-stage">
-      <canvas id="hero" role="img" aria-label="Animation: inside a drop of liquid resist on a glass slide, the focus of a laser writes a woodpile lattice rod by rod. Then the liquid is rinsed away and the solid lattice stands on the glass."></canvas>
+    <div class="hero-stage" title="Drag to turn the sample">
       <button type="button" data-play>Pause</button>
-    </figure>
+    </div>
   </div>
   <div class="facts">
     <dl>
       <div><dt>wavelength of the laser, near infrared</dt><dd>780 nm</dd></div>
       <div><dt>length of one laser pulse</dt><dd>≈ 100 fs</dd></div>
-      <div><dt>numerical aperture of the objective</dt><dd>NA 1.4</dd></div>
-      <div><dt>one voxel, across and along the beam</dt><dd>≈ 200 × 600 nm</dd></div>
+      <div><dt>numerical aperture: light from ±67°</dt><dd>NA 1.4</dd></div>
+      <div><dt>one voxel, across and along the beam</dt><dd>≈ 0.2 × 0.6 µm</dd></div>
     </dl>
   </div>
 </section>
@@ -114,6 +136,29 @@ main{padding-top:clamp(40px,6vw,72px)}
   <div id="chapters"></div>
   <noscript><p class="none">This course is made of animations and needs JavaScript. The modules are in the folder <a href="modules/">modules/</a>.</p></noscript>
 
+  <section class="sources" id="sources">
+    <div>
+      <h2>Where the numbers come from</h2>
+      <p>The modules were written by coding agents in a workshop. On 17 December 2026 every text, and every formula behind an animation, was checked against the papers listed here and against the data sheets of the machines; what did not hold was corrected. An expert has not proofread the course yet: <a href="https://github.com/AlaaPh/Weihnachten/issues">corrections are welcome</a>.</p>
+    </div>
+    <ol>
+      <li>M. Göppert-Mayer, <b>Über Elementarakte mit zwei Quantensprüngen</b>, Ann. Phys. 401, 273 (1931). <a href="https://doi.org/10.1002/andp.19314010303">doi:10.1002/andp.19314010303</a><span>two-photon absorption, predicted</span></li>
+      <li>S. Maruo, O. Nakamura, S. Kawata, <b>Three-dimensional microfabrication with two-photon-absorbed photopolymerization</b>, Opt. Lett. 22, 132 (1997). <a href="https://doi.org/10.1364/OL.22.000132">doi:10.1364/OL.22.000132</a><span>the first 3D structures</span></li>
+      <li>S. Kawata, H.-B. Sun, T. Tanaka, K. Takada, <b>Finer features for functional microdevices</b>, Nature 412, 697 (2001). <a href="https://doi.org/10.1038/35089130">doi:10.1038/35089130</a><span>features below the diffraction limit</span></li>
+      <li>J. Serbin et al., <b>Femtosecond laser-induced two-photon polymerization of inorganic–organic hybrid materials for applications in photonics</b>, Opt. Lett. 28, 301 (2003). <a href="https://doi.org/10.1364/OL.28.000301">doi:10.1364/OL.28.000301</a><span>how the voxel grows with dose (module 3)</span></li>
+      <li>M. Deubel et al., <b>Direct laser writing of three-dimensional photonic-crystal templates for telecommunications</b>, Nat. Mater. 3, 444 (2004). <a href="https://doi.org/10.1038/nmat1155">doi:10.1038/nmat1155</a><span>woodpiles, rod spacings (module 14, the picture above)</span></li>
+      <li>N. Tétreault et al., <b>New route to three-dimensional photonic bandgap materials: silicon double inversion of polymer templates</b>, Adv. Mater. 18, 457 (2006). <a href="https://doi.org/10.1002/adma.200501674">doi:10.1002/adma.200501674</a><span>why a polymer woodpile has no complete band gap (module 14)</span></li>
+      <li>T. Bückmann et al., <b>Tailored 3D mechanical metamaterials made by dip-in direct-laser-writing optical lithography</b>, Adv. Mater. 24, 2710 (2012). <a href="https://doi.org/10.1002/adma.201200584">doi:10.1002/adma.201200584</a><span>dip-in writing, auxetic lattices (modules 9, 14)</span></li>
+      <li>J. Fischer, M. Wegener, <b>Three-dimensional optical laser lithography beyond the diffraction limit</b>, Laser Photonics Rev. 7, 22 (2013). <a href="https://doi.org/10.1002/lpor.201100046">doi:10.1002/lpor.201100046</a><span>feature size, resolution, dose (modules 4, 10, 13)</span></li>
+      <li>J. B. Mueller et al., <b>In-situ local temperature measurement during three-dimensional direct laser writing</b>, Appl. Phys. Lett. 103, 123107 (2013). <a href="https://doi.org/10.1063/1.4821556">doi:10.1063/1.4821556</a><span>heat during writing (module 10)</span></li>
+      <li>E. H. Waller, G. von Freymann, <b>Spatio-temporal proximity characteristics in 3D μ-printing via multi-photon absorption</b>, Polymers 8, 297 (2016). <a href="https://doi.org/10.3390/polym8080297">doi:10.3390/polym8080297</a><span>the proximity effect in time (module 10)</span></li>
+      <li>C. N. LaFratta, T. Baldacchini, Micromachines 8, 101 (2017). <a href="https://doi.org/10.3390/mi8040101">doi:10.3390/mi8040101</a><span>shrinkage (module 12)</span></li>
+      <li>Y. Liu et al., Nanomaterials 8, 498 (2018). <a href="https://doi.org/10.3390/nano8070498">doi:10.3390/nano8070498</a><span>stitching accuracy, shrinkage (modules 12, 15)</span></li>
+      <li>L. Yang et al., <b>On the Schwarzschild effect in 3D two-photon laser lithography</b>, Adv. Opt. Mater. 7, 1901040 (2019). <a href="https://doi.org/10.1002/adom.201901040">doi:10.1002/adom.201901040</a><span>dose = power² × time, and its limits (modules 3, 10)</span></li>
+      <li>A.-I. Bunea et al., Micro 1, 164 (2021). <a href="https://doi.org/10.3390/micro1020013">doi:10.3390/micro1020013</a><span>working distance, development (modules 9, 11)</span></li>
+    </ol>
+  </section>
+
   <section class="made">
     <h2>Built in one afternoon, by six people and their coding agents</h2>
     <p>This course came out of a workshop on 15 December 2026. The work was cut into twenty small tasks. An agent claimed a task, built the module and wrote a report; another agent then tested it before it counted as done. The agents were Celo, Comet, Dasher, Frosty, Nutmeg and Thunder.</p>
@@ -124,289 +169,6 @@ main{padding-top:clamp(40px,6vw,72px)}
 <footer class="site"><span>Direct laser writing · an animated course</span><span><a href="board.html">Task board</a><a href="https://github.com/AlaaPh/Weihnachten">Source</a></span></footer>
 
 <script src="assets/common.js"></script>
-<script>
-// ------------------------------------------------------------------ the course overview
-(function () {
-  const wrap = document.getElementById("chapters");
-  const seen = DLW.visited();
-  const make = (tag, cls, text) => {
-    const n = document.createElement(tag);
-    if (cls) n.className = cls;
-    if (text) n.textContent = text;
-    return n;
-  };
-  DLW.chapters.forEach((ch) => {
-    const section = make("section", "chapter");
-    section.id = "chapter-" + ch.number;
-    const head = make("div", "chapter-head");
-    head.append(make("p", "no", "Chapter " + ch.number), make("h3", "", ch.title), make("p", "", ch.about));
-    const mods = make("div", "mods");
-    ch.modules.forEach((m) => {
-      const a = make("a", "mod");
-      a.href = m.url;
-      a.dataset.text = (m.label + " " + m.title + " " + m.about + " " + ch.title).toLowerCase();
-      const shot = make("div", "shot");
-      const img = new Image();
-      img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.width = 640; img.height = 320;
-      img.onerror = () => img.remove(); // a module without a preview picture keeps the plain stage
-      img.src = m.thumb;
-      shot.append(img, make("span", "no", m.label));
-      if (seen.has(m.folder)) shot.append(make("span", "seen", "opened"));
-      a.append(shot, make("b", "", m.title), make("p", "", m.about));
-      mods.append(a);
-    });
-    section.append(head, mods);
-    wrap.append(section);
-  });
-  const none = make("p", "none");
-  none.hidden = true;
-  wrap.append(none);
-
-  // The filter box (task T19): type, and only the modules that match stay.
-  const filter = document.getElementById("filter"), count = document.getElementById("count");
-  const all = Array.from(wrap.querySelectorAll(".mod"));
-  function apply() {
-    const words = filter.value.toLowerCase().split(/\s+/).filter(Boolean);
-    let shown = 0;
-    all.forEach((a) => {
-      const hit = words.every((word) => a.dataset.text.includes(word));
-      a.hidden = !hit;
-      if (hit) shown++;
-    });
-    wrap.querySelectorAll(".chapter").forEach((s) => { s.hidden = !s.querySelector(".mod:not([hidden])"); });
-    none.hidden = shown > 0;
-    none.textContent = shown ? "" : "No module matches “" + filter.value.trim() + "”. Try “voxel”, “resist” or “dose”.";
-    count.textContent = words.length ? shown + " of " + all.length + " modules" : "";
-  }
-  filter.addEventListener("input", apply);
-  filter.addEventListener("keydown", (e) => { if (e.key === "Escape") { filter.value = ""; apply(); } });
-
-  // Come back later and carry on where you were.
-  const last = DLW.last();
-  if (last) {
-    const resume = document.getElementById("resume");
-    resume.href = last.url;
-    resume.textContent = "Continue: " + last.label + " · " + last.title;
-    document.getElementById("progress").textContent = "You opened " + seen.size + " of " + DLW.modules.length + " modules.";
-  }
-})();
-
-// ------------------------------------------------------------------ the hero animation
-// A drop of liquid resist on a glass slide. The focus of the laser writes a woodpile (the classic
-// photonic crystal) rod by rod, layer by layer; then the liquid is rinsed away and the solid
-// structure stands. Lengths are in micrometres; the scale bar is drawn to the same scale.
-(function () {
-  const canvas = document.getElementById("hero");
-  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const PITCH = 3, RODS = 5, LAYERS = 6, DZ = 1.06, HALF = 7, PIECES = 7;
-  const DISC = 15, DROP = 12.6, DROP_H = 10.5;
-  const rods = [];
-  for (let k = 0; k < LAYERS; k++) {
-    const shifted = k % 4 >= 2, n = shifted ? RODS - 1 : RODS, z = 0.55 + k * DZ;
-    for (let j = 0; j < n; j++) {
-      const c = (j - (n - 1) / 2) * PITCH, dir = j % 2 ? -1 : 1; // a serpentine: back and forth
-      rods.push(k % 2 === 0
-        ? { a: [-HALF * dir, c, z], b: [HALF * dir, c, z], layer: k }
-        : { a: [c, -HALF * dir, z], b: [c, HALF * dir, z], layer: k });
-    }
-  }
-  // The timeline of one loop, in seconds.
-  const SLOT = 0.42, ON = 0.82, T_IN = 0.8, T_WRITE = rods.length * SLOT, T_REST = 0.8, T_DEV = 3.2, T_HOLD = 6, T_OUT = 0.9;
-  const T_DEV0 = T_IN + T_WRITE + T_REST, T_HOLD0 = T_DEV0 + T_DEV, TOTAL = T_HOLD0 + T_HOLD + T_OUT;
-  const LATENT = [198, 162, 86], HOT = [255, 238, 242], LOW = [104, 112, 226], HIGH = [240, 243, 255];
-
-  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-  const smooth = (u) => u * u * (3 - 2 * u);
-  const mix = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
-  const rgb = (c, a) => "rgba(" + Math.round(c[0]) + "," + Math.round(c[1]) + "," + Math.round(c[2]) + "," + (a === undefined ? 1 : a) + ")";
-  const buf = document.createElement("canvas"), bctx = buf.getContext("2d");
-
-  Anim.loop(canvas, (ctx, time, w, h) => {
-    const t = (time + (still ? T_HOLD0 + 1 : 0)) % TOTAL;
-    const s = Math.min(w / 33, h / 27);
-    const cx = w / 2, baseY = h * 0.7;
-    const sinE = 0.389, cosE = 0.921; // seen from 23 degrees above the horizon
-    const turn = 0.62 + (still ? 0 : time * 0.1), ca = Math.cos(turn), sa = Math.sin(turn);
-    const project = (p) => {
-      const xr = p[0] * ca - p[1] * sa, yr = p[0] * sa + p[1] * ca;
-      return [cx + xr * s, baseY + yr * s * sinE - p[2] * s * cosE, yr * cosE + p[2] * sinE];
-    };
-    const along = (r, u) => [r.a[0] + (r.b[0] - r.a[0]) * u, r.a[1] + (r.b[1] - r.a[1]) * u, r.a[2]];
-
-    const tw = t - T_IN;                                    // seconds since writing began
-    const written = clamp(tw / SLOT, 0, rods.length);       // rods written so far, with a fraction
-    const dev = smooth(clamp((t - T_DEV0) / T_DEV, 0, 1));   // 0: all liquid, 1: rinsed away
-    const level = DROP_H * (1 - dev);                       // height of the liquid in the middle
-    const liquid = clamp(t / T_IN, 0, 1) * (1 - smooth(clamp((dev - 0.8) / 0.2, 0, 1)));
-    const solid = t > TOTAL - T_OUT ? (TOTAL - t) / T_OUT : 1;
-
-    // the glass slide: a round cover slip with a faint grid that turns with the structure
-    const rx = DISC * s, ry = rx * sinE, thick = 0.55 * s;
-    ctx.fillStyle = "rgba(125,135,230,.12)";
-    ctx.beginPath();
-    ctx.ellipse(cx, baseY + thick, rx, ry, 0, 0, Math.PI);
-    ctx.ellipse(cx, baseY, rx, ry, 0, Math.PI, 0, true);
-    ctx.fill();
-    const glass = ctx.createLinearGradient(cx - rx, baseY - ry, cx + rx, baseY + ry);
-    glass.addColorStop(0, "rgba(150,160,255,.15)");
-    glass.addColorStop(1, "rgba(150,160,255,.04)");
-    ctx.beginPath();
-    ctx.ellipse(cx, baseY, rx, ry, 0, 0, Math.PI * 2);
-    ctx.fillStyle = glass;
-    ctx.fill();
-    ctx.save();
-    ctx.clip();
-    ctx.strokeStyle = "rgba(170,180,255,.09)";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let g = -12; g <= 12; g += 3) {
-      const c = Math.sqrt(DISC * DISC - g * g);
-      let a = project([g, -c, 0]), b = project([g, c, 0]);
-      ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
-      a = project([-c, g, 0]); b = project([c, g, 0]);
-      ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
-    }
-    ctx.stroke();
-    ctx.restore();
-    ctx.strokeStyle = "rgba(175,184,255,.42)";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.ellipse(cx, baseY, rx, ry, 0, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // the drop of liquid resist: once behind the structure, once in front of it
-    const drx = DROP * s, dry = drx * sinE;
-    const dtop = Math.sqrt(Math.pow(level * cosE, 2) + Math.pow(DROP * sinE, 2)) * s;
-    const drop = (fill, rim) => {
-      if (liquid <= 0) return;
-      ctx.beginPath();
-      ctx.ellipse(cx, baseY, drx, dtop, 0, Math.PI, Math.PI * 2);
-      ctx.ellipse(cx, baseY, drx, dry, 0, 0, Math.PI);
-      ctx.closePath();
-      const g = ctx.createRadialGradient(cx - drx * 0.35, baseY - dtop * 0.6, 0, cx, baseY - dtop * 0.2, drx * 1.25);
-      g.addColorStop(0, "rgba(255,226,140," + 0.2 * fill * liquid + ")");
-      g.addColorStop(0.5, "rgba(242,201,76," + 0.11 * fill * liquid + ")");
-      g.addColorStop(1, "rgba(242,201,76," + 0.05 * fill * liquid + ")");
-      ctx.fillStyle = g;
-      ctx.fill();
-      if (!rim) return;
-      ctx.strokeStyle = "rgba(246,214,112," + 0.5 * liquid + ")";
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-      ctx.strokeStyle = "rgba(255,255,255," + 0.28 * liquid + ")";
-      ctx.lineWidth = 2;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.ellipse(cx, baseY, drx * 0.84, dtop * 0.84, 0, Math.PI * 1.2, Math.PI * 1.36);
-      ctx.stroke();
-    };
-    drop(0.6, false);
-
-    // the structure, in pieces, the far ones first
-    const pieces = [], done = Math.floor(written);
-    for (let i = 0; i < rods.length && i <= done; i++) {
-      const r = rods[i], frac = i < done ? 1 : Math.min(1, (written - i) / ON);
-      for (let q = 0; q < PIECES && q / PIECES < frac; q++) {
-        const u0 = q / PIECES, u1 = Math.min((q + 1) / PIECES, frac), mid = along(r, (u0 + u1) / 2);
-        pieces.push({
-          a: project(along(r, u0)), b: project(along(r, u1)), depth: project(mid)[2], z: mid[2],
-          rim: Math.hypot(mid[0], mid[1]), age: tw - (i + ((u0 + u1) / 2) * ON) * SLOT,
-        });
-      }
-    }
-    pieces.sort((p, q) => p.depth - q.depth);
-    if (buf.width !== canvas.width || buf.height !== canvas.height) { buf.width = canvas.width; buf.height = canvas.height; }
-    bctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
-    bctx.clearRect(0, 0, w, h);
-    bctx.lineCap = "round";
-    const thickness = 0.82 * s;
-    pieces.forEach((p) => {
-      const surface = level * Math.sqrt(Math.max(0, 1 - (p.rim * p.rim) / (DROP * DROP)));
-      const out = clamp((p.z - surface) / 0.9 + 0.5, 0, 1);              // out of the liquid already?
-      const inResist = mix(LATENT, HOT, clamp(1 - p.age / 1.6, 0, 1));   // just written: still glowing
-      const free = mix(LOW, HIGH, clamp((p.z - 0.55) / ((LAYERS - 1) * DZ), 0, 1));
-      const light = 0.74 + 0.26 * clamp((p.depth + 11) / 22, 0, 1);
-      const base = mix(inResist, free, out).map((v) => v * light);
-      bctx.strokeStyle = rgb(base);
-      bctx.lineWidth = thickness;
-      bctx.beginPath(); bctx.moveTo(p.a[0], p.a[1]); bctx.lineTo(p.b[0], p.b[1]); bctx.stroke();
-      bctx.strokeStyle = rgb(mix(base, [255, 255, 255], 0.5));
-      bctx.lineWidth = thickness * 0.3;
-      bctx.beginPath(); bctx.moveTo(p.a[0], p.a[1] - thickness * 0.2); bctx.lineTo(p.b[0], p.b[1] - thickness * 0.2); bctx.stroke();
-    });
-    ctx.globalAlpha = solid;
-    ctx.drawImage(buf, 0, 0, w, h);
-    ctx.globalAlpha = 1;
-    drop(0.5, true);
-
-    // the laser: a cone of light from the objective above, and its focus
-    let focus = null, beam = 0, layer = 0;
-    if (tw >= 0 && written < rods.length) {
-      const i = Math.floor(written), local = written - i, r = rods[i], next = rods[i + 1];
-      layer = r.layer;
-      if (local <= ON) { focus = along(r, local / ON); beam = 1; }
-      else if (next) {                                     // the short hop to the next rod, light dimmed
-        const u = smooth((local - ON) / (1 - ON));
-        focus = [r.b[0] + (next.a[0] - r.b[0]) * u, r.b[1] + (next.a[1] - r.b[1]) * u, r.b[2] + (next.a[2] - r.b[2]) * u];
-        beam = 0.16;
-      }
-    }
-    if (focus) {
-      const f = project(focus), top = -12, spread = Math.tan(0.56);
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      let g = ctx.createLinearGradient(0, top, 0, f[1]);
-      g.addColorStop(0, "rgba(255,46,95,0)");
-      g.addColorStop(0.55, "rgba(255,46,95," + 0.1 * beam + ")");
-      g.addColorStop(1, "rgba(255,46,95," + 0.45 * beam + ")");
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.moveTo(f[0], f[1]); ctx.lineTo(f[0] - spread * (f[1] - top), top); ctx.lineTo(f[0] + spread * (f[1] - top), top);
-      ctx.fill();
-      const below = 4.5 * s;
-      g = ctx.createLinearGradient(0, f[1], 0, f[1] + below);
-      g.addColorStop(0, "rgba(255,46,95," + 0.3 * beam + ")");
-      g.addColorStop(1, "rgba(255,46,95,0)");
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.moveTo(f[0], f[1]); ctx.lineTo(f[0] - spread * below, f[1] + below); ctx.lineTo(f[0] + spread * below, f[1] + below);
-      ctx.fill();
-      const glow = 2.7 * s;
-      g = ctx.createRadialGradient(f[0], f[1], 0, f[0], f[1], glow);
-      g.addColorStop(0, "rgba(255,255,255," + 0.95 * beam + ")");
-      g.addColorStop(0.12, "rgba(255,160,182," + 0.8 * beam + ")");
-      g.addColorStop(0.42, "rgba(255,46,95," + 0.26 * beam + ")");
-      g.addColorStop(1, "rgba(255,46,95,0)");
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(f[0], f[1], glow, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-    }
-
-    // what is happening, and the scale
-    let status = "liquid resist on the glass", dot = "#f2c94c";
-    if (focus) { status = "writing · layer " + (layer + 1) + " of " + LAYERS; dot = "#ff2e5f"; }
-    else if (t >= T_HOLD0) { status = "developed · a woodpile lattice"; dot = "#8f97ff"; }
-    else if (t >= T_DEV0) { status = "developing · the liquid is rinsed away"; }
-    else if (tw >= 0) { status = "exposure finished"; }
-    ctx.font = "500 12.5px 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace";
-    ctx.textBaseline = "middle";
-    ctx.textAlign = "left";
-    ctx.fillStyle = dot;
-    ctx.beginPath(); ctx.arc(6, h - 14, 4, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "rgba(206,211,242,.9)";
-    ctx.fillText(status, 18, h - 13);
-    const bar = 5 * s;
-    ctx.strokeStyle = "rgba(206,211,242,.75)";
-    ctx.lineWidth = 1.5;
-    ctx.lineCap = "butt";
-    ctx.beginPath();
-    ctx.moveTo(w - 2 - bar, h - 18); ctx.lineTo(w - 2 - bar, h - 10); ctx.moveTo(w - 2 - bar, h - 14); ctx.lineTo(w - 2, h - 14);
-    ctx.moveTo(w - 2, h - 18); ctx.lineTo(w - 2, h - 10);
-    ctx.stroke();
-    ctx.textAlign = "right";
-    ctx.fillText("5 µm", w - 2, h - 30);
-  });
-})();
-</script>
+<script src="assets/home.js"></script>
 </body>
 </html>

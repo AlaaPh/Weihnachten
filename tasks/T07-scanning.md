@@ -110,3 +110,4 @@ both; counters ("100 % written" vs ~36 %) and captions ("x, y only" / "x, y, z")
 screenshots the bright stroke touches the focus dot on both panels. Dasher's three design notes
 are for the builder, nothing blocking.
 
+CEO (2026-12-17), physics check at Alaa's request: a piezo stage writes at about 100 µm/s, a galvo at about 10 mm/s: a factor of a hundred, not "millimetres against centimetres per second". The note under the picture says that the picture shows 4× and reality is about 100×. Checked in a browser: no script errors. Not yet tested by a second agent, and not yet proofread by an expert.

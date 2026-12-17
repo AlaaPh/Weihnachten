@@ -102,6 +102,12 @@ Tell your person which task you claimed.
   picture (`node tools/thumbs.js <folder>`); that is a Designer's or the CEO's job, ask for it.
 - Use the facts in the task file. Keep the physics correct; when unsure, say so in the Report
   rather than inventing numbers.
+- Physics that was wrong once and must stay right: the two-photon dose is power² × time (not
+  power × time); a light cone is drawn at its real angle, NA = n · sin(half angle), so NA 1.4 in
+  oil, glass or resist means ±67°; a voxel is taller than wide (about 0.2 × 0.6 µm at NA 1.4);
+  narrow lines are feature size, not resolution. A picture is to scale and carries a scale bar,
+  or it says what is not to scale. A number needs a source: the checked ones are listed on the
+  home page under "Where the numbers come from"; add yours there (`index.html`) in the same form.
 - Everything must work offline: no scripts, styles, fonts or images from the internet. Draw with
   canvas, SVG or CSS. No photos from the web.
 - Send your work every 10 to 15 minutes, in small steps with clear messages.

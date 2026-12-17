@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Stitching · DLW teaching platform</title>
+<title>Stitching · Direct laser writing</title>
 <link rel="stylesheet" href="../../assets/style.css">
 </head>
 <body>
@@ -18,8 +18,8 @@
     <canvas id="scene" style="height:440px"></canvas>
     <div class="controls">
       <button data-play>Pause</button>
-      <label>Stage error <input id="err" type="range" min="0" max="100" step="5" value="50">
-        <span id="err-val">50&nbsp;nm</span></label>
+      <label>Stage error <input id="err" type="range" min="0" max="3" step="0.1" value="1.5">
+        <span id="err-val">1.5&nbsp;&micro;m</span></label>
       <label>Overlap <input id="ov" type="range" min="0" max="6" step="0.5" value="2">
         <span id="ov-val">2&nbsp;&micro;m</span></label>
       <label><input id="tilt" type="checkbox" checked> Tilt the block borders</label>
@@ -31,9 +31,9 @@
   <p>
     The focus can only be steered over a limited area: the galvo scan field or the piezo range
     covers tens to a few hundred micrometres. Larger designs are cut into blocks, written one
-    after another, with a move of the sample stage between them. And no stage moves perfectly:
-    after each step the sample sits tens of nanometres off target, in a different direction every
-    time.
+    after another, with a move of the motorised stage between them. And no stage moves
+    perfectly: after each step the sample sits about a micrometre off target (a typical
+    repeatability is ±1.5&nbsp;µm), in a different direction every time.
   </p>
   <p>
     The error shows up where one block meets the next: a line continued into the next block
@@ -45,22 +45,19 @@
     The fixes come in the slicing step. <i>Overlap</i> the blocks by a few micrometres: while the
     error stays smaller than the overlap, the second pass lands on written material — no gap, and
     the step hides inside a line wider than the error. <i>Tilt</i> the block borders, so no single
-    straight seam crosses the part. Better machines write alignment marks first and correct the
-    offset before each block.
+    straight seam crosses the part. Where that is not enough, the machine finds alignment marks, or the block written before, with its camera and corrects the offset before each block; that brings the error down to about 100&nbsp;nm.
   </p>
   <p>
     In the picture: a 120&nbsp;&micro;m pattern in four 60&nbsp;&micro;m fields, top view,
     serpentine order. The dashed box is the scan field; with a stage error it lands misaligned.
-    Darker material was written twice, in the overlap. The error is exaggerated about 40&times;
-    so you can see it.
+    Darker material was written twice, in the overlap. Everything is drawn to scale, the error included.
   </p>
 
   <h2>Key points</h2>
   <ul class="keypoints">
     <li>Scan field and piezo range are limited; large structures are split into blocks, and the
       stage moves between them.</li>
-    <li>Every stage move is off by tens of nanometres: at block borders that becomes steps, gaps
-      and one long weak seam.</li>
+    <li>Every move of the motorised stage is off by about a micrometre: at block borders that becomes steps, gaps and one long weak seam.</li>
     <li>Overlap each border by more than the error: no gap, and the step hides in the line
       width.</li>
     <li>Tilted block borders break the straight seam into small staggered steps.</li>
@@ -80,7 +77,7 @@ const note = document.getElementById("note");
 
 const SIZE = 120;              // the design, micrometres
 const BLOCK = 60;              // one scan field
-const EX = 40;                 // the stage error is shown 40 times bigger
+const EX = 1;                  // the stage error is drawn to scale, like everything else
 const WRITE = 2.2, MOVE = 0.7, HOLD = 3.4;
 const CYCLE = 4 * (WRITE + MOVE) + HOLD;
 const TILT = 12 * Math.PI / 180;
@@ -89,19 +86,19 @@ const TILT = 12 * Math.PI / 180;
 const CENTER = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
 const MISS = [[0, 0], [1, 0.4], [0.8, -0.5], [-0.6, 0.8]];
 
-const errNm = () => Number(errIn.value);
+const errNm = () => Number(errIn.value) * 1000;   // the slider is in micrometres
 const ovUm = () => Number(ovIn.value);
 const tiltOn = () => tiltIn.checked;
 
 function labels() {
-  errVal.innerHTML = errIn.value + "&nbsp;nm";
+  errVal.innerHTML = Number(errIn.value).toFixed(1) + "&nbsp;&micro;m";
   ovVal.innerHTML = ovIn.value + "&nbsp;&micro;m";
-  const e = errNm(), o = ovUm();
+  const e = Number(errIn.value), o = ovUm();
   let msg;
   if (e === 0) msg = "No stage error: the borders are invisible, with or without overlap.";
-  else if (e / 1000 <= o) msg = "Overlap " + o + " \u00b5m is bigger than the " + e +
-    " nm error: no gap, the step hides inside the line.";
-  else msg = "Error " + e + " nm is bigger than the " + o +
+  else if (e <= o) msg = "Overlap " + o + " \u00b5m is at least as big as the " + e.toFixed(1) +
+    " \u00b5m error: no gap, the step hides in material written twice.";
+  else msg = "Error " + e.toFixed(1) + " \u00b5m is bigger than the " + o +
     " \u00b5m overlap: a thin gap stays along the borders.";
   if (tiltOn()) msg += " Tilted borders break the seam.";
   note.textContent = msg;
@@ -255,7 +252,7 @@ Anim.loop(canvas, (ctx, t, w, h) => {
   ctx.fillStyle = Anim.color("--mute");
   ctx.font = "12px system-ui, sans-serif";
   ctx.textAlign = "right";
-  ctx.fillText("error " + errNm() + " nm (\u00d7" + EX + " here)", w - 10, 16);
+  ctx.fillText("error " + (errNm() / 1000).toFixed(1) + " \u00b5m, drawn to scale", w - 10, 16);
   ctx.fillText("overlap " + ov + " \u00b5m \u00b7 darker = written twice", w - 10, 32);
   ctx.textAlign = "left";
 

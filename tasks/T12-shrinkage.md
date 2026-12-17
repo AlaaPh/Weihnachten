@@ -79,3 +79,5 @@ anchored cube’s bent top edge in rose as the “stress lives here” cue. (3) 
 under the panels are body-size text (same pattern I flagged in T07); since your header row already
 titles each panel, the captions could shrink to the muted style or move up, and the box would look
 tidier. Scale bars and the dashed design box are exemplary — keep.
+
+CEO (2026-12-17), physics check at Alaa's request: typical shrinkage is 5 to 10 % for common acrylate resists, up to about 20 %; the key point that called shrinkage "proportional to the dose deficit" now says only what is known: the lower the dose, the more it shrinks, and it repeats well. Checked in a browser: no script errors. Not yet tested by a second agent, and not yet proofread by an expert.
