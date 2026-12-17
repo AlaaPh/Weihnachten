@@ -59,13 +59,18 @@ header.site a.home::before{content:"";display:inline-block;vertical-align:-6px;m
 header.site a.home span{color:var(--laser)}
 header.site>a:not(.home),header.site>span{font-size:15px;color:var(--mute)}
 .site-nav{display:flex;align-items:center;gap:2px;font-size:15.5px;margin-right:-10px}
-.site-nav a{padding:7px 12px;border-radius:999px;color:var(--ink);text-decoration:none}
+.site-nav a{flex:none;padding:7px 12px;border-radius:999px;color:var(--ink);text-decoration:none;white-space:nowrap}
 .site-nav a:hover{background:var(--band);color:var(--ink)}
 .site-nav a[aria-current]{color:var(--laser)}
 .site-nav button.theme{min-height:36px;width:36px;padding:0;margin-left:4px;border-color:transparent;border-radius:50%;display:inline-grid;place-items:center}
 .site-nav button.theme:hover{background:var(--band);border-color:transparent}
 .site-nav button.theme svg{width:18px;height:18px}
-@media (max-width:520px){header.site{gap:4px 8px}header.site a.home{font-size:16px}.site-nav{font-size:15px;margin-inline:-8px}.site-nav a{padding:7px 8px}.site-nav a:first-child{display:none}.site-nav button.theme{margin-left:0}}
+/* On a phone the home link stands for "Course"; the other parts take a row of their own under it when they do not fit beside it
+   (the header wraps), and on a very narrow screen that row scrolls sideways inside itself: the page never does. */
+@media (max-width:520px){header.site{gap:4px 8px}header.site a.home{font-size:16px}
+  .site-nav{font-size:15px;max-width:calc(100% + 26px);margin:-5px -13px;padding:5px;overflow-x:auto;scrollbar-width:none}
+  .site-nav::-webkit-scrollbar{display:none}
+  .site-nav a{padding:7px 8px}.site-nav a:first-child{display:none}.site-nav button.theme{flex:none;margin-left:0}}
 
 .rail{border-bottom:1px solid var(--line);background:var(--band);view-transition-name:course-rail}
 .rail-in{max-width:var(--wide);margin:0 auto;padding:5px var(--gutter);display:flex;align-items:center;gap:2px 22px;flex-wrap:wrap}

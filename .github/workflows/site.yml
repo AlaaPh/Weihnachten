@@ -42,6 +42,16 @@ jobs:
         run: |
           mkdir -p _site
           cp -r index.html board.html CEO.md agents assets modules tasks roles _site/
+          # The parts of the site beside the course, when they exist.
+          for part in lab showcase dashboard library; do
+            if [ -d "$part" ]; then cp -r "$part" _site/; fi
+          done
+          # From data/ only the files directly in it: the pages read data/*.js, and the
+          # .json files are the same data for other programs. Its subfolders stay out.
+          mkdir -p _site/data
+          for file in data/*.js data/*.json; do
+            if [ -f "$file" ]; then cp "$file" _site/data/; fi
+          done
           cp checks.json _site/ || true
           cp browser.json _site/ || true
       - name: Summary

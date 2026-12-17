@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-"""Open every module in a headless browser and record JavaScript errors (GitHub runs this).
+"""Open the home page, the other pages of the site (print lab, showcase, data, library: those
+that exist) and every module in a headless browser and record JavaScript errors (GitHub runs this).
 
     python tools/browser_check.py --json browser.json
+
+The JSON maps a name to its list of errors: "home", the folder of a page ("library") or the
+folder of a module ("03-voxel"; tools/board.py looks the modules up by that name).
 
 Needs Playwright (pip install playwright, then python -m playwright install chromium).
 """
@@ -15,11 +19,14 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
+TOP_PAGES = ("lab", "showcase", "dashboard", "library")  # the same list as in tools/check.py
 
 
 def main(argv: list[str]) -> int:
     out = Path(argv[argv.index("--json") + 1]) if "--json" in argv else None
-    pages = [ROOT / "index.html"] + sorted(
+    pages = [ROOT / "index.html"]
+    pages += [ROOT / name / "index.html" for name in TOP_PAGES if (ROOT / name / "index.html").is_file()]
+    pages += sorted(
         p / "index.html" for p in (ROOT / "modules").iterdir() if p.is_dir() and not p.name.startswith("_"))
     results = {}
     with sync_playwright() as pw:
