@@ -1,0 +1,1388 @@
+[
+ {
+  "openalex": "W2608953137",
+  "relevance": "core",
+  "topics": [
+   "aberrations and beam shaping"
+  ],
+  "summary": "An algorithm based on Gerchberg-Saxton iteration compares a target focal intensity with a 3D scan of the real focus and computes a correction phase for a spatial light modulator. In high-NA systems it found and removed aberrations for several focal shapes within a few iterations.",
+  "learn": "Read this to learn how a spatial light modulator can be used to automatically correct aberrations of a high-NA focus.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "less than 10 iterations",
+    "what": "iterations needed to compensate aberrations"
+   }
+  ],
+  "modules": [
+   6,
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2548789840",
+  "relevance": "made-with",
+  "topics": [
+   "quantum and integrated photonics"
+  ],
+  "summary": "Three-dimensional waveguide networks were written in a low-fluorescence resist on silica with air cladding, with arc-shaped coupling structures that let all ports be addressed through the substrate with one objective. The work covers single-mode limits, first beam splitters and the sources of loss, including bending loss.",
+  "learn": "Read this to learn how 3D waveguide networks for quantum optics are written and what limits their loss.",
+  "structure": {
+   "name": "3D waveguide network on a chip",
+   "what": "Single-mode polymer waveguides in air cladding on a silica substrate, linked by arc-shaped coupling structures and beam splitters.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "smaller than 10 µm",
+    "what": "bend radii for which bend loss is analysed"
+   },
+   {
+    "value": "532 nm",
+    "what": "excitation wavelength at which the resist shows low fluorescence"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2085046118",
+  "relevance": "core",
+  "topics": [
+   "aberrations and beam shaping",
+   "speed and parallel writing",
+   "resolution and STED"
+  ],
+  "summary": "A spatial light modulator shapes amplitude and phase in the objective pupil, which corrects aberrations and applies shaded-ring filters to reduce the axial elongation of voxels. A dip-in index-matched resist avoids depth-dependent spherical aberration, and multi-voxel writing plus beam scanning shortens writing time.",
+  "learn": "Read this to learn how pupil shaping, dip-in writing and parallel voxels give smaller features at higher speed.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "100 nm",
+    "what": "routine lateral feature size"
+   },
+   {
+    "value": "2.6",
+    "what": "factor by which features are axially elongated for conventional resists"
+   },
+   {
+    "value": "3.2",
+    "what": "aspect ratio uncorrected"
+   },
+   {
+    "value": "1.9",
+    "what": "aspect ratio with aberration correction and shaded-ring filter"
+   },
+   {
+    "value": "about an order of magnitude",
+    "what": "writing-time reduction from parallel voxels"
+   },
+   {
+    "value": "two orders of magnitude",
+    "what": "further writing-time reduction from scanning the beam instead of the sample"
+   }
+  ],
+  "modules": [
+   9,
+   13,
+   7
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2026440930",
+  "relevance": "made-with",
+  "topics": [
+   "photonic crystals"
+  ],
+  "summary": "Rod thickness in photonic woodpiles was modulated following deterministic aperiodic sequences to study the transition from ordered crystal to disorder. Transmission and reflection spectra were used for the study.",
+  "learn": "Read this to see how aperiodic modulation of a woodpile is used to bridge order and disorder.",
+  "structure": {
+   "name": "aperiodic woodpile photonic crystal",
+   "what": "A woodpile whose rod thickness varies according to a deterministic aperiodic sequence.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2106917770",
+  "relevance": "made-with",
+  "topics": [
+   "photonic crystals"
+  ],
+  "summary": "Three-dimensional structures based on deterministic aperiodic sequences were written in positive-tone photoresist. Their diffraction patterns showed characteristic intensity distributions.",
+  "learn": "Read this to learn that DLW can produce 3D aperiodic lattices whose diffraction can be studied.",
+  "structure": {
+   "name": "3D deterministic aperiodic structure",
+   "what": "A three-dimensional generalisation of deterministic aperiodic sequences, written in positive photoresist.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2068807289",
+  "relevance": "made-with",
+  "topics": [
+   "optical metamaterials",
+   "metals"
+  ],
+  "summary": "Chiral three-dimensional nanostructures made of polymer and gold helices were produced by direct laser writing followed by electrochemical gold deposition. Their optical properties suggest use as polarizing devices.",
+  "learn": "Read this to learn how metallic helices are made by combining DLW templates with gold electroplating.",
+  "structure": {
+   "name": "gold helix metamaterial",
+   "what": "Helices written in polymer and filled with electrochemically deposited gold.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2045303826",
+  "relevance": "made-with",
+  "topics": [
+   "photonic crystals",
+   "resists and materials"
+  ],
+  "summary": "Woodpile templates were written in a new commercial photoresist, converted to silicon by double inversion and tempered. The result is a woodpile photonic crystal with a complete bandgap near the telecom wavelength.",
+  "learn": "Read this to learn how a polymer woodpile is turned into a silicon crystal with a complete bandgap.",
+  "structure": {
+   "name": "silicon woodpile photonic crystal",
+   "what": "A woodpile made by double inversion of a laser-written polymer template, tempered after conversion.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "1.55 μm",
+    "what": "wavelength of the complete bandgap"
+   }
+  ],
+  "modules": [
+   5,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W1981088841",
+  "relevance": "context",
+  "topics": [
+   "optical metamaterials",
+   "metals",
+   "simulation and machine learning"
+  ],
+  "summary": "Calculated spectra of chiral metamaterials built from 3D metal helices show strong circular dichroism. The chosen geometry parameters are compatible with direct laser writing combined with electrodeposition.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2125558418",
+  "relevance": "made-with",
+  "topics": [
+   "photonic crystals",
+   "resists and materials"
+  ],
+  "summary": "Polymer templates (square and circular spirals, slanted pores) written by DLW were converted into silicon with a single-inversion procedure. The silicon structures have band gaps in the near infrared.",
+  "learn": "Read this to learn how DLW templates become silicon photonic crystals.",
+  "structure": {
+   "name": "silicon photonic crystals from polymer templates",
+   "what": "Square spirals, circular spirals and slanted-pore structures, written as polymer and inverted in silicon.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W1667019574",
+  "relevance": "not-dlw",
+  "topics": [
+   "resists and materials"
+  ],
+  "summary": "Nanocrystal building blocks (PbS and Bi2S3) are formed into inorganic flexible films by plasma polymerization. The entry gives results for those two materials.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W1610606039",
+  "relevance": "made-with",
+  "topics": [
+   "photonic crystals"
+  ],
+  "summary": "The fabrication of three-dimensional photonic quasicrystals by direct laser writing and silicon single inversion is described. Their optical characterisation uses Laue diffraction experiments.",
+  "learn": "Read this to learn how photonic quasicrystals are made and checked by diffraction.",
+  "structure": {
+   "name": "3D photonic quasicrystal",
+   "what": "Quasicrystalline 3D structure written by DLW and converted to silicon by single inversion.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2120957472",
+  "relevance": "made-with",
+  "topics": [
+   "photonic crystals"
+  ],
+  "summary": "Icosahedral three-dimensional photonic quasicrystals were written by DLW for optical frequencies. Diffraction along the 5-fold axis showed the 10-fold symmetry that is expected.",
+  "learn": "Read this to learn that DLW can make quasicrystals with symmetries impossible in ordinary crystals.",
+  "structure": {
+   "name": "icosahedral photonic quasicrystal",
+   "what": "A three-dimensional quasicrystalline lattice with icosahedral symmetry written in resist.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2131037645",
+  "relevance": "made-with",
+  "topics": [
+   "photonic crystals",
+   "resists and materials"
+  ],
+  "summary": "Progress is reported on converting polymer templates into silicon photonic crystals via double inversion. Woodpiles gained better structural and optical quality.",
+  "learn": "Read this to learn about the silicon double-inversion route from DLW templates.",
+  "structure": {
+   "name": "silicon woodpile photonic crystal",
+   "what": "A woodpile written as polymer template and converted to silicon by double inversion.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14,
+   11
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2332719089",
+  "relevance": "made-with",
+  "topics": [
+   "photonic crystals",
+   "resists and materials"
+  ],
+  "summary": "Double inversion yields woodpiles and single inversion yields inverse woodpiles in silicon from polymer templates. The quality of both structure and optical response improved.",
+  "learn": "Read this to compare single and double inversion of laser-written templates.",
+  "structure": {
+   "name": "silicon woodpile and inverse woodpile",
+   "what": "Woodpile from double inversion and inverse woodpile from single inversion of a polymer template.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2050155239",
+  "relevance": "made-with",
+  "topics": [
+   "photonic crystals"
+  ],
+  "summary": "The authors review how templates for photonic band gap materials at telecom wavelengths are made by holography and by direct laser writing. Measured spectra are compared with theory.",
+  "learn": "Read this to see holography and DLW compared as routes to photonic crystal templates.",
+  "structure": {
+   "name": "photonic bandgap template",
+   "what": "Template structures for photonic band gap materials made by holography or DLW.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2067595984",
+  "relevance": "made-with",
+  "topics": [
+   "photonic crystals",
+   "resists and materials"
+  ],
+  "summary": "A two-step method writes 3D photonic crystals directly in thin films of an arsenic-sulphur based chalcogenide glass of high refractive index. A full fabrication cycle can take a few hours.",
+  "learn": "Read this to learn that DLW can be applied to high-index glass films for photonic crystals.",
+  "structure": {
+   "name": "chalcogenide glass photonic crystal",
+   "what": "A 3D photonic crystal written in an arsenic-sulphur chalcogenide thin film.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "n=2.45",
+    "what": "refractive index of the film"
+   }
+  ],
+  "modules": [
+   5,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2094128574",
+  "relevance": "made-with",
+  "topics": [
+   "photonic crystals",
+   "resists and materials"
+  ],
+  "summary": "Direct-laser-written polymer templates were converted to silicon by double inversion, aided by plasma pre-treatment. This produces 3D photonic bandgap materials for telecom wavelengths.",
+  "learn": "Read this to learn the first demonstration of silicon double inversion of DLW templates.",
+  "structure": {
+   "name": "silicon photonic crystal from polymer template",
+   "what": "A 3D polymer template written by DLW and inverted twice into silicon.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2168912599",
+  "relevance": "made-with",
+  "topics": [
+   "optical metamaterials",
+   "photonic crystals"
+  ],
+  "summary": "A cloak based on transformation optics was designed and built as a woodpile photonic crystal with spatially tailored polymer filling fraction, hiding a bump in a gold reflector. Cloaking was measured with high-NA microscopy and spectroscopy.",
+  "learn": "Read this to see a 3D optical cloak realised as a graded woodpile.",
+  "structure": {
+   "name": "3D carpet invisibility cloak",
+   "what": "A woodpile photonic crystal with tailored polymer filling fraction covering a bump in a gold reflector.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "1.4 to 2.7 micrometers",
+    "what": "wavelength range of cloaking operation"
+   },
+   {
+    "value": "60 degrees",
+    "what": "largest viewing angle"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W1543771085",
+  "relevance": "core",
+  "topics": [
+   "resolution and STED",
+   "review or tutorial"
+  ],
+  "summary": "This review looks at how STED, known from fluorescence microscopy, can be transferred to lithography. It describes principles, limitations, depletion mechanisms and experiments by several groups, and states that the Abbe and two-photon Sparrow limits have been passed.",
+  "learn": "Read this to learn the concepts and the state of STED-type lithography beyond the diffraction limit.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "less than 100 nm",
+    "what": "lateral linewidths of routine DLW"
+   },
+   {
+    "value": "5.6 nm",
+    "what": "record resolution in STED microscopy in 2009"
+   }
+  ],
+  "modules": [
+   13,
+   3
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2009473947",
+  "relevance": "made-with",
+  "topics": [
+   "mechanical, acoustic and thermal metamaterials"
+  ],
+  "summary": "Dip-in DLW removes the height limit of normal DLW and was used to make mechanical metamaterials from bow-tie elements. Positive, zero and negative Poisson's ratio designs are large enough for direct mechanical tests.",
+  "learn": "Read this to see dip-in DLW used for mechanical metamaterials with tuned Poisson's ratio.",
+  "structure": {
+   "name": "bow-tie mechanical metamaterial",
+   "what": "A lattice of bow-tie unit cells giving positive, zero or negative Poisson's ratio.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   9,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2265329769",
+  "relevance": "made-with",
+  "topics": [
+   "mechanical, acoustic and thermal metamaterials",
+   "simulation and machine learning"
+  ],
+  "summary": "Numerical calculations, calibrated on fabricated 3D microstructures, test whether the pentamode ideal can be approximated with present lithography. They conclude that the ratio of bulk to shear modulus can reach a high value.",
+  "learn": "Read this to learn how far pentamode metamaterials can be realised with DLW.",
+  "structure": {
+   "name": "pentamode metamaterial",
+   "what": "A 3D microstructured lattice approximating an ideal pentamode material.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "about 1000",
+    "what": "realistic figure of merit, ratio of bulk modulus to shear modulus"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2137952787",
+  "relevance": "context",
+  "topics": [
+   "optical metamaterials"
+  ],
+  "summary": "Metamaterials from coupled split-ring resonators arranged laterally remove linear birefringence and leave pure optical activity and circular dichroism. Experiments near 100 THz match modelling.",
+  "learn": null,
+  "structure": null,
+  "numbers": [
+   {
+    "value": "about 30 degrees",
+    "what": "rotation angle for 205 nm sample thickness"
+   }
+  ],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W1970153443",
+  "relevance": "context",
+  "topics": [
+   "optical metamaterials"
+  ],
+  "summary": "Pairs of twisted gold crosses were made by two electron-beam lithography steps with a planarization layer in between. They show circular dichroism and a spectral region of strong optical activity, matching theory.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2157402283",
+  "relevance": "core",
+  "topics": [
+   "resolution and STED",
+   "review or tutorial"
+  ],
+  "summary": "This paper briefly reviews earlier work on bringing STED to DLW and presents new results for lateral and axial resolution improvement. The structures break both the lateral and axial Abbe criterion.",
+  "learn": "Read this to see STED-inspired DLW pushing past the Abbe limit laterally and axially.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "5.6 nm",
+    "what": "lateral resolution in STED microscopy"
+   }
+  ],
+  "modules": [
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2913285742",
+  "relevance": "made-with",
+  "topics": [
+   "resists and materials",
+   "mechanical, acoustic and thermal metamaterials"
+  ],
+  "summary": "Microstructures from the polymer pNIPAM change shape with temperature. Varying the exposure dose in 3D laser lithography changes the material response within one resist, and calculations predict the actuation. Local heating by two-photon absorption gives spatial control.",
+  "learn": "Read this to learn how exposure dose programs the swelling response of a hydrogel microstructure.",
+  "structure": {
+   "name": "pNIPAM hetero-microstructure",
+   "what": "Three-dimensional hydrogel structures with locally different dose, giving complex shape change under temperature.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   5,
+   10
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3002966041",
+  "relevance": "core",
+  "topics": [
+   "speed and parallel writing",
+   "review or tutorial"
+  ],
+  "summary": "Printing approaches are compared by voxel printing rate and voxel size. New multifocus two-photon results are given and used to print chiral mechanical metamaterials of very many unit cells.",
+  "learn": "Read this to learn how multifocus printing reaches voxel rates that make large metamaterials possible.",
+  "structure": {
+   "name": "chiral mechanical metamaterial",
+   "what": "A 3D lattice of chiral unit cells containing very many cells, printed with multiple foci.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "10 7 voxels s −1",
+    "what": "voxel printing rate with multifocus two-photon printing"
+   },
+   {
+    "value": "more than one‐hundred‐thousand",
+    "what": "unit cells in 3D metamaterial"
+   },
+   {
+    "value": "100 nm",
+    "what": "smallest voxel size scale covered"
+   },
+   {
+    "value": "two orders of magnitude",
+    "what": "how much smaller previous best unit cell counts were"
+   }
+  ],
+  "modules": [
+   15,
+   14,
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2620795683",
+  "relevance": "core",
+  "topics": [
+   "review or tutorial",
+   "resists and materials"
+  ],
+  "summary": "This review summarises 3D laser micro- and nanoprinting and the chemical challenges involved. Topics include functional materials, fast writing with sub-diffraction resolution, wavelength-orthogonal multi-material writing, responsive structures and degradable scaffolds.",
+  "learn": "Read this to learn which chemistry problems limit DLW resists and what chemists are doing about them.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   5,
+   1
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3118531963",
+  "relevance": "context",
+  "topics": [
+   "resists and materials"
+  ],
+  "summary": "Digital light processing combined with polymerization-induced phase separation gives printed polymer objects with controllable nanoporosity. Pore sizes and hierarchical porosity improve adsorption and cell culture. It is not a laser writing method.",
+  "learn": null,
+  "structure": null,
+  "numbers": [
+   {
+    "value": "10 nm to 1000 µm",
+    "what": "range of pore sizes"
+   },
+   {
+    "value": "10 nm up to cm",
+    "what": "range of structural feature sizes"
+   }
+  ],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W1994101913",
+  "relevance": "made-with",
+  "topics": [
+   "optical metamaterials",
+   "metals",
+   "terahertz and other applications"
+  ],
+  "summary": "Calculations suggest that tapering the radius of gold helices widens the bandwidth of a circular polarizer and raises the extinction ratio. The response depends on the side of illumination. Infrared versions were made by DLW and gold electroplating.",
+  "learn": "Read this to see how helix shape tuning improves a metamaterial polarizer.",
+  "structure": {
+   "name": "tapered gold helix array",
+   "what": "Square array of gold helices whose radius tapers along the axis, made by DLW templates and electroplating.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "1.5 octaves",
+    "what": "bandwidth reachable by tapering"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2994941734",
+  "relevance": "context",
+  "topics": [
+   "review or tutorial",
+   "resists and materials"
+  ],
+  "summary": "A progress report on 4D printing at the microscale. It covers responsive hydrogels, liquid crystalline materials and composites, with their design problems and possible uses.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2964123204",
+  "relevance": "made-with",
+  "topics": [
+   "mechanical, acoustic and thermal metamaterials",
+   "resists and materials"
+  ],
+  "summary": "Two-component polymer lattices were made by gray-tone laser lithography, and cross-correlation of microscope images at different temperatures gave displacement fields. Rotating chiral crosses compensate or over-compensate expansion, giving near-zero or negative effective thermal expansion.",
+  "learn": "Read this to learn how a bi-material lattice made by DLW controls thermal expansion.",
+  "structure": {
+   "name": "bi-material chiral cross lattice",
+   "what": "3D checkerboard of chiral crosses made of two polymers with beams that bend and rotate on heating.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   10,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2298881454",
+  "relevance": "core",
+  "topics": [
+   "resists and materials",
+   "metals"
+  ],
+  "summary": "Photopolymerization and photoreduction happen together in a water-soluble resist containing a gold precursor, so 3D structures containing gold are written. They conduct and serve as 3D connections between gold pads.",
+  "learn": "Read this to learn how metal-containing resists enable conductive 3D structures.",
+  "structure": {
+   "name": "gold-containing 3D microstructure",
+   "what": "Conductive microstructure forming a 3D connection between gold pads.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   5,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3217488730",
+  "relevance": "context",
+  "topics": [
+   "resists and materials"
+  ],
+  "summary": "Action spectra measured with tunable lasers are mapped as wavelength-resolved photochemical action plots for several reaction classes. Reactivity is red-shifted against the absorption spectrum, with relevance to wavelength-selective photoresists.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3217729868",
+  "relevance": "core",
+  "topics": [
+   "method and physics",
+   "resists and materials"
+  ],
+  "summary": "No abstract is available. From the title, the paper concerns two-step absorption as an alternative to two-photon absorption in 3D nanoprinting.",
+  "learn": "Read this to learn about two-step absorption as an alternative to two-photon absorption.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   2
+  ],
+  "basis": "title"
+ },
+ {
+  "openalex": "W2911971520",
+  "relevance": "core",
+  "topics": [
+   "resists and materials",
+   "mechanical, acoustic and thermal metamaterials"
+  ],
+  "summary": "A microfluidic chamber is built into a laser lithography instrument so several materials and developers can be used in one print without realignment. As a demonstration, security features using seven liquids were made: a backbone resist, resists with quantum dots or dyes, and developers.",
+  "learn": "Read this to learn how multimaterial 3D printing is automated with integrated microfluidics.",
+  "structure": {
+   "name": "multimaterial security feature",
+   "what": "3D microstructure assembled from a non-fluorescent backbone resist and resists with different fluorescent quantum dots and dyes.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "seven",
+    "what": "different liquids needed"
+   }
+  ],
+  "modules": [
+   5,
+   11,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2022855675",
+  "relevance": "made-with",
+  "topics": [
+   "quantum and integrated photonics",
+   "micro-optics"
+  ],
+  "summary": "3D dip-in DLW was used to make polymer devices on chips with Si3N4 waveguides and grating couplers. One is a twisted waveguide that rotates linear polarization, the other a whispering-gallery resonator coupled through polymer waveguides.",
+  "learn": "Read this to see DLW adding 3D polymer parts to planar photonic chips.",
+  "structure": {
+   "name": "polarization rotator and resonator on chip",
+   "what": "A polymer rectangular waveguide twisted adiabatically along its axis, and a disk whispering-gallery resonator connected to chip waveguides by polymer waveguides.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "1550 nm",
+    "what": "wavelength of broadband rotator performance"
+   }
+  ],
+  "modules": [
+   9,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4305013907",
+  "relevance": "core",
+  "topics": [
+   "method and physics",
+   "speed and parallel writing"
+  ],
+  "summary": "No abstract is available. From the title, the paper concerns light-sheet 3D microprinting using two-colour two-step absorption.",
+  "learn": "Read this to learn about light-sheet printing with two-colour two-step absorption.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   2,
+   15
+  ],
+  "basis": "title"
+ },
+ {
+  "openalex": "W1526022714",
+  "relevance": "made-with",
+  "topics": [
+   "optical metamaterials",
+   "metals"
+  ],
+  "summary": "A helical metamaterial whose helix changes handedness halfway gives broadband circular-polarization conversion. It was made with STED-inspired DLW and gold electroplating, and measurements agree with theory.",
+  "learn": "Read this to see STED-inspired DLW used to make a helix with reversing handedness.",
+  "structure": {
+   "name": "two-handed gold helix",
+   "what": "A gold helix per unit cell that changes handedness halfway along its axis.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "up to 75%",
+    "what": "circular-polarization conversion"
+   },
+   {
+    "value": "one octave",
+    "what": "bandwidth"
+   }
+  ],
+  "modules": [
+   13,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W1978446077",
+  "relevance": "made-with",
+  "topics": [
+   "mechanical, acoustic and thermal metamaterials",
+   "simulation and machine learning"
+  ],
+  "summary": "A 2D lattice is transformed point by point while keeping the connecting elements the same, to cloak a void against static compression. Calculations and experiments on 3D-printed polymer structures agree and show good cloaking.",
+  "learn": "Read this to see a mechanical cloak built as a transformed lattice.",
+  "structure": {
+   "name": "mechanical cloak lattice",
+   "what": "A 2D discrete lattice whose points are transformed around a void to hide it under compression.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2087932898",
+  "relevance": "core",
+  "topics": [
+   "dose, proximity and kinetics",
+   "method and physics"
+  ],
+  "summary": "Multi-photon DLW is carried out over many orders of magnitude of laser repetition rate under otherwise identical conditions. The data test proposed mechanisms: two-photon absorption, photoionization, avalanche ionization and heat accumulation. Non-linearities differ between high and low rates, but linewidth scaling does not depend on repetition rate.",
+  "learn": "Read this to learn how repetition rate affects the polymerization mechanism and linewidth.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   2,
+   4,
+   10
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2038728645",
+  "relevance": "core",
+  "topics": [
+   "dose, proximity and kinetics"
+  ],
+  "summary": "Scattered light measured in situ during writing gives the polymerization kinetics. Oxygen quenching, oxygen diffusion and inhibitor depletion strongly affect it. For multifunctional acrylate resists, polymerization takes under a millisecond.",
+  "learn": "Read this to learn how oxygen and inhibitors shape polymerization speed in DLW.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "less than a millisecond",
+    "what": "polymerization time for typical acrylate resists"
+   }
+  ],
+  "modules": [
+   4,
+   10
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2889331327",
+  "relevance": "made-with",
+  "topics": [
+   "micro-optics",
+   "resists and materials"
+  ],
+  "summary": "Doubly re-entrant micropillars with nanostructured tops were written by 3D DLW and combined with lubricant infusion. The surface is superoleophobic and slippery, and the adhesion of liquid is reduced.",
+  "learn": "Read this to see DLW producing re-entrant pillars for liquid-repellent surfaces.",
+  "structure": {
+   "name": "doubly re-entrant micropillar surface",
+   "what": "Micropillars with doubly re-entrant geometry and dedicated nanostructures on each pillar top.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2550550978",
+  "relevance": "made-with",
+  "topics": [
+   "cells and biology",
+   "resists and materials"
+  ],
+  "summary": "Three photoresists were combined in one laser-written microscaffold with a passivating frame and light-activatable parts binding two proteins. Epithelial or fibroblast cells attach selectively in 3D.",
+  "learn": "Read this to learn how multi-resist scaffolds guide where cells attach.",
+  "structure": {
+   "name": "functionalised 3D cell microscaffold",
+   "what": "Passivating framework with parts of two resists that bind two different adhesion proteins.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   5,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2062927078",
+  "relevance": "made-with",
+  "topics": [
+   "mechanical, acoustic and thermal metamaterials"
+  ],
+  "summary": "A class of 3D linear elastic metamaterials was fabricated whose effective bulk modulus and mass density can be set independently. The design allows acoustic cloaking.",
+  "learn": "Read this to see a pentamode metamaterial with independently tunable modulus and density.",
+  "structure": {
+   "name": "pentamode metamaterial",
+   "what": "A 3D linear elastic lattice with geometry that sets effective bulk modulus and mass density independently.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2917736247",
+  "relevance": "made-with",
+  "topics": [
+   "cells and biology",
+   "review or tutorial"
+  ],
+  "summary": "This review covers DLW scaffolds for basic cell biology, including cell-force measurements and selective spreading on functionalised structures. It points to future materials and scaffold approaches.",
+  "learn": "Read this to learn how DLW scaffolds are used to study cells.",
+  "structure": {
+   "name": "3D cell scaffold",
+   "what": "Tailored three-dimensional scaffolds mimicking extracellular matrix.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14,
+   5
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2075080681",
+  "relevance": "not-dlw",
+  "topics": [
+   "simulation and machine learning",
+   "optical metamaterials"
+  ],
+  "summary": "A computational scheme treats a dispersive metallic metamaterial coupled to gain material in a self-consistent way, using a four-level gain model. Loss compensation needs a critical pump rate and gain depletion gives nonlinearity.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2054105853",
+  "relevance": "context",
+  "topics": [
+   "optical metamaterials"
+  ],
+  "summary": "A multilayer negative-index photonic metamaterial design was modified and built with up to three functional layers. Transmittance and reflectance measurements agree with theory.",
+  "learn": null,
+  "structure": null,
+  "numbers": [
+   {
+    "value": "three",
+    "what": "functional layers"
+   },
+   {
+    "value": "seven",
+    "what": "actual layers"
+   }
+  ],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2263298404",
+  "relevance": "made-with",
+  "topics": [
+   "optical metamaterials",
+   "metals",
+   "resolution and STED"
+  ],
+  "summary": "Three intertwined gold helices per unit cell remove polarization conversions in a mid-infrared circular polarizer. They were made with STED-inspired 3D lithography, since normal DLW axial resolution is too low, and the Jones matrices were measured.",
+  "learn": "Read this to learn why STED-inspired DLW was needed for multi-helix metamaterials.",
+  "structure": {
+   "name": "gold triple-helix metamaterial",
+   "what": "Unit cells of three intertwined gold helices, templated by laser writing and filled with gold.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   13,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4389625805",
+  "relevance": "core",
+  "topics": [
+   "method and physics",
+   "review or tutorial"
+  ],
+  "summary": "No abstract is available. From the title, the paper is a review of the physics of 3D printing with light.",
+  "learn": "Read this to get an overview of the physics of light-based 3D printing.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   1,
+   2
+  ],
+  "basis": "title"
+ },
+ {
+  "openalex": "W3080294962",
+  "relevance": "core",
+  "topics": [
+   "resists and materials",
+   "review or tutorial",
+   "speed and parallel writing"
+  ],
+  "summary": "More than 70 photoresists from the literature plus a few new ones are reviewed for multiphoton sensitivity. A dimensionless figure of merit allows comparison across different conditions, as faster printing needs either stronger lasers or more sensitive resists.",
+  "learn": "Read this to learn how to compare the sensitivity of two-photon photoresists.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "more than 70",
+    "what": "photoresists reviewed"
+   }
+  ],
+  "modules": [
+   5,
+   4
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W1972519959",
+  "relevance": "made-with",
+  "topics": [
+   "quantum and integrated photonics"
+  ],
+  "summary": "Two-photon lithography in a resist containing nanodiamonds with nitrogen-vacancy centres gave resonators and waveguides on one chip. Single photons were generated, collected and routed in 3D.",
+  "learn": "Read this to see single-photon emitters integrated into laser-written 3D structures.",
+  "structure": {
+   "name": "NV-centre resonator and waveguide chip",
+   "what": "Resonators and waveguides written in a nanodiamond-containing resist for collecting and routing single photons.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   5,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2102933082",
+  "relevance": "made-with",
+  "topics": [
+   "optical metamaterials",
+   "photonic crystals"
+  ],
+  "summary": "All features of a polarization-independent 3D carpet cloak were miniaturised so that operation moves to visible wavelengths. Images were measured directly, with backside controls, and agreed with theory. Cloaking degrades near the woodpile stop band.",
+  "learn": "Read this to see how shrinking a woodpile cloak moves it to visible light.",
+  "structure": {
+   "name": "visible-frequency carpet cloak",
+   "what": "A woodpile-based 3D carpet cloak with features reduced by more than a factor of 2.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "more than a factor of 2",
+    "what": "reduction of features"
+   },
+   {
+    "value": "900 nm down to 500 nm",
+    "what": "wavelength range studied"
+   },
+   {
+    "value": "575 nm",
+    "what": "woodpile stop band"
+   }
+  ],
+  "modules": [
+   14,
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4322207850",
+  "relevance": "context",
+  "topics": [
+   "terahertz and other applications",
+   "metals"
+  ],
+  "summary": "Laser printing with three inks (ZnO, Pt and Ag) gives printed electronic devices with minimum features below 1 µm, without sintering. Diodes, memristors, a physically unclonable function and transistors were shown.",
+  "learn": null,
+  "structure": null,
+  "numbers": [
+   {
+    "value": "below 1 µm",
+    "what": "minimum feature size"
+   },
+   {
+    "value": "6 × 6",
+    "what": "memristor crossbar architecture"
+   }
+  ],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2909846571",
+  "relevance": "made-with",
+  "topics": [
+   "micro-optics",
+   "quantum and integrated photonics"
+  ],
+  "summary": "A hybrid coupler written by 3D DLW links fibers to waveguide devices from the top with broadband low loss. It allows relaxed alignment tolerance and automated alignment for prototyping.",
+  "learn": "Read this to learn how 3D printed couplers link fibers to chips.",
+  "structure": {
+   "name": "3D fiber-to-chip coupler",
+   "what": "A DLW coupling structure above a waveguide device that couples light from a fiber from the top.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "less than −1.8 dB",
+    "what": "coupling loss from 1480 nm to 1620 nm"
+   },
+   {
+    "value": "well above −8 dB",
+    "what": "coupling efficiency from 730 nm to 1700 nm"
+   },
+   {
+    "value": "about 5 µm",
+    "what": "−1 dB alignment tolerance in x and y"
+   },
+   {
+    "value": "34 µm",
+    "what": "−1 dB alignment tolerance in z"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3177292372",
+  "relevance": "core",
+  "topics": [
+   "resists and materials",
+   "review or tutorial"
+  ],
+  "summary": "This review covers multi-photon printing of several materials, from material properties of resists to sequential multi-resist processes and single-resist methods where a stimulus sets properties voxel by voxel.",
+  "learn": "Read this to see the routes to multi-material 3D laser printing.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   5,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3088184302",
+  "relevance": "made-with",
+  "topics": [
+   "cells and biology",
+   "resists and materials"
+  ],
+  "summary": "Composite scaffolds from 3D laser lithography with host-guest crosslinks stretch many single cells reversibly. Cell traction doubles after stretch and returns after release, and myosin 2A is needed for this adjustment.",
+  "learn": "Read this to see a DLW scaffold that mechanically stretches cells.",
+  "structure": {
+   "name": "stretchable cell scaffold",
+   "what": "Stimuli-responsive composite scaffold with β-cyclodextrin and adamantane crosslinks that stretches adhering cells.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "~80 nN",
+    "what": "initial traction force"
+   },
+   {
+    "value": "up to 25%",
+    "what": "equibiaxial stretch"
+   },
+   {
+    "value": "30 min",
+    "what": "time to a new set point"
+   }
+  ],
+  "modules": [
+   5,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2910654870",
+  "relevance": "context",
+  "topics": [
+   "resists and materials"
+  ],
+  "summary": "A resist system is cured orthogonally by two wavelengths, each activating a different crosslinking reaction. Spatially resolved multimaterial soft matter is made by choosing the wavelength.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W1980720115",
+  "relevance": "core",
+  "topics": [
+   "resolution and STED",
+   "resists and materials",
+   "method and physics"
+  ],
+  "summary": "A quasi-cw 405 nm diode laser was used for multiphoton DLW, with resists that show nonlinear polymerization at that wavelength. A diffraction-limited focus with NA 1.4 allowed benchmark 2D and 3D structures, and dip-in writing was also shown.",
+  "learn": "Read this to learn how a short-wavelength diode laser can replace femtosecond lasers in DLW.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "405 nm",
+    "what": "laser wavelength"
+   },
+   {
+    "value": "NA=1.4",
+    "what": "numerical aperture of the objective"
+   }
+  ],
+  "modules": [
+   6,
+   9,
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2009842596",
+  "relevance": "made-with",
+  "topics": [
+   "photonic crystals"
+  ],
+  "summary": "Slanted-pore photonic crystals were written by multiphoton polymerization and studied with electron microscopy and optical spectroscopy against band-structure calculations. The geometry lets surface termination be controlled.",
+  "learn": "Read this to see an early DLW photonic crystal with controllable surface termination.",
+  "structure": {
+   "name": "slanted-pore photonic crystal",
+   "what": "A photonic crystal with slanted pores, written by multiphoton polymerization.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2803275049",
+  "relevance": "context",
+  "topics": [
+   "review or tutorial",
+   "optical metamaterials"
+  ],
+  "summary": "A roadmap on transformation optics, covering cloaking, carpet cloaking, surface-wave cloaking and 2D coordinate transformations, with current progress and challenges.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4386531273",
+  "relevance": "context",
+  "topics": [
+   "review or tutorial",
+   "resists and materials"
+  ],
+  "summary": "A review of photoresist chemistry for light-driven 3D printing. Inks are classed as photoinitiator-free or photoinitiator-based, according to how efficiently photons make bonds.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2064269684",
+  "relevance": "core",
+  "topics": [
+   "resolution and STED",
+   "method and physics",
+   "dose, proximity and kinetics"
+  ],
+  "summary": "Transient photoluminescence and lithography at varied repetition rates were used on a DETC resist in pentaerythritol triacrylate. Luminescence behaves as two-photon and can be depleted, but lithography shows three- and four-photon behaviour, which limits STED.",
+  "learn": "Read this to learn why STED-DLW is limited by residual depletion absorption and multiphoton initiation.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "three‐photon",
+    "what": "effective excitation behaviour in lithography at high repetition rates"
+   },
+   {
+    "value": "four‐photon",
+    "what": "effective behaviour at low repetition rates"
+   }
+  ],
+  "modules": [
+   2,
+   4,
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W1988340184",
+  "relevance": "made-with",
+  "topics": [
+   "resists and materials",
+   "photonic crystals"
+  ],
+  "summary": "Thiol-ene resins were written by DLW into woodpiles and the polymerization was checked by infrared spectroscopy. The structures were grafted with maleimides by thiol-Michael addition and the grafting was examined.",
+  "learn": "Read this to learn how thiol-ene resins give DLW structures that can be chemically functionalised.",
+  "structure": {
+   "name": "thiol-ene woodpile",
+   "what": "A woodpile photonic crystal with 22 layers and 2 μm rod distance, written in thiol-ene resin.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "22",
+    "what": "layers of the woodpile"
+   },
+   {
+    "value": "2 μm",
+    "what": "rod distance"
+   },
+   {
+    "value": "close to 200 molecules μm(-2)",
+    "what": "calculated grafting density"
+   }
+  ],
+  "modules": [
+   5,
+   14
+  ],
+  "basis": "abstract"
+ }
+]

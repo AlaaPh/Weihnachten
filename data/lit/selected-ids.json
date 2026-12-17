@@ -1,0 +1,836 @@
+[
+ {
+  "id": "W7160316347",
+  "doi": "10.1016/j.powtec.2026.122638",
+  "title": "A data-driven virtual surface method for efficient DEM simulation of particle collisions with microstructured walls",
+  "group": "RPTU"
+ },
+ {
+  "id": "W7220454349",
+  "doi": "10.1021/acsami.6c06845",
+  "title": "Direct Laser Writing of Ferromagnetic Nickel Utilizing the Principle of Sensitized Triplet–Triplet Annihilation Upconversion",
+  "group": "RPTU"
+ },
+ {
+  "id": "W7171776515",
+  "doi": "10.37188/lam.2026.128",
+  "title": "First steps towards machine learning for prediction and pre-correction in direct laser writing",
+  "group": "RPTU"
+ },
+ {
+  "id": "W4417326929",
+  "doi": "10.48550/arxiv.2510.21444",
+  "title": "3D micro-printing: An enabling technique for arbitrary potential landscapes for photonic quantum-gases",
+  "group": "RPTU"
+ },
+ {
+  "id": "W4408414727",
+  "doi": "10.1038/s43586-025-00386-y",
+  "title": "Multiphoton 3D lithography",
+  "group": "RPTU"
+ },
+ {
+  "id": "W4403021925",
+  "doi": "10.1109/jsen.2024.3468172",
+  "title": "3-D Direct Laser Writing of Capacitive Ultrasonic Transceivers",
+  "group": "RPTU"
+ },
+ {
+  "id": "W4391805010",
+  "doi": "10.1088/2051-672x/ad2985",
+  "title": "Comprehensive profile and areal calibration by additively manufactured material measures",
+  "group": "RPTU"
+ },
+ {
+  "id": "W4316041358",
+  "doi": "10.1515/nanoph-2022-0604",
+  "title": "Direct laser writing of 3D metallic mid‐ and far‐infrared wave components",
+  "group": "RPTU"
+ },
+ {
+  "id": "W4321185906",
+  "doi": "10.1364/josab.479654",
+  "title": "Initiator-free photo-cross-linkable cellulose-based resists for fabricating submicron patterns via direct laser writing",
+  "group": "RPTU"
+ },
+ {
+  "id": "W4317889709",
+  "doi": "10.1002/adem.202201688",
+  "title": "Utilizing the Sensitization Effect for Direct Laser Writing in a Novel Photoresist Based on the Chitin Monomer N‐acetyl‐D‐glucosamine",
+  "group": "RPTU"
+ },
+ {
+  "id": "W4281612030",
+  "doi": "10.1063/5.0100330",
+  "title": "Fiber-tip endoscope for optical and microwave control",
+  "group": "RPTU"
+ },
+ {
+  "id": "W4205128508",
+  "doi": "10.1364/oe.447921",
+  "title": "Geometric control of next-nearest-neighbor coupling in evanescently coupled dielectric waveguides",
+  "group": "RPTU"
+ },
+ {
+  "id": "W4206833585",
+  "doi": "10.1002/lpor.202270002",
+  "title": "Observation of Quadratic (Charge‐2) Weyl Point Splitting in Near‐Infrared Photonic Crystals (Laser Photonics Rev. 16(1)/2022)",
+  "group": "RPTU"
+ },
+ {
+  "id": "W4281637763",
+  "doi": "10.1364/oe.462775",
+  "title": "Towards efficient structure prediction and pre-compensation in multi-photon lithography",
+  "group": "RPTU"
+ },
+ {
+  "id": "W3160793189",
+  "doi": "10.1088/2515-7647/abfaa7",
+  "title": "Define and measure the dimensional accuracy of two-photon laser lithography based on its instrument transfer function",
+  "group": "RPTU"
+ },
+ {
+  "id": "W3155887592",
+  "doi": "10.1126/sciadv.abk1117",
+  "title": "Observation of bound states in the continuum embedded in symmetry bandgaps",
+  "group": "RPTU"
+ },
+ {
+  "id": "W3126261169",
+  "doi": "10.37188/lam.2021.008",
+  "title": "Photosensitive Material Enabling Direct Fabrication of Filigree 3D Silver Microstructures via Laser-Induced Photoreduction",
+  "group": "RPTU"
+ },
+ {
+  "id": "W3195134678",
+  "doi": "10.1021/acsanm.1c01514",
+  "title": "Simulation Model for Direct Laser Writing of Metallic Microstructures Composed of Silver Nanoparticles",
+  "group": "RPTU"
+ },
+ {
+  "id": "W3187697593",
+  "doi": "10.1063/5.0058478",
+  "title": "Topological photonics in 3D micro-printed systems",
+  "group": "RPTU"
+ },
+ {
+  "id": "W2968882160",
+  "doi": "10.1063/1.5124618",
+  "title": "Coherent remote control of quantum emitters embedded in polymer waveguides",
+  "group": "RPTU"
+ },
+ {
+  "id": "W3005293145",
+  "doi": "10.1103/physrevlett.125.253902",
+  "title": "Observation of a Charge-2 Photonic Weyl Point in the Infrared",
+  "group": "RPTU"
+ },
+ {
+  "id": "W2990946087",
+  "doi": "10.3390/mi10120827",
+  "title": "Functional Metallic Microcomponents via Liquid-Phase Multiphoton Direct Laser Writing: A Review",
+  "group": "RPTU"
+ },
+ {
+  "id": "W3200054176",
+  "doi": null,
+  "title": "Robustness of a Thouless pump in case of local site-exchange perturbations (Conference Presentation)",
+  "group": "RPTU"
+ },
+ {
+  "id": "W2807742982",
+  "doi": "10.1364/oe.26.016609",
+  "title": "Calibration sample for arbitrary metrological characteristics of optical topography measuring instruments",
+  "group": "RPTU"
+ },
+ {
+  "id": "W2887995507",
+  "doi": "10.1007/s10570-018-2002-1",
+  "title": "Enabling direct laser writing of cellulose-based submicron architectures",
+  "group": "RPTU"
+ },
+ {
+  "id": "W2804443679",
+  "doi": "10.1515/nanoph-2017-0134",
+  "title": "From photoinduced electron transfer to 3D metal microstructures via direct laser writing",
+  "group": "RPTU"
+ },
+ {
+  "id": "W2796982374",
+  "doi": "10.1088/2051-672x/aabe18",
+  "title": "Manufacturing of the ISO 25178-70 material measures with direct laser writing: a feasibility study",
+  "group": "RPTU"
+ },
+ {
+  "id": "W2756762276",
+  "doi": "10.1063/1.4994806",
+  "title": "Direct laser written polymer waveguides with out of plane couplers for optical chips",
+  "group": "RPTU"
+ },
+ {
+  "id": "W2609416912",
+  "doi": "10.1088/1367-2630/aa7c82",
+  "title": "Dynamic defects in photonic Floquet topological insulators",
+  "group": "RPTU"
+ },
+ {
+  "id": "W2753035909",
+  "doi": "10.1016/j.addma.2017.09.001",
+  "title": "Ultrafast 3D high precision print of micro structures for optical instrument calibration procedures",
+  "group": "RPTU"
+ },
+ {
+  "id": "W2558360942",
+  "doi": "10.1364/oe.24.028500",
+  "title": "Automated aberration correction of arbitrary laser modes in high numerical aperture systems",
+  "group": "RPTU"
+ },
+ {
+  "id": "W2492031483",
+  "doi": "10.3390/polym8080297",
+  "title": "Spatio-Temporal Proximity Characteristics in 3D μ-Printing via Multi-Photon Absorption",
+  "group": "RPTU"
+ },
+ {
+  "id": "W2401083485",
+  "doi": "10.1038/srep13129",
+  "title": "Spatial correlations and optical properties in three-dimensional deterministic aperiodic structures",
+  "group": "RPTU"
+ },
+ {
+  "id": "W1920312808",
+  "doi": "10.1002/adom.201500328",
+  "title": "Three‐Dimensional μ‐Printing: An Enabling Technology",
+  "group": "RPTU"
+ },
+ {
+  "id": "W2010442379",
+  "doi": "10.1002/adfm.201401390",
+  "title": "Influence of Direct Laser Written 3D Topographies on Proliferation and Differentiation of Osteoblast‐Like Cells: Towards Improved Implant Surfaces",
+  "group": "RPTU"
+ },
+ {
+  "id": "W2172176034",
+  "doi": "10.1002/adom.201300494",
+  "title": "Transverse Mode Localization in Three‐Dimensional Deterministic Aperiodic Structures",
+  "group": "RPTU"
+ },
+ {
+  "id": "W2022964777",
+  "doi": "10.1364/oe.21.028167",
+  "title": "Independent spatial intensity, phase and polarization distributions",
+  "group": "RPTU"
+ },
+ {
+  "id": "W2109046095",
+  "doi": "10.1364/oe.21.021708",
+  "title": "Multi foci with diffraction limited resolution",
+  "group": "RPTU"
+ },
+ {
+  "id": "W2029629270",
+  "doi": "10.1364/oe.20.024949",
+  "title": "Active aberration- and point-spread-function control in direct laser writing",
+  "group": "RPTU"
+ },
+ {
+  "id": "W2051030757",
+  "doi": "10.2351/1.4728135",
+  "title": "Direct laser writing-mediated generation of standardized topographies for dental implant surface optimization",
+  "group": "RPTU"
+ },
+ {
+  "id": "W2009232227",
+  "doi": "10.1364/ome.2.000629",
+  "title": "Spectral tuning of a three-dimensional photonic-bandgap waveguide signature by silica atomic-layer deposition",
+  "group": "both"
+ },
+ {
+  "id": "W2031450143",
+  "doi": "10.1364/oe.19.011451",
+  "title": "Direct laser writing for active and passive high-Q polymer microdisks on silicon",
+  "group": "RPTU"
+ },
+ {
+  "id": "W2084019302",
+  "doi": "10.1002/adma.201004060",
+  "title": "Two‐Component Polymer Scaffolds for Controlled Three‐Dimensional Cell Culture",
+  "group": "both"
+ },
+ {
+  "id": "W2094346398",
+  "doi": "10.1063/1.3521464",
+  "title": "Direct laser writing of three-dimensional submicron structures using a continuous-wave laser at 532 nm",
+  "group": "both"
+ },
+ {
+  "id": "W1973564048",
+  "doi": "10.1002/adma.200902515",
+  "title": "Elastic Fully Three‐dimensional Microstructure Scaffolds for Cell Force Measurements",
+  "group": "both"
+ },
+ {
+  "id": "W2062683838",
+  "doi": "10.1364/ol.35.001094",
+  "title": "Fabrication and characterization of silicon woodpile photonic crystals with a complete bandgap at telecom wavelengths",
+  "group": "both"
+ },
+ {
+  "id": "W2125191421",
+  "doi": "10.1002/adma.201000892",
+  "title": "The Materials Challenge in Diffraction‐Unlimited Direct‐Laser‐Writing Optical Lithography",
+  "group": "both"
+ },
+ {
+  "id": "W2059809439",
+  "doi": "10.1364/ol.35.000166",
+  "title": "Three-dimensional chiral photonic superlattices",
+  "group": "both"
+ },
+ {
+  "id": "W2105435722",
+  "doi": "10.1002/adfm.200901838",
+  "title": "Three‐Dimensional Nanostructures for Photonics",
+  "group": "both"
+ },
+ {
+  "id": "W2072442107",
+  "doi": "10.1364/ol.36.000067",
+  "title": "Waveguides in three-dimensional photonic-bandgap materials by direct laser writing and silicon double inversion",
+  "group": "both"
+ },
+ {
+  "id": "W1995575412",
+  "doi": "10.1126/science.1177031",
+  "title": "Gold Helix Photonic Metamaterial as Broadband Circular Polarizer",
+  "group": "both"
+ },
+ {
+  "id": "W2092878684",
+  "doi": "10.1364/ol.34.000019",
+  "title": "Negative-index bianisotropic photonic metamaterial fabricated by direct laser writing and silver shadow evaporation",
+  "group": "both"
+ },
+ {
+  "id": "W2114725128",
+  "doi": "10.1038/nmat2197",
+  "title": "Photonic metamaterials by direct laser writing and silver chemical vapour deposition",
+  "group": "both"
+ },
+ {
+  "id": "W2150642776",
+  "doi": "10.1002/adma.200801508",
+  "title": "Spatially Localized Photoluminescence at 1.5 Micrometers Wavelength in Direct Laser Written Optical Nanostructures",
+  "group": "both"
+ },
+ {
+  "id": "W2024100047",
+  "doi": "10.1002/adfm.200601074",
+  "title": "Fabrication of Silicon Inverse Woodpile Photonic Crystals",
+  "group": "both"
+ },
+ {
+  "id": "W2085399772",
+  "doi": "10.1021/cm070756y",
+  "title": "Highly Selective Wet Etch for High-Resolution Three-Dimensional Nanostructures in Arsenic Sulfide All-Inorganic Photoresist",
+  "group": "both"
+ },
+ {
+  "id": "W2080120808",
+  "doi": "10.1002/adma.200601497",
+  "title": "Polarization Stop Bands in Chiral Polymeric Three‐Dimensional Photonic Crystals",
+  "group": "both"
+ },
+ {
+  "id": "W2001786799",
+  "doi": "10.1063/1.2789662",
+  "title": "Thin-film polarizer based on a one-dimensional–three-dimensional–one-dimensional photonic crystal heterostructure",
+  "group": "both"
+ },
+ {
+  "id": "W2037837640",
+  "doi": "10.1364/ol.31.000805",
+  "title": "3D-2D-3D photonic crystal heterostructures fabricated by direct laser writing",
+  "group": "both"
+ },
+ {
+  "id": "W2116531827",
+  "doi": "10.1002/adma.200501973",
+  "title": "Direct Laser Writing of Three‐ Dimensional Photonic Crystals with a Complete Photonic Bandgap in Chalcogenide Glasses",
+  "group": "both"
+ },
+ {
+  "id": "W1971240621",
+  "doi": "10.1063/1.2137899",
+  "title": "Angle-resolved transmission spectroscopy of three-dimensional photonic crystals fabricated by direct laser writing",
+  "group": "both"
+ },
+ {
+  "id": "W1982498100",
+  "doi": "10.1002/adma.200501674",
+  "title": "New Route to Three‐Dimensional Photonic Bandgap Materials: Silicon Double Inversion of Polymer Templates",
+  "group": "both"
+ },
+ {
+  "id": "W2136686805",
+  "doi": "10.1038/nmat1155",
+  "title": "Direct laser writing of three-dimensional photonic-crystal templates for telecommunications",
+  "group": "both"
+ },
+ {
+  "id": "W2094340281",
+  "doi": "10.4028/www.scientific.net/ssp.99-100.55",
+  "title": "Three-Dimensional Photonic Crystals",
+  "group": "both"
+ },
+ {
+  "id": "W1543771085",
+  "doi": "10.1002/lpor.201100046",
+  "title": "Three‐dimensional optical laser lithography beyond the diffraction limit",
+  "group": "KIT"
+ },
+ {
+  "id": "W2157402283",
+  "doi": "10.1364/ome.1.000614",
+  "title": "Three-dimensional direct laser writing inspired by stimulated-emission-depletion microscopy [Invited]",
+  "group": "KIT"
+ },
+ {
+  "id": "W3002966041",
+  "doi": "10.1002/adfm.201907795",
+  "title": "Rapid Assembly of Small Materials Building Blocks (Voxels) into Large Functional 3D Metamaterials",
+  "group": "KIT"
+ },
+ {
+  "id": "W2620795683",
+  "doi": "10.1002/anie.201704695",
+  "title": "3D Laser Micro‐ and Nanoprinting: Challenges for Chemistry",
+  "group": "KIT"
+ },
+ {
+  "id": "W2298881454",
+  "doi": "10.1002/adma.201506126",
+  "title": "Fabrication of Conductive 3D Gold‐Containing Microstructures via Direct Laser Writing",
+  "group": "KIT"
+ },
+ {
+  "id": "W3217729868",
+  "doi": "10.1038/s41566-021-00906-8",
+  "title": "Two-step absorption instead of two-photon absorption in 3D nanoprinting",
+  "group": "KIT"
+ },
+ {
+  "id": "W2911971520",
+  "doi": "10.1126/sciadv.aau9160",
+  "title": "Multimaterial 3D laser microprinting using an integrated microfluidic system",
+  "group": "KIT"
+ },
+ {
+  "id": "W4305013907",
+  "doi": "10.1038/s41566-022-01081-0",
+  "title": "Light-sheet 3D microprinting via two-colour two-step absorption",
+  "group": "KIT"
+ },
+ {
+  "id": "W2087932898",
+  "doi": "10.1364/oe.21.026244",
+  "title": "Three-dimensional multi-photon direct laser writing with variable repetition rate",
+  "group": "KIT"
+ },
+ {
+  "id": "W2038728645",
+  "doi": "10.1002/adma.201402366",
+  "title": "Polymerization Kinetics in Three‐Dimensional Direct Laser Writing",
+  "group": "KIT"
+ },
+ {
+  "id": "W4389625805",
+  "doi": "10.1038/s42254-023-00671-3",
+  "title": "The physics of 3D printing with light",
+  "group": "KIT"
+ },
+ {
+  "id": "W3080294962",
+  "doi": "10.1002/adom.202000895",
+  "title": "Sensitive Photoresists for Rapid Multiphoton 3D Laser Micro‐ and Nanoprinting",
+  "group": "KIT"
+ },
+ {
+  "id": "W3177292372",
+  "doi": "10.37188/lam.2021.017",
+  "title": "Multi-material multi-photon 3D laser micro- and nanoprinting",
+  "group": "KIT"
+ },
+ {
+  "id": "W1980720115",
+  "doi": "10.1364/ol.39.006847",
+  "title": "3D direct laser writing using a 405 nm diode laser",
+  "group": "KIT"
+ },
+ {
+  "id": "W2064269684",
+  "doi": "10.1002/adom.201400413",
+  "title": "Exploring the Mechanisms in STED‐Enhanced Direct Laser Writing",
+  "group": "KIT"
+ },
+ {
+  "id": "W2967106612",
+  "doi": "10.1002/adma.201904085",
+  "title": "Two in One: Light as a Tool for 3D Printing and Erasing at the Microscale",
+  "group": "KIT"
+ },
+ {
+  "id": "W2001612731",
+  "doi": "10.1063/1.4821556",
+  "title": "In-situ local temperature measurement during three-dimensional direct laser writing",
+  "group": "KIT"
+ },
+ {
+  "id": "W2852331378",
+  "doi": "10.1038/s41467-018-05234-0",
+  "title": "Adding chemically selective subtraction to multi-material 3D additive manufacturing",
+  "group": "KIT"
+ },
+ {
+  "id": "W2909984121",
+  "doi": "10.1021/acs.chemmater.8b04696",
+  "title": "STED-Inspired Laser Lithography Based on Photoswitchable Spirothiopyran Moieties",
+  "group": "KIT"
+ },
+ {
+  "id": "W2970254725",
+  "doi": "10.1002/adom.201901040",
+  "title": "On the Schwarzschild Effect in 3D Two‐Photon Laser Lithography",
+  "group": "KIT"
+ },
+ {
+  "id": "W2136722864",
+  "doi": "10.1002/adfm.201304030",
+  "title": "Fabrication and Spatially Resolved Functionalization of 3D Microstructures via Multiphoton‐Induced Diels–Alder Chemistry",
+  "group": "KIT"
+ },
+ {
+  "id": "W4404252104",
+  "doi": "10.37188/lam.2024.003",
+  "title": "A multi-photon (7 × 7)-focus 3D laser printer based on a 3D-printed diffractive optical element and a 3D-printed multi-lens array",
+  "group": "KIT"
+ },
+ {
+  "id": "W3040388374",
+  "doi": "10.1002/adma.202002044",
+  "title": "3D Two‐Photon Microprinting of Nanoporous Architectures",
+  "group": "KIT"
+ },
+ {
+  "id": "W2075163852",
+  "doi": "10.1364/ol.36.003188",
+  "title": "Pump–probe spectroscopy on photoinitiators for stimulated-emission-depletion optical lithography",
+  "group": "KIT"
+ },
+ {
+  "id": "W3198515286",
+  "doi": "10.1002/admt.202100944",
+  "title": "Multi‐Photon 4D Printing of Complex Liquid Crystalline Microstructures by In Situ Alignment Using Electric Fields",
+  "group": "KIT"
+ },
+ {
+  "id": "W2621810577",
+  "doi": "10.1021/acsnano.7b02820",
+  "title": "Molecular Switch for Sub-Diffraction Laser Lithography by Photoenol Intermediate-State Cis–Trans Isomerization",
+  "group": "KIT"
+ },
+ {
+  "id": "W2075741943",
+  "doi": "10.1002/adma.201103758",
+  "title": "Ultrafast Polymerization Inhibition by Stimulated Emission Depletion for Three‐dimensional Nanolithography",
+  "group": "KIT"
+ },
+ {
+  "id": "W2978189622",
+  "doi": "10.1364/opn.30.10.000028",
+  "title": "3-D Laser Nanoprinting",
+  "group": "KIT"
+ },
+ {
+  "id": "W2607305150",
+  "doi": "10.1002/anie.201701593",
+  "title": "Cleaving Direct‐Laser‐Written Microstructures on Demand",
+  "group": "KIT"
+ },
+ {
+  "id": "W2948855060",
+  "doi": "10.1002/adma.201901269",
+  "title": "Tailoring the Mechanical Properties of 3D Microstructures Using Visible Light Post‐Manufacturing",
+  "group": "KIT"
+ },
+ {
+  "id": "W1980272855",
+  "doi": "10.1364/ol.38.004252",
+  "title": "Dip-in depletion optical lithography of three-dimensional chiral polarizers",
+  "group": "KIT"
+ },
+ {
+  "id": "W2190491409",
+  "doi": "10.1039/c5cc09444e",
+  "title": "Wavelength selective polymer network formation of end-functional star polymers",
+  "group": "KIT"
+ },
+ {
+  "id": "W2804338975",
+  "doi": "10.1002/adfm.201801405",
+  "title": "A Subtractive Photoresist Platform for Micro‐ and Macroscopic 3D Printed Structures",
+  "group": "KIT"
+ },
+ {
+  "id": "W1581423467",
+  "doi": "10.1002/adfm.201500683",
+  "title": "Rapid Thiol‐Yne‐Mediated Fabrication and Dual Postfunctionalization of Micro‐Resolved 3D Mesostructures",
+  "group": "KIT"
+ },
+ {
+  "id": "W4311455492",
+  "doi": "10.1021/acsphotonics.2c01632",
+  "title": "Challenges and Opportunities in 3D Laser Printing Based on (1 + 1)-Photon Absorption",
+  "group": "KIT"
+ },
+ {
+  "id": "W3041580974",
+  "doi": "10.1002/adma.202003060",
+  "title": "Shining Light on Poly(ethylene glycol): From Polymer Modification to 3D Laser Printing of Water Erasable Microstructures",
+  "group": "KIT"
+ },
+ {
+  "id": "W4285181267",
+  "doi": "10.37188/lam.2022.039",
+  "title": "Towards <i>in-situ</i> diagnostics of multi-photon 3D laser printing using optical coherence tomography",
+  "group": "KIT"
+ },
+ {
+  "id": "W2002033972",
+  "doi": "10.1002/adfm.201400609",
+  "title": "Photo‐Induced Functionalization of Spherical and Planar Surfaces via Caged Thioaldehyde End‐Functional Polymers",
+  "group": "KIT"
+ },
+ {
+  "id": "W2786872541",
+  "doi": "10.1039/c7cc09619d",
+  "title": "Spatially resolved coding of λ-orthogonal hydrogels by laser lithography",
+  "group": "KIT"
+ },
+ {
+  "id": "W2570427811",
+  "doi": "10.1002/adfm.201605317",
+  "title": "Photoinduced Tetrazole‐Based Functionalization of Off‐Stoichiometric Clickable Microparticles",
+  "group": "KIT"
+ },
+ {
+  "id": "W2990480108",
+  "doi": "10.1002/anie.201910634",
+  "title": "It's in the Fine Print: Erasable Three‐Dimensional Laser‐Printed Micro‐ and Nanostructures",
+  "group": "KIT"
+ },
+ {
+  "id": "W4389640032",
+  "doi": "10.1002/adfm.202309356",
+  "title": "On Iterative Pre‐Compensation of 3D Laser‐Printed Micro‐Optical Components Using Confocal‐Optical Microscopy",
+  "group": "KIT"
+ },
+ {
+  "id": "W3091865663",
+  "doi": "10.1002/adfm.202006998",
+  "title": "Enzyme‐Degradable 3D Multi‐Material Microstructures",
+  "group": "KIT"
+ },
+ {
+  "id": "W2120187763",
+  "doi": "10.1039/c4cc08880h",
+  "title": "Photo-induced surface encoding of gold nanoparticles",
+  "group": "KIT"
+ },
+ {
+  "id": "W4400661853",
+  "doi": "10.1039/d4sc03527e",
+  "title": "Two- and three-photon processes during photopolymerization in 3D laser printing",
+  "group": "KIT"
+ },
+ {
+  "id": "W2168912599",
+  "doi": "10.1126/science.1186351",
+  "title": "Three-Dimensional Invisibility Cloak at Optical Wavelengths",
+  "group": "KIT"
+ },
+ {
+  "id": "W2009473947",
+  "doi": "10.1002/adma.201200584",
+  "title": "Tailored 3D Mechanical Metamaterials Made by Dip‐in Direct‐Laser‐Writing Optical Lithography",
+  "group": "KIT"
+ },
+ {
+  "id": "W2265329769",
+  "doi": "10.1063/1.4709436",
+  "title": "On the practicability of pentamode mechanical metamaterials",
+  "group": "KIT"
+ },
+ {
+  "id": "W2913285742",
+  "doi": "10.1038/s41467-018-08175-w",
+  "title": "Controlling the shape of 3D microstructures by temperature and light",
+  "group": "KIT"
+ },
+ {
+  "id": "W1994101913",
+  "doi": "10.1063/1.3693181",
+  "title": "Tapered gold-helix metamaterials as improved circular polarizers",
+  "group": "KIT"
+ },
+ {
+  "id": "W2964123204",
+  "doi": "10.1038/srep40643",
+  "title": "Micro-Structured Two-Component 3D Metamaterials with Negative Thermal-Expansion Coefficient from Positive Constituents",
+  "group": "KIT"
+ },
+ {
+  "id": "W2022855675",
+  "doi": "10.1038/lsa.2014.56",
+  "title": "Hybrid 2D–3D optical devices for integrated optics by direct laser writing",
+  "group": "KIT"
+ },
+ {
+  "id": "W1526022714",
+  "doi": "10.1002/adom.201500194",
+  "title": "A Helical Metamaterial for Broadband Circular Polarization Conversion",
+  "group": "KIT"
+ },
+ {
+  "id": "W1978446077",
+  "doi": "10.1073/pnas.1501240112",
+  "title": "Mechanical cloak design by direct lattice transformation",
+  "group": "KIT"
+ },
+ {
+  "id": "W2889331327",
+  "doi": "10.1002/adma.201803890",
+  "title": "Superoleophobic Slippery Lubricant‐Infused Surfaces: Combining Two Extremes in the Same Surface",
+  "group": "KIT"
+ },
+ {
+  "id": "W2550550978",
+  "doi": "10.1002/adma.201604342",
+  "title": "Guiding Cell Attachment in 3D Microscaffolds Selectively Functionalized with Two Distinct Adhesion Proteins",
+  "group": "KIT"
+ },
+ {
+  "id": "W2062927078",
+  "doi": "10.1103/physrevapplied.2.054007",
+  "title": "Pentamode Metamaterials with Independently Tailored Bulk Modulus and Mass Density",
+  "group": "KIT"
+ },
+ {
+  "id": "W2917736247",
+  "doi": "10.1002/adma.201808110",
+  "title": "3D Scaffolds to Study Basic Cell Biology",
+  "group": "KIT"
+ },
+ {
+  "id": "W2263298404",
+  "doi": "10.1364/ol.40.003986",
+  "title": "Gold triple-helix mid-infrared metamaterial by STED-inspired laser lithography",
+  "group": "KIT"
+ },
+ {
+  "id": "W1972519959",
+  "doi": "10.1038/srep01577",
+  "title": "Three-dimensional quantum photonic elements based on single nitrogen vacancy-centres in laser-written microstructures",
+  "group": "KIT"
+ },
+ {
+  "id": "W2102933082",
+  "doi": "10.1364/ol.36.002059",
+  "title": "Three-dimensional polarization-independent visible-frequency carpet invisibility cloak",
+  "group": "KIT"
+ },
+ {
+  "id": "W2909846571",
+  "doi": "10.1063/1.5064401",
+  "title": "Low-loss fiber-to-chip couplers with ultrawide optical bandwidth",
+  "group": "KIT"
+ },
+ {
+  "id": "W3088184302",
+  "doi": "10.1126/sciadv.abc2648",
+  "title": "Mechanical stimulation of single cells by reversible host-guest interactions in 3D microscaffolds",
+  "group": "KIT"
+ },
+ {
+  "id": "W2009842596",
+  "doi": "10.1063/1.1792802",
+  "title": "Direct laser writing and characterization of “Slanted Pore” Photonic Crystals",
+  "group": "KIT"
+ },
+ {
+  "id": "W1988340184",
+  "doi": "10.1002/marc.201200796",
+  "title": "Preparation of Reactive Three‐Dimensional Microstructures via Direct Laser Writing and Thiol‐ene Chemistry",
+  "group": "KIT"
+ },
+ {
+  "id": "W3108499107",
+  "doi": "10.1038/s43246-020-00107-w",
+  "title": "Large characteristic lengths in 3D chiral elastic metamaterials",
+  "group": "KIT"
+ },
+ {
+  "id": "W1996572010",
+  "doi": "10.1002/adma.201300896",
+  "title": "Titania Woodpiles with Complete Three‐Dimensional Photonic Bandgaps in the Visible",
+  "group": "KIT"
+ },
+ {
+  "id": "W2282530613",
+  "doi": "10.1002/anie.201509937",
+  "title": "Simultaneous Dual Encoding of Three‐Dimensional Structures by Light‐Induced Modular Ligation",
+  "group": "KIT"
+ },
+ {
+  "id": "W4297181670",
+  "doi": "10.1016/j.mattod.2022.08.020",
+  "title": "3D optomechanical metamaterials",
+  "group": "KIT"
+ },
+ {
+  "id": "W4300865658",
+  "doi": "10.1002/admt.202200801",
+  "title": "A Facile Approach for 4D Microprinting of Multi‐Photoresponsive Actuators",
+  "group": "KIT"
+ },
+ {
+  "id": "W1957928970",
+  "doi": "10.1364/optica.2.000850",
+  "title": "Cloaked contact grids on solar cells by coordinate transformations: designs and prototypes",
+  "group": "KIT"
+ },
+ {
+  "id": "W2757524580",
+  "doi": "10.1002/admt.201700212",
+  "title": "3D Fluorescence‐Based Security Features by 3D Laser Lithography",
+  "group": "KIT"
+ },
+ {
+  "id": "W2567871753",
+  "doi": "10.1103/physrevlett.118.016601",
+  "title": "Experimental Evidence for Sign Reversal of the Hall Coefficient in Three-Dimensional Metamaterials",
+  "group": "KIT"
+ },
+ {
+  "id": "W2495124490",
+  "doi": "10.1038/srep31135",
+  "title": "Wiring up pre-characterized single-photon emitters by laser lithography",
+  "group": "KIT"
+ },
+ {
+  "id": "W1996959049",
+  "doi": "10.1063/1.4916222",
+  "title": "Three-dimensional micro-printing of temperature sensors based on up-conversion luminescence",
+  "group": "KIT"
+ }
+]

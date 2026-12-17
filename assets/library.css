@@ -1,0 +1,182 @@
+/* The library page (library/index.html). It uses the colours and faces of assets/style.css and
+   adds only what a long, filterable list of papers needs. The script is assets/library.js. */
+
+.library{
+  /* The three series of the chart "entries per year". Checked for readers with red-green and
+     blue-yellow colour blindness on both page colours; the legend and the table name them too. */
+  --g-rptu:var(--laser);
+  --g-both:light-dark(#00a48a,#1fb39d);
+  --g-kit:light-dark(#3540c9,#7c86f2);
+  --lib-top:65px; /* the height of the sticky site header; library.js measures it */
+  --lib-bar:104px; /* the height of the sticky bar of the list; library.js measures it */
+}
+.library h1{margin-bottom:14px}
+.library h2{margin-top:56px}
+.lib-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.lib-note{margin:24px 0;padding:14px 18px;border-radius:12px;background:var(--note);color:var(--note-ink);max-width:70ch}
+.lib-link{min-height:0;padding:0;border:0;border-radius:4px;background:none;color:var(--accent);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.lib-link:hover{color:var(--laser)}
+.lib-link:active{transform:none}
+
+/* ---------- the introduction: three short blocks ---------- */
+.lib-about{display:grid;grid-template-columns:minmax(0,1fr);gap:18px 40px;margin-top:30px;padding-top:24px;border-top:1px solid var(--line)}
+.lib-about h2,.lib-chart figcaption b,.lib-filters legend,.lib-filters .lib-field>label,.lib-label{margin:0 0 8px;font:500 13.5px/1.4 var(--mono);letter-spacing:0;color:var(--mute)}
+.lib-about p{margin:0;font-size:15.5px;line-height:1.6;text-wrap:pretty}
+.lib-about b{font-variant-numeric:tabular-nums}
+@media (min-width:860px){.lib-about{grid-template-columns:minmax(0,1.1fr) minmax(0,1.15fr) minmax(0,.8fr)}}
+
+/* ---------- start here ---------- */
+.lib-rule{max-width:78ch;font-size:15.5px;color:var(--mute);text-wrap:pretty}
+.lib-start-list{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(225px,1fr))}
+.lib-start-list li{display:flex;flex-direction:column;gap:8px;padding:16px 18px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.lib-start-list .meta{margin:0;font:500 12.5px/1.4 var(--mono);color:var(--mute)}
+.lib-start-list h3{margin:0;font-size:16.5px;line-height:1.35;font-weight:620;text-wrap:pretty}
+.lib-start-list h3 a{color:var(--ink);text-decoration-color:color-mix(in srgb,var(--ink) 30%,transparent)}
+.lib-start-list h3 a:hover{color:var(--laser)}
+.lib-start-list p{margin:0;font-size:14.5px;line-height:1.5;color:var(--mute)}
+.lib-start-list .foot{margin-top:auto;padding-top:6px;display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between;font-size:13.5px}
+@media (max-width:620px){
+  /* On a phone the strip scrolls sideways inside itself, one card at a time. */
+  .lib-start-list{display:flex;overflow-x:auto;scroll-snap-type:x proximity;margin-inline:calc(-1*var(--gutter));padding:4px var(--gutter) 12px;scrollbar-width:thin}
+  .lib-start-list li{flex:0 0 min(78vw,300px);scroll-snap-align:center}
+}
+
+/* ---------- overview: two small charts ---------- */
+.lib-charts{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+@media (min-width:900px){.lib-charts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.lib-chart{margin:0;padding:18px 18px 14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
+.lib-chart figcaption{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;margin-bottom:10px;font-size:14px;color:var(--mute)}
+.lib-chart figcaption b{margin:0;color:var(--ink)}
+.lib-legend{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13.5px;color:var(--mute)}
+.lib-legend i,.tag i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.g-rptu{background:var(--g-rptu)}.g-both{background:var(--g-both)}.g-kit{background:var(--g-kit)}
+.lib-plot{border-radius:8px;cursor:crosshair;touch-action:pan-y}
+.lib-plot svg{display:block;width:100%;height:auto;overflow:visible}
+.lib-plot text{font:400 11.5px var(--mono);fill:var(--mute)}
+.lib-plot .grid{stroke:var(--line);stroke-width:1}
+.lib-plot .base{stroke:var(--mute);stroke-opacity:.6;stroke-width:1}
+.lib-plot .col-bg{fill:transparent}
+.lib-plot .col.on .col-bg{fill:var(--band)}
+.lib-plot .s-rptu{fill:var(--g-rptu)}.lib-plot .s-both{fill:var(--g-both)}.lib-plot .s-kit{fill:var(--g-kit)}
+.lib-readout{min-height:3.1em;margin:8px 0 0;font-size:14px;line-height:1.55;color:var(--mute)}
+.lib-readout b{color:var(--ink)}
+.lib-table summary{font-size:13.5px;color:var(--mute);cursor:pointer;border-radius:4px}
+.lib-table-wrap{overflow-x:auto;margin-top:8px}
+.lib-table table{border-collapse:collapse;font:400 12.5px/1.4 var(--mono);width:100%}
+.lib-table th,.lib-table td{padding:3px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+.lib-table th:first-child,.lib-table td:first-child{text-align:left}
+.lib-table th{font-weight:500;color:var(--mute)}
+.lib-topicbars{list-style:none;margin:0;padding:0}
+.lib-topicbars a{display:grid;grid-template-columns:minmax(0,13.5em) minmax(40px,1fr) 2.4em;gap:10px;align-items:center;padding:3px 6px;margin-inline:-6px;border-radius:6px;color:var(--ink);text-decoration:none;font-size:13.5px;line-height:1.3}
+.lib-topicbars a:hover{background:var(--band);color:var(--ink)}
+.lib-topicbars svg{display:block;width:100%;height:8px}
+.lib-topicbars rect{fill:var(--mute)}
+.lib-topicbars .n{font:400 12.5px var(--mono);color:var(--mute);text-align:right}
+@media (max-width:480px){.lib-topicbars a{grid-template-columns:minmax(0,12.5em) minmax(30px,1fr) 2.2em;gap:8px}}
+
+/* ---------- the list: a bar that stays in view, the filters, the entries ---------- */
+.lib-browse{scroll-margin-top:calc(var(--lib-top) + 6px)}
+.lib-grid{display:grid;grid-template-columns:minmax(0,1fr);margin-top:14px}
+.lib-bar{position:sticky;top:var(--lib-top);z-index:20;margin-inline:calc(-1*var(--gutter));padding:10px var(--gutter) 9px;
+  background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.lib-bar-row{display:flex;gap:10px;align-items:center}
+.lib-search{flex:1 1 auto;display:block}
+.lib-search input{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:9px 18px;min-height:44px}
+.lib-search input::placeholder{color:var(--mute);opacity:1}
+.lib-search input:focus-visible{outline:2px solid var(--laser);outline-offset:1px;border-color:transparent}
+#filters-toggle{flex:none;min-height:44px}
+#filters-toggle[aria-expanded=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lib-bar-status{justify-content:space-between;margin-top:8px;min-height:30px}
+.lib-count{margin:0;font:500 13.5px/1.4 var(--mono);color:var(--ink)}
+.lib-count span{color:var(--mute);font-weight:400}
+.lib-sort{flex:none;display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--mute)}
+.lib-sort select{font-size:13.5px;padding:4px 8px}
+.lib-active{display:flex;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none;padding:3px;margin-inline:-3px}
+.lib-active:empty{display:none}
+.lib-active::-webkit-scrollbar{display:none}
+.lib-active button{flex:none;min-height:30px;padding:3px 10px 3px 12px;font-size:13px;display:inline-flex;gap:8px;align-items:center;background:var(--band)}
+.lib-active button::after{content:"×";font-size:16px;line-height:1;color:var(--mute)}
+.lib-active button.all{background:none;border-style:dashed}
+.lib-active button.all::after{content:none}
+@media (max-height:560px){.lib-bar{position:static}}
+
+.lib-filters{display:none;padding:18px 0 8px;border-bottom:1px solid var(--line)}
+.lib-filters[data-open]{display:block}
+.lib-filters fieldset{margin:0 0 18px;padding:0;border:0}
+.lib-filters legend{padding:0}
+.lib-filters .lib-field{margin:0 0 18px}
+.lib-filters .lib-field>label,.lib-label{display:block}
+.lib-filters select{width:100%;max-width:100%}
+.lib-years{display:flex;flex-wrap:wrap;gap:0 14px;align-items:center}
+.lib-years .lib-label{flex:0 0 100%}
+.lib-years label{display:inline-flex;gap:8px;align-items:center;font-size:14.5px;color:var(--mute)}
+.lib-years select{width:auto}
+.lib-check{display:flex;gap:10px;align-items:flex-start;margin:0 0 18px;font-size:14.5px;line-height:1.45}
+.lib-check input{flex:none;margin:2px 0 0}
+.lib-chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{position:relative;display:inline-flex;cursor:pointer}
+.chip input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
+.chip span.body{display:inline-flex;gap:7px;align-items:baseline;padding:5px 11px;border:1px solid var(--line);border-radius:999px;font-size:13.5px;line-height:1.35;color:var(--ink);background:var(--bg);transition:border-color .15s,background .15s}
+.chip .n{font:400 12px var(--mono);color:var(--mute)}
+.chip:hover span.body{border-color:var(--laser)}
+.chip input:checked+span.body{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.chip input:checked+span.body .n{color:inherit;opacity:.75}
+.chip input:focus-visible+span.body{outline:2px solid var(--laser);outline-offset:2px}
+.chip.zero span.body{color:var(--mute);border-style:dashed}
+@media (min-width:980px){
+  .lib-grid{grid-template-columns:286px minmax(0,1fr);column-gap:44px;grid-template-areas:"filters bar" "filters results";grid-template-rows:auto 1fr}
+  .lib-bar{grid-area:bar;margin-inline:0;padding-inline:0}
+  .lib-results{grid-area:results}
+  .lib-filters,.lib-filters[data-open]{grid-area:filters;display:block;position:sticky;top:calc(var(--lib-top) + 10px);align-self:start;
+    max-height:calc(100vh - var(--lib-top) - 20px);overflow-y:auto;scrollbar-width:thin;padding:6px 10px 6px 4px;margin-left:-4px;border-bottom:0}
+  #filters-toggle{display:none}
+}
+
+.lib-list{list-style:none;margin:0;padding:0}
+.paper{padding:24px 0 22px;border-bottom:1px solid var(--line)}
+/* Whatever takes the keyboard focus in the list is scrolled clear of the site header and the bar above the list. */
+.paper,.paper a,.paper button,.lib-end button,.lib-empty button{scroll-margin-top:calc(var(--lib-top) + var(--lib-bar) + 14px);scroll-margin-bottom:14px}
+.paper>*{max-width:76ch}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;max-width:none}
+.tag{display:inline-flex;align-items:center;padding:2px 9px;border:1px solid var(--line);border-radius:999px;font:400 12px/1.5 var(--mono);color:var(--mute);text-decoration:none;white-space:nowrap}
+.tag i{width:8px;height:8px;border-radius:50%}
+a.tag{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+a.tag:hover{color:var(--laser);border-color:var(--laser)}
+.paper h3{margin:0 0 6px;font-size:19.5px;line-height:1.3;letter-spacing:-.01em;text-wrap:pretty}
+.paper h3 a{color:var(--ink);text-decoration-color:color-mix(in srgb,var(--ink) 28%,transparent)}
+.paper h3 a:hover{color:var(--laser);text-decoration-color:currentColor}
+.paper .authors,.paper .venue{margin:0;font-size:14.5px;line-height:1.5;color:var(--mute)}
+.paper .authors .lib-link{color:var(--mute);white-space:nowrap}
+.paper .venue{margin-bottom:12px}
+.paper .venue i{color:var(--ink);font-style:italic}
+.paper .summary{margin:0 0 10px;font-size:16px;line-height:1.6;text-wrap:pretty}
+.paper .learn{margin:0 0 12px;padding-left:12px;border-left:3px solid var(--laser);font-size:15.5px;line-height:1.5}
+.paper .title-only{margin:0 0 12px;padding:8px 12px;border-radius:10px;background:var(--note);color:var(--note-ink);font-size:14px;line-height:1.45}
+.structure{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:14.5px;line-height:1.5}
+.structure .k,.numbers .k,.supports .k{display:block;margin-bottom:2px;font:500 12px/1.4 var(--mono);color:var(--mute)}
+.structure b{display:block}
+.structure p{margin:2px 0 0}
+.structure .dim{font-family:var(--mono);font-size:13px}
+.numbers{margin:0 0 12px}
+.numbers ul{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.numbers li{padding:4px 10px;border-radius:9px;background:var(--band);border:1px solid var(--line);font-size:13.5px;line-height:1.4}
+.numbers li b{font:500 13px var(--mono);margin-right:6px}
+.supports{margin:0 0 10px;font-size:14.5px;line-height:1.7}
+.supports a,.supports button{margin-right:12px}
+.supports a{white-space:nowrap}
+.paper .meta{margin:0 0 4px;font-size:13.5px;line-height:1.55;color:var(--mute)}
+.paper .meta .ok::before{content:"✓";margin-right:5px;color:var(--g-both)}
+.paper .warn{margin:8px 0 6px;padding:8px 12px;border-radius:10px;background:var(--note);color:var(--note-ink);font-size:14px;line-height:1.45}
+.paper .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 0}
+.paper .actions button{min-height:34px;padding:5px 14px;font-size:13.5px}
+.paper .actions .said{font:400 13px var(--mono);color:var(--mute)}
+.paper textarea{display:block;width:100%;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--band);color:var(--ink);font:400 12.5px/1.5 var(--mono);resize:vertical}
+.lib-end{padding:22px 0 0;font-size:14.5px;color:var(--mute)}
+.lib-end p{margin:0 0 12px}
+.lib-end button{margin:0 8px 8px 0}
+.lib-empty{padding:26px 0 0;max-width:62ch}
+.lib-empty h3{margin:0 0 6px}
+.lib-empty ul{list-style:none;margin:12px 0 0;padding:0}
+.lib-empty li{margin:0 0 8px}
+@media (max-width:480px){.paper h3{font-size:18px}.paper .summary{font-size:15.5px}}
+@media print{.lib-bar{position:static}.lib-filters,.paper .actions,#filters-toggle{display:none}}

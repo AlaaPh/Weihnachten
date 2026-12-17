@@ -1,0 +1,1309 @@
+[
+ {
+  "openalex": "W4386975127",
+  "relevance": "context",
+  "topics": [
+   "terahertz and other applications"
+  ],
+  "summary": "The title reports measuring the rotation of micro particles by applying marking points made with additive manufacturing tools. No abstract is available.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [],
+  "basis": "title"
+ },
+ {
+  "openalex": "W7171776515",
+  "relevance": "core",
+  "topics": [
+   "simulation and machine learning",
+   "metrology, accuracy and calibration"
+  ],
+  "summary": "Neural networks were trained on experimental and theoretical data to predict the deviations between a designed and a printed 2.5D microstructure and to pre-correct the design. First pre-corrected prints had a lower root mean square error, and the authors expect the approach to carry over to other 3D printing methods.",
+  "learn": "Read this to learn how neural networks can predict and pre-compensate print deviations in direct laser writing.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "up to 93%",
+    "what": "reduction of the root mean square error in the best case"
+   }
+  ],
+  "modules": [
+   12,
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4391805010",
+  "relevance": "made-with",
+  "topics": [
+   "metrology, accuracy and calibration"
+  ],
+  "summary": "Standardized profile and areal material measures were adapted by linear or areal extrusion so that one sample serves both profile and areal topography instruments. Several material measures were combined on one sample to calibrate an optical profiler in a single measurement.",
+  "learn": "Read this to learn how DLW is used to make calibration artefacts for surface topography instruments.",
+  "structure": {
+   "name": "combined profile and areal material measures",
+   "what": "Standardized ISO 25178-70 surface geometries extended by linear or circular extrusion and arranged together on one sample.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14,
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2094340281",
+  "relevance": "made-with",
+  "topics": [
+   "photonic crystals",
+   "review or tutorial"
+  ],
+  "summary": "The authors review two techniques, direct laser writing and holographic lithography, for making three-dimensional photonic crystal templates for visible and near-infrared light. The structures were examined by electron microscopy and optical spectroscopy.",
+  "learn": "Read this to learn how early DLW was used to build 3D photonic crystal templates.",
+  "structure": {
+   "name": "3D photonic crystal template",
+   "what": "A three-dimensional periodic polymer template made by direct laser writing or holographic lithography.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14,
+   1
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4206833585",
+  "relevance": "made-with",
+  "topics": [
+   "photonic crystals",
+   "topological photonics and waveguides"
+  ],
+  "summary": "This journal cover note describes an experiment in which a charge-2 Weyl point in a 3D micro-printed photonic crystal was seen to split into two charge-1 Weyl points. The angle-resolved near-infrared spectrum was measured by Fourier-transform infrared spectroscopy.",
+  "learn": "Read this to learn that DLW can make photonic crystals that show topological band-structure features.",
+  "structure": {
+   "name": "Weyl-point photonic crystal",
+   "what": "A 3D micro-printed photonic crystal whose band structure contains a charge-2 Weyl point that splits into two charge-1 points.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2009232227",
+  "relevance": "made-with",
+  "topics": [
+   "photonic crystals",
+   "topological photonics and waveguides"
+  ],
+  "summary": "Atomic-layer deposition of silica was used to shift the spectral position of an air-core defect waveguide in a three-dimensional silicon woodpile photonic crystal. The measured positions matched numerical calculations.",
+  "learn": "Read this to learn how a finished 3D photonic crystal can be tuned after fabrication.",
+  "structure": {
+   "name": "silicon woodpile with air-core waveguide",
+   "what": "A 3D silicon woodpile photonic crystal containing an air-core defect waveguide, coated with amorphous silica.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "225 nm",
+    "what": "tuning of the waveguide signature in wavelength"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2054032305",
+  "relevance": "not-dlw",
+  "topics": [
+   "terahertz and other applications"
+  ],
+  "summary": "Time-resolved near-field photoluminescence was used to study how excitons relax in two samples of CdSe/ZnSe quantum islands. The line spacing in one sample was regular and in the other it was not, and the authors discuss why.",
+  "learn": null,
+  "structure": null,
+  "numbers": [
+   {
+    "value": "about 200 nm",
+    "what": "spatial resolution of the method"
+   },
+   {
+    "value": "5 ps",
+    "what": "temporal resolution"
+   },
+   {
+    "value": "1.7 meV",
+    "what": "spectral resolution"
+   },
+   {
+    "value": "25 meV",
+    "what": "constant spacing of sharp lines in the first sample"
+   }
+  ],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W7220454349",
+  "relevance": "core",
+  "topics": [
+   "metals",
+   "resists and materials"
+  ],
+  "summary": "A photoresist containing nickel ions was developed that uses triplet-triplet annihilation upconversion, in situ deoxygenation and photoreduction to deposit nickel under ambient conditions. Printed nickel structures were checked by electron microscopy, EDX and magnetometry and found to be ferromagnetic.",
+  "learn": "Read this to learn how a resist can be designed to write ferromagnetic metal by DLW.",
+  "structure": {
+   "name": "ferromagnetic nickel microstructures",
+   "what": "Nickel-containing structures deposited by laser-induced photoreduction as a proof of concept.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   5,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4379615211",
+  "relevance": "core",
+  "topics": [
+   "resists and materials",
+   "speed and parallel writing"
+  ],
+  "summary": "This cover note announces a resist made from the monomer unit of chitin that gives rigid structures in direct laser writing. It also reports that the sensitization effect, known from one-photon absorption, can raise the writing speed in two-photon absorption.",
+  "learn": "Read this to learn how a bio-based resist and photosensitization can speed up DLW.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   5,
+   2
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4292342229",
+  "relevance": "core",
+  "topics": [
+   "simulation and machine learning",
+   "metrology, accuracy and calibration"
+  ],
+  "summary": "This is a publisher's note giving a correction to an Optics Express paper on structure prediction and pre-compensation in multi-photon lithography. The abstract states no further content.",
+  "learn": "Read this only to find that the correction exists for the Optics Express paper on structure prediction and pre-compensation.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   12
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W7160316347",
+  "relevance": "made-with",
+  "topics": [
+   "simulation and machine learning",
+   "terahertz and other applications"
+  ],
+  "summary": "A reduced-order, data-driven correction was added to discrete element simulations so that particle collisions with microstructured walls can be simulated without resolving the surface geometry. It was validated by free-fall tests on two microstructured surfaces made by direct laser writing, with lower computing time than explicit geometry.",
+  "learn": null,
+  "structure": {
+   "name": "microstructured collision surfaces",
+   "what": "Homogeneously microstructured surfaces used as walls for particle free-fall and rebound tests.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "85%",
+    "what": "maximum reduction of computational time"
+   },
+   {
+    "value": "31%",
+    "what": "increase compared with a flat wall"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4417326929",
+  "relevance": "made-with",
+  "topics": [
+   "quantum and integrated photonics"
+  ],
+  "summary": "3D micro-printing was used to make polymer potential landscapes inside dye-filled microcavities for photon gases. Box, anisotropic harmonic and double-well potentials and lattices with topological properties were realized.",
+  "learn": "Read this to learn how DLW structures shape the potentials seen by a photonic quantum gas.",
+  "structure": {
+   "name": "potential landscapes in dye-filled microcavity",
+   "what": "Printed polymer structures giving box, anisotropic harmonic and double-well potentials and topological lattices for photons.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "at least an order of magnitude",
+    "what": "improvement over prior art in potential size, definition, depth, coupling strength and number of coupled potentials"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4403021925",
+  "relevance": "made-with",
+  "topics": [
+   "terahertz and other applications",
+   "mechanical, acoustic and thermal metamaterials"
+  ],
+  "summary": "Capacitive ultrasonic transducers with several designs were printed additively by 3D direct laser writing instead of the usual subtractive silicon process. They were tested in air and under water and performed comparably to conventionally made ones.",
+  "learn": "Read this to learn how DLW can make working ultrasonic transducers.",
+  "structure": {
+   "name": "capacitive micromachined ultrasonic transducer",
+   "what": "A capacitive transducer with a printed membrane, in several designs, oscillating to emit and detect ultrasound.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "500 kHz to 3.5 MHz",
+    "what": "center frequency range of the transducers"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3200054176",
+  "relevance": "made-with",
+  "topics": [
+   "topological photonics and waveguides",
+   "quantum and integrated photonics"
+  ],
+  "summary": "A conference talk on how swapping the positions of neighboring sites in a finite SSH chain affects the Thouless pump. Simulations show only one of the edge states is affected, and the authors propose testing it with coupled waveguides printed as an inverse polymer structure and filled with a high-index material.",
+  "learn": "Read this to learn how DLW waveguide arrays can serve as a test bed for topological pumping.",
+  "structure": {
+   "name": "evanescently coupled waveguide chain",
+   "what": "Waveguides made as an inverse polymer structure by DLW then infiltrated with a higher-index material, with radius setting on-site potential, spacing setting coupling, and a twisted pair for a site exchange.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4231945285",
+  "relevance": "made-with",
+  "topics": [
+   "quantum and integrated photonics"
+  ],
+  "summary": "The title reports spatially localized photoluminescence at 1.5 micrometers wavelength in optical nanostructures made by direct laser writing. No abstract is available.",
+  "learn": "Read this to learn that DLW nanostructures can host localized light emission.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "title"
+ },
+ {
+  "openalex": "W2315371769",
+  "relevance": "not-dlw",
+  "topics": [
+   "terahertz and other applications"
+  ],
+  "summary": "The title mentions PbS nanocrystals and plasma polymerization. No abstract is available, and the title does not mention laser writing.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [],
+  "basis": "title"
+ },
+ {
+  "openalex": "W795147618",
+  "relevance": "made-with",
+  "topics": [
+   "metrology, accuracy and calibration"
+  ],
+  "summary": "A calibration artefact for the height axis of optical topography instruments is derived from a measured real surface through an algorithm, with iterative correction for manufacturing and measuring effects. The artefact was made by 3D laser lithography, measured with several optical instruments, and lets the whole z range be calibrated in one measurement.",
+  "learn": "Read this to learn how a printed artefact can be used to check z-axis linearity.",
+  "structure": {
+   "name": "z-axis linearity calibration artefact",
+   "what": "A surface made from a transformed measured topography based on the 3D Abbott curve, usable for profiles and areal scans.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   13,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2951798481",
+  "relevance": "made-with",
+  "topics": [
+   "metrology, accuracy and calibration"
+  ],
+  "summary": "The paper presents the standards for areal calibration and a software package for evaluating metrological characteristics of topography instruments. It notes that all needed material measures can be printed on one calibration artefact by two-photon laser lithography.",
+  "learn": "Read this to learn how one printed artefact can carry all material measures for areal calibration.",
+  "structure": {
+   "name": "universal calibration artefact",
+   "what": "A single sample carrying all the material measures required for ISO 25178 calibration.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14,
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2791003350",
+  "relevance": "core",
+  "topics": [
+   "metrology, accuracy and calibration",
+   "resolution and STED"
+  ],
+  "summary": "Feasibility, limits and benefits of two-photon laser lithography for making material measures for calibrating optical topography instruments are reported. Several standardized geometries on one substrate were examined for aging, for improvement through post-UV development, and for the resolution limits of the process and of calibration.",
+  "learn": "Read this to learn how well DLW can make calibration geometries and what limits it.",
+  "structure": {
+   "name": "standardized calibration geometries",
+   "what": "Several standardized micrometer-scale calibration structures fabricated on a single substrate.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   13,
+   11,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3172737331",
+  "relevance": "context",
+  "topics": [
+   "metrology, accuracy and calibration"
+  ],
+  "summary": "A chirp material measure that covers a broad range of spatial frequencies is designed for finding the transfer behavior of topography instruments. Two evaluation methods, geometrical fitting and frequency-domain analysis, are compared.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2025796344",
+  "relevance": "not-dlw",
+  "topics": [
+   "photonic crystals"
+  ],
+  "summary": "Inverse opals of nanocrystalline TiO2 were tested for photodegradation of methylene blue. Matching the photonic stop band to the absorption edge, slow photons raised the efficiency, and the effect tolerated some disorder.",
+  "learn": null,
+  "structure": null,
+  "numbers": [
+   {
+    "value": "370 nm",
+    "what": "monochromatic irradiation wavelength"
+   },
+   {
+    "value": "345 nm",
+    "what": "stop-band position giving a twofold enhancement"
+   },
+   {
+    "value": "twofold",
+    "what": "enhancement of photodegradation efficiency"
+   }
+  ],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3169662650",
+  "relevance": "core",
+  "topics": [
+   "metrology, accuracy and calibration",
+   "dose, proximity and kinetics"
+  ],
+  "summary": "Manufacturing parameters of DLW were varied over a typical range, and the metrological characteristics of material measures were compared before and after exposure to temperature and humidity. No significant change was found in either case, so the process is described as robust.",
+  "learn": "Read this to learn how sensitive printed geometry is to DLW parameters and to aging.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   13,
+   12
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2164758285",
+  "relevance": "made-with",
+  "topics": [
+   "photonic crystals"
+  ],
+  "summary": "Photoresist templates for 3D-2D-3D photonic crystal heterostructures were made by direct laser writing. Their optical properties agreed with scattering-matrix calculations.",
+  "learn": "Read this to learn how DLW can combine 3D and 2D photonic crystal layers.",
+  "structure": {
+   "name": "3D-2D-3D photonic crystal heterostructure",
+   "what": "A photoresist template with a 2D layer between two 3D photonic crystals.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2150750402",
+  "relevance": "made-with",
+  "topics": [
+   "photonic crystals"
+  ],
+  "summary": "For the first time, photonic crystal templates with fundamental stop bands at telecommunication wavelengths were produced by DLW. Measured optical properties matched detailed simulations.",
+  "learn": "Read this to learn how DLW first reached telecom-wavelength photonic crystal templates.",
+  "structure": {
+   "name": "3D photonic crystal template for telecom wavelengths",
+   "what": "A DLW polymer template whose fundamental stop band lies at telecommunication wavelengths.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14,
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4386373458",
+  "relevance": "context",
+  "topics": [
+   "method and physics"
+  ],
+  "summary": "The title refers to creating surface morphologies by additive manufacturing. No abstract is available.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [],
+  "basis": "title"
+ },
+ {
+  "openalex": "W3191709565",
+  "relevance": "made-with",
+  "topics": [
+   "topological photonics and waveguides"
+  ],
+  "summary": "A negative next-nearest-neighbor coupling constant was demonstrated in dielectric waveguides made by direct laser writing. Tuning between positive and negative ratios of nearest and next-nearest coupling was shown.",
+  "learn": "Read this to learn how DLW waveguide geometry sets coupling signs.",
+  "structure": {
+   "name": "coupled dielectric waveguides",
+   "what": "Evanescently coupled dielectric waveguides whose spacing sets the nearest and next-nearest coupling.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3208307881",
+  "relevance": "not-dlw",
+  "topics": [
+   "terahertz and other applications"
+  ],
+  "summary": "Terahertz time-domain spectroscopy, calibrated with a distance sensor, was used to find the thickness of wet paint during drying. The method also follows refractive index and extinction coefficient and predicts the dry coating thickness.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3137192586",
+  "relevance": "not-dlw",
+  "topics": [
+   "terahertz and other applications",
+   "simulation and machine learning"
+  ],
+  "summary": "The conjugate gradient least squares algorithm was applied to terahertz tomography and compared with other reconstruction methods using simulated and measured data. A 2D image of a test scene was reconstructed.",
+  "learn": null,
+  "structure": null,
+  "numbers": [
+   {
+    "value": "230 to 320 GHz",
+    "what": "operating range of the transmission tomography setup"
+   }
+  ],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2981807836",
+  "relevance": "made-with",
+  "topics": [
+   "topological photonics and waveguides",
+   "quantum and integrated photonics"
+  ],
+  "summary": "This thesis introduces a method for 3D micro-printing waveguides, printing the inverse structure by DLW and filling it with a higher-index material. Waveguide arrays are then used to study interfaces, defects and time-dependent perturbations in Floquet topological systems, and artificial gauge fields from orbital angular momentum.",
+  "learn": "Read this to learn how helical waveguide arrays are printed and used as topological model systems.",
+  "structure": {
+   "name": "helical waveguide arrays",
+   "what": "Arrays of evanescently coupled waveguides, some bent helically along the propagation axis, made as an inverse polymer structure and infiltrated.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W1978840539",
+  "relevance": "made-with",
+  "topics": [
+   "photonic crystals",
+   "optical metamaterials"
+  ],
+  "summary": "High-quality polymeric spiral and layer-by-layer chiral photonic crystals were made by direct laser writing and showed polarization stop bands for circularly polarized light. Sandwiched between lamellae acting as quarter-wave plates, they form thin-film polarizers working at normal incidence.",
+  "learn": "Read this to learn how DLW chiral crystals can act as circular polarizers.",
+  "structure": {
+   "name": "chiral photonic crystal polarizer",
+   "what": "Polymeric spiral or layer-by-layer chiral photonic crystal between 1D lamellae acting as quarter-wave plates.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "factor 52",
+    "what": "suppression of one circular polarization relative to the other"
+   },
+   {
+    "value": "95 %",
+    "what": "transmittance for the passing polarization"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W7162698918",
+  "relevance": "core",
+  "topics": [
+   "simulation and machine learning",
+   "metrology, accuracy and calibration"
+  ],
+  "summary": "Deviations between target and printed structures in DLW are addressed by pre-print correction using a numerical algorithm and machine learning. In the best cases the error shrank considerably.",
+  "learn": "Read this to learn why DLW prints deviate from the design and how pre-correction reduces this.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "up to 30%",
+    "what": "deviation between design and print in microscopic DLW structures"
+   },
+   {
+    "value": "more than 90%",
+    "what": "reduction of root mean square error in the best case"
+   }
+  ],
+  "modules": [
+   12,
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4408599894",
+  "relevance": "made-with",
+  "topics": [
+   "topological photonics and waveguides",
+   "quantum and integrated photonics"
+  ],
+  "summary": "A talk on waveguide arrays made by 3D micro-printing as quantum simulators, using higher modes and orbital angular momentum selected externally with a spatial light modulator to create switchable artificial gauge fields.",
+  "learn": "Read this to learn how printed waveguide arrays can model condensed-matter physics with light.",
+  "structure": {
+   "name": "waveguide array quantum simulator",
+   "what": "An array of 3D micro-printed waveguides that supports higher modes and orbital angular momentum.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4388069586",
+  "relevance": "made-with",
+  "topics": [
+   "metals",
+   "terahertz and other applications"
+  ],
+  "summary": "Metallic filter structures made of silver particles were written by 3D DLW directly on a chip of antenna-coupled terahertz field-effect transistors. Shifts in the detection resonance were compared with bare transistor arrays.",
+  "learn": "Read this to learn how metal DLW can be done directly on a detector chip.",
+  "structure": {
+   "name": "on-chip silver filter structures",
+   "what": "Silver-particle filter structures printed on a chip carrying an array of resonant TeraFET detectors.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "0.53 to 1.98 THz",
+    "what": "frequency range of the resonant TeraFET array"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3134148936",
+  "relevance": "core",
+  "topics": [
+   "review or tutorial",
+   "metals",
+   "metrology, accuracy and calibration"
+  ],
+  "summary": "A conference abstract giving an overview of 3D micro-printing: direct metal printing, structures for artificial gauge-field optics with switchable topological protection, and applications in optical metrology.",
+  "learn": "Read this to learn the range of topics in the group's recent 3D micro-printing work.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   1,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3003249589",
+  "relevance": "made-with",
+  "topics": [
+   "quantum and integrated photonics",
+   "topological photonics and waveguides"
+  ],
+  "summary": "Nanodiamonds with nitrogen vacancy centers were embedded in 3D DLW waveguides, with coupling structures that turn light to the substrate normal. Optically detected magnetic resonance and Rabi oscillations were measured and compared with free-space emission and simulations.",
+  "learn": "Read this to learn how DLW waveguides can be combined with spin-based sensors.",
+  "structure": {
+   "name": "waveguides with embedded nanodiamonds",
+   "what": "Planar waveguide sections on the substrate with 3D coupling structures turning light to perpendicular input and output.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2806133164",
+  "relevance": "core",
+  "topics": [
+   "metrology, accuracy and calibration",
+   "resolution and STED"
+  ],
+  "summary": "Feasibility of DLW for manufacturing areal material measures was studied by printing standardized geometries and comparing the topographies with their targets on several instruments. Resolution limits, effect of STED, aging of coatings and scalability of structure size were examined.",
+  "learn": "Read this to learn how accurately DLW reproduces standardized calibration surfaces.",
+  "structure": {
+   "name": "areal material measures",
+   "what": "Standardized ISO 25178-70 areal geometries of different structure sizes, coated for aging tests.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   13,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3041819121",
+  "relevance": "core",
+  "topics": [
+   "resolution and STED",
+   "aberrations and beam shaping"
+  ],
+  "summary": "A depletion beam path with spatial light modulators was added to a DLW setup and its effect on polymerization in a negative resist was studied, using doughnut and bottle modes and multifocus patterns. Lateral and axial polymerization diameters shrank, and the difference of depletion focus timing and position was examined.",
+  "learn": "Read this to learn how STED is added to DLW with spatial light modulators (the abstract is German).",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "240 nm auf ungefähr 120 nm",
+    "what": "lateral polymerization diameter reduced by about 50%"
+   },
+   {
+    "value": "400 nm auf ungefähr 200 nm",
+    "what": "axial polymerization diameter reduced by 50%"
+   },
+   {
+    "value": "65 nm lateral und 180 nm axial",
+    "what": "line sizes reached earlier with rigid phase masks"
+   },
+   {
+    "value": "100 μm/s",
+    "what": "writing speed used"
+   }
+  ],
+  "modules": [
+   13,
+   3,
+   6
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2034420023",
+  "relevance": "made-with",
+  "topics": [
+   "metals",
+   "optical metamaterials"
+  ],
+  "summary": "Direct laser writing was combined with electron-beam lithography to make arrays of tapered gold double helices for chiral metamaterials and helical nanoantennas at telecom frequencies.",
+  "learn": "Read this to learn how DLW is combined with other lithography to make gold 3D nanostructures.",
+  "structure": {
+   "name": "tapered gold double-helix",
+   "what": "An array of tapered double helices of gold, made by combining DLW and electron-beam lithography.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "well below 100 nm",
+    "what": "feature sizes"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2168555737",
+  "relevance": "core",
+  "topics": [
+   "resolution and STED"
+  ],
+  "summary": "Ideas from STED microscopy were transferred to DLW, which improved lateral and axial resolution. Woodpile photonic crystals with small rod spacing could be made routinely.",
+  "learn": "Read this to learn how STED concepts push DLW resolution beyond the diffraction limit.",
+  "structure": {
+   "name": "woodpile photonic crystal",
+   "what": "A woodpile with rods spaced 300 nm laterally.",
+   "dimensions": "300 nm lateral rod spacing"
+  },
+  "numbers": [
+   {
+    "value": "300-nm",
+    "what": "lateral rod spacing of the woodpile"
+   }
+  ],
+  "modules": [
+   13,
+   3
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2097632411",
+  "relevance": "made-with",
+  "topics": [
+   "optical metamaterials",
+   "metals"
+  ],
+  "summary": "A planar magnetic metamaterial made by DLW and silver chemical vapor deposition, and a negative-index bi-anisotropic metamaterial metallized by silver shadow evaporation, are presented. Calculations and experiments agree.",
+  "learn": "Read this to learn how DLW templates are metallized to give optical metamaterials.",
+  "structure": {
+   "name": "magnetic and negative-index metamaterials",
+   "what": "A planar magnetic metamaterial from a DLW template with CVD silver and a bi-anisotropic structure metallized by shadow evaporation.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2113319708",
+  "relevance": "core",
+  "topics": [
+   "resists and materials"
+  ],
+  "summary": "A new photoresist based on erbium-doped arsenic trisulfide with high refractive index is presented. It emits at room temperature near 1.5 microns and works directly for DLW.",
+  "learn": "Read this to learn about a high-index chalcogenide resist for DLW.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "2.45",
+    "what": "refractive index of the resist"
+   },
+   {
+    "value": "1.5 microns",
+    "what": "photoluminescence wavelength"
+   }
+  ],
+  "modules": [
+   5
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2089503619",
+  "relevance": "made-with",
+  "topics": [
+   "optical metamaterials",
+   "metals"
+  ],
+  "summary": "Magnetic metamaterials were made from DLW polymer templates coated with silver by chemical vapor deposition. Negative-index structures and early optical cloak attempts are discussed.",
+  "learn": "Read this to learn how polymer templates become metallic metamaterials.",
+  "structure": {
+   "name": "silver-coated magnetic metamaterial",
+   "what": "A polymer template made by DLW and coated with silver by CVD.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2094962284",
+  "relevance": "made-with",
+  "topics": [
+   "photonic crystals",
+   "optical metamaterials"
+  ],
+  "summary": "A heterostructure built on chiral 3D photonic crystals is proposed that transmits light non-reciprocally and could act as a compact optical isolator. Several corresponding structures were made by direct laser writing.",
+  "learn": "Read this to learn how DLW chiral photonic heterostructures aim at optical isolators.",
+  "structure": {
+   "name": "chiral photonic crystal heterostructure",
+   "what": "A heterostructure containing chiral 3D photonic crystals for non-reciprocal transmission.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W1999719684",
+  "relevance": "made-with",
+  "topics": [
+   "photonic crystals"
+  ],
+  "summary": "Silicon inverse woodpile structures were made for the first time from DLW polymer templates by a single-inversion procedure.",
+  "learn": "Read this to learn how DLW polymer templates become silicon photonic crystals.",
+  "structure": {
+   "name": "silicon inverse woodpile photonic crystal",
+   "what": "An inverse woodpile in silicon made by inverting a DLW polymer template.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "14.2 %",
+    "what": "gap/midgap ratio"
+   },
+   {
+    "value": "2.5 μm",
+    "what": "center wavelength"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W7213485010",
+  "relevance": "made-with",
+  "topics": [
+   "quantum and integrated photonics"
+  ],
+  "summary": "Printed micro potentials in a dye-filled microcavity are used to study Bose-Einstein condensation of photons in nearly arbitrary landscapes. Effects of dimensionality on thermodynamics and topologically protected states are shown.",
+  "learn": "Read this to learn how DLW potentials host photon condensates.",
+  "structure": {
+   "name": "coupled micro-potentials in a cavity",
+   "what": "Printed polymer potentials on a mirror of a dye-filled microcavity.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4408610556",
+  "relevance": "made-with",
+  "topics": [
+   "terahertz and other applications",
+   "mechanical, acoustic and thermal metamaterials"
+  ],
+  "summary": "Additive fabrication of capacitive micromachined ultrasonic transducers by multi-photon 3D DLW is shown to be feasible, and the transducers were benchmarked in air and water against traditional ones.",
+  "learn": "Read this to learn how DLW can make ultrasonic transducers.",
+  "structure": {
+   "name": "capacitive micromachined ultrasonic transducer",
+   "what": "A printed capacitive transducer in several designs for air and underwater ultrasound.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "500 kHz to 3.5 MHz",
+    "what": "center frequency range"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4408601903",
+  "relevance": "made-with",
+  "topics": [
+   "quantum and integrated photonics"
+  ],
+  "summary": "Polymer nanostructures written by DLW on cavity mirrors give harmonic trapping potentials for a photon gas. Varying the trap aspect ratio tunes from two-dimensional to one-dimensional confinement, and the caloric properties of the condensing gas were determined.",
+  "learn": "Read this to learn how a printed trap changes a photon gas from 2D to 1D.",
+  "structure": {
+   "name": "harmonic trap for photon gas",
+   "what": "Polymer structure on a dielectric mirror with variable aspect ratio from isotropic to elongated.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4413124775",
+  "relevance": "made-with",
+  "topics": [
+   "metrology, accuracy and calibration"
+  ],
+  "summary": "Material measures for resolution determination in ISO 25178 were printed on a Quantum X DLW system and compared with different evaluation criteria on confocal microscopy, white light interferometry and AFM. Guidelines for resolution determination are derived.",
+  "learn": "Read this to learn how printed chirp and star-grating samples test the resolution of measuring instruments.",
+  "structure": {
+   "name": "resolution material measures",
+   "what": "Star-shaped gratings and chirp structures of varied complexity.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   13,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W7141782641",
+  "relevance": "made-with",
+  "topics": [
+   "quantum and integrated photonics",
+   "topological photonics and waveguides"
+  ],
+  "summary": "Sub-micron polymer structures were written by DLW on top of a cavity mirror to provide potentials for photon gases, aimed at the 2D to 1D crossover of a photon condensate and topological edge states in an SSH chain.",
+  "learn": "Read this to learn how sub-micron DLW structures are placed on mirrors as potentials.",
+  "structure": {
+   "name": "sub-micron polymer potentials on a mirror",
+   "what": "Polymer structures including an SSH-chain arrangement on a cavity mirror.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14,
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4405940233",
+  "relevance": "made-with",
+  "topics": [
+   "metrology, accuracy and calibration"
+  ],
+  "summary": "Case studies show how multi-photon polymerization can implement the ISO 25178-600 metrological characteristics framework using material measures from ISO 25178-70, supporting efficient areal calibration.",
+  "learn": "Read this to learn how additive manufacturing fits the ISO calibration framework.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4408601954",
+  "relevance": "made-with",
+  "topics": [
+   "metrology, accuracy and calibration"
+  ],
+  "summary": "The title concerns a multiscale analysis of structures written by direct laser writing to improve calibration processes. No abstract is available.",
+  "learn": "Read this to learn the title topic of DLW structures for calibration.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "title"
+ },
+ {
+  "openalex": "W4392717479",
+  "relevance": "made-with",
+  "topics": [
+   "metrology, accuracy and calibration",
+   "micro-optics"
+  ],
+  "summary": "Profile-type material measures are adapted by DLW for areal instruments and the reverse, designed, printed and measured to show directionality effects. All structures fit on one sample, saving cost and time.",
+  "learn": "Read this to learn how one DLW sample can calibrate profile and areal instruments.",
+  "structure": {
+   "name": "reflective micro-optic material measures",
+   "what": "Revised micro-structures printed on a single sample usable for profile and areal instruments.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4399766778",
+  "relevance": "core",
+  "topics": [
+   "simulation and machine learning",
+   "aberrations and beam shaping"
+  ],
+  "summary": "A deep learning model predicts and corrects optical aberrations in high-numerical-aperture multi-photon lithography, scales to other wavelengths, and a first machine learning approach pre-compensates microstructures without iterative correction prints.",
+  "learn": "Read this to learn how neural networks can fix aberration-driven deviations in DLW.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   12,
+   9
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4324393787",
+  "relevance": "core",
+  "topics": [
+   "resists and materials"
+  ],
+  "summary": "A biopolymer resist uses functionalized N-acetylglucosamine, the monomer of chitin. Two photoinitiators together work better than one: the first, a good two-photon absorber, radicalizes the second, which suits crosslinking of the monomer.",
+  "learn": "Read this to learn how combining two photoinitiators can improve a bio-based DLW resist.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   5,
+   2
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4324392951",
+  "relevance": "core",
+  "topics": [
+   "simulation and machine learning",
+   "dose, proximity and kinetics"
+  ],
+  "summary": "A simple, fast algorithm predicts the printed topography in DLW so deviations from the target can be minimized before printing. Neural networks trained with it pre-compensate known and unknown structures without iterative correction prints.",
+  "learn": "Read this to learn how to predict print deviations and compensate in advance.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   12,
+   10
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4226335329",
+  "relevance": "core",
+  "topics": [
+   "metals",
+   "speed and parallel writing"
+  ],
+  "summary": "Silver topographies are written on arbitrary substrates by laser-induced photoreduction of a silver precursor, supported by nucleation seeds, substrate functionalization and multi-exposure writing. Effective speed is high enough for structures several millimeters wide, with THz components as example.",
+  "learn": "Read this to learn how metal DLW can be made very fast.",
+  "structure": {
+   "name": "silver topographies",
+   "what": "Silver structures several millimeters wide with topography on arbitrary substrates, such as THz components.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "up to a centimeter per second",
+    "what": "effective fabrication speed"
+   }
+  ],
+  "modules": [
+   5,
+   15
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4220925940",
+  "relevance": "core",
+  "topics": [
+   "simulation and machine learning",
+   "aberrations and beam shaping",
+   "metrology, accuracy and calibration"
+  ],
+  "summary": "Three topics are covered: deep learning to correct aberrations of point spread functions in STED-inspired multi-photon lithography, an analytical prediction of proximity and shrinkage deformations for pre-compensation, and the evaluation routines of a chirp material measure.",
+  "learn": "Read this to learn how aberration correction and deformation prediction improve DLW accuracy.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   10,
+   12
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3135186712",
+  "relevance": "core",
+  "topics": [
+   "metrology, accuracy and calibration",
+   "aberrations and beam shaping"
+  ],
+  "summary": "A chirped topography for calibrating resolution of areal optical instruments is reported, which needs an aberration-free lithography system. A Gerchberg-Saxton algorithm using a double-helix improves focal intensity distributions.",
+  "learn": "Read this to learn how beam shaping supports printing fine calibration structures.",
+  "structure": {
+   "name": "chirp topography",
+   "what": "A chirped surface with nanometer details for resolution calibration.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   13,
+   6
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3194683778",
+  "relevance": "made-with",
+  "topics": [
+   "photonic crystals",
+   "topological photonics and waveguides"
+  ],
+  "summary": "Splitting of a charge-2 Weyl point into two charge-1 Weyl points was shown in a 3D micro-printed photonic crystal, with the angle-resolved near-infrared spectrum measured by Fourier-transform infrared spectroscopy.",
+  "learn": "Read this to learn how printed crystals show Weyl points.",
+  "structure": {
+   "name": "Weyl-point photonic crystal",
+   "what": "A 3D micro-printed photonic crystal with a charge-2 Weyl point that splits into two charge-1 points.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3080955774",
+  "relevance": "core",
+  "topics": [
+   "metals"
+  ],
+  "summary": "Silver nano- and microstructures were printed directly by two-photon absorption. They show low porosity, high conductance and optical-quality surfaces and may suit plasmonics and antennas.",
+  "learn": "Read this to learn that DLW can print dense conductive silver.",
+  "structure": {
+   "name": "silver nano- and microstructures",
+   "what": "Directly printed silver structures with low porosity.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   5,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3014572104",
+  "relevance": "core",
+  "topics": [
+   "metals"
+  ],
+  "summary": "Silver microstructures made by photoreduction are shown, with a description of the chemistry of nucleation and growth. Features below one micron and the limits are shown, and conductivity and mechanical properties are measured.",
+  "learn": "Read this to learn how photoreduction builds 3D silver structures and where it fails.",
+  "structure": {
+   "name": "3D silver microstructures",
+   "what": "Filigree silver structures such as broadband antennas.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "below 1 micron",
+    "what": "achieved feature sizes"
+   }
+  ],
+  "modules": [
+   5,
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3012177421",
+  "relevance": "core",
+  "topics": [
+   "resolution and STED",
+   "metrology, accuracy and calibration"
+  ],
+  "summary": "A resolution definition for 2.5D fabricating and measuring systems based on the instrument transfer function is introduced, first for metrology with a commercial DLW system, then to find 3D resolution of a STED-inspired high-speed fabrication system.",
+  "learn": "Read this to learn how to define and measure DLW resolution via transfer function.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2806169778",
+  "relevance": "made-with",
+  "topics": [
+   "quantum and integrated photonics",
+   "topological photonics and waveguides"
+  ],
+  "summary": "Polymer waveguides written by two-photon lithography in a low-fluorescence resist and 3D coupler structures were analyzed and optimized by simulation and experiment, so all inputs and outputs are accessible through one objective.",
+  "learn": "Read this to learn how DLW waveguides and couplers are designed for on-chip quantum optics.",
+  "structure": {
+   "name": "polymer waveguide network with 3D couplers",
+   "what": "Waveguides on a substrate with 3D coupling structures reachable with one objective.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "down to 40 µm",
+    "what": "bend radii"
+   },
+   {
+    "value": "smaller than 0.81 dB/mm",
+    "what": "loss coefficients"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ }
+]

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Library · Direct laser writing</title>
+<meta name="description" content="The papers on direct laser writing from the groups of Georg von Freymann (RPTU) and Martin Wegener (KIT): searchable, with short summaries in our own words, by topic and by course module.">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/library.css">
+</head>
+<body>
+<header class="site"><a class="home" href="../index.html">Direct <span>Laser</span> Writing</a></header>
+<main class="library">
+  <h1>Library</h1>
+  <p class="lead">The papers on direct laser writing from two groups: Georg von Freymann's at RPTU Kaiserslautern-Landau and Martin Wegener's at KIT. Every entry has a short summary in our own words and links to the course modules it supports.</p>
+
+  <!-- The numbers in this block are written again from the data by assets/library.js, so they stay true when data/papers.js changes. -->
+  <div class="lib-about">
+    <div>
+      <h2>What is in it</h2>
+      <p><b data-n="count">355</b> entries from <span data-n="first">2004</span> to <span data-n="last">2026</span>: <b data-n="rptu">131</b> with the von Freymann group and <b data-n="kit">269</b> with the Wegener group; <b data-n="both">45</b> of these list authors of both. <b data-n="core">153</b> are about the method itself, <b data-n="made">163</b> show something made with it, <b data-n="context">39</b> give context. An entry counts for the von Freymann group when Georg von Freymann, Christina Jörg, Julian Hering or Erik Waller is an author, and for the Wegener group when Martin Wegener is.</p>
+    </div>
+    <div>
+      <h2>Where it comes from</h2>
+      <p>The publication lists that <a href="https://openalex.org/">OpenAlex</a> keeps for these five people, reduced to the works about direct laser writing. DOIs and titles were checked against <a href="https://www.crossref.org/">Crossref</a>: <b data-n="crossref">344</b> are confirmed, the others carry a note. An AI reader wrote each entry from the abstract in its own words. A script tested that every quoted figure stands literally in the abstract. A second AI reader then compared every entry with its abstract and corrected 99 of them, mostly details that the first had added and the abstract does not state. <b data-n="title">26</b> entries had no abstract: they are summarised from the title only and say less.</p>
+    </div>
+    <div>
+      <h2>What it is not</h2>
+      <p>It is not complete: a paper without one of the five authors is missing, and so is whatever OpenAlex does not list. The summaries rest on the abstracts, not on the full papers. Found a mistake or a missing paper? Please <a href="https://github.com/AlaaPh/Weihnachten/issues">open an issue in the repository</a>.</p>
+    </div>
+  </div>
+
+  <noscript><p class="lib-note">The list is built by a script, so this page needs JavaScript. The same data is in the file <code>data/papers.json</code> of the repository.</p></noscript>
+  <p class="lib-note" id="lib-missing" hidden>The data file <code>data/papers.js</code> did not load, so there is nothing to list. Open the page from a complete copy of the site.</p>
+
+  <section class="lib-start" aria-labelledby="start-h">
+    <h2 id="start-h">Start here</h2>
+    <p class="lib-rule">Chosen by a rule, not by hand: entries with the topic “review or tutorial” that are about the method itself, journal articles and reviews only. Of these, the most cited with the von Freymann group come first, then the most cited from the Wegener group, <span id="start-n">eight</span> in all (OpenAlex, December 2026). <button type="button" class="lib-link" id="start-all">Show all of them in the list</button></p>
+    <ol class="lib-start-list" id="start-list"></ol>
+  </section>
+
+  <section class="lib-overview" aria-labelledby="over-h">
+    <h2 id="over-h">Overview</h2>
+    <div class="lib-charts">
+      <figure class="lib-chart" id="chart-years">
+        <figcaption><b>Entries per year</b> <span>all <span data-n="count">355</span> entries, by group</span></figcaption>
+        <ul class="lib-legend" aria-hidden="true">
+          <li><i class="g-rptu"></i>von Freymann group</li>
+          <li><i class="g-both"></i>both groups</li>
+          <li><i class="g-kit"></i>Wegener group, KIT</li>
+        </ul>
+        <div class="lib-plot" id="years-plot" tabindex="0" role="group" aria-label="Entries per year, by group. The left and right arrow keys read one year after the other; Enter shows that year in the list."></div>
+        <p class="lib-readout" id="years-readout" aria-live="polite">Choose a year for its numbers.</p>
+        <details class="lib-table">
+          <summary>The numbers as a table</summary>
+          <div class="lib-table-wrap"><table id="years-table"></table></div>
+        </details>
+      </figure>
+      <figure class="lib-chart" id="chart-topics">
+        <figcaption><b>Topics</b> <span>entries per topic; an entry has one to three topics</span></figcaption>
+        <ol class="lib-topicbars" id="topic-bars"></ol>
+      </figure>
+    </div>
+  </section>
+
+  <section class="lib-browse" id="papers" aria-labelledby="papers-h">
+    <h2 id="papers-h">All papers</h2>
+    <div class="lib-grid">
+      <div class="lib-bar" id="bar">
+        <div class="lib-bar-row">
+          <label class="lib-search">
+            <span class="lib-sr">Search the library</span>
+            <input type="search" id="q" placeholder="Search title, author, journal, year, summary" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+          </label>
+          <button type="button" id="filters-toggle" aria-expanded="false" aria-controls="filters">Filters</button>
+        </div>
+        <div class="lib-bar-row lib-bar-status">
+          <p class="lib-count" id="count" role="status" aria-live="polite"></p>
+          <label class="lib-sort">Sort <select id="sort">
+            <option value="newest">newest first</option>
+            <option value="cited">most cited first</option>
+            <option value="title">by title, A to Z</option>
+          </select></label>
+        </div>
+        <div class="lib-active" id="active" aria-label="Filters in use"></div>
+      </div>
+
+      <aside class="lib-filters" id="filters" aria-label="Filters">
+        <fieldset><legend>Group</legend><div class="lib-chips" id="f-group"></div></fieldset>
+        <fieldset><legend>What the paper is</legend><div class="lib-chips" id="f-kind"></div></fieldset>
+        <fieldset><legend>Topic</legend><div class="lib-chips" id="f-topic"></div></fieldset>
+        <div class="lib-field"><label for="f-module">Papers behind a course module</label><select id="f-module"></select></div>
+        <div class="lib-field lib-years"><span class="lib-label" id="years-l">Years</span>
+          <label>from <select id="f-from" aria-describedby="years-l"></select></label>
+          <label>to <select id="f-to" aria-describedby="years-l"></select></label></div>
+        <div class="lib-field"><label for="f-type">Type of publication</label><select id="f-type"></select></div>
+        <label class="lib-check"><input type="checkbox" id="f-versions"><span>Also show other versions of a paper that is already in the list, mostly its conference version (<span id="versions-n">0</span> entries)</span></label>
+        <button type="button" id="reset">Reset all filters</button>
+      </aside>
+
+      <div class="lib-results">
+        <ol class="lib-list" id="list"></ol>
+        <div class="lib-end" id="end"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="site"><span>Library · part of the direct laser writing course</span><span><a href="../index.html#course">Course overview</a><a href="https://github.com/AlaaPh/Weihnachten">Source</a></span></footer>
+
+<script src="../assets/common.js"></script>
+<script src="../data/papers.js"></script>
+<script src="../assets/library.js"></script>
+</body>
+</html>

@@ -1,0 +1,1305 @@
+[
+ {
+  "openalex": "W4400661853",
+  "relevance": "core",
+  "topics": [
+   "method and physics",
+   "resists and materials"
+  ],
+  "summary": "Studies how the photoinitiator DETC starts radical polymerization of PETA under two-photon and three-photon excitation, using spectroscopy-based reasoning and quantum chemical calculations. Without a co-initiator the three-photon route runs through highly excited triplet states and hydrogen transfer from the monomer, while with an onium salt electron transfer takes over.",
+  "learn": "Read this to learn how a photoinitiator turns absorbed photons into the radicals that start polymerization.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   2,
+   5
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2470732619",
+  "relevance": "not-dlw",
+  "topics": [
+   "terahertz and other applications"
+  ],
+  "summary": "Evaluates an ultrasound method for measuring gastric emptying against scintigraphy in volunteers and patients.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2903805562",
+  "relevance": "made-with",
+  "topics": [
+   "micro-optics",
+   "quantum and integrated photonics"
+  ],
+  "summary": "Describes a cryogenic scanning tunneling microscope whose tip and a surrounding parabolic mirror are written as one piece by direct laser writing, so that light from the tunneling junction is guided into a multimode fiber. The setup collects light compactly and allows long measurements with little drift.",
+  "learn": "Read this to learn how a printed micro-mirror can be integrated onto an instrument tip.",
+  "structure": {
+   "name": "STM tip with parabolic mirror",
+   "what": "A scanning tunneling microscope tip surrounded by a microscopic parabolic mirror, printed as a single piece, which collimates collected light into a multimode fiber.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "1.4 K",
+    "what": "measurement temperature"
+   },
+   {
+    "value": "up to 5 days",
+    "what": "uninterrupted measurement time"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4384821720",
+  "relevance": "core",
+  "topics": [
+   "metrology, accuracy and calibration",
+   "micro-optics"
+  ],
+  "summary": "Adds in-situ quantitative phase imaging to a commercial multi-photon laser printer by installing a collimated LED and a small aperture and reconstructing from a through-focus image stack. The topography of printed micro-optics is checked against ex-situ spinning-disk confocal measurements.",
+  "learn": "Read this to learn how to measure a printed micro-optic while it is still in the printer, before development.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "a few seconds",
+    "what": "time to acquire the through-focus image stack"
+   }
+  ],
+  "modules": [
+   6,
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3045744174",
+  "relevance": "core",
+  "topics": [
+   "resists and materials",
+   "mechanical, acoustic and thermal metamaterials"
+  ],
+  "summary": "Reports multi-material 3D microstructures whose mechanical properties change on light exposure, and examines how this photo-responsiveness depends on the parameters of the 3D laser lithography used to create them. The abstract gives no further detail.",
+  "learn": "Read this to learn that writing parameters can set the mechanical response of a printed structure.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   5,
+   10
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2005643323",
+  "relevance": "not-dlw",
+  "topics": [
+   "terahertz and other applications"
+  ],
+  "summary": "Compares esophageal motility and acid reflux in patients with non-cardiac chest pain against controls using long-term manometry.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4413006514",
+  "relevance": "core",
+  "topics": [
+   "resists and materials",
+   "dose, proximity and kinetics"
+  ],
+  "summary": "Introduces an initiator-free resin based on self-dimerization of ortho-methylbenzaldehydes that polymerizes by step growth, so that one resin gives stiff or soft regions depending on laser power and scan speed. The exposure dose sets the degree of crosslinking, and a structure with hard and soft segments was printed and compressed in situ.",
+  "learn": "Read this to learn how the exposure dose can tune stiffness within a single resin.",
+  "structure": {
+   "name": "hard and soft segmented microstructure",
+   "what": "A 3D microstructure printed in one step from a single resin, with segments written at different doses so that some are stiff and others soft.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "above 1300 MPa",
+    "what": "Young's modulus of stiff material"
+   },
+   {
+    "value": "< 10 MPa",
+    "what": "Young's modulus of soft material"
+   },
+   {
+    "value": "more than two orders of magnitude",
+    "what": "span of Young's modulus"
+   }
+  ],
+  "modules": [
+   5,
+   10
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3195002305",
+  "relevance": "made-with",
+  "topics": [
+   "mechanical, acoustic and thermal metamaterials",
+   "topological photonics and waveguides"
+  ],
+  "summary": "Realizes in fused silica a chain of 3D chiral cells predicted to hold a topologically protected twist edge state, by casting glass slurry into a hollow polymer mold made by 3D laser printing and sintering it. Optical measurements show a high mechanical quality factor for the twist resonance.",
+  "learn": "Read this to learn how a printed polymer mold can be turned into a glass microstructure.",
+  "structure": {
+   "name": "fused-silica chiral metamaterial chain",
+   "what": "A one-dimensional diatomic chain of 3D chiral cells in fused silica, cast from a hollow printed polymer mold and acting as a laser-beam-scanner structure.",
+   "dimensions": "sintered at 1225 °C; resonance near 278 kHz"
+  },
+  "numbers": [
+   {
+    "value": "2850",
+    "what": "mechanical quality factor of the twist-edge resonance"
+   },
+   {
+    "value": "278 kHz",
+    "what": "resonance frequency"
+   },
+   {
+    "value": "1225 °C",
+    "what": "sintering temperature"
+   }
+  ],
+  "modules": [
+   14,
+   11
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4399923734",
+  "relevance": "made-with",
+  "topics": [
+   "quantum and integrated photonics",
+   "terahertz and other applications"
+  ],
+  "summary": "Uses a laser-printed lens array to perform X-ray ptychography with several parallel beams at high photon energy. The array lets the method exceed the limits of conventional hard X-ray ptychography while keeping image quality on several test samples.",
+  "learn": "Read this to learn how printed micro-lens arrays can serve X-ray imaging.",
+  "structure": {
+   "name": "X-ray lens array",
+   "what": "An array of printed lenses producing multiple parallel X-ray beams for multibeam ptychography.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "up to 12 beams",
+    "what": "number of parallel beams"
+   },
+   {
+    "value": "13 and 20 keV",
+    "what": "photon energies"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2588064742",
+  "relevance": "made-with",
+  "topics": [
+   "cells and biology",
+   "resists and materials"
+  ],
+  "summary": "Shows that photo-caged dienes on oligonucleotides react with maleimides under light, and uses this reaction with direct laser writing to pattern DNA on surfaces. The resulting DNA arrays were encoded with fluorophores and proteins.",
+  "learn": "Read this to learn how direct laser writing can pattern biomolecules on a surface.",
+  "structure": {
+   "name": "DNA surface pattern",
+   "what": "Functional DNA arrays written in variable 2D patterns on a surface by light-induced cycloaddition.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14,
+   5
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2405661188",
+  "relevance": "made-with",
+  "topics": [
+   "resists and materials"
+  ],
+  "summary": "Presents photoreactive polythiophenes with photoenol and maleimide groups that can be crosslinked or attached to surfaces by light. Direct laser writing was used to functionalize surfaces and to coat preformed 3D polymer microstructures with the polymer.",
+  "learn": "Read this to learn how a functional polymer can be attached to printed microstructures by laser writing.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   5
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2415134859",
+  "relevance": "made-with",
+  "topics": [
+   "terahertz and other applications"
+  ],
+  "summary": "Uses direct laser writing to aggregate gold nanoparticles into substrates for surface-enhanced Raman spectroscopy over several wavelengths.",
+  "learn": "Read this to learn that laser writing can produce SERS substrates by aggregating nanoparticles.",
+  "structure": {
+   "name": "gold nanoparticle SERS substrate",
+   "what": "A substrate of laser-aggregated gold nanoparticles for multi-wavelength SERS.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4402221862",
+  "relevance": "core",
+  "topics": [
+   "speed and parallel writing",
+   "review or tutorial"
+  ],
+  "summary": "Argues that a single spatiotemporally shaped short laser pulse could expose a whole 3D architecture in a light-sensitive ink. The authors estimate that the peak print rate could far exceed that of present methods.",
+  "learn": "Read this to learn why holographic single-pulse printing could change print speed.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "10 20 -10 21 voxels s -1",
+    "what": "estimated peak print rate of the approach"
+   },
+   {
+    "value": "about 10 8 voxels s -1",
+    "what": "present state-of-the-art print rate"
+   }
+  ],
+  "modules": [
+   1,
+   15
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4383621665",
+  "relevance": "context",
+  "topics": [
+   "metrology, accuracy and calibration",
+   "review or tutorial"
+  ],
+  "summary": "Shows how serial ultramicrotomy of carbon-based 3D objects gives access to their interior for correlated electron, spectroscopic and probe microscopy. The abstract mentions additive manufacturing but not laser writing explicitly.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W1986870725",
+  "relevance": "context",
+  "topics": [
+   "optical metamaterials",
+   "review or tutorial"
+  ],
+  "summary": "Introduction to a special section on artificial chiral materials, recalling an early microwave experiment and stressing theory of light interaction with chiral building blocks.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4408054279",
+  "relevance": "made-with",
+  "topics": [
+   "mechanical, acoustic and thermal metamaterials",
+   "topological photonics and waveguides"
+  ],
+  "summary": "Introduces a Maxwell beam model with topological floppy flexural modes localized at one end, and confirms the modes and their robustness to defects by vibration measurements on 3D laser-printed samples at kHz frequencies.",
+  "learn": "Read this to learn how printed beams can test topological mechanics.",
+  "structure": {
+   "name": "Maxwell beam sample",
+   "what": "A slender 3D laser-printed beam lattice supporting floppy flexural modes localized at one end.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "kHz",
+    "what": "frequency range of vibration measurements"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2419401700",
+  "relevance": "not-dlw",
+  "topics": [
+   "terahertz and other applications"
+  ],
+  "summary": "Case report of colonic metastasis from lung carcinoma found through occult gastrointestinal bleeding.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4408465005",
+  "relevance": "core",
+  "topics": [
+   "speed and parallel writing",
+   "method and physics"
+  ],
+  "summary": "Combines a two-step-absorption photoresist with a DMD and binary holography to create dynamic multi-focus patterns that can be switched per structure. Parallel printing with many foci was demonstrated and compared with rate-equation calculations.",
+  "learn": "Read this to learn how holography and a continuous-wave laser can parallelize two-step-absorption printing.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "up to 31",
+    "what": "laser foci used in parallel"
+   }
+  ],
+  "modules": [
+   6,
+   15
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4206937745",
+  "relevance": "core",
+  "topics": [
+   "metals",
+   "dose, proximity and kinetics",
+   "method and physics"
+  ],
+  "summary": "Tracks platinum laser printing in situ by co-focusing a weak probe laser and recording backscatter with microsecond resolution. Nanoparticles are ejected quickly, a randomly adhering one seeds growth, and light-induced forces are shown to matter by polarization experiments and simulation.",
+  "learn": "Read this to learn how metal voxels form in laser printing from solution and why light forces matter.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "1 µs",
+    "what": "temporal resolution"
+   },
+   {
+    "value": "some 10 µs",
+    "what": "time for nanoparticle ejection from the focus"
+   },
+   {
+    "value": "some 10 ms",
+    "what": "time to form a metallic voxel"
+   }
+  ],
+  "modules": [
+   3,
+   4
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4285727806",
+  "relevance": "made-with",
+  "topics": [
+   "resists and materials"
+  ],
+  "summary": "Develops a photoresist based on hydrogen-bonded liquid crystal complexes that form hexagonal columnar phases and are crosslinkable by two-photon printing. The ordered arrangement and adsorptive properties are retained after printing.",
+  "learn": "Read this to learn how self-assembling liquid-crystal resists can be printed into nanoporous microstructures.",
+  "structure": {
+   "name": "nanoporous liquid-crystal microstructure",
+   "what": "Microstructures of a columnar hexagonal liquid-crystal material with ordered nanopores, printed by two-photon polymerization.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   5
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2921075215",
+  "relevance": "made-with",
+  "topics": [
+   "photonic crystals",
+   "optical metamaterials"
+  ],
+  "summary": "Fabricates woodpile photonic crystals by direct laser writing without photoinitiator and coats them with alternating Al2O3 and ZnO layers by atomic layer deposition. Second-harmonic generation is strongly enhanced through guided resonances, as shown in experiment and calculation.",
+  "learn": "Read this to learn how a printed woodpile can be coated to enhance nonlinear optical effects.",
+  "structure": {
+   "name": "coated woodpile photonic crystal",
+   "what": "A 3D woodpile of acrylate conformally coated with alternating Al2O3 and ZnO layers forming a laminate metamaterial.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "two orders of magnitude",
+    "what": "maximum resonant enhancement of second-harmonic generation"
+   },
+   {
+    "value": "800–1020 nm",
+    "what": "fundamental wavelength range of the resonances"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2317816236",
+  "relevance": "made-with",
+  "topics": [
+   "resists and materials",
+   "cells and biology"
+  ],
+  "summary": "Presents two oligo(ethylene glycol)-based photoresists with photochemical side groups for two-photon polymerization, so that printed structures carry two reactive surfaces that can be functionalized together in one global exposure. Halogenated and fluorescent molecules and a protein were attached, and a new ToF-SIMS mode was used for characterization.",
+  "learn": "Read this to learn how resist chemistry can give printed microstructures a surface that is functionalized afterwards.",
+  "structure": {
+   "name": "dual-reactive 2D and 3D microstructure",
+   "what": "Microstructures printed from two photoresists so that two different reactive surface chemistries are present on one structure.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   5
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2045565734",
+  "relevance": "made-with",
+  "topics": [
+   "photonic crystals"
+  ],
+  "summary": "Maps the visible spontaneous emission of titania woodpile photonic crystals in frequency and reciprocal space, which gives access to propagating and evanescent Bloch modes and to remaining disorder. The method is compared to angle-resolved photoemission spectroscopy.",
+  "learn": "Read this to learn how emission measurements reveal the band structure and disorder of a woodpile crystal.",
+  "structure": {
+   "name": "titania woodpile photonic crystal",
+   "what": "A woodpile stack of titania rods with a complete 3D photonic bandgap at visible wavelengths.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2410421325",
+  "relevance": "not-dlw",
+  "topics": [
+   "terahertz and other applications"
+  ],
+  "summary": "Examines gastric emptying and stomach electrical activity in alcoholics with dyspepsia.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4411618809",
+  "relevance": "core",
+  "topics": [
+   "resists and materials",
+   "cells and biology"
+  ],
+  "summary": "Introduces multiphoton inks built on deep eutectic systems that yield very soft, highly stretchable printed material while keeping the spatial resolution and ease of use of common commercial inks. The printed material works under aqueous conditions.",
+  "learn": "Read this to learn how to print very soft structures without losing resolution.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "260 kPa",
+    "what": "lowest bulk Young's modulus under aqueous conditions"
+   }
+  ],
+  "modules": [
+   5,
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4404422645",
+  "relevance": "core",
+  "topics": [
+   "resists and materials",
+   "speed and parallel writing"
+  ],
+  "summary": "Introduces an initiator-free photoresist that crosslinks by [2+2] photodimerization of a thiomaleimide compound, so printed structures can later be thermally degraded. It writes faster than other non-chain-growth resists.",
+  "learn": "Read this to learn how a photoresist without photoinitiator can be written at high speed and removed by heat.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "1500 µm s −1",
+    "what": "printing speed readily attained"
+   },
+   {
+    "value": "5000 µm s −1",
+    "what": "maximum printing speed"
+   }
+  ],
+  "modules": [
+   5,
+   7
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4387428875",
+  "relevance": "made-with",
+  "topics": [
+   "metals",
+   "terahertz and other applications"
+  ],
+  "summary": "Builds a transistor by inkjet-printing an indium oxide semiconductor into a laser-written polymer reservoir and laser-printing platinum electrodes inside it. The device needs only low annealing temperatures and shows a usable on/off ratio.",
+  "learn": "Read this to learn how laser-written reservoirs and laser-printed metal can be combined with inkjet printing.",
+  "structure": {
+   "name": "electrolyte-gated transistor",
+   "what": "A PETA polymer reservoir holding inkjet-printed In2O3, with laser-printed platinum drain and source electrodes forming a sub-micrometer channel and routed over the walls, topped by an electrolyte and PEDOT:PSS gate.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "100 °C",
+    "what": "highest annealing temperature"
+   },
+   {
+    "value": "104",
+    "what": "on/off ratio, as stated"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2117955191",
+  "relevance": "not-dlw",
+  "topics": [
+   "quantum and integrated photonics"
+  ],
+  "summary": "Reports growth of InAs quantum dots in pre-patterned sites on GaAs and the effect of annealing on dot density.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4412485756",
+  "relevance": "made-with",
+  "topics": [
+   "resists and materials",
+   "terahertz and other applications"
+  ],
+  "summary": "Develops a printing ink with inorganic-organic hybrid nanoparticles that switch color and fluorescence with pH, and shows that the particles survive printing. Multi-material objects with switchable and non-switchable elements were made.",
+  "learn": "Read this to learn how nanoparticle-filled resists can give printed objects functional optical properties.",
+  "structure": {
+   "name": "color-switchable multi-material object",
+   "what": "A 2D or 3D printed network with pH-responsive nanoparticles combined with non-switchable elements.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   5
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4402199397",
+  "relevance": "made-with",
+  "topics": [
+   "micro-optics",
+   "simulation and machine learning",
+   "aberrations and beam shaping"
+  ],
+  "summary": "Designs a phase mask by inverse design with Bayesian and gradient-based optimization and prints it with a commercial two-photon nanoprinter using a two-step precompensation routine. Measurements agree with simulation and the mask enables multiplane imaging.",
+  "learn": "Read this to learn how an optimized micro-optic is designed and printed with precompensation.",
+  "structure": {
+   "name": "depth-of-field phase mask",
+   "what": "A printed phase mask that is inserted into a microscope to extend its depth of field.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "a factor of approximately four",
+    "what": "extension of depth of field"
+   }
+  ],
+  "modules": [
+   14,
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4213430528",
+  "relevance": "made-with",
+  "topics": [
+   "micro-optics",
+   "resolution and STED"
+  ],
+  "summary": "Prints X-ray kinoform lenses with a custom 405 nm 3D laser lithography setup, which halves the smallest period relative to earlier near-infrared work. The lenses improve the resolution of scanning transmission X-ray microscopy and were used for ptychographic imaging.",
+  "learn": "Read this to learn how a shorter writing wavelength gives finer diffractive X-ray optics.",
+  "structure": {
+   "name": "kinoform X-ray lens",
+   "what": "A diffractive X-ray lens with a blazed profile whose smallest period sets its resolving power.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "405 nm",
+    "what": "excitation wavelength"
+   },
+   {
+    "value": "40%",
+    "what": "improvement in image resolution"
+   },
+   {
+    "value": "145 nm",
+    "what": "cutoff resolution"
+   },
+   {
+    "value": "7.6%",
+    "what": "efficiency at 700 eV"
+   },
+   {
+    "value": "18.5 nm",
+    "what": "reconstructed pixel size"
+   }
+  ],
+  "modules": [
+   13,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3034556299",
+  "relevance": "core",
+  "topics": [
+   "dose, proximity and kinetics",
+   "speed and parallel writing"
+  ],
+  "summary": "Responds to a comment about the proximity effect in projection-based temporal-focusing 3D printing, expanding the earlier discussion and clarifying points raised.",
+  "learn": "Read this to learn how the proximity effect is discussed for projection-based printing.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   10
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4413337876",
+  "relevance": "made-with",
+  "topics": [
+   "cells and biology",
+   "speed and parallel writing"
+  ],
+  "summary": "Prints 50 µm microparticles of four geometries and three surface roughnesses with multi-focus multi-photon printing, and tests them as carriers for inhalation drug powders. Geometry mattered, roughness did not.",
+  "learn": "Read this to learn how printed particles are used as drug carriers.",
+  "structure": {
+   "name": "inhaler carrier microparticle",
+   "what": "Complex 50 µm particles in four candidate geometries, including a cone-like shape called the Pharmacone, with varied surface roughness set by printing settings.",
+   "dimensions": "50 µm"
+  },
+  "numbers": [
+   {
+    "value": "50 µm",
+    "what": "size of the printed microparticles"
+   },
+   {
+    "value": "below 5 µm",
+    "what": "size range of the respirable drug fraction"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4403248943",
+  "relevance": "made-with",
+  "topics": [
+   "resists and materials",
+   "micro-optics"
+  ],
+  "summary": "Presents a two-photon printable plastic scintillator, uses grayscale lithography for optical-grade surfaces, and prints a prototype on a single-photon avalanche diode array, aimed at improving the KATRIN experiment.",
+  "learn": "Read this to learn how a scintillating resist is used with grayscale lithography.",
+  "structure": {
+   "name": "plastic scintillator structure",
+   "what": "A 3D scintillator structure printed directly on a single-photon avalanche diode array to act as a transverse energy filter.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "930 photons MeV −1",
+    "what": "estimated light output"
+   }
+  ],
+  "modules": [
+   5,
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W7126179838",
+  "relevance": "core",
+  "topics": [
+   "resists and materials",
+   "method and physics"
+  ],
+  "summary": "Relates molecular design of photoinitiators to printing behavior in two-step absorption printing, finding that the laser power needed depends on size, regioisomer and substituents. Only 1,2-diketones, mainly benzil derivatives, work so far, and new one-color systems print with a single 405 nm laser.",
+  "learn": "Read this to learn how photoinitiator structure sets the power needed in two-step absorption printing.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "405 nm",
+    "what": "wavelength of the single laser source"
+   }
+  ],
+  "modules": [
+   5,
+   4
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4404633309",
+  "relevance": "context",
+  "topics": [
+   "cells and biology",
+   "review or tutorial"
+  ],
+  "summary": "Reviews work on elastic microscaffolds with metamaterial properties for cell mechanobiology, mainly from 2D experience, and discusses moving to three dimensions.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3106927990",
+  "relevance": "core",
+  "topics": [
+   "metrology, accuracy and calibration"
+  ],
+  "summary": "Combines optical image cross-correlation with printed marker arrays to detect displacements with atomic-scale accuracy, using an air lens. The markers can be integrated into printed architectures during printing. The numerical values are missing from the abstract as given.",
+  "learn": "Read this to learn how printed markers allow very precise position measurement.",
+  "structure": {
+   "name": "marker array",
+   "what": "A regular array of printed markers with a given diameter and period, usable on or inside printed structures.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4246680409",
+  "relevance": "context",
+  "topics": [
+   "review or tutorial"
+  ],
+  "summary": "Introduces a feature issue on the two-way link between optics and 3D printing, covering new photoresists and printing methods and the micro-optics, metamaterials and micro-robots they enable.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2401018921",
+  "relevance": "context",
+  "topics": [
+   "micro-optics",
+   "simulation and machine learning"
+  ],
+  "summary": "Proposes a graded-index extractor designed with transformation optics to couple light out of LEDs in a single pass at all angles, with beam expansion possible by truncation.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4406767035",
+  "relevance": "made-with",
+  "topics": [
+   "micro-optics",
+   "terahertz and other applications"
+  ],
+  "summary": "Presents a protocol that selects spectral regions for a few detectors and uses a custom micro-optical element to route them into fibers. A demonstrator element was tested with white light and improved the identification of single amino acids.",
+  "learn": "Read this to learn how a printed refractive element can sort spectral regions into fibers.",
+  "structure": {
+   "name": "spectral-routing micro-optical element",
+   "what": "A refractive element whose shape follows from Snell's law that guides rays of each spectral region onto the entrance of a separate optical fiber.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W7171379850",
+  "relevance": "core",
+  "topics": [
+   "resists and materials",
+   "micro-optics",
+   "dose, proximity and kinetics"
+  ],
+  "summary": "Sets up two-photon grayscale lithography for silica glass microstructures using a POSS-based resist and a routine that finds the grayscale parameters of a custom resist. The printed glass shows resonators with good quality factors and smooth optics.",
+  "learn": "Read this to learn how grayscale lithography is adapted to a new glass-forming resist.",
+  "structure": {
+   "name": "silica glass microstructures",
+   "what": "Mechanical resonators, optical components and diffractive patterns of silica glass made from a printed POSS resist.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "> 1 000",
+    "what": "quality factor of mechanical resonators"
+   },
+   {
+    "value": "< 3 nm",
+    "what": "roughness of optical components"
+   }
+  ],
+  "modules": [
+   5,
+   8,
+   13
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W7162660754",
+  "relevance": "core",
+  "topics": [
+   "speed and parallel writing",
+   "method and physics"
+  ],
+  "summary": "Proposes encoding a 3D object in one femtosecond pulse through a computer-generated hologram, so that the pulse exposes the entire structure at once. This is presented as a route to mass fabrication.",
+  "learn": "Read this to learn the idea of printing a whole 3D structure with a single holographic pulse.",
+  "structure": null,
+  "numbers": [
+   {
+    "value": "100,000,000,000×",
+    "what": "peak print rate relative to existing techniques"
+   }
+  ],
+  "modules": [
+   1,
+   15
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4401005592",
+  "relevance": "context",
+  "topics": [
+   "metals",
+   "method and physics"
+  ],
+  "summary": "Analyzes by electron microscopy single-crystalline ZnO lines made by photothermal continuous-wave laser printing from a DMSO-based ink. The crystal lattice rotates along the writing direction at low speed and power.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W7208718722",
+  "relevance": "made-with",
+  "topics": [
+   "micro-optics",
+   "simulation and machine learning"
+  ],
+  "summary": "Designs a depth-of-field-extending phase mask together with a deconvolution algorithm by end-to-end learning, manufactures it with a commercial 3D nanoprinter and demonstrates defocus-insensitive imaging.",
+  "learn": "Read this to learn how a learned optical element is made by printing.",
+  "structure": {
+   "name": "defocus-insensitive phase mask",
+   "what": "A printed phase mask inserted into a microscope so that the point spread function barely depends on object position.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W7234992174",
+  "relevance": "core",
+  "topics": [
+   "resists and materials"
+  ],
+  "summary": "Synthesizes diketone-functionalized [2.2]paracyclophanes and tests them as photoinitiators in PETA formulations for two-photon printing. Four derivatives printed benchmark structures.",
+  "learn": "Read this to learn how new photoinitiator scaffolds are screened for two-photon printing.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   5
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W7203696466",
+  "relevance": "core",
+  "topics": [
+   "simulation and machine learning",
+   "dose, proximity and kinetics"
+  ],
+  "summary": "Introduces inverse design of 3D nanophotonic devices with a differentiable model of the direct-laser-writing process, so that fabrication effects such as the proximity effect are precompensated or even exploited.",
+  "learn": "Read this to learn how the writing process can be built into the design of a device.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   10,
+   8
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W7220650233",
+  "relevance": "made-with",
+  "topics": [
+   "resists and materials"
+  ],
+  "summary": "Programs the cycloreversion kinetics of endo and exo Diels-Alder isomers in crosslinked networks and prints mono- and multimaterial microstructures by multiphoton printing that degrade stepwise at different temperatures.",
+  "learn": "Read this to learn how thermally reversible chemistry gives printed structures staged degradation.",
+  "structure": {
+   "name": "stepwise degradable microstructure",
+   "what": "Mono- or multimaterial multiphoton-printed microstructures containing thermolabile Diels-Alder motifs that degrade in temperature-selective steps.",
+   "dimensions": null
+  },
+  "numbers": [
+   {
+    "value": "70 °C",
+    "what": "temperature of the selectivity window"
+   }
+  ],
+  "modules": [
+   5
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W7150973841",
+  "relevance": "context",
+  "topics": [
+   "metals",
+   "dose, proximity and kinetics"
+  ],
+  "summary": "Uses two co-focused continuous-wave lasers to measure temperature and growth dynamics in photothermal ZnO printing from a liquid ink on a heated silicon film.",
+  "learn": null,
+  "structure": null,
+  "numbers": [
+   {
+    "value": "about 113 degrees Celsius",
+    "what": "temperature increase at 1 mW laser power at 405 nm"
+   },
+   {
+    "value": "1 µs",
+    "what": "range of fast temperature rise and decay"
+   }
+  ],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W7172393173",
+  "relevance": "made-with",
+  "topics": [
+   "resists and materials",
+   "terahertz and other applications"
+  ],
+  "summary": "Prints an oxygen-sensing composite ink of flavin nanoparticles, acrylate crosslinker and photoinitiator whose fluorescence depends on the redox state of the flavin. Sensitivity is tuned by concentration and thickness.",
+  "learn": "Read this to learn how a functional nanoparticle ink is used for a printable sensor.",
+  "structure": {
+   "name": "flavin oxygen-sensing composite",
+   "what": "A 2D or 3D printed composite of zirconyl flavin mononucleotide nanoparticles in an acrylate network.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   5
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W7212160895",
+  "relevance": "core",
+  "topics": [
+   "review or tutorial",
+   "method and physics"
+  ],
+  "summary": "A review of ultrafast-laser nanoscale 3D additive manufacturing; the abstract is empty, so only the title is known.",
+  "learn": "Read this to learn the state of ultrafast-laser nanoscale 3D additive manufacturing.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   1
+  ],
+  "basis": "title"
+ },
+ {
+  "openalex": "W4391050799",
+  "relevance": "context",
+  "topics": [
+   "review or tutorial"
+  ],
+  "summary": "Editorial for a special issue of an excellence cluster on 3D additive manufacturing toward the nanometer scale, listing contributions on digital design, materials, characterization, and engineering and life-science applications.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2225654130",
+  "relevance": "made-with",
+  "topics": [
+   "mechanical, acoustic and thermal metamaterials"
+  ],
+  "summary": "Designs 3D auxetic structures with negative Poisson's ratio by finite-element simulation and fabricates samples by direct laser writing. The samples are well structured and follow the blueprint over the whole structure.",
+  "learn": "Read this to learn how direct laser writing is used to make auxetic mechanical metamaterials.",
+  "structure": {
+   "name": "auxetic polymer metamaterial",
+   "what": "Three-dimensional structured polymer lattices designed for negative Poisson's ratio.",
+   "dimensions": "tens of micrometers to 0.3 millimeters"
+  },
+  "numbers": [
+   {
+    "value": "0.3 millimeters",
+    "what": "upper sample size"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2139587876",
+  "relevance": "not-dlw",
+  "topics": [
+   "quantum and integrated photonics"
+  ],
+  "summary": "Discusses whether coherent control four-wave-mixing experiments show control of carrier density in bulk GaAs.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W35869891",
+  "relevance": "not-dlw",
+  "topics": [
+   "terahertz and other applications"
+  ],
+  "summary": "Case report of back pain in a patient with ulcerative colitis and sclerosing cholangitis.",
+  "learn": null,
+  "structure": null,
+  "numbers": [],
+  "modules": [],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2081324846",
+  "relevance": "core",
+  "topics": [
+   "speed and parallel writing",
+   "micro-optics"
+  ],
+  "summary": "Demonstrates fast diffraction-limited direct laser writing with pivoted galvo mirrors, with stitching of scan fields, to fabricate diffractive and refractive micro-optics over large areas.",
+  "learn": "Read this to learn how galvo scanning and stitching speed up writing of micro-optics.",
+  "structure": {
+   "name": "diffractive and refractive micro-optical elements",
+   "what": "Large-area micro-optics written with galvo mirrors and stitched scan fields.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   7,
+   15
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W1493652381",
+  "relevance": "made-with",
+  "topics": [
+   "micro-optics",
+   "optical metamaterials"
+  ],
+  "summary": "Designs polymer cloaks by transformation optics, fabricates them by 3D direct laser writing and measures them for gold-wire contacts on a silicon wafer, finding reduced shadowing.",
+  "learn": "Read this to learn how a cloak for a solar-cell contact is printed.",
+  "structure": {
+   "name": "contact cloak",
+   "what": "A polymer cloak covering a gold-wire contact on a silicon wafer, designed by transformation optics.",
+   "dimensions": "20 μm wide gold wire"
+  },
+  "numbers": [
+   {
+    "value": "90%",
+    "what": "reduction of contact shadowing"
+   },
+   {
+    "value": "20 μm",
+    "what": "width of gold-wire contacts"
+   }
+  ],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2588487141",
+  "relevance": "core",
+  "topics": [
+   "review or tutorial",
+   "method and physics"
+  ],
+  "summary": "A book chapter on 3D optical laser lithography; the abstract is empty, so only the title is known.",
+  "learn": "Read this to learn an overview of 3D optical laser lithography.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   1
+  ],
+  "basis": "title"
+ },
+ {
+  "openalex": "W3133708047",
+  "relevance": "core",
+  "topics": [
+   "resists and materials",
+   "speed and parallel writing"
+  ],
+  "summary": "Describes a printing chamber with a quasi-static electric field that aligns the director of liquid-crystal elastomer resist voxel by voxel, so alignment is frozen in during polymerization and hetero-microstructures result.",
+  "learn": "Read this to learn how local field control sets molecular alignment in each printed voxel.",
+  "structure": {
+   "name": "liquid-crystal elastomer hetero-microstructure",
+   "what": "A 3D microstructure whose voxels have different liquid-crystal director orientations set by the applied field.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   5,
+   3
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W4285330241",
+  "relevance": "core",
+  "topics": [
+   "speed and parallel writing",
+   "review or tutorial"
+  ],
+  "summary": "A book chapter on parallelizing direct laser writing; the abstract is empty, so only the title is known.",
+  "learn": "Read this to learn how direct laser writing is parallelized.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   15
+  ],
+  "basis": "title"
+ },
+ {
+  "openalex": "W2080202140",
+  "relevance": "made-with",
+  "topics": [
+   "cells and biology",
+   "resists and materials"
+  ],
+  "summary": "Uses two-photon-triggered cycloaddition of functional dienophiles onto photoenol-silanized 3D microscaffolds to control protein binding and cell attachment spatially.",
+  "learn": "Read this to learn how scaffold surface chemistry is set in 3D for cell culture.",
+  "structure": {
+   "name": "microscaffold with patterned surface chemistry",
+   "what": "A 3D microscaffold silanized with photoactivatable dienes and patterned with functional molecules.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2071847257",
+  "relevance": "core",
+  "topics": [
+   "resolution and STED",
+   "dose, proximity and kinetics"
+  ],
+  "summary": "Combines direct laser writing with a depletion beam and tailored depletion foci to make polymer structures with sub-diffraction features, analyzes how linewidth scales with depletion power and compares two photoinitiators.",
+  "learn": "Read this to learn how depletion narrows the written line below the diffraction limit.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   13,
+   3
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W3084645958",
+  "relevance": "made-with",
+  "topics": [
+   "quantum and integrated photonics",
+   "micro-optics"
+  ],
+  "summary": "Presents direct-laser-written coupling structures that connect nanophotonic circuits to fibers over a wide bandwidth, shown at telecom and visible wavelengths.",
+  "learn": "Read this to learn how printed couplers connect chips and fibers.",
+  "structure": {
+   "name": "fiber-to-chip coupler",
+   "what": "A direct-laser-written structure coupling light between an optical fiber and a nanophotonic circuit.",
+   "dimensions": null
+  },
+  "numbers": [],
+  "modules": [
+   14
+  ],
+  "basis": "abstract"
+ },
+ {
+  "openalex": "W2612776356",
+  "relevance": "core",
+  "topics": [
+   "review or tutorial",
+   "metals"
+  ],
+  "summary": "Reviews recent 3D laser nanoprinting progress, including dip-in shell-written masters for freeform surfaces and multi-material bio-scaffolds.",
+  "learn": "Read this to learn an overview of 3D laser nanoprinting for photonics.",
+  "structure": null,
+  "numbers": [],
+  "modules": [
+   1,
+   9
+  ],
+  "basis": "abstract"
+ }
+]

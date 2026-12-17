@@ -1,0 +1,212 @@
+# Handover: how to continue this work
+
+This file is for the agent (or person) who takes over. It says what the owner asked for, what
+exists, what is running, what comes next and how to do it. **Keep it true:** when you finish
+something, tick it off in [the work queue](#5-the-work-queue) and change the "state" line below.
+
+State: 2026-12-17 18:10 UTC. Live site unchanged since commit `5779f9e` on `main`. All new work
+is on the branch `next` (this file too).
+
+## 1. What the owner asked for
+
+The owner is Alaa (GitHub `AlaaPh`), who works with direct laser writing in the group of Georg
+von Freymann (RPTU Kaiserslautern-Landau). The requests, in their words, newest last:
+
+1. "Ghe website ist primitive and bit stupid make it better" (done, live).
+2. "Inwant to make it fancy. And i want it scientifically correct" (done, live).
+3. "We need to work on the animation, it look very primitive. We also want to work on the
+   interactive animations. Youbare allownd to make changes . This should be the ultimate guide
+   for learning directly as a writing. You also need to depend on the papers published by Age
+   von Freimann and Christina Jurg, Julian Hering, Eric Weiler, and all the papers from KIT that
+   works on this system and developed it to make the ultimate data source and the ultimate
+   dashboard and the ultimate training platform that would help anyone that begins with this to
+   be an expert. You can also show cases when you want to create animation structures that are
+   already done by the group. It looks good that way. You can also make an interactive platform
+   when you can use language like Describe and animate how it works. Describe is a scripting
+   language used by Nanoscribe that make you code structures where you code points in 3D space
+   and kind of connect them, and the variables are defined by putting a $sign and defining the
+   variables. So you can also use this kind of interaction to make people create structures and
+   then print them in fully simulated way and learn all the physics behind it and the
+   technology." (**in progress: this is the job**)
+4. "Also make sure another agent can continue your work make file that can take care of that."
+   (this file)
+
+How the names were resolved (confirmed in the OpenAlex database): AG von Freymann = the group of
+**Georg von Freymann**; **Christina Jörg**; **Julian Hering** (also Hering-Stratemeier);
+**Erik Hagen Waller**. KIT = the group of **Martin Wegener** in Karlsruhe. "Describe" =
+**DeScribe**, Nanoscribe's program; the language it edits is **GWL**.
+
+## 2. Where everything is
+
+| What | Where |
+| --- | --- |
+| Repository | `AlaaPh/Weihnachten` on GitHub, public |
+| Live site | https://alaaph.github.io/Weihnachten/ (built from `main` by `.github/workflows/site.yml` on every push to `main`) |
+| Work branch | `next` (pushing to it builds nothing; merge into `main` to go live) |
+| Rules for agents in this repo | `AGENTS.md` (read it; the section on physics that must stay right is binding) |
+| The course | `index.html`, `modules/NN-name/index.html` (18 modules), `assets/style.css`, `assets/common.js`, `assets/home.js` |
+| 3D stage | `assets/stage3d.js`, reference `assets/ENGINE.md`, demo `tools/demo/stage3d.html`, three.js bundled in `assets/vendor/` |
+| Charts | `assets/plot.js`, reference `assets/PLOT.md`, demo `tools/demo/plot.html` |
+| GWL research | `data/gwl.json` (147 commands, fact-checked; use `teaching_subset` and `do_not_implement_yet`) |
+| Print lab (being built) | `assets/lab/` (gwl.js, sim.js, player.js, lab.js, lessons.js and their .md files), `lab/index.html`, tests in `tools/lab/` |
+| Literature pipeline | `tools/lit/` (authors.py, harvest.py, select.py, crossref.py), results in `data/lit/` |
+| Checks | `python3 tools/check.py`, `node tools/qa/pages.js`, `node tools/qa/view.js <page> dark 1280` |
+| Briefs given to the builder agents | `tools/handover/workflows/*.js` (the full specifications, as workflow scripts) |
+
+Commits in this repository are made as `Alaa Bayazeed <79196565+AlaaPh@users.noreply.github.com>`,
+with no co-author line and no session line. Never force-push. Never edit or commit `board.html`
+(GitHub builds it). No secrets, no personal data in any file: the repository is public.
+
+## 3. What exists and how sure we are of it
+
+**Live on `main` (checked in a browser, 19 pages in four layouts, no errors):** the redesigned
+course, the physics corrections with 14 sources on the home page. Not yet proofread by an expert,
+and the page says so.
+
+**On `next`, finished but not reviewed by a second agent:**
+
+* The 3D stage. Its builder ran 42 behaviour checks (also without WebGL, with reduced motion, on
+  a 360 px touch screen). Open doubts, from its builder: speed was only measured in the slow
+  software renderer; three numbers in the demo were written from memory and must be checked
+  before a module quotes them (working distance 0.19 mm for 63x/1.4 oil, 2 mm for 20x/0.5 air,
+  lattice constant and pitch 2 µm for the gold helices of Gansel et al., Science 325, 1513, 2009).
+* The chart helper. Checked in 1386 automatic pictures for overlapping labels. Open doubt: a
+  vertical swipe over a chart on a real phone was not tried.
+* `data/gwl.json`. Fact-checked by a second agent (241 of 260 entries matched their sources, 19
+  corrected, 37 invented example lines removed). **Nanoscribe's own command reference could not
+  be opened** (needs a login), so 86 of 147 command meanings rest on one source, and the file
+  lists 25 open questions. The simulator must say "check this on your machine" where the file
+  says so.
+
+**Literature (verified bibliographic data):** OpenAlex lists 1190 works of von Freymann, Jörg,
+Hering, Waller and Wegener; 378 are about direct laser writing (143 with the von Freymann group,
+283 with Wegener, 48 with both). 360 of 362 DOIs were found at Crossref with a matching title.
+The files with publisher abstracts are **not** in the repository on purpose; re-create them with
+the pipeline (section 6).
+
+**Being built when this was written (may be half-finished on disk; look before you trust):**
+
+* `assets/lab/gwl.js` (GWL interpreter), `assets/lab/sim.js` (print physics), then
+  `assets/lab/player.js` (embeddable 3D player), then the print lab page. Brief:
+  `tools/handover/workflows/dlw-print-engine.js`. Each part has tests in `tools/lab/`.
+* Own-words library entries for the 378 papers: `data/lit/work/batch-N.out.json`. Brief:
+  `tools/handover/workflows/dlw-library-summaries.js`.
+
+## 4. The plan
+
+The site gets five parts, all in the same look, all working offline from `file://`:
+
+1. **Course**: the 18 modules. Their animations are rebuilt on the 3D stage. Most of them become
+   **real print jobs shown in the embedded player** ("open this job in the print lab"): modules
+   1, 3, 4, 5, 7, 8, 10, 11, 12, 13, 14, 15. Hand-made scenes for 2 (one-photon against
+   two-photon absorption), 6 (the setup), 9 (the three objective configurations; scene (b) of the
+   stage demo is the start). 16, 17, 18 need no 3D.
+2. **Print lab** (`lab/`): type GWL, watch it printed in 3D with dose, threshold, proximity and
+   development, get a report; ten lessons.
+3. **Showcase** (`showcase/`): structures made by the von Freymann group and at KIT, each as an
+   original 3D model with its citation and a script that opens in the print lab. Never copy a
+   figure; redraw from the dimensions the paper states.
+4. **Data** (`dashboard/`): resists, objectives, machines, typical recipes, calculators (voxel,
+   resolution, dose, writing time, field and stitching), every number with its source.
+5. **Library** (`library/`): the papers, searchable, with own-words summaries, grouped by topic
+   and linked to the modules they support.
+
+Rules that apply to all of it:
+
+* **Never invent** a fact, a number or a citation. Bibliographic data comes from OpenAlex and
+  Crossref by script; numbers from a paper are quoted with where they stand. Summaries are in our
+  own words. Abstracts and figures are not copied.
+* The print lab is a **teaching subset of GWL with a simplified physical model**, and says so.
+  It is not Nanoscribe's software; no logos.
+* Data files are shipped as `.js` (a classic script that sets `window.DLW_DATA.name`), because
+  `fetch()` of a local file fails under `file://`.
+* New top-level pages must be added to: the navigation in `assets/common.js`, the copy list in
+  `.github/workflows/site.yml` (it copies only the folders it names), `tools/check.py` and
+  `tools/browser_check.py` (they know only the modules), and `tools/qa/pages.js` (already knows
+  `lab`, `showcase`, `dashboard`, `library`).
+
+## 5. The work queue
+
+Tick off and add notes here. Order matters: later items build on earlier ones.
+
+- [x] 3D stage and chart helper built, documented, demo pages
+- [x] GWL researched and fact-checked (`data/gwl.json`)
+- [x] Publication lists harvested, filtered, DOIs checked
+- [ ] Print engine: `gwl.js` + tests, `sim.js` + tests + `MODEL.md`, `player.js` + `PLAYER.md` + demo, lab page + lessons
+- [x] Library entries for the 378 papers, merged and tested by `tools/lit/merge.py` into `data/papers.json` and `data/papers.js`: 355 papers (22 were not about DLW, 1 publisher's note; 4 figures dropped because they did not stand literally in the abstract; 3 summaries rewritten by hand in `data/lit/overrides.json`)
+- [ ] Library page `library/index.html` with navigation, deploy list and checks for the new top-level pages (brief: `tools/handover/workflows/dlw-library-page.js`)
+- [ ] Independent review of the 3D stage and the chart helper (it was cut off twice), then fixes
+- [ ] Independent review of the print engine: the language against `data/gwl.json`, the physics against `assets/lab/MODEL.md` and the modules, the page in a browser at 1280 and 390 px; then fixes
+- [ ] Full texts: 139 key papers selected (`selected.json`: all group articles, KIT's 45 most cited method papers and 30 most cited structures); only 52 could be downloaded as open access (`tools/lit/fetch_fulltext.py`, `fetch_more.py`), the rest refuse automated downloads. Readers extract facts with verbatim quotes from those 52 (brief: `tools/handover/workflows/dlw-deep-reading.js`); `tools/lit/verify_facts.py` keeps only facts whose quote stands in the text and writes `data/facts.json`. **Still missing as full text: most of the group's own method papers** (Optics Express 2012, 2013, 2016; Adv. Opt. Mater. 2015 "Three-Dimensional µ-Printing"; the calibration papers) and KIT classics (gold helix 2009, cloak 2010, dip-in 2012, STED 2012). The owner could supply those PDFs to a session (not to the public repository).
+- [ ] Deep reading of the key papers (open-access full texts) for: structures with real dimensions (showcase), process data (resists, powers, speeds, objectives), the group's method papers (proximity, aberration and point-spread-function control, multi-focus, pre-compensation, dimensional accuracy, metals). Every number with its place in the paper; a second agent checks the numbers.
+- [ ] Module animations rebuilt (see the plan); texts adjusted where the picture changed; `python3 tools/check.py` clean
+- [ ] Showcase page, dashboard page, library page
+- [ ] Navigation, deploy list and checks extended for the new pages; preview pictures renewed (`node tools/thumbs.js`)
+- [ ] Final review (physics, browser, look), then merge `next` into `main`, check the live site, add a dated entry to `CEO.md`
+
+## 6. How to do things
+
+```bash
+git clone https://github.com/AlaaPh/Weihnachten.git && cd Weihnachten && git checkout next
+python3 tools/check.py                    # the modules and task files
+node tools/qa/pages.js                    # every page, four layouts, from disk
+node tools/qa/view.js 03-voxel dark 1280  # one full-page picture after scrolling through
+node tools/lab/test-gwl.js && node tools/lab/test-sim.js     # the print engine, once built
+```
+
+The literature pipeline (run in a scratch folder outside the repository):
+
+```bash
+python3 /path/to/repo/tools/lit/harvest.py     # OpenAlex -> harvest.json (about a minute)
+python3 /path/to/repo/tools/lit/select.py      # -> core.json and batch-N.in.json
+python3 /path/to/repo/tools/lit/crossref.py    # -> crossref.json (a few minutes)
+# readers write batch-N.out.json from batch-N.in.json (brief: dlw-library-summaries.js), then:
+python3 /path/to/repo/tools/lit/merge.py .     # -> data/papers.json, data/papers.js
+# selected.json is the list of key papers (made inline; see the work queue), then:
+python3 -I /path/to/repo/tools/lit/fetch_fulltext.py selected.json fulltext/
+python3 -I /path/to/repo/tools/lit/fetch_more.py selected.json fulltext/
+# readers write facts/<id>.json (brief: dlw-deep-reading.js), then:
+python3 -I /path/to/repo/tools/lit/verify_facts.py .   # -> data/facts.json, data/facts.js
+```
+
+Going live: merge `next` into `main` (a normal merge, no force), push, wait for the "site"
+workflow, then open the live pages and `https://alaaph.github.io/Weihnachten/browser.json`
+(the browser check of the build).
+
+Saving work: `tools/handover/autosave.sh` commits and pushes the working tree to `next` every
+ten minutes. Start it at the beginning of a session (its header says how) and stop it at the end.
+
+## 7. How the building is organised, and the usage limit
+
+The work is done by sub-agents started from workflow scripts; the scripts in
+`tools/handover/workflows/` are the briefs and can be reused (they name scratch folders of the
+session that wrote them: change those paths). Lessons paid for:
+
+* The account's usage limit allows roughly **four or five heavy builder agents per five-hour
+  window**. Three runs were cut off by it. A cut-off agent returns nothing: only files on disk
+  survive. So every brief says "save early and often", and the autosave script pushes.
+* Give each agent files of its own. Agents work in the same folder at the same time.
+* Prefer tests with numbers to looking at screenshots; pictures are expensive.
+* Bibliography by script (free), reading and judging by agents.
+* A reviewer that did not build the thing finds what the builder missed. The reviews listed in
+  the queue are owed, not optional.
+
+## 8. Doubts and open questions
+
+* Does `repeat n` run the next include n or n + 1 times? Is the fourth point column read by
+  default? What does the machine do with points that have no `Write`? (All in
+  `data/gwl.json`, key `open_questions`.) **Someone with access to DeScribe's command reference
+  could settle these in minutes.**
+* Resist presets in the simulator (threshold power, damage limit) are teaching values until the
+  deep reading of the papers gives sourced ones.
+* The "Christmas" look of the workshop was removed in the redesign; the owner has not asked for
+  it back.
+* The course has not been proofread by an expert.
+
+## 9. To start a fresh agent on this
+
+Give it this, in a session that can reach the repository `AlaaPh/Weihnachten`:
+
+> Continue the work on AlaaPh/Weihnachten. Check out the branch `next`, read `HANDOVER.md` and
+> `AGENTS.md`, look at what is on disk, then carry on with the first unticked item of the work
+> queue. Keep `HANDOVER.md` true as you go.

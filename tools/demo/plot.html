@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The charts of the course · Direct laser writing</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+/* Only what this demo page needs on top of the shared look. */
+.colour-key{list-style:none;margin:8px 0 8px;padding:0;display:flex;flex-wrap:wrap;gap:8px 26px;font-size:15.5px}
+.colour-key li{display:inline-flex;align-items:center;gap:10px}
+.colour-key svg{flex:none;border-radius:6px;background:var(--stage)}
+.formula{display:block;margin:10px 0 16px;padding:10px 16px;border-left:2px solid var(--laser);background:var(--band);border-radius:0 10px 10px 0;
+  font:400 15px/1.7 var(--mono);overflow-x:auto;white-space:nowrap}
+.animation + details.values{margin:-30px 0 44px}
+details.values{font-size:15px;color:var(--mute)}
+details.values summary{cursor:pointer;padding:8px 4px;width:max-content;max-width:100%}
+details.values summary:hover{color:var(--ink)}
+details.values .scroll{overflow-x:auto;padding:6px 4px 4px;color:var(--ink)}
+.stack canvas + canvas{margin-top:6px}
+.controls output b{color:var(--ink);font-weight:500}
+.controls label:has(input[type=checkbox]){gap:8px}
+.pointer-line{font:400 14px/1.5 var(--mono);color:var(--mute);margin:0 0 26px;padding:0 4px;min-height:3em}
+details.values + .pointer-line{margin-top:-30px}
+</style>
+</head>
+<body>
+<header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a></header>
+<main>
+  <h1>The charts of the course</h1>
+  <p class="lead">Five plots that come back in many modules, drawn with the shared chart helper <code>assets/plot.js</code>. Move a slider, point at a curve, or focus a chart and use the arrow keys. How to make such a chart is in <code>assets/PLOT.md</code>.</p>
+
+  <ul class="colour-key" aria-label="What the colours mean in every chart of the course">
+    <li><svg width="34" height="18" viewBox="0 0 34 18" aria-hidden="true"><path d="M5 9H29" stroke="#ff2e5f" stroke-width="2.5" stroke-linecap="round"/></svg>laser intensity</li>
+    <li><svg width="34" height="18" viewBox="0 0 34 18" aria-hidden="true"><path d="M5 9H29" stroke="#f2c94c" stroke-width="2.5" stroke-linecap="round"/></svg>dose in the resist</li>
+    <li><svg width="34" height="18" viewBox="0 0 34 18" aria-hidden="true"><rect x="5" y="4" width="24" height="10" rx="3" fill="#e8ebff" fill-opacity=".3" stroke="#c9ceff"/></svg>hardened polymer</li>
+    <li><svg width="34" height="18" viewBox="0 0 34 18" aria-hidden="true"><path d="M4 9H30" stroke="#9ba2c4" stroke-width="1.5" stroke-dasharray="6 4"/></svg>thresholds and limits</li>
+    <li><svg width="34" height="18" viewBox="0 0 34 18" aria-hidden="true"><path d="M5 9H29" stroke="#4ad0ba" stroke-width="2.5" stroke-linecap="round"/></svg>any further quantity</li>
+  </ul>
+
+  <h2 id="along">Along the beam: the intensity and its square</h2>
+  <p>On the optical axis the intensity of a focused beam falls off slowly, as a Lorentzian. Two-photon absorption follows the <b>square</b> of the intensity, and the square falls off much faster: it is down to half its peak 268&nbsp;nm from the focus, where the intensity itself is still at 71&nbsp;%. The resist hardens where the dose is above its threshold, so only a short stretch around the focus turns solid.</p>
+  <span class="formula">I(z) = I<sub>0</sub> / (1 + z²/z<sub>R</sub>²) &nbsp;·&nbsp; hardened length = 2 z<sub>R</sub> √(P/P<sub>th</sub> − 1) &nbsp;·&nbsp; z<sub>R</sub> = 416 nm</span>
+  <div class="animation">
+    <canvas id="along-plot"></canvas>
+    <div class="controls">
+      <label>Laser power <input id="along-power" type="range" min="100" max="220" value="130" step="1"> <span id="along-power-val"></span></label>
+      <output id="along-out" for="along-power"></output>
+    </div>
+  </div>
+  <details class="values"><summary>The curves as a table</summary><div class="scroll" id="along-table"></div></details>
+  <p>Both curves are scaled to their own peak. The Lorentzian is the textbook form for a Gaussian beam; a real focus at NA&nbsp;1.4 is not exactly Gaussian, and 416&nbsp;nm is an effective Rayleigh length that makes the two-photon focus 2.7 times longer than wide, as it is measured. The threshold sits at (P<sub>th</sub>/P)² of the peak, because the dose grows with the square of the power.</p>
+
+  <h2 id="across">Across a line: the dose against the threshold</h2>
+  <p>Across the focus the intensity is a Gaussian with the radius w<sub>0</sub>&nbsp;=&nbsp;238&nbsp;nm (a focus 280&nbsp;nm wide at half its height). The two-photon dose is its square, a Gaussian that is narrower by √2. A line is as wide as the part of this profile above the threshold, so just above the threshold it is far narrower than the focus, and there a small change of power changes the width a lot.</p>
+  <span class="formula">D(x) = D<sub>0</sub> exp(−4 x²/w<sub>0</sub>²) &nbsp;·&nbsp; D<sub>0</sub>/D<sub>th</sub> = (P/P<sub>th</sub>)² &nbsp;·&nbsp; line width = w<sub>0</sub> √ln(D<sub>0</sub>/D<sub>th</sub>)</span>
+  <div class="animation">
+    <canvas id="across-plot"></canvas>
+    <div class="controls">
+      <label>Laser power <input id="across-power" type="range" min="80" max="180" value="130" step="1"> <span id="across-power-val"></span></label>
+      <output id="across-out" for="across-power"></output>
+    </div>
+  </div>
+  <details class="values"><summary>The curve as a table</summary><div class="scroll" id="across-table"></div></details>
+
+  <h2 id="lines">Seven lines: the doses add up</h2>
+  <p>The resist adds up what it receives. The dose of a line reaches further than the part that hardens, so between two lines the skirts of both overlap. Bring the lines closer and the dose in the gaps climbs; when it passes the threshold the lines run together into one block. In this simple model (the resist forgets nothing, and nothing diffuses) the dip between two lines disappears altogether at w<sub>0</sub>/√2&nbsp;=&nbsp;168&nbsp;nm; the full diffraction calculation gives λ/(2√2&nbsp;NA), about 200&nbsp;nm at 780&nbsp;nm and NA&nbsp;1.4.</p>
+  <span class="formula">D(x) = D<sub>0</sub> Σ<sub>i</sub> exp(−4 (x − x<sub>i</sub>)²/w<sub>0</sub>²) &nbsp;·&nbsp; seven lines, x<sub>i</sub> = i · spacing</span>
+  <div class="animation">
+    <canvas id="lines-plot"></canvas>
+    <div class="controls">
+      <label>Spacing <input id="lines-spacing" type="range" min="100" max="600" value="300" step="5"> <span id="lines-spacing-val"></span></label>
+      <label>Laser power <input id="lines-power" type="range" min="105" max="130" value="120" step="1"> <span id="lines-power-val"></span></label>
+      <output id="lines-out" for="lines-spacing lines-power"></output>
+    </div>
+  </div>
+  <details class="values"><summary>The curves as a table</summary><div class="scroll" id="lines-table"></div></details>
+
+  <h2 id="voxel">One exposure: the size of the voxel</h2>
+  <p>A single exposure hardens a voxel. Its width follows from the Gaussian across the focus and its length from the Lorentzian along it, and both depend only on the ratio of the dose to the threshold dose. On a logarithmic dose axis the width grows gently, the length faster: the more dose, the more elongated the voxel. The lower chart shows the aspect ratio; at the threshold it is √2&nbsp;z<sub>R</sub>/w<sub>0</sub>&nbsp;=&nbsp;2.47.</p>
+  <span class="formula">width = w<sub>0</sub> √ln R &nbsp;·&nbsp; length = 2 z<sub>R</sub> √(√R − 1) &nbsp;·&nbsp; R = D/D<sub>th</sub> = (P/P<sub>th</sub>)² · t/t<sub>0</sub></span>
+  <div class="animation">
+    <div class="stack">
+      <canvas id="voxel-plot"></canvas>
+      <canvas id="aspect-plot"></canvas>
+    </div>
+    <div class="controls">
+      <label>Laser power <input id="voxel-power" type="range" min="80" max="200" value="120" step="1"> <span id="voxel-power-val"></span></label>
+      <label>Exposure time <input id="voxel-time" type="range" min="-20" max="20" value="0" step="1"> <span id="voxel-time-val"></span></label>
+      <output id="voxel-out" for="voxel-power voxel-time"></output>
+    </div>
+  </div>
+  <details class="values"><summary>The curves as a table</summary><div class="scroll" id="voxel-table"></div></details>
+  <p>The voxel law is from Serbin et al., Opt. Lett. 28, 301 (2003). P<sub>th</sub> is the power that just reaches the threshold in the exposure time t<sub>0</sub>: half the time needs √2 times the power. A real resist has an upper limit too: with too much dose it boils and bursts, which this model does not show.</p>
+
+  <h2 id="layer">A whole layer: one photon against two</h2>
+  <p>Write a whole layer, line beside line, and ask what the layers above and below receive. The power of the beam is the same in every plane it crosses (the resist absorbs very little of it), so with ordinary one-photon absorption every layer would receive the same dose: no selection in depth at all. The two-photon dose of a plane goes with the power squared divided by the area of the beam in that plane, and that falls off as a Lorentzian. The dots are the neighbouring layers of a print. Bring them closer, and each receives more of the dose that was meant for the layer in the focus.</p>
+  <span class="formula">one photon: ∫ I dA = P &nbsp;·&nbsp; two photons: ∫ I² dA = P²/(π w(z)²) ∝ 1/(1 + z²/z<sub>R</sub>²)</span>
+  <div class="animation">
+    <canvas id="layer-plot"></canvas>
+    <div class="controls">
+      <label>Layer distance <input id="layer-distance" type="range" min="100" max="1000" value="300" step="10"> <span id="layer-distance-val"></span></label>
+      <label><input id="layer-one" type="checkbox" checked> one photon</label>
+      <button id="layer-zoom" type="button">Closer</button>
+      <output id="layer-out" for="layer-distance"></output>
+    </div>
+  </div>
+  <details class="values"><summary>The curves as a table</summary><div class="scroll" id="layer-table"></div></details>
+  <p id="layer-hover" class="pointer-line">Point at the chart, or tap it: this line shows what plot.onHover reports.</p>
+  <p>This is the reason for two photons, and it is also a warning. The Lorentzian has long skirts: a filled layer 300&nbsp;nm away still receives two thirds of the dose, far more than a single line or a single voxel leaves behind there. This is one reason why blocks need less power than fine lines, and why the underside of an overhang grows thicker than planned. For a real focus at NA&nbsp;1.4 the Gaussian beam is only a model, and z<sub>R</sub>&nbsp;=&nbsp;416&nbsp;nm is the effective value used throughout the course.</p>
+</main>
+<footer class="site"><span>Demo of the chart helper <code>assets/plot.js</code></span><span><a href="../../index.html">All modules</a></span></footer>
+
+<script src="../../assets/common.js"></script>
+<script src="../../assets/plot.js"></script>
+<script>
+// Five charts made with assets/plot.js. Each block below is one chart: Plot.create, the parts of
+// the chart, and a function show() that the sliders call. The reference is assets/PLOT.md.
+//
+// The two lengths of the focus this course uses everywhere (module 3):
+const W0 = 238;   // nm: the 1/e² radius of the intensity across the focus (280 nm wide at half its height)
+const ZR = 416;   // nm: the effective Rayleigh length along the beam
+const size = { aspect: 0.5, minHeight: 300, maxHeight: 430 };
+const nm = (v) => Math.round(v) + " nm";
+const times = (v) => v.toFixed(2) + " ×";
+const slider = (id, run) => { const el = document.getElementById(id); el.addEventListener("input", run); return el; };
+const put = (id, text) => { document.getElementById(id).textContent = text; };
+const table = (id, plot, rows) => document.getElementById(id).append(plot.table(rows));
+
+// ------------------------------------------------------------------ 1. along the beam
+(function () {
+  const lorentz = (z) => 1 / (1 + (z * z) / (ZR * ZR));
+  const power = slider("along-power", show);
+  const plot = Plot.create(document.getElementById("along-plot"), Object.assign({
+    x: { label: "Position along the optical axis", short: "Position z", unit: "nm", min: -1500, max: 1500 },
+    y: { label: "Intensity and its square, each scaled to its peak", short: "Scaled to the peak", min: 0, max: 1.14 },
+    label: "Intensity and squared intensity along the optical axis of a focus, each scaled to its peak. The squared " +
+      "intensity is narrower. A dashed threshold cuts it, and the stretch above the threshold is shaded: it hardens.",
+  }, size));
+  plot.band(0, 0, { name: "hardened", label: "hardens", color: "white" })
+    .curve(lorentz, { name: "I", label: "intensity I", color: "laser" })
+    .curve((z) => lorentz(z) ** 2, { name: "I2", label: "its square I²", color: "dose", fill: true })
+    .hline(1, { name: "threshold", label: "threshold" })
+    .span(0, 0, 0.05, { name: "length", label: "" });
+
+  function show(e) {
+    const p = Number(power.value) / 100;                    // power in units of the threshold power
+    const level = 1 / (p * p);                              // the threshold, as a part of the peak of I²
+    const half = ZR * Math.sqrt(Math.max(0, p - 1));        // I² = level at z = ± z_R sqrt(P/P_th − 1)
+    const animate = !!e;
+    plot.set("threshold", level, { animate })
+      .set("hardened", [-half, half], { animate, hidden: half === 0 })
+      .set("length", [-half, half, 0.05], { animate, label: nm(2 * half), hidden: half === 0 });
+    put("along-power-val", times(p) + " threshold");
+    put("along-out", half ? "threshold at " + Math.round(level * 100) + " % of the peak · hardened length " + nm(2 * half)
+      : "the peak just touches the threshold: nothing hardens");
+  }
+  show();
+  table("along-table", plot, 13);
+})();
+
+// ------------------------------------------------------------------ 2. across a line
+(function () {
+  const power = slider("across-power", show);
+  const profile = (ratio) => (x) => ratio * Math.exp((-4 * x * x) / (W0 * W0));
+  const plot = Plot.create(document.getElementById("across-plot"), Object.assign({
+    x: { label: "Distance from the centre of the line", short: "Distance x", unit: "nm", min: -450, max: 450 },
+    y: { label: "Dose, in units of the threshold dose", short: "Dose ÷ threshold", min: 0, max: 3.5 },
+    label: "The two-photon dose across a written line, a Gaussian, in units of the threshold dose. " +
+      "The part above the dashed threshold hardens: its width is the width of the line.",
+  }, size));
+  plot.band(0, 0, { name: "hardened", label: "hardens", color: "white" })
+    .curve(profile(1), { name: "dose", label: "dose of one line", short: "dose", color: "dose", fill: true })
+    .hline(1, { name: "threshold", label: "threshold" })
+    .span(0, 0, 0.45, { name: "width", label: "" })
+    .marker(0, 1, { name: "peak", label: "", color: "dose" });
+
+  function show(e) {
+    const p = Number(power.value) / 100, ratio = p * p;      // the dose grows with the square of the power
+    const width = ratio > 1 ? W0 * Math.sqrt(Math.log(ratio)) : 0;
+    const animate = !!e;
+    plot.set("dose", profile(ratio), { animate })
+      .set("hardened", [-width / 2, width / 2], { animate, hidden: !width })
+      .set("width", [-width / 2, width / 2, 0.45], { animate, label: nm(width), hidden: !width })
+      .set("peak", [0, ratio], { animate, label: ratio.toFixed(2) + " × threshold" });
+    put("across-power-val", times(p) + " threshold");
+    // how much the width answers to the power: d(width)/dP = w0 / (p sqrt(2 ln p)), per 1 % of power
+    const perPercent = width ? (W0 / (p * Math.sqrt(2 * Math.log(p)))) * 0.01 * p : 0;
+    put("across-out", width ? "line width " + nm(width) + " · 1 % more power: +" + perPercent.toFixed(1) + " nm"
+      : "below the threshold: nothing hardens");
+  }
+  show();
+  table("across-table", plot, 13);
+})();
+
+// ------------------------------------------------------------------ 3. seven lines
+(function () {
+  const LINES = 7, HALF = 2100;
+  const spacing = slider("lines-spacing", show), power = slider("lines-power", show);
+  const one = (x) => Math.exp((-4 * x * x) / (W0 * W0));
+  const centre = (i, s) => (i - (LINES - 1) / 2) * s;
+  const sum = (s, ratio) => (x) => { let d = 0; for (let i = 0; i < LINES; i++) d += one(x - centre(i, s)); return ratio * d; };
+  const plot = Plot.create(document.getElementById("lines-plot"), Object.assign({
+    x: { label: "Position across the lines", short: "Position x", unit: "nm", min: -HALF, max: HALF },
+    y: { label: "Dose, in units of the threshold dose", short: "Dose ÷ threshold", min: 0, max: 3.7 },
+    label: "The dose of seven neighbouring lines and their sum, in units of the threshold dose. Where the sum is " +
+      "above the dashed threshold the resist hardens; the closer the lines, the higher the dose between them.",
+    legend: true,                                           // eight curves and seven bands: no room for labels at the curves
+  }, size));
+  plot.band([], { name: "hardened", label: "hardens", color: "white" });
+  for (let i = 0; i < LINES; i++) {
+    plot.curve(one, Object.assign({ name: "line" + i, color: "dose", width: 1.2, opacity: 0.5, glow: false, readout: i === 3 },
+      i === 3 ? { label: "one line alone", short: "one line" } : {}));
+  }
+  plot.curve(one, { name: "sum", label: "all seven together", short: "sum", color: "dose", fill: true, width: 2.4 })
+    .hline(1, { name: "threshold", label: "threshold", legend: true })   // in the legend: on the line there is no free place
+    .marker(0, 0, { name: "valley", color: "ink" })
+    .annotate(0, 0, "", { name: "between", leader: true, at: [0, 2] });
+
+  function show(e) {
+    const s = Number(spacing.value), p = Number(power.value) / 100, ratio = p * p;
+    const total = sum(s, ratio), bands = Plot.above(total, 1, -HALF, HALF, 1400);
+    const between = total(s / 2);                           // half way between the two lines in the middle
+    const animate = !!e;
+    for (let i = 0; i < LINES; i++) plot.set("line" + i, (x) => ratio * one(x - centre(i, s)), { animate });
+    plot.set("sum", total, { animate })
+      .set("hardened", bands, { animate })
+      .set("valley", [s / 2, between], { animate })
+      .set("between", [s / 2, between], { animate, label: between.toFixed(2) + " between two lines", at: [s / 2, Math.min(3.4, total(0) + 0.55)] });
+    put("lines-spacing-val", nm(s));
+    put("lines-power-val", times(p) + " threshold");
+    const gap = bands.length > 1 ? bands[Math.floor(bands.length / 2)][0] - bands[Math.floor(bands.length / 2) - 1][1] : 0;
+    put("lines-out", bands.length === LINES ? "seven separate lines · " + nm(gap) + " of liquid resist between them"
+      : bands.length === 1 ? "the lines have merged into one block " + nm(bands[0][1] - bands[0][0]) + " wide"
+      : bands.length + " pieces: the lines in the middle have merged");
+  }
+  show();
+  table("lines-table", plot, 15);
+})();
+
+// ------------------------------------------------------------------ 4. the voxel
+(function () {
+  const power = slider("voxel-power", show), time = slider("voxel-time", show);
+  const width = (r) => (r >= 1 ? W0 * Math.sqrt(Math.log(r)) : NaN);
+  const length = (r) => (r >= 1 ? 2 * ZR * Math.sqrt(Math.sqrt(r) - 1) : NaN);
+  const aspect = (r) => (r > 1.0005 ? length(r) / width(r) : r >= 1 ? (Math.SQRT2 * ZR) / W0 : NaN);
+  const dose = { label: "Dose, in units of the threshold dose", short: "Dose ÷ threshold", min: 0.5, max: 20, log: true };
+  const plot = Plot.create(document.getElementById("voxel-plot"), {
+    x: Object.assign({}, dose, { label: "" }),              // the chart below carries the title of the shared x-axis
+    y: { label: "Size of the voxel", unit: "nm", min: 0, max: 1700 },
+    aspect: 0.42, minHeight: 290, maxHeight: 360,
+    label: "Width and length of a voxel against the dose in units of the threshold dose, on a logarithmic axis. " +
+      "Both start at zero at the threshold; the length grows faster than the width.",
+  });
+  plot.vline(1, { name: "threshold", label: "threshold", short: "" })   // no room for this label on a phone
+    .vline(1, { name: "here", dash: false, color: "ink", width: 1, label: "this exposure" })
+    .curve(length, { name: "length", label: "length, along the beam", short: "length", color: "polymer" })
+    .curve(width, { name: "width", label: "width", color: "white" })
+    .marker(1, 0, { name: "dot-length", color: "polymer", label: "" })
+    .marker(1, 0, { name: "dot-width", color: "white", label: "" });
+  const ratioPlot = Plot.create(document.getElementById("aspect-plot"), {
+    x: dose, y: { label: "Aspect ratio: length ÷ width", short: "Length ÷ width", min: 2, max: 4 },
+    height: 200,
+    label: "The aspect ratio of the voxel, length divided by width, against the dose. It starts at 2.47 at the threshold and grows with the dose.",
+  });
+  ratioPlot.vline(1, { name: "threshold" })
+    .vline(1, { name: "here", dash: false, color: "ink", width: 1 })
+    .hline((Math.SQRT2 * ZR) / W0, { name: "limit", label: "2.47 at the threshold", short: "2.47", at: "right" })
+    .curve(aspect, { name: "aspect", label: "length ÷ width", short: "ratio", color: "teal", format: (v) => v.toFixed(2) })
+    .marker(1, 2.47, { name: "dot", color: "teal", label: "" });
+  Plot.link([plot, ratioPlot]);                             // the same margins and one crosshair for both charts
+
+  function show(e) {
+    const p = Number(power.value) / 100, t = Math.pow(2, Number(time.value) / 10);   // 0.25 to 4 times t0
+    const r = p * p * t, solid = r > 1, animate = !!e;
+    const x = Math.max(r, 0.5);
+    plot.set("here", x, { animate, hidden: r < 0.5 })           // far below the threshold it is off the scale
+      .set("dot-length", [x, solid ? length(r) : 0], { animate, hidden: !solid, label: solid ? nm(length(r)) : "" })
+      .set("dot-width", [x, solid ? width(r) : 0], { animate, hidden: !solid, label: solid ? nm(width(r)) : "" });
+    ratioPlot.set("here", x, { animate, hidden: r < 0.5 })
+      .set("dot", [x, solid ? aspect(r) : 2.47], { animate, hidden: !solid, label: solid ? aspect(r).toFixed(2) : "" });
+    put("voxel-power-val", times(p) + " threshold");
+    document.getElementById("voxel-time-val").innerHTML = t.toFixed(2) + " × t<sub>0</sub>";
+    put("voxel-out", solid ? "dose " + r.toFixed(2) + " × threshold · voxel " + nm(width(r)) + " wide, " + nm(length(r)) + " long · aspect ratio " + aspect(r).toFixed(2)
+      : "dose " + r.toFixed(2) + " × threshold: below the threshold, nothing hardens");
+  }
+  show();
+  table("voxel-table", plot, 9);
+})();
+
+// ------------------------------------------------------------------ 5. a whole layer
+// This chart also shows the rest of the helper: plot.area between two curves, many markers,
+// a note with a leader, hidden parts that fade, plot.domain, plot.describe and plot.onHover.
+(function () {
+  const NEIGHBOURS = 4, RANGE = 3000;
+  const distance = slider("layer-distance", show), one = document.getElementById("layer-one"), zoom = document.getElementById("layer-zoom");
+  const lorentz = (z) => 1 / (1 + (z * z) / (ZR * ZR));     // the two-photon dose of a whole plane, scaled to the plane of the focus
+  const flat = () => 1;                                     // one photon: the same in every plane
+  const percent = (v) => Math.round(v * 100) + " %";
+  const plot = Plot.create(document.getElementById("layer-plot"), Object.assign({
+    x: { label: "Distance of a layer from the focus", short: "Distance z", unit: "nm", min: -RANGE, max: RANGE },
+    y: { label: "Dose of a whole layer, scaled to the layer in the focus", short: "Dose of a layer", min: 0, max: 1.19 },
+  }, size));
+  plot.area(flat, { name: "spared", base: lorentz, color: "laser", fill: 0.13 })
+    .curve(flat, { name: "one", label: "one photon: every layer the same", short: "one photon", color: "laser", labelAt: -1900 })
+    .curve(lorentz, { name: "two", label: "two photons", color: "dose", fill: true })
+    .vline(ZR, { name: "rayleigh", label: "Rayleigh length z_R", short: "z_R" })
+    .annotate(ZR, 0.5, "half the dose at 416 nm", { name: "half", short: "half at 416 nm", leader: true, at: [1500, 0.62] })
+    .marker(0, 1, { name: "written", color: "dose", label: "the layer being written", short: "" });
+  for (let k = -NEIGHBOURS; k <= NEIGHBOURS; k++) if (k) plot.marker(0, 0, { name: "layer" + k, color: "white", r: 4, short: "" });
+
+  let close = false;
+  function show(e) {
+    const d = Number(distance.value), animate = !!e, next = lorentz(d);
+    for (let k = -NEIGHBOURS; k <= NEIGHBOURS; k++) {
+      if (k) plot.set("layer" + k, [k * d, lorentz(k * d)], { animate, label: k === 1 ? "next layer: " + percent(next) : "" });
+    }
+    put("layer-distance-val", nm(d));
+    put("layer-out", "the next layer receives " + percent(next) + " of the dose, the one after it " + percent(lorentz(2 * d)));
+    // what a screen reader says for the chart follows the slider
+    plot.describe("The dose that a whole layer receives while the layer in the focus is written, against its distance from the focus. " +
+      "With one-photon absorption every layer receives the same. With two-photon absorption the dose falls off as a Lorentzian with the " +
+      "Rayleigh length 416 nanometres: a layer " + d + " nanometres away receives " + percent(next) + ".");
+  }
+  one.addEventListener("change", function () {              // hidden parts fade out and in
+    plot.set("one", null, { hidden: !one.checked }).set("spared", null, { hidden: !one.checked });
+  });
+  zoom.addEventListener("click", function () {              // another range of the axis, gliding
+    close = !close;
+    const half = close ? 1200 : RANGE;
+    plot.domain({ x: [-half, half] }, { animate: true });
+    zoom.textContent = close ? "Wider" : "Closer";
+  });
+  plot.onHover(function (info) {
+    const line = document.getElementById("layer-hover");
+    if (!info) { line.textContent = "Point at the chart, or tap it: this line shows what plot.onHover reports."; return; }
+    const two = info.values.find((v) => v.name === "two");
+    line.textContent = "plot.onHover: a layer " + Math.round(Math.abs(info.x)) + " nm " + (info.x < 0 ? "below" : "above") + " the focus receives " +
+      percent(two.y) + " with two photons" + (one.checked ? ", 100 % with one" : "");
+  });
+  show();
+  table("layer-table", plot, 13);
+})();
+</script>
+</body>
+</html>

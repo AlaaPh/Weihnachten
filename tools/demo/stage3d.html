@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stage3D: the 3D stage of the course · Direct laser writing</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  /* Only what this demo page needs on top of the shared look. */
+  .animation canvas{height:clamp(300px,46vw,500px)}
+  .controls output{min-width:7ch}
+  .demo-note{font-size:15px;color:var(--mute);max-width:74ch;margin:-28px 0 40px}
+  .demo-note code{color:var(--ink)}
+  /* three buttons of which one is chosen (scene b) */
+  .choice{display:inline-flex;flex-wrap:wrap;gap:6px}
+  .choice button{min-height:34px;padding:6px 13px;font-size:14px}
+  .choice button[aria-pressed=true]{border-color:var(--laser);background:#2a1630}
+</style>
+</head>
+<body>
+<header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a></header>
+<main>
+  <h1>Stage3D: the 3D stage of the course</h1>
+  <p class="lead">Five scenes drawn with <code>assets/stage3d.js</code>, the shared stage for the animations of the course. Drag a scene to turn it, pinch or scroll to zoom once you have taken hold of it, double-click to reset. The reference is <a href="../../assets/ENGINE.md">assets/ENGINE.md</a>.</p>
+
+  <h2>A woodpile, written from below and developed</h2>
+  <div class="animation">
+    <canvas id="woodpile"></canvas>
+    <div class="controls">
+      <button data-play>Pause</button>
+      <label>Time <input id="woodpile-time" type="range" min="0" max="1000" value="0"> <output id="woodpile-phase">0 %</output></label>
+    </div>
+  </div>
+  <p class="demo-note">To scale. Rods 1 µm apart, layers √2/4 µm = 0.354 µm apart, eight layers; every rod is one pass of the focus and has the cross-section of the voxel, 0.26 µm wide and 0.62 µm tall. The light arrives from below through the glass, in a cone of ±67° (NA 1.4 in n = 1.52). Not to scale: the brightness of the cone, and the glass, which is 170 µm thick and fades out downwards.</p>
+
+  <h2>Three ways to bring the objective to the resist</h2>
+  <div class="animation">
+    <canvas id="objectives"></canvas>
+    <div class="controls">
+      <button data-play>Pause</button>
+      <span class="choice" id="objectives-choice" role="group" aria-label="Configuration">
+        <button type="button" data-config="oil" aria-pressed="true">Oil immersion</button>
+        <button type="button" data-config="dip" aria-pressed="false">Dip-in</button>
+        <button type="button" data-config="air" aria-pressed="false">Air objective</button>
+      </span>
+      <label>Height of the focus <input id="objectives-height" type="range" min="0" max="300" value="60"> <output id="objectives-value">60 µm</output></label>
+    </div>
+  </div>
+  <p class="demo-note">To scale, with the real cone angles: an oil-immersion objective of NA 1.4 fills ±67° in oil, glass and resist (all n ≈ 1.52), and its front lens is only 0.19 mm below the 0.17 mm cover slip, so the focus cannot rise higher than that. Dipped into the resist, the same objective writes a structure that hangs from the substrate and can grow as tall as the drop allows. An air objective of NA 0.5 fills ±30° in air and only ±19° inside the glass, from 2 mm away. Not to scale: the glowing focus, drawn 40 times too large (the real voxels are 0.26 × 0.62 µm and about 0.6 × 6 µm), and the brightness of the cone.</p>
+
+  <h2>Two lines whose doses add up</h2>
+  <div class="animation">
+    <canvas id="dose"></canvas>
+    <div class="controls">
+      <button data-play>Pause</button>
+      <label>Threshold <input id="dose-threshold" type="range" min="30" max="100" value="50"> <output id="dose-threshold-value">0.50</output></label>
+      <label>Distance <input id="dose-distance" type="range" min="20" max="60" value="30"> <output id="dose-distance-value">0.30 µm</output></label>
+    </div>
+  </div>
+  <p class="demo-note">To scale. Two parallel passes of the focus, 0.3 µm apart, 0.14 µm above the glass, so that the lines are anchored to it. Each pass leaves a dose that falls off like the squared intensity of the focus: at half its peak it is 0.26 µm wide and 0.62 µm tall. The doses add, and what hardens is the volume where the sum exceeds the threshold (given here in units of the peak dose of one line). Between the two lines the sum reaches 0.79: below that threshold they merge into one, above it they separate. The surface is recomputed from a field of 96 × 64 × 48 samples on every change.</p>
+
+  <h2>Fifty thousand segments</h2>
+  <div class="animation">
+    <canvas id="lattice"></canvas>
+    <div class="controls">
+      <button data-play>Pause</button>
+      <label>Written <input id="lattice-written" type="range" min="0" max="50000" step="50" value="0"> <output id="lattice-count">0</output></label>
+      <output id="lattice-speed" aria-label="Time per picture"></output>
+    </div>
+  </div>
+  <p class="demo-note">To scale. A body-centred lattice of 50 × 50 × 5 cells, each 1 µm wide: 50 000 diagonal segments in one batch (<code>stage.lines</code>), one draw call. A tilted segment is the volume the voxel sweeps, so it is thicker along z than across. The resist is left out so that the lattice can be seen while it is written.</p>
+
+  <h2>An array of gold helices</h2>
+  <div class="animation">
+    <canvas id="helices"></canvas>
+    <div class="controls">
+      <button data-play>Pause</button>
+      <label>Turns <input id="helices-turns" type="range" min="50" max="300" step="5" value="200"> <output id="helices-value">2.00</output></label>
+    </div>
+  </div>
+  <p class="demo-note">To scale. Gold helices on a square lattice of 2 µm with a pitch of 2 µm, the proportions of the helix metamaterial that acts as a broadband circular polariser (J. K. Gansel et al., Science 325, 1513 (2009)): the helical channels are written into a positive resist and filled with gold by electroplating. The radius of the helix (0.6 µm) and the thickness of the wire (0.4 µm) are chosen for the picture. One geometry, drawn 49 times in one call (<code>stage.mesh</code> with <code>at</code>).</p>
+</main>
+<footer class="site"><span>A demo page for the people and agents who write modules</span><span><a href="../../index.html">Course overview</a></span></footer>
+<script src="../../assets/common.js"></script>
+<script src="../../assets/stage3d.js"></script>
+<script>
+const smooth = (u) => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); };
+const demo = window.demo = {};   // the stages, for the tests of this page
+
+// ------------------------------------------------------------------ (a) the woodpile
+(async function () {
+  const A = 1.0, RODS = 7, LAYERS = 8, DZ = (A * Math.SQRT2) / 4, HALF = 3.3;   // micrometres
+  const W = 0.26, H = 0.62, Z0 = H / 2, FILM = 4.2, SIZE = 12;
+  const stage = await Stage3D.create("woodpile", { size: [SIZE + 1.5, 5.4], target: [0, 0, 1.3], azimuth: 32, elevation: 19, autoRotate: 4, still: 12.2 });
+  stage.substrate({ shape: "disc", size: SIZE, thickness: 1.5, grid: 1 });
+  const resist = stage.resist({ shape: "disc", size: SIZE, height: FILM });
+  const laser = stage.laser({ na: 1.4, n: 1.52, from: "below", length: 8, beyond: 3 });
+  const lines = stage.lines({ width: W, height: H });
+
+  // The rods, in the order they are written: layer by layer upwards, back and forth.
+  const layerOf = [];
+  for (let k = 0; k < LAYERS; k++) {
+    const n = k % 4 >= 2 ? RODS - 1 : RODS, z = Z0 + k * DZ;    // every second pair of layers sits in the gaps
+    for (let j = 0; j < n; j++) {
+      const c = (j - (n - 1) / 2) * A, dir = j % 2 ? -1 : 1;
+      if (k % 2 === 0) lines.add([-HALF * dir, c, z], [HALF * dir, c, z]);
+      else lines.add([c, -HALF * dir, z], [c, HALF * dir, z]);
+      layerOf.push(k);
+    }
+  }
+  const N = lines.count;
+  const liquid = stage.label([-SIZE / 2 + 0.5, 0, FILM], "liquid photoresist", { leader: [-22, -26] });
+  stage.label([SIZE / 2 - 0.5, 0, 0], "glass cover slip", { leader: [26, 28], minWidth: 420 });
+  const cone = stage.label([0, 0, -1.2], "light from the objective below: NA 1.4, a cone of ±" + Stage3D.coneAngle(1.4, 1.52).toFixed(0) + "°", { leader: [-40, 30], minWidth: 700 });
+
+  // The timeline, in seconds.
+  const SLOT = 0.36, ON = 0.82;                       // one rod; the share of it with the light on
+  const T_IN = 1.0, T_WRITE = N * SLOT, T_REST = 1.2, T_DEV = 4.0, T_HOLD = 8.0;
+  const T_DEV0 = T_IN + T_WRITE + T_REST, T_HOLD0 = T_DEV0 + T_DEV, TOTAL = T_HOLD0 + T_HOLD;
+  const slider = document.getElementById("woodpile-time"), phase = document.getElementById("woodpile-phase");
+  slider.addEventListener("input", () => { stage.pause(); stage.setTime((slider.value / 1000) * TOTAL); });
+
+  stage.onFrame((time) => {
+    const t = time % TOTAL, tw = t - T_IN;
+    const i = Math.floor(tw / SLOT), local = tw / SLOT - i;
+    const written = tw < 0 ? 0 : Math.min(N, i + Math.min(1, local / ON));
+    const writing = tw >= 0 && i < N;
+    lines.setProgress(written);
+    lines.setHot(writing ? 1.6 : 0);
+
+    if (writing) {
+      // On a rod the light is on; on the hop to the next one the modulator dims it.
+      const on = local <= ON, a = lines.pointAt(written), b = lines.pointAt(Math.min(N, i + 1) + 1e-6);
+      const u = on ? 0 : smooth((local - ON) / (1 - ON));
+      laser.show(true).setPower(on ? 1 : 0.14).focusAt([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]);
+    } else laser.show(false);
+    cone.show(writing);
+
+    // Development: the unexposed resist is washed away, the level falls, the polymer stays.
+    const dev = smooth((t - T_DEV0) / T_DEV), level = FILM * (1 - dev);
+    resist.setLevel(level).setOpacity(smooth(t / T_IN) * (1 - smooth((dev - 0.9) / 0.1)));
+    lines.develop(0).developAbove(dev > 0 ? level - 0.15 : 1e9, 0.25);
+    liquid.moveTo([-SIZE / 2 + 0.5, 0, level]).show(dev < 0.85);
+
+    if (writing) stage.status("writing · layer " + (layerOf[Math.min(N - 1, i)] + 1) + " of " + LAYERS, "laser");
+    else if (t >= T_HOLD0) stage.status("developed · a woodpile, rods 1 µm apart", "accent");
+    else if (t >= T_DEV0) stage.status("developing · the unexposed resist dissolves", "resist");
+    else if (tw >= 0) stage.status("written · still hidden in the liquid", "resist");
+    else stage.status("a film of liquid resist on glass", "resist");
+    slider.value = Math.round((t / TOTAL) * 1000);
+    phase.textContent = Math.round((t / TOTAL) * 100) + " %";
+  });
+  demo.woodpile = { stage, TOTAL };
+})();
+
+// ------------------------------------------------------------------ (b) three objectives
+// Lengths in micrometres. The numbers are those of common objectives: a 63x/1.4 oil-immersion
+// objective has a free working distance of 190 um behind a 170 um cover slip, so its front lens
+// is 360 um from the focus; dipped into the resist, the same 360 um are all resist. A 20x/0.5 air
+// objective works from 2 mm away.
+(async function () {
+  const SLIP = 170, WD = 190, REACH = SLIP + WD, N = 1.52;
+  const TAN_GLASS = Math.tan(Math.asin(0.5 / N)), TAN_AIR = Math.tan(Math.asin(0.5));
+  const AIR_LENS = SLIP * TAN_GLASS + 2000 * TAN_AIR;      // the radius the light of the air objective fills on its front lens
+  const BIG = 40;                                           // the glowing focus is drawn this many times too large
+  const stage = await Stage3D.create("objectives", { size: [3300, 3200], target: [0, 0, -1150], azimuth: 22, elevation: 5, shadowSize: 5200, still: 3,
+    orbit: { minElevation: -30, maxElevation: 60 } });
+  const THREE = stage.THREE;
+
+  // An objective: a metal nose around a flat front lens, turned from its outline (radius, height).
+  // Its front lens is at z = 0 of the mesh; the page moves the mesh.
+  function objective(lens, rim, body, nose) {
+    const outline = [[0, -24], [lens, -24], [lens, 0], [rim, 0], [rim + 90, -70], [body, -nose], [body, -nose - 2600]];
+    const metal = new THREE.LatheGeometry(outline.map((p) => new THREE.Vector2(p[0], p[1])), 96);
+    metal.rotateX(Math.PI / 2);                             // the axis of the lathe onto z
+    const group = new THREE.Group();
+    const shell = stage.mesh(metal, Stage3D.materials.silver({ color: "#cdc7bd", metalness: 0.4, roughness: 0.5, envMapIntensity: 0.55 }));
+    const glass = new THREE.CircleGeometry(lens, 96);
+    glass.translate(0, 0, -4);
+    const front = stage.mesh(glass, Stage3D.materials.glass({ opacity: 0.2 }), { layer: -1e6 });
+    group.add(shell, front);
+    stage.scene.add(group);
+    return group;
+  }
+  // The structure written so far: a block that reaches from the substrate to the focus.
+  function tower() {
+    const g = new THREE.CylinderGeometry(70, 70, 1, 48);
+    g.rotateX(Math.PI / 2); g.translate(0, 0, 0.5);         // from z = 0 up to z = 1; the page scales z
+    return stage.mesh(g, "polymer");
+  }
+  const group = (items) => ({ show(on) { items.forEach((item) => { if (item.isObject3D) item.visible = on; else item.show(on); }); stage.invalidate(); } });
+
+  // ---- what the configurations are made of
+  const slip = stage.substrate({ shape: "disc", size: 2600, thickness: SLIP, fade: false, grid: 0 });
+  const drop = stage.resist({ shape: "drop", size: 1500, height: 240 });
+  const oil = stage.resist({ shape: "disc", size: 2050, height: WD, at: -SLIP, side: "bottom", look: { color: "#aab4ff", opacity: 0.05 } });
+  const lens63 = objective(950, 1350, 3600, 2500), lens20 = objective(AIR_LENS + 60, 1750, 3700, 2400);
+  const hanging = stage.substrate({ shape: "disc", size: 2600, thickness: 420, side: "bottom", grid: 0 });
+  const bridge = stage.resist({ shape: "disc", size: 2050, height: REACH + 320, side: "bottom" });
+  const up = tower(), down = tower();
+  const beam14 = stage.laser({ na: 1.4, n: N, from: "below", length: REACH, fade: 1, falloff: 0.55, beyond: 150, voxel: [0.26 * BIG, 0.62 * BIG] });
+  const beam05 = stage.laser({ na: 0.5, n: N, from: "below", interfaces: [{ z: -SLIP, n: 1 }], length: 2200, fade: 1, falloff: 0.55, beyond: 260,
+    voxel: [0.6 * BIG, 6 * BIG], brightness: 1.5 });
+  const L = {
+    slip: stage.label([1300, 0, -SLIP / 2], "cover slip, 170 µm", { leader: [24, -30], minWidth: 520 }),
+    resist: stage.label([-560, 0, 150], "resist", { leader: [-26, -26] }),
+    oil: stage.label([-1025, 0, -SLIP - 90], "immersion oil, n = 1.52", { leader: [-30, 26], minWidth: 520 }),
+    lens63: stage.label([1250, 0, -REACH], "objective 63×, NA 1.4", { leader: [30, 30] }),
+    cone67: stage.label([0, 0, 0], "±67°", { leader: [-34, 14], mono: true }),
+    hanging: stage.label([1300, 0, 160], "substrate (it may be opaque)", { leader: [24, -26], minWidth: 520 }),
+    bridge: stage.label([-1025, 0, -200], "the objective dips into the resist", { leader: [-30, 22], minWidth: 520 }),
+    lens20: stage.label([1700, 0, -2170], "objective 20×, NA 0.5", { leader: [30, 30] }),
+    cone30: stage.label([0, 0, 0], "±30° in air", { leader: [-34, 10], mono: true }),
+    cone19: stage.label([0, 0, 0], "±19° in glass", { leader: [34, -24], mono: true, minWidth: 520 }),
+  };
+  const CONFIG = {
+    oil: { items: group([slip, drop, oil, lens63, up, beam14, L.slip, L.resist, L.oil, L.lens63, L.cone67]), max: WD - 6,
+      view: { size: [2700, 1250], target: [0, 0, -270] }, name: "oil immersion · ±67°" },
+    dip: { items: group([hanging, bridge, lens63, down, beam14, L.hanging, L.bridge, L.lens63, L.cone67]), max: 300,
+      view: { size: [2700, 1500], target: [0, 0, -330] }, name: "dip-in · ±67°" },
+    air: { items: group([slip, drop, lens20, up, beam05, L.slip, L.resist, L.lens20, L.cone30, L.cone19]), max: 300,
+      view: { size: [3300, 3200], target: [0, 0, -1150] }, name: "air objective · ±30° in air" },
+  };
+  let config = "oil";
+  const buttons = Array.from(document.querySelectorAll("#objectives-choice button"));
+  const slider = document.getElementById("objectives-height"), value = document.getElementById("objectives-value");
+  function choose(name, jump) {
+    config = name;
+    Object.keys(CONFIG).forEach((key) => CONFIG[key].items.show(false));
+    CONFIG[name].items.show(true);
+    buttons.forEach((b) => b.setAttribute("aria-pressed", b.dataset.config === name));
+    stage.setView(CONFIG[name].view, jump);
+  }
+  buttons.forEach((b) => b.addEventListener("click", () => choose(b.dataset.config)));
+  slider.addEventListener("input", () => { stage.pause(); stage.invalidate(); });
+
+  stage.onFrame((t) => {
+    const c = CONFIG[config];
+    // while it plays, the focus climbs and comes back; paused, the slider decides
+    if (stage.playing) slider.value = Math.round(8 + (c.max - 8) * (0.5 - 0.5 * Math.cos(t * 0.55)));
+    const asked = +slider.value, h = Math.min(asked, c.max);
+    value.textContent = h.toFixed(0) + " µm";
+    let note = "focus " + h.toFixed(0) + " µm above the glass";
+    if (config === "oil") {
+      // the objective follows the focus: the oil film gets thinner until the lens meets the glass
+      lens63.position.z = h - REACH;
+      oil.setLevel(WD - h);
+      up.scale.z = Math.max(h, 1e-3);
+      beam14.focusAt([0, 0, h]);
+      L.lens63.moveTo([1250, 0, h - REACH]);
+      L.cone67.moveTo([-0.45 * (REACH - 60) * Math.tan(Math.asin(1.4 / N)), 0, h - 0.45 * (REACH - 60)]);
+      if (asked > c.max) note = "no higher: the front lens has reached the cover slip";
+    } else if (config === "dip") {
+      // the structure hangs from the substrate and grows towards the objective, which backs away
+      lens63.position.z = -h - REACH;
+      bridge.setLevel(REACH + h);
+      down.scale.z = -Math.max(h, 1e-3);
+      beam14.focusAt([0, 0, -h]);
+      L.lens63.moveTo([1250, 0, -h - REACH]);
+      L.cone67.moveTo([-0.45 * (REACH - 60) * Math.tan(Math.asin(1.4 / N)), 0, -h - 0.45 * (REACH - 60)]);
+      note = "focus " + h.toFixed(0) + " µm below the substrate";
+    } else {
+      // the marginal ray: 19 degrees up to the glass, 30 degrees in air, until it fills the lens
+      const atGlass = (h + SLIP) * TAN_GLASS, gap = (AIR_LENS - atGlass) / TAN_AIR, z = -SLIP - gap;
+      lens20.position.z = z;
+      up.scale.z = Math.max(h, 1e-3);
+      beam05.set({ length: h - z }).focusAt([0, 0, h]);
+      L.lens20.moveTo([1700, 0, z]);
+      L.cone30.moveTo([-(atGlass + 0.5 * gap * TAN_AIR), 0, -SLIP - 0.5 * gap]);
+      L.cone19.moveTo([(h + SLIP / 2) * TAN_GLASS, 0, -SLIP / 2]);
+    }
+    stage.status(c.name + " · " + note, "laser");
+  });
+  choose("oil", true);
+  demo.objectives = { stage, set: (name) => choose(name, true) };
+})();
+
+// ------------------------------------------------------------------ (c) two lines whose doses add up
+(async function () {
+  const W = 0.26, H = 0.62, HALF = 0.75;                               // micrometres; the lines run from -HALF to HALF along x
+  const Z0 = 0.14;                                                     // the focus runs this high above the glass: low enough to anchor the line
+  const NX = 96, NY = 64, NZ = 48, LO = [-1.15, -0.62, 0], HI = [1.15, 0.62, 0.62];
+  const field = new Float32Array(NX * NY * NZ);
+  const erf = (x) => {                                                 // Abramowitz and Stegun 7.1.26
+    const a = Math.abs(x), t = 1 / (1 + 0.3275911 * a);
+    const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-a * a);
+    return x < 0 ? -y : y;
+  };
+  // The dose a moving Gaussian focus leaves: Gaussian across the line, with the width of the voxel
+  // at half the peak, and an error function at the two ends. 1 is the peak dose of one long line.
+  const K = 4 * Math.LN2, KX = 2 * Math.sqrt(Math.LN2) / W;
+  const along = new Float32Array(NX), up = new Float32Array(NZ);
+  for (let i = 0; i < NX; i++) { const x = LO[0] + (HI[0] - LO[0]) * i / (NX - 1); along[i] = 0.5 * (erf((x + HALF) * KX) - erf((x - HALF) * KX)); }
+  for (let k = 0; k < NZ; k++) { const z = LO[2] + (HI[2] - LO[2]) * k / (NZ - 1); up[k] = Math.exp(-K * (z - Z0) * (z - Z0) / (H * H)); }
+  function dose(distance) {
+    const across = new Float32Array(NY);
+    for (let j = 0; j < NY; j++) {
+      const y = LO[1] + (HI[1] - LO[1]) * j / (NY - 1), a = y - distance / 2, b = y + distance / 2;
+      across[j] = Math.exp(-K * a * a / (W * W)) + Math.exp(-K * b * b / (W * W));       // the two doses add
+    }
+    for (let k = 0; k < NZ; k++) for (let j = 0; j < NY; j++) {
+      const row = NX * (j + NY * k), f = across[j] * up[k];
+      for (let i = 0; i < NX; i++) field[row + i] = along[i] * f;
+    }
+    return 2 * Math.exp(-K * (distance / 2) * (distance / 2) / (W * W));                // the dose half way between the lines
+  }
+
+  const stage = await Stage3D.create("dose", { size: [2.5, 0.8], target: [0, 0, 0.2], azimuth: 38, elevation: 26, autoRotate: 5, still: 2 });
+  stage.substrate({ shape: "disc", size: 2.5, thickness: 0.3, grid: 0.25 });
+  const threshold = document.getElementById("dose-threshold"), thresholdValue = document.getElementById("dose-threshold-value");
+  const distance = document.getElementById("dose-distance"), distanceValue = document.getElementById("dose-distance-value");
+  let between = dose(distance.value / 100), made = distance.value;
+  const solid = stage.isosurface(field, [NX, NY, NZ], threshold.value / 100, [LO, HI]);
+  const gap = stage.label([0, 0, 0.44], "", { leader: [0, -40], mono: true });
+  const hard = stage.label([0.45, 0.15, Z0], "what hardens: the dose is above the threshold", { leader: [44, -40], minWidth: 640 });
+  [threshold, distance].forEach((input) => input.addEventListener("input", () => { stage.pause(); stage.invalidate(); }));
+
+  let shown = "";
+  stage.onFrame((t) => {
+    // while it plays, the threshold moves up and down through the value at which the lines part
+    if (stage.playing) threshold.value = Math.round(66 + 30 * Math.sin(t * 0.7));
+    const d = distance.value / 100, th = threshold.value / 100, key = distance.value + "/" + threshold.value;
+    if (key === shown) return false;                                   // nothing changed: no picture needed
+    shown = key;
+    if (distance.value !== made) { between = dose(d); made = distance.value; solid.update(field, th); }
+    else solid.setThreshold(th);
+    const merged = th < between;
+    thresholdValue.textContent = th.toFixed(2);
+    distanceValue.textContent = d.toFixed(2) + " µm";
+    gap.set("dose between the lines: " + between.toFixed(2));
+    hard.moveTo([0.45, d / 2, Z0]);
+    stage.status(merged ? "merged · the dose between the lines, " + between.toFixed(2) + ", is above the threshold " + th.toFixed(2)
+      : "two lines · the dose between them, " + between.toFixed(2) + ", is below the threshold " + th.toFixed(2), merged ? "resist" : "accent");
+  });
+  demo.dose = { stage, solid };
+})();
+
+// ------------------------------------------------------------------ (d) fifty thousand segments
+(async function () {
+  const NX = 50, NY = 50, NZ = 5, A = 1.0, Z0 = 0.31;                  // cells, and micrometres
+  const TOTAL = NX * NY * NZ * 4;
+  const stage = await Stage3D.create("lattice", { size: [NX * A * 1.5, NZ * A + 3], target: [0, 0, NZ * A / 2 - 0.6], azimuth: 30, elevation: 20, autoRotate: 3, still: 15 });
+  stage.substrate({ shape: "disc", size: NX * A * 1.5, thickness: 4, grid: 5 });
+  const laser = stage.laser({ na: 1.4, n: 1.52, from: "below", length: 14, beyond: 6 });
+  const lines = stage.lines({ width: 0.26, height: 0.62, capacity: TOTAL });
+  // The four body diagonals of every cell, cell after cell, row after row, layer after layer.
+  for (let k = 0; k < NZ; k++) for (let j = 0; j < NY; j++) {
+    const z = Z0 + k * A, y = (j - NY / 2) * A, flip = j % 2 === 1;      // every second row runs backwards, as a scan does
+    for (let s = 0; s < NX; s++) {
+      const x = ((flip ? NX - 1 - s : s) - NX / 2) * A;
+      lines.add([x, y, z], [x + A, y + A, z + A]);
+      lines.add([x + A, y, z], [x, y + A, z + A]);
+      lines.add([x, y + A, z], [x + A, y, z + A]);
+      lines.add([x + A, y + A, z], [x, y, z + A]);
+    }
+  }
+  const T_WRITE = 24, T_HOLD = 8;                                       // seconds
+  const slider = document.getElementById("lattice-written"), count = document.getElementById("lattice-count"), speed = document.getElementById("lattice-speed");
+  slider.addEventListener("input", () => { stage.pause(); stage.setTime((slider.value / TOTAL) * T_WRITE); });
+  let last = 0, mean = 0;
+  stage.onFrame((time) => {
+    const t = time % (T_WRITE + T_HOLD), written = Math.min(TOTAL, (t / T_WRITE) * TOTAL), writing = written < TOTAL;
+    lines.setProgress(written).setHot(writing ? 500 : 0);
+    laser.show(writing).focusAt(lines.pointAt(written));
+    slider.value = Math.round(written);
+    count.textContent = Math.round(written).toLocaleString("en") + " segments";
+    stage.status(writing ? "writing · layer " + (Math.floor(written / (TOTAL / NZ)) + 1) + " of " + NZ : "written · 50 × 50 × 5 cells", writing ? "laser" : "accent");
+    // how long one picture takes, averaged, while it plays
+    const now = performance.now();
+    if (stage.playing && last && now - last < 500) { mean = mean ? mean * 0.92 + (now - last) * 0.08 : now - last; speed.textContent = mean.toFixed(0) + " ms per picture"; }
+    last = now;
+  });
+  demo.lattice = { stage, lines, TOTAL: T_WRITE + T_HOLD };
+})();
+
+// ------------------------------------------------------------------ (e) an array of gold helices
+(async function () {
+  const A = 2.0, PITCH = 2.0, RADIUS = 0.6, WIRE = 0.2, COUNT = 7;       // micrometres; WIRE is the radius of the wire
+  const C = A / 2, EDGE = COUNT * A / 2 + 0.6;                         // the middle of the array (the lines of the grid run through 0), and half its width
+  const stage = await Stage3D.create("helices", { size: [COUNT * A * 1.45, 5.5], target: [C, C, 2.0], azimuth: 34, elevation: 21, autoRotate: 5, still: 0 });
+  const THREE = stage.THREE;
+  stage.substrate({ shape: "slab", size: [2 * EDGE, 2 * EDGE], thickness: 1.2, grid: A, center: [C, C] });
+  const places = [];
+  for (let j = 0; j < COUNT; j++) for (let i = 0; i < COUNT; i++) places.push([C + (i - (COUNT - 1) / 2) * A, C + (j - (COUNT - 1) / 2) * A, 0]);
+
+  // One helix: a tube along a curve. It starts on the substrate.
+  class Helix extends THREE.Curve {
+    constructor(turns) { super(); this.turns = turns; }
+    getPoint(u, target) {
+      const phi = 2 * Math.PI * this.turns * u;
+      return (target || new THREE.Vector3()).set(RADIUS * Math.cos(phi), RADIUS * Math.sin(phi), WIRE * 0.6 + PITCH * this.turns * u);
+    }
+  }
+  const tube = (turns) => new THREE.TubeGeometry(new Helix(turns), Math.round(72 * turns), WIRE, 14, false);
+  const slider = document.getElementById("helices-turns"), value = document.getElementById("helices-value");
+  const helices = stage.mesh(tube(slider.value / 100), "gold", { at: places });
+  const tips = stage.spheres({ size: 2 * WIRE, material: "gold", capacity: places.length });   // the rounded end of every wire
+  places.forEach((p) => tips.add(p));
+  const front = places[0], corner = places[COUNT - 1];                 // the helices at the left and at the front corner of the first view
+  const top = stage.label([0, 0, 0], "", { leader: [-30, -30] });
+  const pitch = stage.label([0, 0, 0], "pitch 2 µm", { leader: [40, 6], mono: true, minWidth: 520 });
+  stage.label([corner[0] - A / 2, corner[1], 0], "lattice constant 2 µm", { leader: [28, 30], mono: true, minWidth: 520 });
+  stage.label([C - EDGE * 0.45, C - EDGE, 0], "glass with a conductive layer", { leader: [-30, 28], minWidth: 700 });
+
+  function build() {
+    const turns = slider.value / 100, phi = 2 * Math.PI * turns, z = WIRE * 0.6 + PITCH * turns;
+    helices.geometry.dispose();
+    helices.geometry = tube(turns);
+    places.forEach((p, i) => tips.move(i, [p[0] + RADIUS * Math.cos(phi), p[1] + RADIUS * Math.sin(phi), z]));
+    top.moveTo([front[0] + RADIUS * Math.cos(phi), front[1] + RADIUS * Math.sin(phi), z + WIRE]).set("gold helix, " + (turns === 1 ? "one turn" : turns.toFixed(2).replace(/\.?0+$/, "") + " turns"));
+    pitch.moveTo([corner[0] + RADIUS, corner[1], WIRE * 0.6 + PITCH * Math.min(turns, 1) * 0.5]);
+    value.textContent = turns.toFixed(2);
+    stage.status("7 × 7 gold helices · " + (PITCH * turns).toFixed(1) + " µm tall", "resist");
+    stage.invalidate();
+  }
+  slider.addEventListener("input", build);
+  build();
+  demo.helices = { stage };
+})();
+</script>
+</body>
+</html>
