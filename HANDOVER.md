@@ -4,8 +4,10 @@ This file is for the agent (or person) who takes over. It says what the owner as
 exists, what is running, what comes next and how to do it. **Keep it true:** when you finish
 something, tick it off in [the work queue](#5-the-work-queue) and change the "state" line below.
 
-State: 2026-12-17 18:10 UTC. Live site unchanged since commit `5779f9e` on `main`. All new work
-is on the branch `next` (this file too).
+State: 2026-12-17 18:40 UTC. **The library is live** (`main` at `3f321c7`, a squash of `next` without
+`assets/lab/`, `tools/lab/` and `data/facts.*`, which are unfinished or unreviewed). Everything else
+new is on the branch `next` (this file too). `next` has `main` merged in, so the next squash merge
+carries only what is new.
 
 ## 1. What the owner asked for
 
@@ -134,10 +136,10 @@ Tick off and add notes here. Order matters: later items build on earlier ones.
 - [x] Publication lists harvested, filtered, DOIs checked
 - [ ] Print engine: `gwl.js` + tests, `sim.js` + tests + `MODEL.md`, `player.js` + `PLAYER.md` + demo, lab page + lessons
 - [x] Library entries for the 378 papers, merged and tested by `tools/lit/merge.py` into `data/papers.json` and `data/papers.js`: 355 papers (22 were not about DLW, 1 publisher's note; 4 figures dropped because they did not stand literally in the abstract; 3 summaries rewritten by hand in `data/lit/overrides.json`)
-- [ ] Library page `library/index.html` with navigation, deploy list and checks for the new top-level pages (brief: `tools/handover/workflows/dlw-library-page.js`)
+- [x] Library page `library/index.html` with navigation, deploy list and checks for the new top-level pages; a second reader checked all 378 entries against their abstracts and corrected 109 (`data/lit/second-reader.json`, brief `dlw-library-verify.js`); **live**. Tests: `node tools/qa/test-library.js` (424 checks). The three numbers in the home page's library section are written by hand: update them when `data/papers.json` changes.
 - [ ] Independent review of the 3D stage and the chart helper (it was cut off twice), then fixes
 - [ ] Independent review of the print engine: the language against `data/gwl.json`, the physics against `assets/lab/MODEL.md` and the modules, the page in a browser at 1280 and 390 px; then fixes
-- [ ] Full texts: 139 key papers selected (`selected.json`: all group articles, KIT's 45 most cited method papers and 30 most cited structures); only 52 could be downloaded as open access (`tools/lit/fetch_fulltext.py`, `fetch_more.py`), the rest refuse automated downloads. Readers extract facts with verbatim quotes from those 52 (brief: `tools/handover/workflows/dlw-deep-reading.js`); `tools/lit/verify_facts.py` keeps only facts whose quote stands in the text and writes `data/facts.json`. **Still missing as full text: most of the group's own method papers** (Optics Express 2012, 2013, 2016; Adv. Opt. Mater. 2015 "Three-Dimensional µ-Printing"; the calibration papers) and KIT classics (gold helix 2009, cloak 2010, dip-in 2012, STED 2012). The owner could supply those PDFs to a session (not to the public repository).
+- [ ] Full texts: 139 key papers selected (`selected.json`: all group articles, KIT's 45 most cited method papers and 30 most cited structures); only 52 could be downloaded as open access (`tools/lit/fetch_fulltext.py`, `fetch_more.py`), the rest refuse automated downloads. Readers extract facts with verbatim quotes from those 52 (brief: `tools/handover/workflows/dlw-deep-reading.js`); `tools/lit/verify_facts.py` keeps only facts whose quote stands in the text and writes `data/facts.json`. Result: `data/facts.json` holds 1303 checked quotes from 52 papers (102 structures, 81 with dimensions, 69 models); 2 quotes failed and were dropped. The quote proves the words are in the paper; **nobody has yet checked that each statement says what its quote says** (owed before a page uses the facts). **Still missing as full text: most of the group's own method papers** (Optics Express 2012, 2013, 2016; Adv. Opt. Mater. 2015 "Three-Dimensional µ-Printing"; the calibration papers) and KIT classics (gold helix 2009, cloak 2010, dip-in 2012, STED 2012). The owner could supply those PDFs to a session (not to the public repository).
 - [ ] Deep reading of the key papers (open-access full texts) for: structures with real dimensions (showcase), process data (resists, powers, speeds, objectives), the group's method papers (proximity, aberration and point-spread-function control, multi-focus, pre-compensation, dimensional accuracy, metals). Every number with its place in the paper; a second agent checks the numbers.
 - [ ] Module animations rebuilt (see the plan); texts adjusted where the picture changed; `python3 tools/check.py` clean
 - [ ] Showcase page, dashboard page, library page
@@ -169,7 +171,10 @@ python3 -I /path/to/repo/tools/lit/fetch_more.py selected.json fulltext/
 python3 -I /path/to/repo/tools/lit/verify_facts.py .   # -> data/facts.json, data/facts.js
 ```
 
-Going live: merge `next` into `main` (a normal merge, no force), push, wait for the "site"
+Going live: never switch branches in a folder where agents are working. Make a second folder
+(`git worktree add ../main-wt main`), there `git merge --squash next`, take out what is not ready,
+run the checks, commit, push `main`; then in the work folder `git merge origin/main` so the
+histories stay joined. Then wait for the "site"
 workflow, then open the live pages and `https://alaaph.github.io/Weihnachten/browser.json`
 (the browser check of the build).
 
