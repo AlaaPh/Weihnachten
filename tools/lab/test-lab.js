@@ -42,6 +42,25 @@ function nodeChecks() {
       ok("node: lesson " + l.number + " (" + l.id + "): starter fails, solution passes");
     } catch (e) { bad("node: lesson " + l.number + " (" + l.id + ")", e.message); }
   }
+  try {   // what a lesson text announces must be what the model shows
+    const l = L.lessons[0], parts = (s) => L.study(s).dev.stats.washedParts;
+    const one = l.solution.replace("\n3 0 0.2\n", "\n3 0 1\n"), both = one.replace("\n-3 0 0.2\n", "\n-3 0 1\n");
+    assert(one !== l.solution && both !== one, "the first line of lesson 1 is no longer -3 0 0.2 to 3 0 0.2: adapt this test");
+    assert(/both points of the first line up to z = 1/.test(l.next), "lesson 1 no longer says to move both points of the first line to z = 1: adapt this test");
+    assert(parts(one) === 0, "one raised point already washes the line away (then the text may say so)");
+    assert(parts(both) >= 1, "with both points at z = 1 the line still stays, but the text says it no longer reaches the glass");
+    let sizes = 0;
+    for (const q of L.lessons) {
+      const m = /about ([\d.]+) × ([\d.]+) µm at this dose/.exec(q.physics);
+      if (!m) continue;
+      const k = L.study(q.starter).strokes[0];
+      assert(Math.abs(k.width - Number(m[1])) <= 0.0051 && Math.abs(k.height - Number(m[2])) <= 0.0051,
+        "lesson " + q.number + " says a line is " + m[1] + " × " + m[2] + " µm, the model gives " + k.width.toFixed(3) + " × " + k.height.toFixed(3));
+      sizes++;
+    }
+    assert(sizes >= 1, "no lesson states a line size any more: adapt this test");
+    ok("node: lesson 1's next step washes the line away as announced; " + sizes + " stated line size(s) agree with the model");
+  } catch (e) { bad("node: lesson texts against the model", e.message); }
   try {
     assert(L.lessons.length >= 10, "fewer than ten lessons");
     for (const x of L.examples) {

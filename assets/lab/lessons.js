@@ -225,7 +225,7 @@
         { ok: st.length >= 2 && st.every(function (k) { return k.stays !== false && k.hardens; }) && washedParts(s) === 0, text: "Everything hardens and stays on the glass" },
       ];
     },
-    next: "Move a point up to z = 1 and look at the Developed view: the line no longer reaches the glass. Lesson 5 is about that.",
+    next: "Move both points of the first line up to z = 1 and look at the Developed view: the line no longer reaches the glass and washes away. Lesson 5 is about that.",
   });
 
   // 2 ---------------------------------------------------------------------------------------
@@ -539,7 +539,7 @@
   lessons.push({
     id: "woodpile", title: "Layers: a woodpile",
     goal: "This woodpile falls apart: its layers are too far apart to touch, and all but the first wash away. Change $dz (and, if you like, $pitch or the power) until all six layers stay and the lattice is still open.",
-    physics: "A 3D structure is written layer by layer. A line is much taller than wide (about 0.2 × 0.65 µm at this dose), so layers connect only if their distance is less than the height of a line, and they fuse into a block if it is much less. The woodpile, rods crossing at right angles, is the classic test structure of direct laser writing and a photonic crystal (module 14). Where rods cross, their doses add and weld the layers together.",
+    physics: "A 3D structure is written layer by layer. A line is much taller than wide (about 0.18 × 0.55 µm at this dose), so layers connect only if their distance is less than the height of a line, and they fuse into a block if it is much less. The woodpile, rods crossing at right angles, is the classic test structure of direct laser writing and a photonic crystal (module 14). Where rods cross, their doses add and weld the layers together.",
     module: M("14-structures", "What people build with DLW"),
     starter: [
       "% Lesson 7: a woodpile",

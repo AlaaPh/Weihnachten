@@ -452,7 +452,7 @@
     if (!isFinite(um)) return "–";
     const a = Math.abs(um);
     if (a < 1) return (um * 1000).toFixed(a < 0.01 ? 1 : 0) + " nm";
-    if (a < 1000) return um.toPrecision(3).replace(/\.?0+$/, "").replace(/e\+?/, "e") + " µm";
+    if (a < 1000) return String(parseFloat(um.toPrecision(3))) + " µm"; // three figures; zeros go only after a decimal point (200 stays 200)
     if (a < 1e6) return (um / 1000).toPrecision(3) + " mm";
     return (um / 1e6).toPrecision(3) + " m";
   };

@@ -418,6 +418,12 @@ const hashOf = o => '#' + Object.entries(o).map(([k, v]) => k + '=' + encodeURIC
       const nx = blocks(X), ny = blocks(Y);
       const got = await out(page), name = 'field ' + JSON.stringify(c) + ': ';
       near(got['s-field'].v, o.field, name + 'field of the objective, from PrintSim');
+      // the printed text, not only the number: a whole number of micrometres keeps its zeros (200 µm was once shown as "2 µm")
+      if (Number.isInteger(o.field) && o.field >= 1 && o.field < 1000) eq(got['s-field'].text, o.field + ' µm', name + 'field of the objective, the text');
+      for (const k of Object.keys(got)) {   // every length printed in micrometres is its number to three figures
+        const m = /^(-?[\d.]+) µm$/.exec(got[k].text);
+        if (m && isFinite(got[k].v) && got[k].v !== 0) ok(Math.abs(Number(m[1]) - got[k].v) <= 0.006 * Math.abs(got[k].v), name + 'the printed length of ' + k + ' is its number', 'printed ' + got[k].text + ', number ' + got[k].v);
+      }
       near(got['s-fit'].v, o.field / Math.sqrt(2), name + 'square inside the field');
       eq(got['s-n'].v, nx * ny, name + 'blocks'); eq(got['s-n'].text, nx + ' × ' + ny + ' = ' + nx * ny, name + 'blocks, the text');
       eq(got['s-seams'].v, (nx - 1) * ny + (ny - 1) * nx, name + 'seams'); eq(got['s-moves'].v, nx * ny - 1, name + 'stage moves');
