@@ -312,8 +312,10 @@ const MODULES = {
       await page.click("#view-close");
       check(where, "the close-up button is pressed", (await pressed()) === "false,true");
       if (run.webgl) {
-        const closer = await page.waitForFunction((before) => { const b = document.querySelector(".animation .s3d-bar"); return b && b.innerText !== before && /\d/.test(b.innerText); }, wide, { timeout: 8000 }).then(() => true, () => false);
-        const close = await bar();
+        // the view glides there: wait until the bar has stopped changing
+        let close = await bar(), same = 0;
+        for (let i = 0; i < 60 && same < 5; i++) { await page.waitForTimeout(250); const next = await bar(); same = next === close && next !== wide ? same + 1 : 0; close = next; }
+        const closer = same >= 5;
         check(where, "the close-up is closer: its scale bar is shorter, a few micrometres", closer && metres(close) < metres(wide) && metres(close) <= 5, [wide, close]);
         check(where, "the close-up holds the finished pattern", /done: gap of 1\.5 µm/.test(await stageText(page)) && (await page.evaluate(() => document.querySelector(".animation [data-play]").dataset.state)) === "paused", await stageText(page));
       }

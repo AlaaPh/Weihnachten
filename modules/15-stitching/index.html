@@ -211,6 +211,9 @@
     let b = 4, p = 1, moving = false, k = 0;
     if (u < END) { b = Math.floor(u / STEP); const local = u - b * STEP; if (local < WRITE) p = local / WRITE; else { moving = true; k = (local - WRITE) / MOVE; } }
     const done = b === 4 ? first[4] : moving ? first[b + 1] : first[b] + p * (first[b + 1] - first[b]);
+    const now = [b, k, done, first[4], st.err, st.ov, st.tilt, view].join("/");
+    if (now === frame.last) return false;                  // while the finished pattern rests, nothing is drawn
+    frame.last = now;
     kit.lines.setProgress(done).setHot(b < 4 && !moving ? 1.5 : 0);
     const writing = b < 4 && !moving && first[b + 1] > first[b];
     kit.laser.show(writing);

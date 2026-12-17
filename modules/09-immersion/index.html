@@ -200,7 +200,7 @@
     coneHigh: stage.label([0, 0, 0], "±" + HALF_HIGH.toFixed(0) + "°", { leader: [-34, 14], mono: true }),
     ceiling: stage.label([330, 0, WD], "working distance: no higher than " + WD + " µm", { leader: [30, -22], minWidth: 520 }),
     hanging: stage.label([1300, 0, 160], "substrate (it may be opaque)", { leader: [24, -26], minWidth: 520 }),
-    bridge: stage.label([-1025, 0, -200], "the objective dips into the resist", { leader: [-30, 22] }),
+    bridge: stage.label([-1025, 0, -200], "the objective dips into the resist", { leader: [-30, 22], minWidth: 520 }),
     lens20: stage.label([1700, 0, -2170], "objective, NA " + NA_AIR, { leader: [30, 30] }),
     coneAir: stage.label([0, 0, 0], "±" + HALF_AIR.toFixed(0) + "° in air", { leader: [-34, 10], mono: true }),
     coneIn: stage.label([0, 0, 0], "±" + HALF_AIR_IN.toFixed(0) + "° in glass", { leader: [34, -24], mono: true, minWidth: 520 }),
@@ -280,7 +280,7 @@
   choose("oil", true);
   // for the tests of this page
   window.DLWModule = { stage: stage, choose: (name) => choose(name, true), get config() { return config; }, get shown() { return shown; }, script: SCRIPT,
-    data: { na: NA_HIGH, n: N, wd: WD, reach: REACH, slip: SLIP, naAir: NA_AIR } };
+    data: { naAir: NA_AIR, end: T_CLIMB } };
 })();
 </script>
 </body>

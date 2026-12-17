@@ -132,6 +132,9 @@
   function frame(t) {
     if (!kit) return;
     const st = state(), k = Math.min(1, (t % CYCLE) / DRY), s = st.s * k, w = st.written;
+    const now = s.toFixed(5) + "/" + w.toFixed(5) + "/" + (k < 1);
+    if (now === frame.last) return false;                  // while the dry cubes rest, nothing is drawn
+    frame.last = now;
     // the loose cube: a smaller copy, still lying on the glass
     const side = w * (1 - s);
     kit.free.scale.set(side, side, side);

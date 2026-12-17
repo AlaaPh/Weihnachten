@@ -107,14 +107,14 @@
     { name: "The whole setup", what: "follow the beam from the laser, on the left, to the focus in the resist. Choose a part, or step through them with the arrows." },
     { name: "Femtosecond laser", what: "emits pulses of about 100 fs at 780 nm, all the time.", at: [-8.6, 0, ZB], size: 5, label: [-8.6, 0, 2.05], leader: [-10, -34] },
     { name: "AOM", what: "the acousto-optic modulator: a fast shutter that also sets the power, within microseconds.", at: P_AOM, size: 3.4, label: [-5.4, 0, 1.75], leader: [-6, -40] },
-    { name: "Beam expander", what: "widens the beam so that it fills the back of the objective, which can then focus it to the smallest spot.", at: [-2.85, 0, ZB], size: 4, label: [-2.0, 0, 2.1], leader: [-10, -40] },
-    { name: "Galvo mirrors", what: "two small mirrors that tilt to steer the beam in x and y: fast, centimetres per second, but only within a few hundred micrometres.", at: [0.6, 1.3, ZB], size: 4.4, label: [0.6, 0, 1.9], leader: [40, -22] },
-    { name: "Beam splitter", what: "lets the laser pass up into the objective and sends the light that comes back from the sample to the camera.", at: P_BS, size: 3.4, label: [0.95, 2.6, 2.7], leader: [-70, -8] },
-    { name: "Camera", what: "looks through the objective at the border between glass and resist, to find where writing starts.", at: P_CAM, size: 3.6, label: [3.3, 2.6, 2.75], leader: [26, -26] },
-    { name: "Objective", what: "focuses the beam into the resist; with oil immersion its numerical aperture is about 1.4, a cone of ±67°.", at: [0.6, 2.6, 4.1], size: 4, label: [1.6, 2.6, 4.0], leader: [50, 14] },
+    { name: "Beam expander", what: "widens the beam so that it fills the back of the objective, which can then focus it to the smallest spot.", at: [-2.85, 0, ZB], size: 4, label: [-2.0, 0, 0.7], leader: [-30, 60] },
+    { name: "Galvo mirrors", what: "two small mirrors that tilt to steer the beam in x and y: fast, centimetres per second, but only within a few hundred micrometres.", at: [0.6, 1.3, ZB], size: 4.4, label: [0.6, 0, 0.8], leader: [34, 44] },
+    { name: "Beam splitter", what: "lets the laser pass up into the objective and sends the light that comes back from the sample to the camera.", at: P_BS, size: 3.4, label: [0.2, 2.6, 2.5], leader: [-120, 4] },
+    { name: "Camera", what: "looks through the objective at the border between glass and resist, to find where writing starts.", at: P_CAM, size: 3.6, label: [3.9, 2.6, 2.1], leader: [34, 34] },
+    { name: "Objective", what: "focuses the beam into the resist; with oil immersion its numerical aperture is about 1.4, a cone of ±67°.", at: [0.6, 2.6, 4.1], size: 4, label: [0.6, 1.98, 3.8], leader: [-130, -40] },
     { name: "Resist on glass", what: "a drop of photoresist on a glass substrate. It hardens only in the focus, where the structure grows.", at: [0.6, 2.6, 5.2], size: 2.6, label: [0.6, 2.6, 5.6], leader: [-40, -30] },
     { name: "Piezo stage", what: "moves the sample in x, y and z with nanometre precision, over a range of 100 to 300 µm.", at: [0.6, 2.6, 4.9], size: 4.6, label: [2.1, 2.6, 4.95], leader: [50, -30] },
-    { name: "Motor stage", what: "carries the piezo stage over millimetres, for larger samples.", at: [0.6, 2.6, 4.6], size: 6.5, label: [3.2, 2.6, 4.6], leader: [40, 22] },
+    { name: "Motor stage", what: "carries the piezo stage over millimetres, for larger samples.", at: [0.6, 2.6, 4.6], size: 6.5, label: [3.2, 2.6, 4.6], leader: [46, 8] },
   ];
   const MOVERS = {
     galvo: { title: "Galvo mirrors", note: "Galvo mirrors: the two mirrors tilt and the focus runs through the resting sample. Fast, centimetres per second, but only within a field of a few hundred micrometres.",
@@ -173,7 +173,7 @@
   const power = () => Number(powerIn.value) / 100;
   const pct = (x) => (x * 100).toFixed(x > 0 && x < 0.1 ? 1 : 0) + "\u00a0%";
 
-  const stage = await Stage3D.create("scene", { size: [14.5, 6, 6.6], target: [-2.4, 1.2, 2.7], azimuth: 24, elevation: 20, scaleBar: false, still: 7.8,
+  const stage = await Stage3D.create("scene", { size: [14.5, 6, 6.6], target: [-2.6, 1.2, 2.5], azimuth: 24, elevation: 20, zoom: 1.3, scaleBar: false, still: 7.8,
     shadowSize: 20, orbit: { minElevation: 2, maxElevation: 80 },
     label: "The beam path of a direct laser writing setup, not to scale." });
   const THREE = stage.THREE, LOOK = Stage3D.look;
@@ -181,7 +181,7 @@
   // ---- helpers: everything is a plain mesh of the stage, moved with numbers
   const METAL = Stage3D.materials.silver({ color: "#8087b8", metalness: 0.55, roughness: 0.5, envMapIntensity: 0.6 });
   const DARK = Stage3D.materials.silver({ color: "#2b3160", metalness: 0.35, roughness: 0.65, envMapIntensity: 0.4 });
-  const MIRROR = Stage3D.materials.silver({ roughness: 0.12 });
+  const MIRROR = Stage3D.materials.silver({ roughness: 0.5, envMapIntensity: 0.5 });   // matt on purpose: a mirror that reflects the lamp of the studio would outshine the beam
   const Y = new THREE.Vector3(0, 1, 0);
   function put(mesh, at, parent) { mesh.position.set(at[0], at[1], at[2]); if (parent) parent.add(mesh); return mesh; }
   const box = (size, at, material, parent) => put(stage.mesh(new THREE.BoxGeometry(size[0], size[1], size[2]), material), at, parent);
@@ -199,11 +199,11 @@
   }
   // a piece of the beam: a glowing rod from a to b (r0 at a, r1 at b), set again whenever its ends move
   function beam(r0, r1) {
-    const material = new THREE.MeshBasicMaterial({ color: LOOK.laser, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending });
+    const material = new THREE.MeshBasicMaterial({ color: LOOK.laser, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending });
     const m = stage.mesh(new THREE.CylinderGeometry(r1, r0, 1, 20, 1, true), material, { castShadow: false, receiveShadow: false });
     const core = stage.mesh(new THREE.CylinderGeometry(r1 * 0.35, r0 * 0.35, 1, 12, 1, true), new THREE.MeshBasicMaterial({ color: LOOK.hot, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }), { castShadow: false, receiveShadow: false });
     const item = { set(a, b) { [m, core].forEach((x) => { const l = aim(x, [b[0] - a[0], b[1] - a[1], b[2] - a[2]]); x.scale.set(1, l, 1); x.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); }); return item; },
-      power(p) { m.material.opacity = 0.75 * p; core.material.opacity = 0.8 * p; m.visible = core.visible = p > 0; return item; } };
+      power(p) { m.material.opacity = 0.5 * p; core.material.opacity = 0.45 * p; m.visible = core.visible = p > 0; return item; } };
     return item;
   }
 
@@ -264,7 +264,8 @@
 
   // ---- the names in the picture: all of them on a wide stage, on a narrow one only that of the chosen part
   const labels = PARTS.map((x) => (x.at ? stage.label(x.label, x.name, { leader: x.leader }) : null));
-  function showLabels() { const wide = stage.canvas.clientWidth >= 700; labels.forEach((l, i) => { if (l) l.show(wide || i === part); }); }
+  // (a narrow one shows the numbers of the list instead)
+  function showLabels() { const wide = stage.canvas.clientWidth >= 700; labels.forEach((l, i) => { if (l) l.set(wide || i === part ? PARTS[i].name : String(i)); }); }
   window.addEventListener("resize", showLabels);
 
   function tell() {
@@ -329,9 +330,9 @@
   choosePart(0, true);
 
   // the job of the link: each command with the part that carries it out
-  const SCRIPT = ["% One line per part of the setup.", "LaserPower 40        % the AOM lets 40 % of the light pass", "ScanSpeed 10000      % µm/s: the speed of the focus", "",
+  const SCRIPT = ["% One line per part of the setup.", "ContinuousMode", "LaserPower 40        % the AOM lets 40 % of the light pass", "ScanSpeed 10000      % µm/s: the speed of the focus", "",
     "GalvoScanMode        % the galvo mirrors move the focus", "-10 0 0.2", "10 0 0.2", "Write", "",
-    "PiezoScanMode        % the piezo stage moves the sample", "ScanSpeed 100", "-10 2 0.2", "10 2 0.2", "Write", "",
+    "PiezoScanMode        % the piezo stage moves the sample: slower", "ScanSpeed 100", "0 2 0.2", "20 2 0.2", "Write", "",
     "MoveStageX 50        % the motor stage carries the sample on by 50 µm", "GalvoScanMode", "ScanSpeed 10000", "-10 0 0.2", "10 0 0.2", "Write"].join("\n");
   function base64Url(text) {                               // as assets/lab/lab.js reads it: base64url of the UTF-8 text
     const bytes = new TextEncoder().encode(text); let bin = "";
@@ -341,7 +342,7 @@
   $("open-lab").href = "../../lab/index.html#script=" + base64Url(SCRIPT) + "&objective=63x&resist=ip-dip";
 
   window.DLWModule = { stage: stage, script: SCRIPT, pose: pose, parts: PARTS, total: T_TOTAL, choosePart: (i) => choosePart(i, true), chooseMover: chooseMover,
-    get part() { return part; }, get mover() { return mover; },
+    get part() { return part; }, get mover() { return mover; }, data: { end: 7.8 },
     get shown() { return { motor: [motorStage.position.x, motorStage.position.y], piezo: [piezoStage.position.x, piezoStage.position.y], rows: rows.filter((r) => r.visible).length } } };
 })();
 </script>

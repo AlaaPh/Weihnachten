@@ -131,7 +131,7 @@
       .curve((x) => 0.25, { name: "two", label: "two photons: only near the focus", short: "two photons", color: "laser", fill: true });
 
   // ---- the scene
-  const stage = await Stage3D.create("scene", { size: [21, 8, 6.4], target: [0, 0, 2.1], azimuth: 8, elevation: 10, zoom: 1.1, autoRotate: 3, still: 5,
+  const stage = await Stage3D.create("scene", { size: [21, 8, 6.4], target: [0, 0, 1.8], azimuth: 8, elevation: 10, zoom: 1.1, autoRotate: 3, still: 5,
     orbit: { minElevation: -20, maxElevation: 70 }, shadows: false,
     label: "Two laser beams are focused from below into one film of liquid resist." });
   const THREE = stage.THREE, LOOK = Stage3D.look;
@@ -144,8 +144,12 @@
   const dotsTwo = stage.spheres({ size: 0.1, material: dot(), capacity: DOTS, detail: 6 });
   const solid = stage.mesh(new THREE.SphereGeometry(0.5, 32, 20), "polymer");
   solid.position.set(APART, 0, Z0);
-  stage.label([-APART, 0, FILM], "one photon: absorbed all along the cone", { leader: [-46, -36] });
-  stage.label([APART, 0, FILM], "two photons: absorbed in the focus only", { leader: [46, -36] });
+  const nameOne = stage.label([-APART, 0, FILM], "", { leader: [-46, -36] }), nameTwo = stage.label([APART, 0, FILM], "", { leader: [46, -36] });
+  function nameBeams() {                                   // short names where the long ones would lie on each other
+    const wide = stage.canvas.clientWidth >= 520;
+    nameOne.set(wide ? "one photon: absorbed all along the cone" : "one photon"); nameTwo.set(wide ? "two photons: absorbed in the focus only" : "two photons");
+  }
+  nameBeams(); window.addEventListener("resize", nameBeams);
   const voxelLabel = stage.label([APART, 0, Z0], "voxel", { leader: [40, 8], minWidth: 520 });
   stage.label([-10.5, 0, FILM * 0.5], "liquid resist", { leader: [-14, 30], minWidth: 520 });
   stage.label([-APART, 0, -0.7], "ultraviolet light", { minWidth: 420 });
@@ -155,7 +159,7 @@
   // The random numbers of the dots are drawn once, so that a slider moves the dots and does not shuffle them.
   let seed = 20261217;
   const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return (seed + 0.5) / 4294967296; };
-  const RND = new Float32Array(DOTS * 2 * 4);
+  const RND = new Float32Array(DOTS * 2 * 4), HEIGHT = new Float32Array(DOTS * 2);   // HEIGHT: where each dot sits, for the tests
   for (let i = 0; i < RND.length; i++) RND[i] = random();
   function place(optics) {
     const w0 = optics.w0, plane = planeOf(optics);
@@ -170,18 +174,18 @@
     for (let i = 0; i < DOTS * 2; i++) {
       const two = i >= DOTS, k = i * 4;
       const z = two ? heightTwo(RND[k]) : RND[k] * FILM;                        // one photon: every plane alike
+      HEIGHT[i] = z;
       const w = w0 * Math.sqrt(optics.spread(z - Z0));
       const sigma = two ? w / (2 * Math.SQRT2) : w / 2;                         // I² ∝ exp(−4 r²/w²), I ∝ exp(−2 r²/w²)
       const r = sigma * Math.sqrt(-2 * Math.log(RND[k + 1])), a = 2 * Math.PI * RND[k + 2];
       (two ? dotsTwo : dotsOne).move(two ? i - DOTS : i, [(two ? APART : -APART) + r * Math.cos(a), r * Math.sin(a), z]);
     }
-    dotsOne.count = dotsTwo.count = DOTS;
   }
   for (let i = 0; i < DOTS; i++) { dotsOne.add([0, 0, -9]); dotsTwo.add([0, 0, -9]); }
 
   // the job of the link: five exposures at rising power, two of them below the threshold
   const SCRIPT = ["% Five exposures of 20 µs at rising power, 2 µm apart.", "% Below the threshold power nothing hardens; above it the voxel grows.",
-    "GalvoScanMode", "PulsedMode", "PowerScaling 1.0", "ExposureTime " + MS, "", "for $i = 0 to 4", "  LaserPower 20 + 10 * $i", "  -4 + 2 * $i   0   0.15", "  Write", "end"].join("\n");
+    "GalvoScanMode", "PulsedMode", "PowerScaling 1.0", "ExposureTime " + MS + "      % in ms: " + MS * 1000 + " µs", "", "var $i = 0", "var $x = 0", "for $i = 0 to 4", "  LaserPower 20 + 10 * $i      % 20, 30, 40, 50, 60 percent", "  set $x = 2 * $i - 4", "  $x 0 0.15", "  Write", "end"].join("\n");
   function base64Url(text) {                               // as assets/lab/lab.js reads it: base64url of the UTF-8 text
     const bytes = new TextEncoder().encode(text); let bin = "";
     for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
@@ -240,7 +244,8 @@
   });
   tell();
   window.DLWModule = { stage: stage, plot: plot, script: SCRIPT, get state() { return now; }, get shown() { return { one: dotsOne.mesh ? dotsOne.mesh.count : 0, two: dotsTwo.mesh ? dotsTwo.mesh.count : 0, voxel: !!solid.visible }; },
-    data: { film: FILM, ms: MS, dots: DOTS, resist: RESIST, n: N_INDEX } };
+    heights: () => ({ one: Array.from(HEIGHT.subarray(0, now.one)), two: Array.from(HEIGHT.subarray(DOTS, DOTS + now.two)) }),
+    data: { film: FILM, focusHeight: Z0, ms: MS, dots: DOTS, resist: RESIST, n: N_INDEX, end: T_EXPOSE } };
 })();
 </script>
 </body>
