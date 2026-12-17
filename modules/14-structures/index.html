@@ -6,44 +6,50 @@
 <title>What people build with DLW · DLW teaching platform</title>
 <link rel="stylesheet" href="../../assets/style.css">
 <style>
-.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:20px 0}
-.gallery figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
-.gallery figcaption{font-size:13px;color:var(--mute);margin-top:8px}
-@media (max-width:640px){.gallery{grid-template-columns:1fr 1fr}}
-@media (max-width:420px){.gallery{grid-template-columns:1fr}}
+.gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 18px;margin:-14px 0 44px}
+.pick{display:block;align-self:start;width:100%;min-height:0;padding:0;border:0;border-radius:14px;background:none;text-align:left;font:inherit;color:var(--ink)}
+.gallery .pick canvas{display:block;width:100%;height:170px;border-radius:14px;border:1px solid var(--stage-line);background:radial-gradient(120% 90% at 50% 0%,#171d42 0%,var(--stage) 62%);transition:border-color .15s}
+.gallery .pick:hover canvas,.gallery .pick[aria-pressed=true] canvas{border-color:var(--laser)}
+.pick b{display:block;margin:10px 0 4px;font-size:16.5px;line-height:1.3}
+.pick span{display:block;font-size:14px;line-height:1.45;color:var(--mute)}
+@media (max-width:860px){.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
-<header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a><a href="../../board.html">Task board</a></header>
+<header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a></header>
 <main>
   <h1>What people build with direct laser writing</h1>
   <p class="lead">From photonic crystals to micro-robots: DLW can print almost any 3D shape at the microscale. Here are some examples.</p>
 
-  <div class="gallery">
-    <figure>
-      <canvas id="woodpile" style="width:100%;height:180px"></canvas>
-      <figcaption><b>Woodpile crystal</b><br>Stacked rods, each layer turned 90°. Light cannot propagate through — a mirror for certain colours.</figcaption>
-    </figure>
-    <figure>
-      <canvas id="lens" style="width:100%;height:180px"></canvas>
-      <figcaption><b>Micro-lens</b><br>A tiny lens, printed directly onto a fibre tip or into a chip. Focuses light into a spot smaller than a cell.</figcaption>
-    </figure>
-    <figure>
-      <canvas id="metamaterial" style="width:100%;height:180px"></canvas>
-      <figcaption><b>Mechanical metamaterial</b><br>A lattice that gets wider when stretched (negative Poisson's ratio). Impossible in bulk, easy as a micro-structure.</figcaption>
-    </figure>
-    <figure>
-      <canvas id="scaffold" style="width:100%;height:180px"></canvas>
-      <figcaption><b>Cell scaffold</b><br>A 3D cage for cells to grow in. Pores let nutrients flow in; cells crawl along the struts and build tissue.</figcaption>
-    </figure>
-  </div>
-
   <div class="animation">
-    <canvas id="scene" style="height:280px"></canvas>
+    <canvas id="scene" style="height:340px"></canvas>
     <div class="controls">
       <button data-play>Pause</button>
-      <span id="note">Rotate the gallery to see the 3D shapes.</span>
+      <span id="note"></span>
     </div>
+  </div>
+
+  <div class="gallery" role="group" aria-label="Choose a structure for the large view">
+    <button type="button" class="pick" aria-pressed="false">
+      <canvas id="woodpile"></canvas>
+      <b>Woodpile crystal</b>
+      <span>Stacked rods, each layer turned 90°. Light cannot propagate through — a mirror for certain colours.</span>
+    </button>
+    <button type="button" class="pick" aria-pressed="false">
+      <canvas id="lens"></canvas>
+      <b>Micro-lens</b>
+      <span>A tiny lens, printed directly onto a fibre tip or into a chip. Focuses light into a spot smaller than a cell.</span>
+    </button>
+    <button type="button" class="pick" aria-pressed="false">
+      <canvas id="metamaterial"></canvas>
+      <b>Mechanical metamaterial</b>
+      <span>A lattice that gets wider when stretched (negative Poisson's ratio). Impossible in bulk, easy as a micro-structure.</span>
+    </button>
+    <button type="button" class="pick" aria-pressed="false">
+      <canvas id="scaffold"></canvas>
+      <b>Cell scaffold</b>
+      <span>A 3D cage for cells to grow in. Pores let nutrients flow in; cells crawl along the struts and build tissue.</span>
+    </button>
   </div>
 
   <h2>How it works</h2>
@@ -82,252 +88,241 @@
     <li>Scaffolds let cells grow in 3D, with channels for nutrients and waste.</li>
   </ul>
 </main>
-<footer class="site">Task T14 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
+<footer class="site"><a href="../../index.html">All modules</a></footer>
 <script src="../../assets/common.js"></script>
 <script>
-// T14: Gallery of structures with slow rotation.
-// Each canvas draws a 3D-looking structure using simple 2D canvas commands.
+// T14: four things people build with direct laser writing, each as a slowly turning 3D figure.
+// Every figure is a list of rods (and a few balls) in space. They are drawn far to near, each rod
+// as a small shaded cylinder, seen from a little above: the same picture a tilted electron
+// microscope image gives. Lengths are in micrometres, only roughly to scale.
+const LOW = [104, 112, 226], HIGH = [240, 243, 255], SIN = 0.4, COS = 0.917;
+const mix = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+const rgb = (c, a) => "rgba(" + Math.round(c[0]) + "," + Math.round(c[1]) + "," + Math.round(c[2]) + "," + (a === undefined ? 1 : a) + ")";
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
-function drawWoodpile(ctx, w, h, rot) {
-  const cx = w / 2, cy = h / 2;
-  const layers = 5;
-  const rodW = 50, rodH = 8, spacing = 14;
-
-  // The gallery cards are narrow: scale the whole stack down so it is never cut off
-  const k = Math.min(1, w / 340);
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.scale(k, k);
-  ctx.translate(-cx, -cy);
-  ctx.globalAlpha = 0.8;
-
-  for (let i = 0; i < layers; i++) {
-    const y = cy - (layers - 1) * spacing / 2 + i * spacing;
-    const isEven = i % 2 === 0;
-    const shift = Math.sin(rot) * (i - layers / 2) * 3;
-
-    ctx.fillStyle = i % 4 === 0 ? Anim.color("--laser") :
-                    i % 4 === 1 ? Anim.color("--accent") :
-                    i % 4 === 2 ? Anim.color("--glow") : Anim.color("--line");
-
-    if (isEven) {
-      // Even layers: the rods run left to right, so from the side they are long bars
-      const rods = 5;
-      for (let j = 0; j < rods; j++) {
-        const x = cx - (rods - 1) * (rodW + spacing / 2) / 2 + j * (rodW + spacing / 2);
-        ctx.fillRect(x + shift - rodW / 2, y - rodH / 2, rodW, rodH);
-      }
-    } else {
-      // Odd layers are turned by 90°: their rods run away from the viewer, so only the rod ends
-      // show — a row of small squares between the bars, which is what 90° looks like from the side
-      const rods = 6;
-      const end = 10;
-      for (let j = 0; j < rods; j++) {
-        const x = cx - (rods - 1) * (rodW + spacing / 2) / 2 + j * (rodW + spacing / 2);
-        ctx.fillRect(x + shift - end / 2, y - end / 2, end, end);
-      }
+// ---- the four models: { rods: [[from, to, thickness]], balls, radius and thick of the base, height }
+function woodpile() {
+  const rods = [], PITCH = 3, HALF = 7, DZ = 1.06;
+  for (let k = 0; k < 6; k++) {
+    const n = k % 4 >= 2 ? 4 : 5, z = 0.55 + k * DZ;      // every second pair of layers is shifted
+    for (let j = 0; j < n; j++) {
+      const c = (j - (n - 1) / 2) * PITCH;
+      rods.push(k % 2 ? [[c, -HALF, z], [c, HALF, z], 0.82] : [[-HALF, c, z], [HALF, c, z], 0.82]);
     }
   }
-  ctx.restore();
+  return { rods, radius: 12.5, thick: 0.5, height: 6.6 };
 }
 
-function drawLens(ctx, w, h, rot) {
-  const cx = w / 2, cy = h / 2;
-  
-  // Fibre tip (rectangle)
-  ctx.fillStyle = Anim.color("--line");
-  ctx.globalAlpha = 0.4;
-  const fibreShift = Math.sin(rot) * 10;
-  ctx.fillRect(cx - 30 + fibreShift, cy - 15, 60, 30);
-  
-  // Lens (curved on top)
-  ctx.fillStyle = Anim.color("--accent");
-  ctx.globalAlpha = 0.7;
+function lens() {
+  // a plano-convex lens, printed as stacked rings on the end face of an optical fibre
+  const rods = [], A = 6, H = 3.2, R = (A * A + H * H) / (2 * H), N = 30;
+  for (let z = 0.2; z < H; z += 0.36) {
+    const r = Math.sqrt(R * R - Math.pow(R - H + z, 2));
+    for (let i = 0; i < N; i++) {
+      const u = (i / N) * Math.PI * 2, v = ((i + 1) / N) * Math.PI * 2;
+      rods.push([[r * Math.cos(u), r * Math.sin(u), z], [r * Math.cos(v), r * Math.sin(v), z], 0.46]);
+    }
+  }
+  return {
+    rods, balls: [{ p: [0, 0, H - 0.1], r: 0.5, tone: HIGH }], radius: 6.6, thick: 6, height: H + 9.5, fibre: true,
+    // light from the core of the fibre spreads to the lens, and the lens brings it to a focus
+    light(ctx, cx, baseY, s) {
+      const focusY = baseY - (H + 8.6) * s * COS, wideY = baseY - 1.5 * s * COS, wide = 4.5 * s;
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      const g = ctx.createLinearGradient(0, baseY, 0, focusY);
+      g.addColorStop(0, "rgba(255,46,95,.34)");
+      g.addColorStop(0.2, "rgba(255,46,95,.14)");
+      g.addColorStop(1, "rgba(255,46,95,.5)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(cx, baseY); ctx.lineTo(cx - wide, wideY); ctx.lineTo(cx, focusY); ctx.lineTo(cx + wide, wideY);
+      ctx.fill();
+      const glow = ctx.createRadialGradient(cx, focusY, 0, cx, focusY, 1.9 * s);
+      glow.addColorStop(0, "rgba(255,255,255,.95)");
+      glow.addColorStop(0.2, "rgba(255,150,175,.6)");
+      glow.addColorStop(1, "rgba(255,46,95,0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(cx, focusY, 1.9 * s, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    },
+  };
+}
+
+function auxetic(t) {
+  // a re-entrant honeycomb: the slanted ribs point inwards. The ribs keep their length and turn
+  // in their joints, so pulling the lattice sideways straightens them and makes it taller as well.
+  const rods = [], A0 = 3.4, RIB = 2.6, DROP0 = 0.8, SLANT = Math.hypot(A0 / 2, DROP0);
+  const pull = 0.06 * Math.sin(t * 1.3);
+  const a = A0 * (1 + pull), drop = Math.sqrt(SLANT * SLANT - (a / 2) * (a / 2)), pitch = RIB - drop;
+  const xs = (r) => [0, 1, 2, 3].map((k) => (k - 1.5 + (r % 2 ? 0.25 : -0.25)) * a);
+  const node = (x, y, z) => [x, y, 0.5 + z];
+  [-3, 0, 3].forEach((y, plane) => {
+    for (let r = 0; r < 4; r++) {
+      xs(r).forEach((x) => {
+        const bottom = r * pitch, top = bottom + RIB;
+        rods.push([node(x, y, bottom), node(x, y, top), 0.62]);
+        if (r < 3) xs(r + 1).forEach((x2) => {
+          if (Math.abs(Math.abs(x2 - x) - a / 2) < 0.01) rods.push([node(x, y, top), node(x2, y, (r + 1) * pitch), 0.62]);
+        });
+        if (plane < 2) {                                   // the same lattice again, 3 µm behind
+          rods.push([node(x, y, bottom), node(x, y + 3, bottom), 0.5]);
+          rods.push([node(x, y, top), node(x, y + 3, top), 0.5]);
+        }
+      });
+    }
+  });
+  return { rods, radius: 10.5, thick: 0.5, height: 9.6, pull };
+}
+
+function scaffold(t) {
+  const rods = [], P = 3.4, at = (i) => (i - 1.5) * P;
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) {
+    const p = [at(i), at(j), 0.5 + k * P];
+    if (i < 3) rods.push([p, [at(i + 1), at(j), p[2]], 0.5]);
+    if (j < 3) rods.push([p, [at(i), at(j + 1), p[2]], 0.5]);
+    if (k < 3) rods.push([p, [at(i), at(j), p[2] + P], 0.5]);
+  }
+  // a few cells that have settled in the pores, each moving a little
+  const cells = [[-3.4, 0, 2.2], [3.4, -3.4, 5.6], [0, 3.4, 5.6], [-3.4, -3.4, 9], [3.4, 3.4, 2.2]].map((c, i) => ({
+    p: [c[0] + 0.3 * Math.sin(t * 0.7 + i), c[1] + 0.3 * Math.cos(t * 0.6 + i * 2), c[2] + 0.25 * Math.sin(t * 0.9 + i * 3)],
+    r: 1.25, tone: [255, 190, 130], cell: true,
+  }));
+  return { rods, balls: cells, radius: 10.5, thick: 0.5, height: 11.2 };
+}
+
+// ---- drawing one model
+function render(ctx, w, h, model, turn, pad) {
+  // how far the figure reaches up on the screen, whichever way it is turned
+  let reach = model.light ? model.height * COS : 0;
+  model.rods.forEach((rod) => {
+    reach = Math.max(reach, Math.hypot(rod[0][0], rod[0][1]) * SIN + rod[0][2] * COS, Math.hypot(rod[1][0], rod[1][1]) * SIN + rod[1][2] * COS);
+  });
+  const R = model.radius, up = Math.max(R * SIN, reach) + 0.8, down = R * SIN + model.thick;
+  const s = Math.min((w - 2 * pad) / (2 * R), (h - 2 * pad) / (up + down));
+  const cx = w / 2, baseY = (h - (up + down) * s) / 2 + up * s;
+  const ca = Math.cos(turn), sa = Math.sin(turn);
+  const project = (p) => {
+    const xr = p[0] * ca - p[1] * sa, yr = p[0] * sa + p[1] * ca;
+    return [cx + xr * s, baseY + yr * s * SIN - p[2] * s * COS, yr * COS + p[2] * SIN];
+  };
+
+  // what the structure stands on: a glass slide, or the end of an optical fibre
+  const rx = R * s, ry = rx * SIN, thick = model.thick * s;
+  let side = "rgba(125,135,230,.12)";
+  if (model.fibre) {
+    side = ctx.createLinearGradient(cx - rx, 0, cx + rx, 0);
+    side.addColorStop(0, "rgba(140,150,240,.10)");
+    side.addColorStop(0.35, "rgba(170,180,255,.26)");
+    side.addColorStop(1, "rgba(140,150,240,.06)");
+  }
+  ctx.fillStyle = side;
   ctx.beginPath();
-  ctx.arc(cx + fibreShift, cy - 15, 25, Math.PI, 0);
+  ctx.ellipse(cx, baseY + thick, rx, ry, 0, 0, Math.PI);
+  ctx.ellipse(cx, baseY, rx, ry, 0, Math.PI, 0, true);
   ctx.fill();
-  
-  // Light rays (dashed)
-  ctx.strokeStyle = Anim.color("--laser");
-  ctx.setLineDash([3, 3]);
-  ctx.globalAlpha = 0.5;
-  ctx.beginPath();
-  ctx.moveTo(cx - 40 + fibreShift, cy - 50);
-  ctx.lineTo(cx + fibreShift, cy - 15);
-  ctx.lineTo(cx + 40 + fibreShift, cy + 20);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.globalAlpha = 1;
-}
-
-function drawMetamaterial(ctx, w, h, rot) {
-  const cx = w / 2, cy = h / 2;
-  const cells = 4;
-  const cellSize = 28;
-  const shift = Math.sin(rot) * 8;
-  
-  ctx.strokeStyle = Anim.color("--glow");
-  ctx.lineWidth = 2;
-  
-  // Re-entrant honeycomb: each cell is a bow-tie shape
-  for (let i = 0; i < cells; i++) {
-    for (let j = 0; j < cells; j++) {
-      const x = cx - cells * cellSize / 2 + j * cellSize + (i % 2) * cellSize / 2 + shift * (j - cells / 2) / cells;
-      const y = cy - cells * cellSize / 2 + i * cellSize;
-      
-      // Bow-tie cell
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + cellSize * 0.4, y + cellSize * 0.3);
-      ctx.lineTo(x, y + cellSize * 0.6);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(x + cellSize, y);
-      ctx.lineTo(x + cellSize * 0.6, y + cellSize * 0.3);
-      ctx.lineTo(x + cellSize, y + cellSize * 0.6);
-      ctx.stroke();
-      // Horizontal connectors
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + cellSize, y);
-      ctx.moveTo(x, y + cellSize * 0.6);
-      ctx.lineTo(x + cellSize, y + cellSize * 0.6);
-      ctx.stroke();
-    }
-  }
+  const top = ctx.createLinearGradient(cx - rx, baseY - ry, cx + rx, baseY + ry);
+  top.addColorStop(0, "rgba(150,160,255,.17)");
+  top.addColorStop(1, "rgba(150,160,255,.05)");
+  ctx.fillStyle = top;
+  ctx.strokeStyle = "rgba(175,184,255,.42)";
   ctx.lineWidth = 1;
-}
-
-function drawScaffold(ctx, w, h, rot) {
-  const cx = w / 2, cy = h / 2;
-  const layers = 4;
-  const spacing = 22;
-  const shift = Math.sin(rot) * 6;
-  
-  ctx.strokeStyle = Anim.color("--accent");
-  ctx.lineWidth = 1.5;
-  ctx.globalAlpha = 0.7;
-  
-  // 3D grid scaffold
-  for (let z = 0; z < layers; z++) {
-    const y = cy - (layers - 1) * spacing / 2 + z * spacing;
-    const layerShift = shift * (z - layers / 2) / layers;
-    
-    // Grid lines in x direction
-    for (let i = 0; i <= 4; i++) {
-      const x0 = cx - 50 + layerShift;
-      const x1 = cx + 50 + layerShift;
-      const y0 = y - 40 + i * 20;
-      const y1 = y + 40 - i * 20;
-      ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.lineTo(x1, y1);
-      ctx.stroke();
-    }
-    // Grid lines in y direction (pseudo)
-    for (let i = 0; i <= 4; i++) {
-      const x = cx - 50 + i * 25 + layerShift;
-      ctx.beginPath();
-      ctx.moveTo(x, y - 40 + i * 5);
-      ctx.lineTo(x + 20, y + 40 - i * 5);
-      ctx.stroke();
-    }
+  ctx.beginPath(); ctx.ellipse(cx, baseY, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  if (model.fibre) {                                        // the light-guiding core of the fibre
+    ctx.fillStyle = "rgba(255,46,95,.75)";
+    ctx.beginPath(); ctx.ellipse(cx, baseY, 0.8 * s, 0.8 * s * SIN, 0, 0, Math.PI * 2); ctx.fill();
   }
-  ctx.globalAlpha = 1;
-  ctx.lineWidth = 1;
-}
 
-// Main animation loop for the gallery. The four cards draw with the same functions as the
-// carousel and run on the same clock: they advance only while the Pause button reads "Pause",
-// so one Pause stops all five canvases. A visitor who asked the system for reduced motion gets
-// the button reading "Play" from the start and sees still pictures, not four running canvases.
-const canvases = [
-  { id: "woodpile", draw: drawWoodpile },
-  { id: "lens", draw: drawLens },
-  { id: "metamaterial", draw: drawMetamaterial },
-  { id: "scaffold", draw: drawScaffold }
-];
-
-const playButton = document.querySelector("[data-play]");
-let galleryT = 0, galleryLast = null;
-
-function drawGallery() {
-  const ratio = window.devicePixelRatio || 1;   // sharp cards on HiDPI screens, as in Anim.loop
-  canvases.forEach(({ id, draw }) => {
-    const canvas = document.getElementById(id);
-    if (!canvas) return;
-    const w = canvas.clientWidth, h = canvas.clientHeight;
-    if (!w || !h) return;
-    if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
-      canvas.width = Math.round(w * ratio);
-      canvas.height = Math.round(h * ratio);
+  const pieces = [];
+  model.rods.forEach((rod) => {
+    const a = rod[0], b = rod[1], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2.2));
+    for (let q = 0; q < n; q++) {
+      const at = (u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+      const mid = at((q + 0.5) / n);
+      pieces.push({ a: project(at(q / n)), b: project(at((q + 1) / n)), depth: project(mid)[2], z: mid[2], width: rod[2] * s });
     }
-    const ctx = canvas.getContext("2d");
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-    draw(ctx, w, h, galleryT * 0.3);   // slow rotation
   });
+  (model.balls || []).forEach((ball) => {
+    const c = project(ball.p);
+    pieces.push({ ball: c, r: ball.r * s, depth: c[2], tone: ball.tone, cell: ball.cell });
+  });
+  pieces.sort((p, q) => p.depth - q.depth);
+  ctx.lineCap = "round";
+  pieces.forEach((p) => {
+    const light = 0.72 + 0.28 * clamp((p.depth + R) / (2 * R), 0, 1);
+    if (p.ball) {
+      const g = ctx.createRadialGradient(p.ball[0] - p.r * 0.35, p.ball[1] - p.r * 0.4, p.r * 0.1, p.ball[0], p.ball[1], p.r);
+      g.addColorStop(0, rgb(mix(p.tone, [255, 255, 255], 0.55)));
+      g.addColorStop(1, rgb(p.tone.map((v) => v * light * 0.82)));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(p.ball[0], p.ball[1], p.r, 0, Math.PI * 2); ctx.fill();
+      if (p.cell) {                                         // the nucleus
+        ctx.fillStyle = "rgba(150,70,60,.55)";
+        ctx.beginPath(); ctx.arc(p.ball[0] + p.r * 0.15, p.ball[1] + p.r * 0.1, p.r * 0.38, 0, Math.PI * 2); ctx.fill();
+      }
+      return;
+    }
+    const base = mix(LOW, HIGH, clamp(p.z / model.height, 0, 1) * 0.85 + 0.1).map((v) => v * light);
+    ctx.strokeStyle = rgb(base);
+    ctx.lineWidth = p.width;
+    ctx.beginPath(); ctx.moveTo(p.a[0], p.a[1]); ctx.lineTo(p.b[0], p.b[1]); ctx.stroke();
+    ctx.strokeStyle = rgb(mix(base, [255, 255, 255], 0.5));
+    ctx.lineWidth = p.width * 0.3;
+    ctx.beginPath(); ctx.moveTo(p.a[0], p.a[1] - p.width * 0.2); ctx.lineTo(p.b[0], p.b[1] - p.width * 0.2); ctx.stroke();
+  });
+  if (model.light) model.light(ctx, cx, baseY, s);
+  return { cx, baseY, s, rx };
 }
 
-function galleryFrame(now) {
-  const running = !!playButton && playButton.textContent === "Pause";
-  if (galleryLast !== null && running) galleryT += (now - galleryLast) / 1000;
-  galleryLast = now;
-  drawGallery();
-  requestAnimationFrame(galleryFrame);
-}
-
-// Main scene: show all four structures in a rotating carousel
-const scene = document.getElementById("scene");
+// ---- the four figures, the gallery and the stage
+const still = { woodpile: woodpile(), lens: lens() };
+const figures = [
+  { id: "woodpile", model: () => still.woodpile, turn: (t) => 0.6 + t * 0.25,
+    note: "Woodpile crystal: rods stacked crosswise, every second pair of layers shifted by half a period." },
+  { id: "lens", model: () => still.lens, turn: (t) => t * 0.25,
+    note: "Micro-lens on a fibre tip: the light from the fibre's core is brought to a focus above the lens." },
+  { id: "metamaterial", model: auxetic, turn: (t) => -0.3 + 0.3 * Math.sin(t * 0.35),
+    note: "Auxetic lattice: pulled sideways it also grows taller, pushed together it also gets shorter." },
+  { id: "scaffold", model: scaffold, turn: (t) => 0.5 + t * 0.2,
+    note: "Cell scaffold: a lattice of struts with open pores, and a few cells that have settled in them." },
+];
+const picks = Array.from(document.querySelectorAll(".pick"));
 const note = document.getElementById("note");
+let chosen = 0, byHand = false;
+function choose(i, hand) {
+  chosen = i;
+  if (hand) byHand = true;
+  picks.forEach((b, k) => b.setAttribute("aria-pressed", k === i ? "true" : "false"));
+  note.textContent = figures[i].note;
+}
+picks.forEach((b, i) => b.addEventListener("click", () => choose(i, true)));
+choose(0, false);
 
-const structures = [
-  { name: "Woodpile crystal", draw: drawWoodpile, color: "--laser" },
-  { name: "Micro-lens", draw: drawLens, color: "--accent" },
-  { name: "Metamaterial", draw: drawMetamaterial, color: "--glow" },
-  { name: "Cell scaffold", draw: drawScaffold, color: "--line" }
-];
-
-let currentIndex = 0;
-const switchInterval = 4; // seconds per structure
-
-Anim.loop(scene, (ctx, t, w, h) => {
-  const cycleT = t % (switchInterval * structures.length);
-  const index = Math.floor(cycleT / switchInterval);
-  const progress = (cycleT % switchInterval) / switchInterval;
-  
-  const current = structures[index];
-  
-  // Fade transition
-  ctx.globalAlpha = Math.min(1, progress * 3);
-  current.draw(ctx, w, h, t * 0.5);
-  ctx.globalAlpha = 1;
-  
-  // Label
-  ctx.fillStyle = Anim.color("--mute");
-  ctx.font = "14px system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText(current.name, w / 2, h - 15);
-  
-  // Progress indicator
-  const dotSpacing = 24;
-  const totalWidth = (structures.length - 1) * dotSpacing;
-  const startX = (w - totalWidth) / 2;
-  
-  structures.forEach((_, i) => {
-    ctx.fillStyle = i === index ? Anim.color("--laser") : Anim.color("--line");
-    ctx.beginPath();
-    ctx.arc(startX + i * dotSpacing, h - 35, i === index ? 5 : 3, 0, Math.PI * 2);
-    ctx.fill();
-  });
-  
-  note.textContent = `${current.name} — rotating view (${Math.round(progress * 100)} % of ${switchInterval} s)`;
+Anim.loop(document.getElementById("scene"), (ctx, t, w, h) => {
+  // until the visitor picks a figure, the stage shows them one after the other
+  if (!byHand) { const turnOf = Math.floor(t / 8) % figures.length; if (turnOf !== chosen) choose(turnOf, false); }
+  const f = figures[chosen], model = f.model(t);
+  const view = render(ctx, w, h, model, f.turn(t), 22);
+  if (model.pull !== undefined) {                           // arrows: the pull on the lattice right now
+    const y = view.baseY - model.height * 0.5 * view.s * COS, out = model.pull >= 0 ? 1 : -1;
+    ctx.strokeStyle = ctx.fillStyle = Anim.color("--glow");
+    ctx.globalAlpha = 0.35 + 0.65 * Math.abs(model.pull) / 0.06;
+    ctx.lineWidth = 2.5;
+    [-1, 1].forEach((d) => {                                 // outwards while pulled, inwards while pushed
+      const inner = view.cx + d * (view.rx * 0.74), outer = inner + d * 34, tip = out > 0 ? outer : inner;
+      ctx.beginPath(); ctx.moveTo(inner, y); ctx.lineTo(outer, y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(tip + d * out * 9, y); ctx.lineTo(tip, y - 6); ctx.lineTo(tip, y + 6); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    ctx.font = "13px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = Anim.color("--mute");
+    ctx.fillText(model.pull >= 0 ? "pulled apart: taller" : "pushed together: shorter", view.cx, h - 12);
+  }
 });
-
-// Start the gallery drawings. This runs after Anim.loop, so the Pause button already shows the
-// right label (paused for visitors with reduced motion), and the cards follow that button.
-drawGallery();
-requestAnimationFrame(galleryFrame);
+figures.forEach((f) => {
+  Anim.loop(document.getElementById(f.id), (ctx, t, w, h) => { render(ctx, w, h, f.model(t), f.turn(t), 10); });
+});
 </script>
 </body>
 </html>

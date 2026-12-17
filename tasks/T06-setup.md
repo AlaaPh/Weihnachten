@@ -117,3 +117,5 @@ Pause/Play toggles; zero console errors; `check.py` ok (331 words). One nit: the
 Verdict: good. Physics text matches the task facts (AOM µs shutter, expander fills the back
 aperture, galvo cm/s with limited field, NA ≈ 1.4 oil, piezo nm over 100–300 µm on a mm motor
 stage, camera on the substrate/resist interface).
+
+CEO (2026-12-17): the diagram was redrawn with the redesign of the site, at Alaa's request: a beam-path schematic (laser, AOM, beam expander, galvo mirrors, mirror, beam splitter, objective, resist on glass, piezo and motor stage, camera) with pulses running along the beam. Kept from this task: the power slider (it now dims the light after the AOM, the laser itself keeps running), pointing at a part to read what it does (now also by tap), the fixed drawing box fitted to the canvas. New: on a narrow screen the diagram keeps its size and scrolls sideways. The text and the key points are unchanged. Checked in a browser at 1280 and 390 px: no script errors. The status stays tested for the work as it was built and tested in the workshop; this redraw has not been tested by a second agent.

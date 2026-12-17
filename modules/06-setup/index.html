@@ -6,8 +6,9 @@
 <title>The DLW setup: from laser to sample · DLW teaching platform</title>
 <link rel="stylesheet" href="../../assets/style.css">
 <style>
-.setup-diagram{display:grid;grid-template-columns:1fr;gap:0;margin:20px 0}
-@media (max-width:640px){.setup-diagram{grid-template-columns:1fr}}
+/* On a narrow screen the diagram keeps a readable size and scrolls sideways. */
+.wide{overflow-x:auto;border-radius:12px}
+.wide canvas{min-width:720px}
 </style>
 </head>
 <body>
@@ -17,11 +18,11 @@
   <p class="lead">Follow the beam from the femtosecond laser through mirrors and lenses to the focus where the structure grows.</p>
 
   <div class="animation">
-    <canvas id="scene" style="aspect-ratio:700/420;height:auto"></canvas>
+    <div class="wide"><canvas id="scene" style="aspect-ratio:900/430;height:auto" role="img" aria-label="Diagram of a direct laser writing setup. The beam runs from the femtosecond laser through the AOM, the beam expander and the galvo mirrors, over a mirror and a beam splitter down into the objective, which focuses it into a drop of resist on glass. The sample sits on a piezo stage on a motor stage; a camera looks down through the beam splitter."></canvas></div>
     <div class="controls">
       <button data-play>Pause</button>
       <label>Laser power <input id="power" type="range" min="0" max="100" value="50"> <span id="power-val">50 %</span></label>
-      <span id="note">Beam path is animated; labels appear on hover.</span>
+      <span id="note"></span>
     </div>
   </div>
 
@@ -63,159 +64,240 @@
 <footer class="site">Task T06 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
 <script src="../../assets/common.js"></script>
 <script>
-// T06 Setup: labeled diagram with animated beam path
+// T06: the setup as a schematic, with the beam travelling through it.
+// The laser runs all the time; the AOM decides how much of its light goes on (the slider).
+// The drawing lives in its own 900 × 430 box and is fitted to the canvas.
 const canvas = document.getElementById("scene");
 const powerIn = document.getElementById("power");
 const powerVal = document.getElementById("power-val");
 const note = document.getElementById("note");
+const W = 900, H = 430, RAIL = 320, AXIS = 690, TOP = 96;
+const narrow = canvas.clientWidth > canvas.parentElement.clientWidth + 4;
+const IDLE = (narrow ? "Swipe the diagram sideways to follow the beam, and tap a part to see what it does." : "Point at a part to see what it does.")
+  + " The slider sets how much light the AOM lets through.";
 
-function updateLabels() {
-  powerVal.textContent = powerIn.value + " %";
-}
-
-// The diagram is drawn in its own 700 × 420 box and fitted to the canvas, so it is the same
-// at any window size (and the hover coordinates below can be converted back into it).
-const W = 700, H = 420;
+// The parts: where to point (x, y, w, h), the name, and what the part does.
+const parts = [
+  { x: 36, y: 292, w: 128, h: 56, name: "Femtosecond laser", what: "emits pulses of about 100 fs at 780 nm, all the time." },
+  { x: 208, y: 292, w: 60, h: 100, name: "AOM", what: "the acousto-optic modulator: a fast shutter that also sets the power, within microseconds." },
+  { x: 300, y: 284, w: 110, h: 108, name: "Beam expander", what: "widens the beam so that it fills the back of the objective." },
+  { x: 432, y: 284, w: 90, h: 108, name: "Galvo mirrors", what: "two small mirrors that tilt to steer the beam in x and y, fast." },
+  { x: 410, y: 66, w: 92, h: 56, name: "Mirror", what: "folds the beam path over to the microscope." },
+  { x: 664, y: 70, w: 150, h: 52, name: "Beam splitter", what: "sends the laser down into the objective and lets the camera look along the same axis." },
+  { x: 656, y: 14, w: 68, h: 40, name: "Camera", what: "looks through the objective at the border between glass and resist, to find where writing starts." },
+  { x: 660, y: 146, w: 140, h: 102, name: "Objective", what: "focuses the beam into the resist; with oil immersion its numerical aperture is about 1.4." },
+  { x: 560, y: 262, w: 190, h: 34, name: "Resist on glass", what: "a drop of photoresist on a glass substrate. It hardens only in the focus." },
+  { x: 622, y: 298, w: 136, h: 34, name: "Piezo stage", what: "moves the sample in x, y and z with nanometre precision, over 100 to 300 µm." },
+  { x: 602, y: 334, w: 176, h: 34, name: "Motor stage", what: "carries the piezo stage over millimetres, for larger samples." },
+];
+let pointed = null;
 
 function view(w, h) {
   const s = Math.min(w / W, h / H);
   return { s, x: (w - W * s) / 2, y: (h - H * s) / 2 };
 }
-
-// Component positions, in the diagram's own coordinates
-const components = [
-  { name: "Femtosecond laser", x: 30, y: 356, w: 104, h: 44, color: "--laser" },
-  { name: "AOM", x: 158, y: 356, w: 58, h: 44, color: "--accent" },
-  { name: "Beam expander", x: 232, y: 336, w: 88, h: 84, color: "--glow" },
-  { name: "Galvo X", x: 328, y: 356, w: 54, h: 44, color: "--mute" },
-  { name: "Galvo Y", x: 396, y: 336, w: 46, h: 64, color: "--mute" },
-  { name: "Objective", x: 456, y: 200, w: 68, h: 130, color: "--accent" },
-  { name: "Piezo stage", x: 445, y: 334, w: 90, h: 52, color: "--glow" },
-  { name: "Motor stage", x: 434, y: 386, w: 112, h: 28, color: "--mute" },
-  { name: "Camera", x: 478, y: 80, w: 74, h: 48, color: "--laser" }
-];
-
-// The beam, from the laser to the focus in the sample: through AOM, expander and galvos, up to
-// the mirror above the objective, down through the objective, and onto the resist.
-const beam = [
-  { x: 86, y: 378 }, { x: 158, y: 378 }, { x: 216, y: 378 }, { x: 273, y: 378 },
-  { x: 312, y: 378 }, { x: 355, y: 378 }, { x: 418, y: 372 }, { x: 418, y: 180 },
-  { x: 490, y: 180 }, { x: 490, y: 338 }
-];
-
-let hoveredComponent = null;
-
-// Where the mouse is, in the diagram's coordinates: the drawing is in CSS pixels, so there is no
-// devicePixelRatio in here (the tester saw labels fail on a HiDPI screen because of it).
-function toDiagram(e) {
-  const rect = canvas.getBoundingClientRect();
-  const v = view(canvas.clientWidth, canvas.clientHeight);
-  return { x: (e.clientX - rect.left - v.x) / v.s, y: (e.clientY - rect.top - v.y) / v.s };
+// Where the pointer is, in the drawing's own coordinates (CSS pixels: no devicePixelRatio here).
+function point(e) {
+  const rect = canvas.getBoundingClientRect(), v = view(canvas.clientWidth, canvas.clientHeight);
+  const x = (e.clientX - rect.left - v.x) / v.s, y = (e.clientY - rect.top - v.y) / v.s;
+  pointed = parts.find((p) => x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h) || null;
+  note.textContent = pointed ? pointed.name + ": " + pointed.what : IDLE;
 }
-
-canvas.addEventListener("mousemove", (e) => {
-  const p = toDiagram(e);
-  hoveredComponent = components.find(c =>
-    p.x >= c.x && p.x <= c.x + c.w && p.y >= c.y && p.y <= c.y + c.h
-  ) || null;
-  note.textContent = hoveredComponent ? hoveredComponent.name
-    : "Beam path is animated; labels appear on hover.";
-});
-
-canvas.addEventListener("mouseleave", () => {
-  hoveredComponent = null;
-  note.textContent = "Beam path is animated; labels appear on hover.";
-});
+canvas.addEventListener("pointermove", point);
+canvas.addEventListener("pointerdown", point);
+canvas.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") { pointed = null; note.textContent = IDLE; } });
+powerIn.addEventListener("input", () => { powerVal.textContent = powerIn.value + " %"; });
+powerVal.textContent = powerIn.value + " %";
+note.textContent = IDLE;
 
 Anim.loop(canvas, (ctx, t, w, h) => {
   const power = Number(powerIn.value) / 100;
+  const ink = Anim.color("--ink"), mute = Anim.color("--mute"), line = Anim.color("--line"), accent = Anim.color("--accent");
   const v = view(w, h);
-
-  // Everything below is in the diagram's own 700 × 420 coordinates
   ctx.save();
   ctx.translate(v.x, v.y);
   ctx.scale(v.s, v.s);
-
-  // The whole optical path, faded
-  ctx.strokeStyle = Anim.color("--laser");
-  ctx.globalAlpha = 0.3;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(beam[0].x, beam[0].y);
-  for (let i = 1; i < beam.length; i++) {
-    ctx.lineTo(beam[i].x, beam[i].y);
-  }
-  ctx.stroke();
-  
-  ctx.globalAlpha = 1;
-
-  // Draw components
-  components.forEach((comp) => {
-    ctx.fillStyle = Anim.color("--card");
-    ctx.strokeStyle = Anim.color(comp.color);
-    ctx.lineWidth = hoveredComponent === comp ? 3 : 2;
-    ctx.beginPath();
-    ctx.roundRect(comp.x, comp.y, comp.w, comp.h, 6);
-    ctx.fill();
-    ctx.stroke();
-    
-    // Label
-    ctx.fillStyle = Anim.color("--ink");
-    ctx.font = "11px system-ui, sans-serif";
-    ctx.textAlign = "center";
+  const text = (s, x, y, color, size, align, weight) => {
+    ctx.font = (weight || 500) + " " + (size || 14) + "px 'Instrument Sans', system-ui, sans-serif";
+    ctx.textAlign = align || "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(comp.name, comp.x + comp.w / 2, comp.y + comp.h / 2);
-  });
-  
-  // The resist, a thin layer on the piezo stage, where the beam comes to a focus
-  ctx.fillStyle = Anim.color("--resist");
-  ctx.globalAlpha = 0.5;
-  ctx.fillRect(452, 334, 76, 6);
-  ctx.globalAlpha = 1;
+    ctx.fillStyle = color;
+    ctx.fillText(s, x, y);
+  };
+  const box = (x, y, bw, bh, r) => {
+    ctx.fillStyle = "#151a3a";
+    ctx.strokeStyle = "#4a5296";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(x, y, bw, bh, r || 7); ctx.fill(); ctx.stroke();
+  };
+  const scan = Math.sin(t * 2.2);                 // the galvo mirrors, swinging
 
-  // A pulse travelling the whole path, from the laser into the resist; its brightness follows
-  // the power slider, so the label and the picture say the same thing.
-  const segments = beam.length - 1;
-  const along = (t * 0.5) % 1;                         // one round in two seconds
-  const seg = Math.min(segments - 1, Math.floor(along * segments));
-  const inSeg = (along * segments) % 1;
-  const p0 = beam[seg], p1 = beam[seg + 1];
-  const pulseX = p0.x + (p1.x - p0.x) * inSeg;
-  const pulseY = p0.y + (p1.y - p0.y) * inSeg;
-  const gradient = ctx.createRadialGradient(pulseX, pulseY, 0, pulseX, pulseY, 14);
-  gradient.addColorStop(0, Anim.color("--glow"));
-  gradient.addColorStop(1, "rgba(255,122,154,0)");
-  ctx.fillStyle = gradient;
-  ctx.globalAlpha = 0.25 + 0.75 * power;
-  ctx.beginPath();
-  ctx.arc(pulseX, pulseY, 14, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.globalAlpha = 1;
-  
-  // The camera looks down through the objective at the sample
-  ctx.strokeStyle = Anim.color("--mute");
-  ctx.globalAlpha = 0.45;
-  ctx.setLineDash([3, 3]);
-  ctx.beginPath();
-  ctx.moveTo(478, 128); // camera, bottom left
-  ctx.lineTo(490, 200); // objective, top centre
-  ctx.lineTo(552, 128); // camera, bottom right
-  ctx.stroke();
+  // the optical table, and the part that is pointed at
+  ctx.strokeStyle = line;
+  ctx.lineWidth = 1;
+  ctx.setLineDash([2, 6]);
+  ctx.beginPath(); ctx.moveTo(24, 404); ctx.lineTo(W - 24, 404); ctx.stroke();
+  ctx.setLineDash([]);
+  if (pointed) {
+    ctx.fillStyle = "rgba(143,151,255,.10)";
+    ctx.strokeStyle = "rgba(143,151,255,.55)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(pointed.x - 5, pointed.y - 5, pointed.w + 10, pointed.h + 10, 10); ctx.fill(); ctx.stroke();
+  }
+
+  // the beam: full strength up to the AOM, then as much as the AOM lets through
+  const glowOf = (a) => "rgba(255,46,95," + a + ")";
+  const beam = (pts, alpha) => {                  // pts: [x, y, half width] along the beam
+    if (alpha <= 0) return;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+      ctx.fillStyle = glowOf(0.5 * alpha);
+      ctx.beginPath();
+      ctx.moveTo(a[0] + nx * a[2], a[1] + ny * a[2]); ctx.lineTo(b[0] + nx * b[2], b[1] + ny * b[2]);
+      ctx.lineTo(b[0] - nx * b[2], b[1] - ny * b[2]); ctx.lineTo(a[0] - nx * a[2], a[1] - ny * a[2]);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,170,190," + 0.55 * alpha + ")";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    }
+    ctx.restore();
+  };
+  const focus = [AXIS + 15 * scan, 281];
+  beam([[164, RAIL, 3], [238, RAIL, 3]], 1);
+  beam([[238, RAIL, 3], [318, RAIL, 3], [392, RAIL, 9], [476, RAIL, 9]], power);
+  beam([[476, RAIL, 9], [476, TOP, 9]], power);
+  beam([[476, TOP, 9], [AXIS, TOP, 9]], power);
+  beam([[AXIS, TOP, 9], [AXIS, 150, 9]], power);
+  beam([[AXIS, 244, 11], [focus[0], focus[1], 0.6]], power);
+
+  // the pulses, running along the beam
+  const path = [[164, RAIL], [476, RAIL], [476, TOP], [AXIS, TOP], [AXIS, 244], focus];
+  const lengths = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1]));
+  const total = lengths.reduce((a, b) => a + b, 0);
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  for (let k = 0; k < 8; k++) {
+    let d = (t * 250 + (k * total) / 8) % total, i = 0;
+    while (d > lengths[i]) { d -= lengths[i]; i++; }
+    const a = path[i], b = path[i + 1], x = a[0] + ((b[0] - a[0]) * d) / lengths[i], y = a[1] + ((b[1] - a[1]) * d) / lengths[i];
+    if (x > 664 && x < 716 && y > 150 && y < 244) continue;      // inside the objective
+    const strength = i === 0 && x < 238 ? 1 : power;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, 9);
+    g.addColorStop(0, "rgba(255,255,255," + 0.9 * strength + ")");
+    g.addColorStop(0.4, glowOf(0.5 * strength));
+    g.addColorStop(1, glowOf(0));
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+
+  // what the camera sees: straight down the axis, through the beam splitter
+  ctx.strokeStyle = mute;
+  ctx.globalAlpha = 0.6;
+  ctx.lineWidth = 1.2;
+  ctx.setLineDash([3, 4]);
+  ctx.beginPath(); ctx.moveTo(AXIS + 13, 54); ctx.lineTo(AXIS + 13, 150); ctx.stroke();
   ctx.setLineDash([]);
   ctx.globalAlpha = 1;
-  
-  // Laser power readout, in the diagram's top-left corner
-  ctx.fillStyle = Anim.color("--mute");
-  ctx.font = "12px system-ui, sans-serif";
-  ctx.textAlign = "left";
-  ctx.textBaseline = "top";
-  ctx.fillText("Laser power: " + Math.round(power * 100) + " %", 14, 14);
 
+  // --- the parts, from the laser to the sample
+  box(36, 292, 128, 56);
+  text("Femtosecond", 100, 312, ink, 14, "center", 600);
+  text("laser", 100, 330, ink, 14, "center", 600);
+  text("780 nm · 100 fs pulses", 100, 366, mute, 12.5);
+
+  box(214, 300, 48, 40, 5);
+  ctx.strokeStyle = accent;                        // the sound wave inside the crystal
+  ctx.lineWidth = 1;
+  ctx.globalAlpha = 0.7;
+  for (let i = 0; i < 5; i++) { const x = 222 + i * 8 + ((t * 10) % 8); if (x < 258) { ctx.beginPath(); ctx.moveTo(x, 305); ctx.lineTo(x, 335); ctx.stroke(); } }
+  ctx.globalAlpha = 1;
+  text("AOM", 238, 366, ink, 14, "center", 600);
+  text("shutter and power", 238, 383, mute, 12.5);
+
+  const lens = (x, half) => {
+    ctx.fillStyle = "rgba(143,151,255,.28)";
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.ellipse(x, RAIL, half * 0.3 + 2, half, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  };
+  lens(318, 13);
+  lens(392, 24);
+  text("Beam expander", 355, 366, ink, 14, "center", 600);
+  text("fills the objective", 355, 383, mute, 12.5);
+
+  const mirror = (x, y, angle, half, glass) => {  // a mirror seen from the side
+    ctx.strokeStyle = glass ? accent : "#c7ccf2";
+    ctx.lineWidth = glass ? 3 : 4;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x - Math.cos(angle) * half, y - Math.sin(angle) * half);
+    ctx.lineTo(x + Math.cos(angle) * half, y + Math.sin(angle) * half);
+    ctx.stroke();
+    ctx.lineCap = "butt";
+  };
+  mirror(476, RAIL, -Math.PI / 4 + 0.05 * scan, 20);
+  ctx.strokeStyle = mute;                          // the swing of the galvo mirror
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(476, RAIL, 30, Math.PI * 0.12, Math.PI * 0.38); ctx.stroke();
+  text("Galvo mirrors", 476, 366, ink, 14, "center", 600);
+  text("steer x and y", 476, 383, mute, 12.5);
+
+  mirror(476, TOP, -Math.PI / 4, 20);
+  text("Mirror", 448, TOP - 4, ink, 14, "right", 600);
+  mirror(AXIS, TOP, Math.PI / 4, 24, true);
+  text("Beam splitter", 722, TOP - 4, ink, 14, "left", 600);
+
+  box(656, 14, 68, 40);
+  text("Camera", AXIS, 34, ink, 13.5, "center", 600);
+
+  ctx.fillStyle = "#1b2148";                       // the objective: a barrel that narrows to its front lens
+  ctx.strokeStyle = "#5a63b0";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(664, 150); ctx.lineTo(716, 150); ctx.lineTo(716, 214); ctx.lineTo(702, 244); ctx.lineTo(678, 244); ctx.lineTo(664, 214);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = "#39407a";
+  ctx.beginPath(); ctx.moveTo(664, 168); ctx.lineTo(716, 168); ctx.moveTo(664, 200); ctx.lineTo(716, 200); ctx.stroke();
+  text("Objective", 728, 188, ink, 14, "left", 600);
+  text("NA ≈ 1.4", 728, 205, mute, 12.5, "left");
+
+  // the sample: a drop of resist on glass, and the focus writing a line in it
+  ctx.fillStyle = "rgba(242,201,76,.22)";
+  ctx.strokeStyle = "rgba(246,214,112,.6)";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.ellipse(AXIS, 290, 46, 26, 0, Math.PI, Math.PI * 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "rgba(170,180,255,.5)";
+  ctx.fillRect(630, 290, 120, 6);
+  if (power > 0) {
+    ctx.strokeStyle = "rgba(236,239,255," + (0.35 + 0.6 * power) + ")";
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(AXIS - 15, 283); ctx.lineTo(focus[0], 283); ctx.stroke();
+    ctx.lineCap = "butt";
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    const g = ctx.createRadialGradient(focus[0], focus[1], 0, focus[0], focus[1], 15);
+    g.addColorStop(0, "rgba(255,255,255," + 0.95 * power + ")");
+    g.addColorStop(0.3, glowOf(0.6 * power));
+    g.addColorStop(1, glowOf(0));
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(focus[0], focus[1], 15, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  text("Resist on glass", 620, 278, ink, 14, "right", 600);
+
+  box(622, 298, 136, 34);
+  text("Piezo stage", AXIS, 315, ink, 13.5, "center", 600);
+  box(602, 334, 176, 34);
+  text("Motor stage", AXIS, 351, ink, 13.5, "center", 600);
+
+  text("Light after the AOM: " + Math.round(power * 100) + " %" + (power === 0 ? " (the laser still runs; nothing is written)" : ""), 36, 30, mute, 13, "left");
   ctx.restore();
 });
-
-powerIn.addEventListener("input", updateLabels);
-updateLabels();
 </script>
 </body>
 </html>

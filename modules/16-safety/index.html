@@ -13,7 +13,8 @@
   <p class="lead">A DLW lab combines an invisible class 4 laser with flammable chemicals. The four animated pictograms show the main hazards and the rules that keep you whole.</p>
 
   <div class="animation">
-    <canvas id="scene" style="height:360px"></canvas>
+    <!-- On a narrow screen the four pictograms keep a readable size and scroll sideways. -->
+    <div style="overflow-x:auto;border-radius:12px"><canvas id="scene" style="height:360px;min-width:560px"></canvas></div>
     <div class="controls">
       <button data-play>Pause</button>
       <label>Beam open <input id="beam" type="checkbox" checked></label>
@@ -93,7 +94,9 @@ Anim.loop(document.getElementById("scene"), (ctx, t, w, h) => {
   ctx.fillStyle = Anim.color("--laser");                     // safety glasses icon
   ctx.fillRect(tw - 46, eyeY - 30, 13, 5);
   ctx.fillRect(tw - 27, eyeY - 30, 13, 5);
-  ctx.fillText("wear eyewear", tw - 60, th - 12);
+  ctx.textAlign = "right";                       // kept inside its own tile
+  ctx.fillText("wear eyewear", tw - 12, th - 12);
+  ctx.textAlign = "left";
 
   // --- 2: interlock ---
   tile(ctx, tw, 0, tw, th, "2 · Interlock kills the beam");

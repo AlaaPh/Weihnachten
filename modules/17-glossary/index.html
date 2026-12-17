@@ -6,37 +6,36 @@
 <title>Glossary · DLW teaching platform</title>
 <link rel="stylesheet" href="../../assets/style.css">
 <style>
-.glossary{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;margin:20px 0;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--card)}
-.term{padding:8px 10px;border-radius:6px;border:1px solid transparent}
-.term:hover{border-color:var(--line);background:var(--bg)}
-.term dt{font-weight:600;color:var(--ink);margin-bottom:4px}
-.term dd{font-size:13px;color:var(--mute);margin:0;line-height:1.4}
-.term dd a{color:var(--laser);text-decoration:none}
-.term dd a:hover{text-decoration:underline}
-.filter{display:flex;gap:12px;align-items:center;margin:16px 0;flex-wrap:wrap}
-.filter input{flex:1;min-width:200px;padding:8px 14px;font:inherit;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
-.filter .count{color:var(--mute);font-size:14px}
+.filter{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap;margin:28px 0 12px}
+.filter input{flex:1 1 260px;font:inherit;font-size:16px;padding:11px 18px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink)}
+.filter input:focus{outline:2px solid var(--laser);outline-offset:1px;border-color:transparent}
+.filter .count{font:400 13px/1.4 var(--mono);color:var(--mute)}
+.letters{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 24px}
+.letters button{min-height:34px;min-width:36px;padding:0 10px;font:500 13.5px/1 var(--mono)}
+.letters button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.glossary{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:0 40px;margin:0 0 48px;border-top:1px solid var(--line)}
+.term{padding:16px 0 18px;border-bottom:1px solid var(--line);animation:term-in .32s both;animation-delay:calc(var(--i,0)*16ms)}
+.term dt{font-weight:620;font-size:17px;line-height:1.3;margin-bottom:5px}
+.term dd{margin:0;font-size:15px;line-height:1.5;color:var(--mute)}
+.term dd a{display:inline-block;margin-top:6px;font:500 13px/1.4 var(--mono);color:var(--accent);text-decoration:none}
+.term dd a:hover{color:var(--laser)}
+.nothing{grid-column:1/-1;padding:22px 0;color:var(--mute)}
+/* each term slides into place when the list is filtered */
+@keyframes term-in{from{opacity:0;transform:translateY(7px)}}
 </style>
 </head>
 <body>
-<header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a><a href="../../board.html">Task board</a></header>
+<header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a></header>
 <main>
   <h1>Glossary</h1>
   <p class="lead">An alphabetical list of terms used in direct laser writing, with links to the modules that explain them in detail.</p>
 
   <div class="filter">
-    <input type="search" id="search" placeholder="Filter terms… (type to search, Escape to clear)">
-    <span class="count" id="count">Loading…</span>
+    <input type="search" id="search" placeholder="Filter the terms, e.g. dose" aria-label="Filter the terms" autocomplete="off">
+    <span class="count" id="count" aria-live="polite"></span>
   </div>
-  <dl class="glossary" id="glossary"></dl>
-
-  <div class="animation">
-    <canvas id="scene" style="height:120px"></canvas>
-    <div class="controls">
-      <button data-play>Pause</button>
-      <span id="note">Letters fade in as you filter.</span>
-    </div>
-  </div>
+  <div class="letters" id="letters" role="group" aria-label="Show the terms that begin with a letter"></div>
+  <dl class="glossary" id="glossary" data-thumb></dl>
 
   <h2>How to use this glossary</h2>
   <p>
@@ -46,6 +45,7 @@
   </p>
   <p>
     Use the filter box above to search: type any word and the list narrows to matching terms.
+    The letters under the box show only the terms that begin with that letter.
     The search looks at both the term names and the definitions. Press Escape to clear the filter
     and show all terms again. The count tells you how many terms match your search.
   </p>
@@ -65,10 +65,10 @@
     <li>Terms are sorted alphabetically for quick lookup.</li>
   </ul>
 </main>
-<footer class="site">Task T17 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
+<footer class="site"><a href="../../index.html">All modules</a></footer>
 <script src="../../assets/common.js"></script>
 <script>
-// T17 Glossary: alphabetical list with filter
+// T17 Glossary: an alphabetical list with a filter box and a row of first letters.
 const terms = [
   { term: "AOM", def: "Acousto-Optic Modulator: a device that uses sound waves to diffract and modulate laser light, often used for fast power control.", mod: null },
   { term: "Aspect ratio", def: "The ratio of height to width of a structure. High aspect ratios (tall and thin) are challenging because of shrinkage and stability.", mod: null },
@@ -101,73 +101,52 @@ const terms = [
 const glossary = document.getElementById("glossary");
 const search = document.getElementById("search");
 const count = document.getElementById("count");
+const letters = document.getElementById("letters");
+let letter = "";                                   // "" shows every letter
 
-function render(filter = "") {
-  glossary.innerHTML = "";
-  const f = filter.toLowerCase().trim();
-  const filtered = terms.filter(t => 
-    t.term.toLowerCase().includes(f) || t.def.toLowerCase().includes(f)
-  );
-  
-  filtered.forEach(({ term, def, mod }) => {
-    const el = document.createElement("div");
-    el.className = "term";
-    const link = mod ? `<a href="../${mod}/index.html">Module ${mod.split("-")[0]}</a>` : "";
-    el.innerHTML = `<dt>${term}</dt><dd>${def}${link ? " — " + link : ""}</dd>`;
-    glossary.appendChild(el);
+function render() {
+  const f = search.value.toLowerCase().trim();
+  const shown = terms.filter((t) => (!letter || t.term[0].toUpperCase() === letter)
+    && (t.term.toLowerCase().includes(f) || t.def.toLowerCase().includes(f)));
+  glossary.textContent = "";
+  shown.forEach((t, i) => {
+    const item = document.createElement("div");
+    item.className = "term";
+    item.style.setProperty("--i", i);
+    const dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = t.term;
+    dd.textContent = t.def.replace(/\s*See\s*$/, "");
+    if (t.mod) {
+      const a = document.createElement("a");
+      a.href = "../" + t.mod + "/index.html";
+      a.textContent = "Module " + t.mod.split("-")[0] + " →";
+      dd.append(document.createElement("br"), a);
+    }
+    item.append(dt, dd);
+    glossary.append(item);
   });
-  
-  count.textContent = filtered.length + " of " + terms.length + " terms" + (f ? ` matching "${f}"` : "");
-  
-  // Animate letters fading in
-  if (filtered.length > 0) {
-    const letters = filtered.map(t => t.term[0].toUpperCase());
-    drawLetters(letters);
+  if (!shown.length) {
+    const none = document.createElement("p");
+    none.className = "nothing";
+    none.textContent = "No term matches. Clear the box, or choose “All”.";
+    glossary.append(none);
   }
+  count.textContent = shown.length + " of " + terms.length + " terms";
+  letters.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.letter === letter ? "true" : "false"));
 }
 
-// Canvas animation: show first letters of filtered terms
-const canvas = document.getElementById("scene");
-let currentLetters = [];
-
-function drawLetters(letters) {
-  currentLetters = letters.slice(0, 20); // max 20 letters
-}
-
-Anim.loop(canvas, (ctx, t, w, h) => {
-  if (currentLetters.length === 0) return;
-  
-  const size = Math.min(40, (w - 40) / currentLetters.length);
-  const totalW = currentLetters.length * size;
-  const startX = (w - totalW) / 2;
-  
-  ctx.font = "bold 32px system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  
-  currentLetters.forEach((letter, i) => {
-    const x = startX + i * size + size / 2;
-    const y = h / 2;
-    // Fade in sequentially
-    const delay = i * 0.1;
-    const alpha = Math.min(1, Math.max(0, (t % 2 - delay) * 2));
-    ctx.fillStyle = Anim.color("--laser");
-    ctx.globalAlpha = alpha;
-    ctx.fillText(letter, x, y);
-  });
-  ctx.globalAlpha = 1;
+["", ...new Set(terms.map((t) => t.term[0].toUpperCase()))].forEach((l) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.dataset.letter = l;
+  b.textContent = l || "All";
+  b.addEventListener("click", () => { letter = l; render(); });
+  letters.append(b);
 });
-
-search.addEventListener("input", (e) => render(e.target.value));
+search.addEventListener("input", render);
 search.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") {
-    search.value = "";
-    render("");
-    search.blur();
-  }
+  if (e.key === "Escape") { search.value = ""; render(); search.blur(); }
 });
-
-// Initial render
 render();
 </script>
 </body>

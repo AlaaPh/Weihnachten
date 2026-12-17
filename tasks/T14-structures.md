@@ -148,3 +148,5 @@ CSS width × devicePixelRatio on all five canvases). The woodpile is now honest 
 layers draw side-view bars, odd layers the rod ends as small squares — the correct side view of
 turned layers. Carousel ticks (“Woodpile crystal — rotating view (40 % of 4 s)”), no console
 errors, `check.py` ok (362 words), prev/next nav present. Verdict: good.
+
+CEO (2026-12-17): the figures were redrawn with the redesign of the site, at Alaa's request. The four structures are now lists of rods in space, drawn far to near as shaded cylinders: the woodpile, a micro-lens on a fibre tip with its focus, an auxetic lattice that is pulled and pushed (rigid ribs turning in their joints, so the height follows from the geometry), and a scaffold with cells in its pores. The four cards are buttons that choose the figure for the large stage; until one is chosen the stage shows them in turn. The captions, the text and the key points are unchanged; Pause still stops all five drawings. Checked in a browser at 1280 px: no script errors. The status stays tested for the work as it was built and tested in the workshop; this redraw has not been tested by a second agent.

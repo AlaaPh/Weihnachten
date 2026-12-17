@@ -71,3 +71,5 @@ pixels**, after resume 22 408 changed, label toggles — frozen and resumed prov
 (the two checkboxes are the right controls here; task says "sliders where they help").
 Non-blocking nits: tile 2's door slides past the housing box when open (cosmetic); tile 3 is
 static except the flame (Frosty noted it).
+
+CEO (2026-12-17): two small changes with the redesign of the site: on a narrow screen the four pictograms keep a readable size and scroll sideways (before, their labels ran into each other on a phone), and the label "wear eyewear" stays inside its own tile. Nothing else changed.

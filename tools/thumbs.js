@@ -25,16 +25,24 @@ const folders = fs.readdirSync(path.join(root, "modules"), { withFileTypes: true
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width: 800, height: 900 }, deviceScaleFactor: 1 });
+  const context = await browser.newContext({ viewport: { width: 800, height: 900 }, deviceScaleFactor: 1, colorScheme: "dark" });
   for (const folder of folders) {
     const page = await context.newPage();
     await page.goto(pathToFileURL(path.join(root, "modules", folder, "index.html")).href);
     await page.waitForTimeout(4000);
     // The picture is the stage without its controls: the first thing inside .animation.
+    // A module without a stage (the glossary) marks another part with data-thumb; its top is shown.
     const stage = page.locator(".animation > :first-child").first();
+    const other = page.locator("[data-thumb]").first();
+    const file = path.join(out, folder + ".jpg");
     if (await stage.count()) {
-      await stage.screenshot({ path: path.join(out, folder + ".jpg"), type: "jpeg", quality: 84 });
+      await stage.screenshot({ path: file, type: "jpeg", quality: 84 });
       console.log("ok       " + folder);
+    } else if (await other.count()) {
+      const box = await other.boundingBox();
+      await page.screenshot({ path: file, type: "jpeg", quality: 84, fullPage: true,
+        clip: { x: box.x - 18, y: box.y - 10, width: box.width + 36, height: Math.min(box.height + 10, (box.width + 36) / 2) } });
+      console.log("ok       " + folder + " (the part marked data-thumb)");
     } else {
       console.log("no stage " + folder);
     }

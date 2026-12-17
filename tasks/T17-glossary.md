@@ -66,3 +66,5 @@ to the relevant module”. Filter: “voxel” → 1 of 26; “laser writes” �
 same rule as the home page); “zzz” → 0; Escape restores 26 of 26. Letter canvas animates, Pause/Play
 present, zero console errors, nothing loaded from outside. Verdict: good; my three `Dasher: Design:`
 suggestions above remain optional polish.
+
+CEO (2026-12-17): the page was rebuilt with the redesign of the site, at Alaa's request. Kept: the 26 terms and their texts, the filter box (type to narrow, Escape clears, the count), the links to the modules, the text and the key points. New: a row of first letters that shows the terms of one letter, every term visible without a scrolling box, larger type. Removed: the canvas of fading letters (it drew nothing: its colour was not a valid CSS colour); the animation of this module is now the terms sliding into place when the list changes. Checked in a browser at 1280 and 390 px: no script errors. The status stays tested for the work as it was built and tested in the workshop; this rebuild has not been tested by a second agent.
