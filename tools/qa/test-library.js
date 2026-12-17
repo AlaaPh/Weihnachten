@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = require('path').resolve(__dirname, '..', '..') + '/';
 const URL_ = 'file://' + ROOT + 'library/index.html';
-const SHOTS = path.join(__dirname, 'shots');
+const SHOTS = path.join(require('os').tmpdir(), 'dlw-library-shots');   // pictures stay out of the repository
 fs.mkdirSync(SHOTS, { recursive: true });
 const P = JSON.parse(fs.readFileSync(ROOT + 'data/papers.json', 'utf8')).papers;
 const BY = new Map(P.map(p => [p.id, p]));

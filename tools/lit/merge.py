@@ -24,8 +24,15 @@ for f in sorted(src.glob("batch-*.out.json")):
 # its abstract): data/lit/overrides.json, keyed by the OpenAlex id.
 override_file = ROOT / "data" / "lit" / "overrides.json"
 overrides = json.loads(override_file.read_text(encoding="utf-8")) if override_file.exists() else {}
+# A second reader checked every entry against its abstract (brief: dlw-library-verify.js) and
+# corrected what the abstract does not support: data/lit/second-reader.json. Its corrections go
+# in first, the hand corrections on top.
+second_file = ROOT / "data" / "lit" / "second-reader.json"
+second = json.loads(second_file.read_text(encoding="utf-8")) if second_file.exists() else {}
 for e in entries:
+    e.update(second.get(e.get("openalex"), {}).get("fixed", {}))
     e.update(overrides.get(e.get("openalex"), {}))
+    e["second_reader"] = "corrected" if e.get("openalex") in second else ("checked" if second else None)
 
 def clean(text):
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", text or ""))).strip()
@@ -89,7 +96,7 @@ for e in entries:
         "checked": "crossref" if ok else ("openalex only" if not r["doi"] else "doi not confirmed"),
         "relevance": e["relevance"], "topics": e["topics"], "modules": [m for m in e.get("modules") or [] if 1 <= m <= 18],
         "summary": e["summary"], "learn": e.get("learn"), "structure": e.get("structure"), "numbers": numbers,
-        "basis": e.get("basis", "abstract"),
+        "basis": e.get("basis", "abstract"), "second_reader": e.get("second_reader"),
     })
 missing = [k for k in core if k not in seen]
 if missing:

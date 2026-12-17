@@ -84,6 +84,15 @@ main{padding-top:clamp(40px,6vw,72px);scroll-margin-top:60px}
 .sources li a{font:500 12.5px/1.4 var(--mono);overflow-wrap:anywhere}
 .sources li span{display:block;font-size:13px}
 @media (min-width:900px){.sources{grid-template-columns:230px minmax(0,1fr)}}
+.lib{display:grid;grid-template-columns:minmax(0,1fr);gap:22px 44px;margin-top:10px;padding:34px 0 32px;border-top:1px solid var(--line);scroll-margin-top:70px}
+.lib h2{margin:0 0 8px;font-size:23px;letter-spacing:-.015em}
+.lib p{margin:0 0 12px;max-width:62ch;font-size:15.5px;line-height:1.5;color:var(--mute)}
+.lib p:last-child{margin:0}
+.lib a{font-weight:600;display:inline-block;margin-right:20px}
+.lib dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0;align-content:start}
+.lib dt{font:600 clamp(26px,3.4vw,38px)/1 var(--mono);letter-spacing:-.02em;color:var(--ink)}
+.lib dd{margin:6px 0 0;font-size:13.5px;line-height:1.35;color:var(--mute)}
+@media (min-width:900px){.lib{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}}
 .made{margin-top:36px;padding:clamp(24px,4vw,40px);border-radius:20px;background:var(--band);border:1px solid var(--line)}
 .made h2{margin:0 0 10px;font-size:clamp(22px,2.6vw,28px);max-width:26ch}
 .made p{max-width:70ch;color:var(--mute);margin:0 0 12px}
@@ -135,6 +144,19 @@ main{padding-top:clamp(40px,6vw,72px);scroll-margin-top:60px}
   </div>
   <div id="chapters"></div>
   <noscript><p class="none">This course is made of animations and needs JavaScript. The modules are in the folder <a href="modules/">modules/</a>.</p></noscript>
+
+  <section class="lib" id="library">
+    <div>
+      <h2>The papers behind the course</h2>
+      <p>The library holds the papers on direct laser writing from two groups: Georg von Freymann's at RPTU Kaiserslautern-Landau and Martin Wegener's at KIT. Each has a short summary in our own words, checked against its abstract, and links to the modules it supports.</p>
+      <p><a href="library/index.html">Open the library</a><a href="library/index.html#group=rptu">The von Freymann group's papers</a></p>
+    </div>
+    <dl>
+      <div><dt>348</dt><dd>papers, 2004 to 2026</dd></div>
+      <div><dt>131</dt><dd>with the von Freymann group</dd></div>
+      <div><dt>262</dt><dd>with the Wegener group at KIT</dd></div>
+    </dl>
+  </section>
 
   <section class="sources" id="sources">
     <div>
