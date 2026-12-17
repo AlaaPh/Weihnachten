@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The print player · Direct laser writing</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  /* Only what this demo page needs on top of the shared look. */
+  .demo-note{font-size:15px;color:var(--mute);max-width:74ch;margin:-28px 0 18px}
+  .demo-note code{color:var(--ink)}
+  details.gwl{margin:0 0 44px;max-width:74ch}
+  details.gwl summary{cursor:pointer;font-size:14.5px;color:var(--mute)}
+  details.gwl pre{margin:10px 0 0;padding:14px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line);font:13px/1.55 var(--mono);overflow:auto;white-space:pre}
+</style>
+</head>
+<body>
+<header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a></header>
+<main>
+  <h1>The print player</h1>
+  <p class="lead">Six small print jobs, each written in GWL and played by <code>assets/lab/player.js</code>: the job is read by the interpreter, the dose model says what hardens, and the stage draws it to scale. Drag a picture to turn it. <b>Writing</b> shows the path as it is exposed, <b>Dose</b> the surface on which the summed dose reaches the threshold, <b>Developed</b> what is left on the glass. The reference is <a href="../../assets/lab/PLAYER.md">assets/lab/PLAYER.md</a>. This is a teaching simulation, not Nanoscribe's software.</p>
+
+  <h2>(a) One line on the glass</h2>
+  <div class="animation" id="job-a"></div>
+  <p class="demo-note">Two points and a <code>Write</code>. The line is written 0.2 µm above the glass surface; it is 0.65 µm tall, so its lower part reaches into the glass and the line is anchored. Taller than wide, like the focus that wrote it.</p>
+  <details class="gwl"><summary>The GWL script</summary><pre data-for="job-a"></pre></details>
+
+  <h2>(b) A dose series: five lines, from too little to too much</h2>
+  <div class="animation" id="job-b"></div>
+  <p class="demo-note">The same line five times, at 30, 46, 62, 78 and 94 % laser power. The first stays below the threshold (35 % at this speed) and washes away; the next three grow wider and, faster still, taller; the last is above the damage limit of the model (85 %) and is marked as burnt.</p>
+  <details class="gwl"><summary>The GWL script</summary><pre data-for="job-b"></pre></details>
+
+  <h2>(c) Two lines that come closer until they merge</h2>
+  <div class="animation" id="job-c"></div>
+  <p class="demo-note">Two lines 1 µm apart at one end and 0.1 µm at the other. Their doses add up: in the Dose view they are two ridges that grow into one, well before the lines themselves touch. This is the proximity effect, and it sets the smallest gap that can be written.</p>
+  <details class="gwl"><summary>The GWL script</summary><pre data-for="job-c"></pre></details>
+
+  <h2>(d) A woodpile, written with loops and variables</h2>
+  <div class="animation" id="job-d"></div>
+  <p class="demo-note">Six layers of rods, 1 µm apart, alternately along x and along y, 0.35 µm from layer to layer. Two nested <code>for</code> loops and an <code>if</code> write all 42 rods. Each rod alone would be 0.14 µm wide; where rods cross, their doses add.</p>
+  <details class="gwl"><summary>The GWL script</summary><pre data-for="job-d"></pre></details>
+
+  <h2>(e) What is not attached is washed away</h2>
+  <div class="animation" id="job-e"></div>
+  <p class="demo-note">Two bars at the same height, 1.5 µm above the glass. One stands on a post that was written first, from the glass upwards. The other was written into the liquid with nothing below it: it hardens, and then floats away in the developer.</p>
+  <details class="gwl"><summary>The GWL script</summary><pre data-for="job-e"></pre></details>
+
+  <h2>(f) A helix from sine and cosine</h2>
+  <div class="animation" id="job-f"></div>
+  <p class="demo-note">One polyline of 145 points, computed in a loop with <code>sin</code> and <code>cos</code>: three turns of 1.5 µm radius, rising 1.5 µm per turn. It starts on the glass, so the whole coil stays; with less rise per turn the doses of neighbouring turns would add up and the coil would close into a tube.</p>
+  <details class="gwl"><summary>The GWL script</summary><pre data-for="job-f"></pre></details>
+</main>
+
+<script src="../../assets/common.js"></script>
+<script src="../../assets/stage3d.js"></script>
+<script src="../../assets/lab/gwl.js"></script>
+<script src="../../assets/lab/sim.js"></script>
+<script src="../../assets/lab/player.js"></script>
+<script>
+(function () {
+  const HEAD = "GalvoScanMode\nContinuousMode\nPowerScaling 1.0\n";
+  const JOBS = {
+    "job-a": [
+      "% (a) one line on the glass",
+      HEAD + "LaserPower 50",
+      "ScanSpeed 10000",
+      "",
+      "-3 0 0.2",
+      "3 0 0.2",
+      "Write",
+    ].join("\n"),
+
+    "job-b": [
+      "% (b) a dose series: the same line at five powers",
+      HEAD + "ScanSpeed 10000",
+      "var $power = 0",
+      "var $y = 0",
+      "",
+      "for $i = 0 to 4",
+      "  set $power = 30 + $i * 16",
+      "  set $y = ($i - 2) * 1.2",
+      "  LaserPower $power",
+      "  -2.5 $y 0.25",
+      "  2.5 $y 0.25",
+      "  Write",
+      "end",
+    ].join("\n"),
+
+    "job-c": [
+      "% (c) two lines that approach each other",
+      HEAD + "LaserPower 50",
+      "ScanSpeed 10000",
+      "",
+      "-3 0.5 0.2",
+      "3 0.05 0.2",
+      "Write",
+      "",
+      "-3 -0.5 0.2",
+      "3 -0.05 0.2",
+      "Write",
+    ].join("\n"),
+
+    "job-d": [
+      "% (d) a woodpile: layers of rods, alternately along x and y",
+      HEAD + "LaserPower 42",
+      "ScanSpeed 10000",
+      "var $rods = 6            % a layer has $rods + 1 rods",
+      "var $pitch = 1.0         % distance between rods, µm",
+      "var $layers = 6",
+      "var $dz = 0.35           % distance between layers, µm",
+      "var $hi = $rods * $pitch / 2",
+      "var $lo = -$hi",
+      "var $z = 0",
+      "var $c = 0",
+      "",
+      "for $l = 0 to $layers - 1",
+      "  set $z = 0.15 + $l * $dz",
+      "  for $i = 0 to $rods",
+      "    set $c = $lo + $i * $pitch",
+      "    if mod($l, 2) == 0",
+      "      $lo $c $z",
+      "      $hi $c $z",
+      "    else",
+      "      $c $lo $z",
+      "      $c $hi $z",
+      "    end",
+      "    Write",
+      "  end",
+      "end",
+    ].join("\n"),
+
+    "job-e": [
+      "% (e) a bar on a post, and a bar written into the liquid",
+      HEAD + "LaserPower 50",
+      "ScanSpeed 10000",
+      "",
+      "% the post: from the glass straight up",
+      "0 -1 0",
+      "0 -1 1.5",
+      "Write",
+      "% a bar on top of the post",
+      "-2.5 -1 1.5",
+      "2.5 -1 1.5",
+      "Write",
+      "",
+      "% the same bar with nothing below it",
+      "-2.5 1 1.5",
+      "2.5 1 1.5",
+      "Write",
+    ].join("\n"),
+
+    "job-f": [
+      "% (f) a helix: one polyline, computed point by point",
+      HEAD + "LaserPower 46",
+      "ScanSpeed 10000",
+      "var $r = 1.5             % radius, µm",
+      "var $turns = 3",
+      "var $rise = 1.5          % per turn, µm",
+      "var $steps = 144",
+      "var $twoPi = 6.2831853",
+      "var $phi = 0",
+      "var $x = 0",
+      "var $y = 0",
+      "var $z = 0",
+      "",
+      "for $i = 0 to $steps",
+      "  set $phi = $twoPi * $turns * $i / $steps",
+      "  set $x = $r * cos($phi)",
+      "  set $y = $r * sin($phi)",
+      "  set $z = 0.1 + $rise * $turns * $i / $steps",
+      "  $x $y $z",
+      "end",
+      "Write",
+    ].join("\n"),
+  };
+  const OPTIONS = {
+    "job-a": { height: 380 },
+    "job-b": { height: 420 },
+    "job-c": { height: 400 },
+    "job-d": { height: 460, controls: ["play", "time", "views", "speed"] },
+    "job-e": { height: 440 },
+    "job-f": { height: 460, controls: ["play", "time", "views", "speed"] },
+  };
+  window.demoPlayers = {};
+  window.demoJobs = JOBS;
+  window.demoReady = Promise.all(Object.keys(JOBS).map(function (id) {
+    document.querySelector('pre[data-for="' + id + '"]').textContent = JOBS[id];
+    return PrintLab.player(id, Object.assign({ script: JOBS[id] }, OPTIONS[id])).then(function (player) { window.demoPlayers[id] = player; });
+  }));
+})();
+</script>
+</body>
+</html>

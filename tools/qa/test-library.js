@@ -594,7 +594,7 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
       await page.goto('file://' + ROOT + file);
       await page.waitForTimeout(300);
       const got = await page.evaluate(() => ({ nav: Array.from(document.querySelectorAll('.site-nav a')).map(a => a.textContent + (a.getAttribute('aria-current') ? '*' + a.getAttribute('aria-current') : '')).join('|'),
-        hrefs: Array.from(document.querySelectorAll('.site-nav a')).map(a => a.href.split('/weihnachten/')[1]), footer: document.querySelector('footer.site').textContent }));
+        hrefs: Array.from(document.querySelectorAll('.site-nav a')).map(a => a.href.replace(/^.*?\/(?=(index\.html|library\/|lab\/|showcase\/|dashboard\/|modules\/))/, '')), footer: document.querySelector('footer.site').textContent }));
       eq(got.nav, wantNav, file + ': navigation');
       eq(got.hrefs.join(' '), 'index.html#course library/index.html', file + ': navigation targets');
       if (wantFooter) ok(wantFooter.test(got.footer), file + ': footer', got.footer);

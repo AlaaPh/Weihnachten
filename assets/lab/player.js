@@ -93,7 +93,7 @@
     ".pl{position:relative}",
     ".pl-view{position:relative;border-radius:12px}",
     ".pl-view>canvas,.pl-view>.s3d>canvas{display:block;width:100%}",
-    ".pl-hud{position:absolute;left:16px;top:12px;right:150px;pointer-events:none;color-scheme:dark;",
+    ".pl-hud{position:absolute;left:16px;top:12px;right:150px;pointer-events:none;color-scheme:dark;white-space:nowrap;",
     "  font:500 12.5px/1.5 var(--mono,ui-monospace,Menlo,Consolas,monospace);color:rgba(214,219,245,.92);text-shadow:0 0 6px #0a0d1b,0 0 2px #0a0d1b}",
     ".pl-hud b{font-weight:600;color:#fff}",
     ".pl-hud small{display:block;font-size:11.5px;font-weight:400;color:rgba(170,178,220,.9)}",
@@ -103,7 +103,7 @@
     ".pl-key .under::before{content:\"\";width:22px;height:0;border-top:2px dashed #8c94ba}",
     ".pl-key .over::before{content:\"\";width:11px;height:11px;border-radius:50%;background:radial-gradient(#ffb45e 0 34%,#3a1d0d 36% 100%);box-shadow:0 0 0 1px #c96f24}",
     ".pl-key .frame::before{content:\"\";width:12px;height:10px;border:1px solid #8f97ff;opacity:.8}",
-    ".pl-narrow .pl-hud{left:12px;top:10px;right:112px;font-size:11.5px}.pl-narrow .pl-hud small{font-size:11px}",
+    ".pl-narrow .pl-hud{left:12px;top:10px;right:100px;font-size:11.5px}.pl-narrow .pl-hud small{font-size:11px}.pl-narrow .pl-key{font-size:11px;gap:1px 12px}",
     ".pl-msg{position:absolute;inset:0;display:grid;place-items:center;padding:18px;border-radius:12px;color-scheme:dark}",
     ".pl-msg[hidden]{display:none}",
     ".pl-card{max-width:min(560px,100%);max-height:100%;overflow:auto;padding:16px 18px;border:1px solid #363d76;border-radius:14px;background:rgba(13,16,36,.94);",
@@ -169,6 +169,7 @@
       if (z - rh < b[0][2]) b[0][2] = z - rh; if (z + rh > b[1][2]) b[1][2] = z + rh;
     }
     let i = 0, j = 0, k = 0, ox0 = null, oy0 = 0, maxW = 0, maxH = 0, thin = Infinity;
+    const ob = [[Infinity, Infinity], [-Infinity, -Infinity]];      // where the stage has been
     while (k < n) {
       const takeDot = i >= segs.length || (j < dots.length && dots[j].t0 < segs[i].t0);
       const s = takeDot ? dots[j++] : segs[i++];
@@ -186,12 +187,15 @@
       P.src[k] = s; P.dot[k] = takeDot ? 1 : 0;
       if (kind === 1) P.under++; else if (kind === 2) P.over++;
       if (ox0 === null) { ox0 = o[0]; oy0 = o[1]; } else if (o[0] !== ox0 || o[1] !== oy0) P.moves = true;
+      if (o[0] < ob[0][0]) ob[0][0] = o[0]; if (o[0] > ob[1][0]) ob[1][0] = o[0];
+      if (o[1] < ob[0][1]) ob[0][1] = o[1]; if (o[1] > ob[1][1]) ob[1][1] = o[1];
       grow(lab, a[0] - o[0], a[1] - o[1], a[2], w / 2, h / 2); grow(lab, b[0] - o[0], b[1] - o[1], b[2], w / 2, h / 2);
       grow(sample, a[0], a[1], a[2], w / 2, h / 2); grow(sample, b[0], b[1], b[2], w / 2, h / 2);
       k++;
     }
     if (!n) { lab[0] = [-2, -2, 0]; lab[1] = [2, 2, 1]; sample[0] = [-2, -2, 0]; sample[1] = [2, 2, 1]; }
-    P.lab = lab; P.sample = sample;
+    if (!n) { ob[0] = [0, 0]; ob[1] = [0, 0]; }
+    P.lab = lab; P.sample = sample; P.origins = ob;
     P.maxW = maxW || 2 * minW; P.maxH = maxH || 2 * minH; P.thin = isFinite(thin) ? thin : null;
     P.ghost = [ghostW, ghostH];
     return P;
@@ -427,12 +431,13 @@
     autoplay: true, loop: false, duration: "auto", speed: 1, develop: true,
     box: "auto", maxCells: 400000,
     labels: true, caption: "", openHref: null,
+    still: "developed",            // what is shown under reduced motion: the finished print
   };
   const MODES = ["writing", "dose", "developed"];
   const MODE_NAMES = { writing: "Writing", dose: "Dose", developed: "Developed" };
   const MODE_OF = { write: "writing", writing: "writing", dose: "dose", developed: "developed", develop: "developed" };
   const DEV_SECONDS = 4.2;       // the screen time of the development
-  const HOT_SECONDS = 0.45;      // how long freshly exposed resist glows on screen
+  const HOT_SECONDS = 0.3;      // how long freshly exposed resist glows on screen
 
   class Player {
     constructor(target, options) {
@@ -500,6 +505,7 @@
       if (!controls.children.length) controls.hidden = true;
       this.caption = el("p", "pl-caption", root);
       // the space bar plays and pauses while the picture has the focus
+      on(canvas, "pointerdown", () => { this._touched = true; if (this.stage) this.stage.invalidate(); });
       on(canvas, "keydown", (e) => {
         if (e.key === " " || e.key === "k") { e.preventDefault(); if (this.playing) this.pause(); else this.play(); }
       });
@@ -600,7 +606,7 @@
       clearTimeout(this._timer); this._timer = 0;
       if (this.paths) { this.paths.dispose(); this.paths = null; }
       if (this.stage) {
-        this._view0 = { azimuth: this.stage.goal ? this.stage.goal.azimuth : undefined, elevation: this.stage.goal ? this.stage.goal.elevation : undefined };
+        if (this.stage.goal) this._view0 = { azimuth: this.stage.goal.azimuth, elevation: this.stage.goal.elevation, flip: this.flip };
         this.stage.dispose(); this.stage = null;
       }
       this.field = null; this.iso = null; this.isoWashed = null; this.frame = null; this.developed = null;
@@ -636,10 +642,12 @@
       for (let k = 0; k < n; k++) { P.dim[4 * k + 2] = map.uOf(P.t0[k]); P.dim[4 * k + 3] = map.uOf(P.t1[k]); }
       this._glides();
 
-      const still = this.reduced, startDeveloped = this.mode === "developed";
+      const still = this.reduced;
+      if (still && !this._stillSet) { this._stillSet = true; this.mode = MODE_OF[o.still] || "developed"; if (this.mode !== "developed") this.writeMode = this.mode; }
+      const startDeveloped = this.mode === "developed";
       this.u = still || startDeveloped ? 1 : 0;
       this.dev = startDeveloped && (still || !o.autoplay) ? 1 : 0;
-      const view = Object.assign({}, this._view0 || {}, o.view || {});
+      const view = Object.assign({}, this._view0 && this._view0.flip === flip ? this._view0 : {}, o.view || {});
       const stage = await S3.create(this.canvas, {
         size: (o.view && o.view.size) || fit.size, target: (o.view && o.view.target) || fit.target,
         azimuth: view.azimuth !== undefined ? view.azimuth : 34, elevation: view.elevation !== undefined ? view.elevation : flip ? -12 : 19,
@@ -657,10 +665,12 @@
 
       // ---- the sample: glass, liquid resist, and what is written
       const T = stage.THREE;
-      const sc = this.sampleCentre = [(S[0][0] + S[1][0]) / 2, (S[0][1] + S[1][1]) / 2];
-      const disc = Math.hypot(S[1][0] - S[0][0], S[1][1] - S[0][1]) + 1.55 * d;
-      this.substrate = stage.substrate({ shape: "disc", size: disc, thickness: d / 6, material: "glass", grid: nice(d / 9), side: flip ? "bottom" : "top", center: sc });
-      this.liquid = stage.resist({ shape: "disc", size: disc * 0.93, height: H, side: flip ? "bottom" : "top", center: sc });
+      // A disc of glass with a puddle of resist on it, just larger than what is in view (a real
+      // drop is millimetres across). Where the stage moves, the disc covers every place it visits.
+      const ob = P.origins, travel = Math.hypot(ob[1][0] - ob[0][0], ob[1][1] - ob[0][1]);
+      const sc = this.sampleCentre = [centre[0] + (ob[0][0] + ob[1][0]) / 2, centre[1] + (ob[0][1] + ob[1][1]) / 2];
+      this.substrate = stage.substrate({ shape: "disc", size: 1.14 * d + travel, thickness: d / 6, material: "glass", grid: nice(d / 5.5), side: flip ? "bottom" : "top", center: sc });
+      this.liquid = stage.resist({ shape: "disc", size: 1.02 * d + travel, height: H, side: flip ? "bottom" : "top", center: sc });
       const op = job.optics;
       this.laser = stage.laser({ na: op.na, n: op.n, from: "below", voxel: [P.maxW, P.maxH], length: d * 0.75, falloff: 1.1 });
       this.laser.show(false);
@@ -784,9 +794,9 @@
       const o = this.options, c = this.caption, job = this.job;
       c.textContent = "";
       if (o.caption) c.appendChild(document.createTextNode(o.caption));
-      const notes = [];
+      const notes = [], obj = window.PrintSim.objectives[this.objective], res = window.PrintSim.resists[this.resist];
       if (job && this.stage) {
-        notes.push("A teaching simulation with a threshold model, not Nanoscribe's software. Drawn to scale, except the brightness of the light cone and the thickness of the glass and of the liquid layer.");
+        notes.push((obj ? obj.name : "") + (res ? ", " + res.name + "." : ".") + " A teaching simulation with a threshold model, not Nanoscribe's software. To scale, except the brightness of the light cone, the thickness of the glass and the size of the drop of resist.");
       }
       this._notes = el("small", "", c, notes.join(" "));
     }
@@ -794,7 +804,7 @@
     _key2() {
       const P = this.P, key = this.hudKey;
       key.textContent = "";
-      if (P.under) el("span", "under", key, "below the threshold: stays liquid");
+      if (P.under) el("span", "under", key, "below threshold");
       if (P.over) el("span", "over", key, "over-exposed");
       if (this.subBox) {
         el("span", "frame", key, "true dose surface");
@@ -841,6 +851,7 @@
       this._lastFrame = now();
       this._work(playing ? 5 : 12);
       this._apply(playing ? dt : 0);
+      this._done();
       return true;
     }
     _onPlay() {
@@ -893,7 +904,7 @@
       if (mode !== "developed") { this.writeMode = mode; this.dev = 0; this._isoStale = true; }
       else {
         this.dev = animate ? 0 : 1; this._devReady = false; this._devAt = NaN;
-        if (animate && st && !st.playing) st.play();
+        if (animate && st && !st.playing) { st.play(); this._was = true; }   // not a press on Play: no restart
       }
       if (st && this.P && this.P.moves) st.setView(mode === "developed" ? this.fitAll : this.fit);
       this._chips();
@@ -909,7 +920,7 @@
       const pump = () => {
         this._timer = 0;
         if (this._disposed || !this.stage || !this.job) return;
-        if (now() - this._lastFrame > 120) { this._work(12); this._apply(0); }      // the stage rests: do the work here
+        if (now() - this._lastFrame > 120) { this._work(12); this._apply(0); this._done(); }   // the stage rests: do the work here
         else this.stage.invalidate();
         if (this._pending) this._timer = setTimeout(pump, 16);
       };
@@ -918,18 +929,21 @@
     _ready() {
       if (!this.stage || !this.stage.webgl || !this.job || this._disposed) return Promise.resolve(this);
       this._work(0.01);
+      this._apply(0);
       if (!this._pending) return Promise.resolve(this);
       this._kick();
       return new Promise((resolve) => { this._waiters.push(resolve); });
     }
+    // the picture is up to date: tell who waited for it
+    _done() { if (!this._pending && this._waiters.length) this._settle(); }
     _settle() { const w = this._waiters; this._waiters = []; w.forEach((fn) => fn(this)); }
 
     /* ---- the dose field: filled a little in every frame ---- */
     _work(budget) {
       const f = this.field, st = this.stage;
-      if (!f || !st || !st.webgl) { if (this._pending || this._waiters.length) { this._pending = false; this._settle(); } return; }
+      if (!f || !st || !st.webgl) { this._pending = false; return; }
       const mode = this.mode, goal = this.map.tOf(this.u), need = mode !== "writing";
-      if (!need && !st.playing) { this._pending = false; if (this._waiters.length) this._settle(); return; }
+      if (!need && !st.playing) { this._pending = false; return; }
       if (goal < f.time - 1e-9 * (1 + f.time)) { f.reset(); this._isoStale = true; this._devAt = NaN; }
       const r = f.addUntil(goal, budget);
       if (r.changed) this._isoStale = true;
@@ -938,7 +952,6 @@
       } else if (mode === "developed" && r.done && this._devAt !== goal) this._develop(goal);
       const pending = need && (!r.done || (mode === "dose" ? this._isoStale || this._isoShows !== "dose" : this._devAt !== goal));
       this._pending = pending;
-      if (!pending && this._waiters.length) this._settle();
       if (pending) this._kick();
     }
     _surface(data, what) {
@@ -1064,7 +1077,7 @@
       }
       if (this.frame) this.frame.visible = true;
       if (this.labels.length) {
-        const show = !developed && u * this.D < 4.5 && !(this._touched);
+        const show = this.mode === "writing" && u * this.D < Math.min(4.5, 0.6 * this.D) && !this._touched;
         if (show !== this._labelsOn) { this._labelsOn = show; this.labels.forEach(function (l) { l.show(show); }); }
       }
 
@@ -1130,13 +1143,12 @@
         this.hudClock.textContent = "";
         this.hudClock.appendChild(document.createTextNode("job clock "));
         el("b", "", this.hudClock, clock);
-        this.hudClock.appendChild(document.createTextNode(" of " + fmtTime(map_duration(this))));
+        this.hudClock.appendChild(document.createTextNode(" of " + fmtTime(job.duration)));
         if (this.clock) this.clock.textContent = clock;
       }
       if (!this._smallSet) {
         this._smallSet = true;
-        const obj = window.PrintSim.objectives[this.objective], res = window.PrintSim.resists[this.resist];
-        this.hudSmall.textContent = "laser on for " + fmtTime(job.writeTime || 0) + " · " + fmtLen(job.length || 0) + " of path · " + (obj ? obj.name.replace(/,.*/, "") : "") + (res ? ", " + res.name : "");
+        this.hudSmall.textContent = "laser on " + fmtTime(job.writeTime || 0) + (job.length ? " · " + fmtLen(job.length) + " path" : "");
         this.canvas.setAttribute("aria-label", "A 3D view of a print job in two-photon lithography: " + (job.segments.length ? plural(job.segments.length, "line segment") : plural(job.dots.length, "point exposure")) +
           ", written in " + fmtTime(job.duration) + " on the job clock. Drag to turn, use the buttons below to play it and to see the dose and the developed print.");
       }
@@ -1158,7 +1170,6 @@
       this._settle();
     }
   }
-  function map_duration(p) { return p.job ? p.job.duration : 0; }
 
   // In a box that shows only a part of the job, polymer that reaches a side or the top of the box
   // goes on outside it, where the picture cannot follow: it counts as attached.
