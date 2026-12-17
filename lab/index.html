@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Print lab · Direct laser writing</title>
+<meta name="description" content="Write print jobs in GWL, the language of Nanoscribe's 3D laser printers, and watch them printed and developed in a simulation: dose, threshold, proximity effect, development. Ten lessons from the first line to stitching. A teaching simulation, not the real machine.">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/lab/lab.css">
+</head>
+<body>
+<!-- assets/common.js adds the navigation, the theme switch and the footer.
+     The page is built by assets/lab/lab.js from assets/lab/lessons.js (the lessons),
+     assets/lab/gwl.js (the language), assets/lab/sim.js (the physics) and assets/lab/player.js (the 3D picture). -->
+<header class="site"><a class="home" href="../index.html">Direct <span>Laser</span> Writing</a></header>
+<main class="lab">
+  <div class="lab-top">
+    <h1>Print lab</h1>
+    <p class="lead">Type a print job, watch the focus write it in 3D and to scale, and see what is left on the glass after development. The language is GWL, in which the 3D laser printers of Nanoscribe are programmed; the physics is the dose model of this course.</p>
+    <p class="lab-honest"><b>A teaching simulation, not the machine.</b> It knows a subset of GWL and a simplified model of the exposure, and its powers and sizes are those of the model, not of a real print. <a href="#about">What it leaves out</a>. Always check on the real machine.</p>
+  </div>
+
+  <noscript><p class="lab-note">The print lab is a program, so it needs JavaScript.</p></noscript>
+  <p class="lab-note" id="lab-missing" hidden>A part of the print lab did not load (a script file is missing), so it cannot run. Open the page from a complete copy of the site.</p>
+
+  <section class="lab-lesson" id="lessons" aria-labelledby="lesson-title">
+    <nav class="lab-steps" id="steps" aria-label="Lessons"></nav>
+    <div class="lab-brief">
+      <div class="lab-task">
+        <p class="lab-kicker" id="lesson-kicker">Lesson 1 of 10</p>
+        <h2 id="lesson-title">A point and a line</h2>
+        <p id="lesson-goal" class="lab-goal"></p>
+        <ul id="lesson-steps" class="lab-checks" aria-label="What the lesson asks for"></ul>
+        <p id="lesson-verdict" class="lab-verdict" role="status" aria-live="polite"></p>
+        <div class="lab-actions" id="lesson-actions">
+          <button type="button" id="lesson-hint">Give me a hint</button>
+          <button type="button" id="lesson-reset">Start this lesson again</button>
+          <button type="button" id="lesson-solution">Show a solution</button>
+          <button type="button" id="lesson-next" class="primary" hidden>Next lesson</button>
+        </div>
+        <ol id="lesson-hints" class="lab-hints" aria-live="polite"></ol>
+      </div>
+      <div class="lab-why">
+        <h3>The physics</h3>
+        <p id="lesson-physics"></p>
+        <p class="lab-module" id="lesson-module"></p>
+        <div id="free-examples" hidden>
+          <h3>Examples to load</h3>
+          <ul class="lab-examples" id="examples"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="lab-bench">
+    <section class="lab-left" aria-labelledby="editor-h">
+      <div class="lab-bar">
+        <h2 id="editor-h">The job</h2>
+        <span class="lab-state" id="run-state" role="status" aria-live="polite"></span>
+        <button type="button" id="run" class="primary" title="Run the job and play it from the start (Ctrl+Enter)">Run</button>
+      </div>
+      <div class="ed" id="editor">
+        <div class="ed-gutter" id="ed-gutter" aria-hidden="true"></div>
+        <div class="ed-body">
+          <div class="ed-now" id="ed-now" hidden></div>
+          <pre class="ed-paint" id="ed-paint" aria-hidden="true"></pre>
+          <textarea class="ed-text" id="ed-text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" wrap="off" aria-label="The print job, in GWL" aria-describedby="ed-keys"></textarea>
+        </div>
+      </div>
+      <p class="lab-keys" id="ed-keys">Runs by itself when you stop typing. <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs and plays from the start. <kbd>Tab</kbd> indents; <kbd>Esc</kbd> then <kbd>Tab</kbd> leaves the editor.</p>
+      <ul class="lab-problems" id="problems" aria-label="Messages about the job"></ul>
+
+      <div class="lab-help" id="help" aria-live="polite">
+        <p class="lab-help-empty">Put the cursor on a command to see what it does.</p>
+      </div>
+
+      <details class="lab-commands" id="commands">
+        <summary>All commands of the subset</summary>
+        <label class="lab-search"><span>Search</span> <input type="search" id="command-search" placeholder="power, offset, for ..." autocomplete="off"></label>
+        <ul id="command-list"></ul>
+        <p class="lab-fine">A: the meaning is in two or more public sources. B: the form is certain, but the meaning or a detail rests on one source or on an inference from real jobs: check this on your machine.</p>
+      </details>
+
+      <div class="lab-share">
+        <button type="button" id="copy-link">Copy link</button>
+        <input type="text" id="link" readonly aria-label="A link that opens this job in the print lab" hidden>
+        <span id="copy-state" role="status" aria-live="polite"></span>
+      </div>
+    </section>
+
+    <section class="lab-right" aria-label="The print">
+      <div id="stage"></div>
+
+      <div class="lab-machine" id="machine">
+        <label>Objective <select id="objective"></select></label>
+        <label>Resist <select id="resist"></select></label>
+        <p id="machine-note"></p>
+      </div>
+
+      <div class="lab-cards">
+        <section class="lab-card wide" aria-labelledby="report-h">
+          <h3 id="report-h">Print report</h3>
+          <ul class="lab-report" id="report"></ul>
+        </section>
+
+        <section class="lab-card wide" aria-labelledby="numbers-h">
+          <h3 id="numbers-h">Numbers of the job</h3>
+          <dl class="lab-numbers" id="numbers"></dl>
+          <div class="lab-scroll"><table class="lab-lines" id="lines"></table></div>
+          <p class="lab-fine" id="lines-note"></p>
+        </section>
+
+        <section class="lab-card wide" aria-labelledby="chart-h">
+          <h3 id="chart-h">Dose along a cut</h3>
+          <div class="animation lab-chart">
+            <canvas id="chart"></canvas>
+            <div class="controls">
+              <label>Cut along <select id="cut-axis"><option value="y">y</option><option value="x">x</option><option value="z">z (height)</option></select></label>
+              <label><span class="cut-name" id="cut-a-name">at x</span> <input id="cut-a" type="range" min="0" max="1000" value="500"> <span id="cut-a-value"></span></label>
+              <label><span class="cut-name" id="cut-b-name">at z</span> <input id="cut-b" type="range" min="0" max="1000" value="0"> <span id="cut-b-value"></span></label>
+            </div>
+          </div>
+          <p class="lab-fine" id="chart-note">The summed dose of all exposures along a straight cut through the sample, in units of the threshold dose. Where the curve is above the threshold line, the resist hardens.</p>
+        </section>
+
+        <section class="lab-card" aria-labelledby="vars-h">
+          <h3 id="vars-h">Variables and machine state</h3>
+          <div class="lab-scroll"><table class="lab-kv" id="variables"></table></div>
+          <div class="lab-scroll"><table class="lab-kv" id="settings"></table></div>
+        </section>
+
+        <section class="lab-card" aria-labelledby="log-h">
+          <h3 id="log-h">Log</h3>
+          <ol class="lab-log" id="log"></ol>
+        </section>
+      </div>
+    </section>
+  </div>
+
+  <section class="lab-about" id="about" aria-labelledby="about-h">
+    <h2 id="about-h">What this is, and what it leaves out</h2>
+    <div class="lab-about-grid">
+      <div>
+        <p>GWL (General Writing Language) is the language of the print jobs of Nanoscribe's two-photon printers; DeScribe is the program of that company in which jobs are prepared. The print lab is neither. It was written for this course from public sources (facility manuals, open-source job generators, published job files, theses and papers) and reads a <b>teaching subset</b> of GWL: enough for real, simple jobs. Nanoscribe's own command reference could not be read for it. Where a command's meaning rests on one source, or where the public sources say nothing, the help says <i>check this on your machine</i>.</p>
+        <p>The physics is a <b>threshold model</b>: the dose is the squared intensity summed over time, doses of separate exposures add up, resist hardens where the sum reaches the threshold, and what is connected to the glass survives the developer. The numbers of the two resists (thresholds, damage limits) are teaching values, compatible with published jobs but not measured. So the lab teaches how a job behaves when you change it; it does not predict the power your print needs.</p>
+        <p>Left out, most important first: the diffusion of inhibitor and radicals and with it everything that depends on the time between two exposures; the real, vector-diffraction focus with its side lobes and aberrations; the real law by which the threshold depends on the exposure time; the chemistry of the resist (a real threshold is not sharp); heat; the machine (acceleration of the mirrors, the weaker focus at the edge of the field, stitching errors, the accuracy of the interface finder); and the mechanics of development and drying (collapse, shrinkage).</p>
+      </div>
+      <div>
+        <details class="lab-model">
+          <summary>The model in short</summary>
+          <ul>
+            <li><b>Focus.</b> Near the focal plane a Gaussian beam with the numbers of course module 3 (63× objective, NA 1.4 in a medium of index 1.52, 780 nm: waist 238 nm, Rayleigh length 416 nm). Far from it the beam widens like the cone of the objective, so that the power through every plane stays the same. Other objectives are scaled from this one by a rule, not calculated.</li>
+            <li><b>Dose.</b> The squared intensity summed over time. For a line this is P² / v, for an exposure at rest P² · t.</li>
+            <li><b>Threshold.</b> Each resist has a threshold power at a reference speed (IP-Dip: 35 % of 50 mW at 10 000 µm/s). The dose a pass needs grows with its exposure time (reciprocity failure, in a simple two-regime form), so slow writing needs more than P² / v says, and below a floor power nothing hardens in a single pass.</li>
+            <li><b>Proximity.</b> The doses of all passes add up, whenever they were written. Lines that are close harden the resist between them.</li>
+            <li><b>Over-exposure.</b> A plain limit on the power of a single pass (IP-Dip: 85 %), the same at every speed. A teaching rule: real damage also depends on what was written before.</li>
+            <li><b>Development.</b> Hardened resist that is connected to the glass through hardened resist stays. Everything else is washed away.</li>
+            <li><b>Line sizes.</b> Width and height in the tables are those of a single line taken alone. What neighbours add is in the Dose and Developed views and in the dose chart.</li>
+          </ul>
+          <p class="lab-fine">Every equation and the origin of every constant: <code>assets/lab/MODEL.md</code> in the <a href="https://github.com/AlaaPh/Weihnachten">repository</a>. The language: <code>assets/lab/GWL-SUBSET.md</code>.</p>
+        </details>
+        <details class="lab-model" id="unsupported">
+          <summary>Accepted, but not simulated</summary>
+          <p class="lab-fine">These are read without an error and reported in a note, but they change nothing in the picture.</p>
+          <ul id="unsupported-list"></ul>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="site"><a href="../index.html">Course overview</a></footer>
+<script src="../assets/common.js"></script>
+<script src="../assets/plot.js"></script>
+<script src="../assets/stage3d.js"></script>
+<script src="../assets/lab/gwl.js"></script>
+<script src="../assets/lab/sim.js"></script>
+<script src="../assets/lab/player.js"></script>
+<script src="../assets/lab/lessons.js"></script>
+<script src="../assets/lab/lab.js"></script>
+</body>
+</html>
