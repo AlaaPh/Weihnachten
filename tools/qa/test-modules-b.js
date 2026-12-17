@@ -1,0 +1,361 @@
+// The 3D animations of course modules 07, 08, 10 and 11: every page from disk, wide and narrow,
+// light and dark, with reduced motion and with WebGL taken away.
+//
+//     node tools/qa/test-modules-b.js            all four modules
+//     node tools/qa/test-modules-b.js 10         only the modules whose folder name contains "10"
+//     node tools/qa/test-modules-b.js --shots    also one small picture per module into os.tmpdir()
+//
+// What is asserted: no script errors, no failed requests, no sideways scroll; every canvas has a
+// name; every control changes the numbers it should, and those numbers equal what PrintSim (or the
+// formula, computed here) gives for the values of the controls; the link to the print lab decodes
+// to a script that GWL.run accepts. Expected numbers are never copied from the pages: they are
+// computed in the page's own copy of PrintSim from the slider values and from the script the link
+// carries. Needs playwright (pre-installed in the cloud sessions). Last line: "N passed, 0 failed".
+const { chromium } = require("playwright");
+const path = require("path");
+const os = require("os");
+const root = path.resolve(__dirname, "..", "..") + path.sep;
+const args = process.argv.slice(2);
+const shots = args.includes("--shots");
+const only = args.filter((a) => !a.startsWith("--"));
+
+let passed = 0, failed = 0;
+function check(where, what, ok, detail) {
+  if (ok) { passed++; return; }
+  failed++;
+  console.log("FAIL  " + where + ": " + what + (detail !== undefined ? "   [" + String(typeof detail === "string" ? detail : JSON.stringify(detail)).slice(0, 400) + "]" : ""));
+}
+const near = (a, b, tol) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= tol;
+const num = (text) => parseFloat(String(text).replace(/^[^0-9+-]*/, ""));      // the first number in a text
+
+/* ------------------------------------------------------------------ helpers that run in the page --- */
+// Set a slider as a visitor would (value, then the input event).
+async function slide(page, id, value) {
+  await page.evaluate(([id, value]) => { const el = document.getElementById(id); el.value = value; el.dispatchEvent(new Event("input", { bubbles: true })); }, [id, value]);
+}
+const text = (page, id) => page.evaluate((id) => document.getElementById(id).textContent, id);
+// The script the lab link carries, decoded here (base64url of UTF-8, as assets/lab/lab.js reads it), and what GWL.run says to it.
+async function labJob(page) {
+  return page.evaluate(() => {
+    const a = document.getElementById("lab-link"), hash = (a.getAttribute("href") || "").split("#")[1] || "", q = {};
+    hash.split("&").forEach((part) => { const i = part.indexOf("="); if (i > 0) q[part.slice(0, i)] = part.slice(i + 1); });
+    let script = null;
+    try {
+      const b64 = (q.script || "").replace(/-/g, "+").replace(/_/g, "/"), bin = atob(b64 + "===".slice((b64.length + 3) % 4));
+      script = new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+    } catch (e) { script = null; }
+    const out = { href: a.getAttribute("href"), script, objective: q.objective, resist: q.resist, ok: false, errors: [], paths: 0 };
+    if (script == null) return out;
+    const run = GWL.run(script);
+    out.ok = run.ok !== false;
+    out.errors = (run.problems || []).filter((p) => p.level === "error").map((p) => p.message);
+    out.paths = run.events.filter((e) => e.type === "path").length;
+    out.knownMachine = !!PrintSim.objectives[q.objective] && !!PrintSim.resists[q.resist];
+    return out;
+  });
+}
+// Plan the script of the link with PrintSim; optionally develop it with the options the player uses.
+async function simulate(page, develop) {
+  return page.evaluate((develop) => {
+    const a = document.getElementById("lab-link"), hash = a.getAttribute("href").split("#")[1], q = {};
+    hash.split("&").forEach((part) => { const i = part.indexOf("="); q[part.slice(0, i)] = part.slice(i + 1); });
+    const b64 = q.script.replace(/-/g, "+").replace(/_/g, "/"), bin = atob(b64 + "===".slice((b64.length + 3) % 4));
+    const script = new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+    const job = PrintSim.plan(GWL.run(script).events, { objective: q.objective, resist: q.resist });
+    const out = { script, duration: job.duration, writeTime: job.writeTime, length: job.length, segments: job.segments.length,
+      warnings: job.findings.filter((f) => f.level === "warning" || f.level === "error").map((f) => f.message),
+      first: job.segments[0] ? { a: job.segments[0].a, b: job.segments[0].b, power: job.segments[0].power, speed: job.segments[0].speed, width: job.segments[0].width, height: job.segments[0].height, ratio: job.segments[0].ratio } : null,
+      heights: Array.from(new Set(job.segments.map((g) => g.a[2].toFixed(4)))).length };
+    const strokes = {};
+    job.segments.forEach((g) => { strokes[g.event] = (strokes[g.event] || 0) + 1; });
+    out.single = Object.keys(strokes).filter((k) => strokes[k] === 1).length;
+    if (develop) {
+      const f = PrintSim.field(job, { box: job.fieldBox, maxCells: 400000, maxSide: 400 });
+      f.addUntil(Infinity, 1e9);
+      out.stats = PrintSim.develop(f).stats;
+    }
+    return out;
+  }, develop);
+}
+const waitDone = (page) => page.waitForFunction(() => document.getElementById("r-result").dataset.state === "done", null, { timeout: 20000 });
+// With WebGL the 3D picture is named anew when its job changed: wait until the name of the first canvas says so.
+async function named(page, where, fragment, webgl) {
+  if (!webgl) return;
+  const ok = await page.waitForFunction((fragment) => (document.querySelector(".animation canvas").getAttribute("aria-label") || "").indexOf(fragment) >= 0, fragment, { timeout: 15000 }).then(() => true, () => false);
+  check(where, "the 3D picture is named after the new job (\"" + fragment + "\")", ok, await page.evaluate(() => document.querySelector(".animation canvas").getAttribute("aria-label")));
+}
+// A slider answers to the keyboard: an arrow key moves it by one step and its number follows.
+async function keyboard(page, where, id, valueId) {
+  const before = await page.evaluate(([id, valueId]) => { const el = document.getElementById(id); el.focus(); return [el.value, document.getElementById(valueId).textContent, document.getElementById(valueId).closest("label") === el.closest("label")]; }, [id, valueId]);
+  await page.keyboard.press("ArrowRight");
+  const after = await page.evaluate(([id, valueId]) => [document.getElementById(id).value, document.getElementById(valueId).textContent], [id, valueId]);
+  check(where, "slider #" + id + " moves with the arrow key and its number, a <span> in its <label>, follows", before[2] && after[0] !== before[0] && after[1] !== before[1], [before, after]);
+  await page.keyboard.press("ArrowLeft");
+}
+
+/* ------------------------------------------------------------------------------ the four modules --- */
+const MODULES = {
+  /* ---- 07: galvo or piezo ---- */
+  "07-scanning": async function (page, where, run) {
+    await keyboard(page, where, "field", "field-val");
+    const pressed = () => page.evaluate(() => ["mode-galvo", "mode-piezo"].map((id) => document.getElementById(id).getAttribute("aria-pressed")).join());
+    check(where, "starts with the galvo", (await pressed()) === "true,false");
+    for (const size of [140, 300, 80]) {
+      await slide(page, "field", size);
+      const w = where + " size " + size;
+      check(w, "the slider shows its number", num(await text(page, "field-val")) === size);
+      const jobs = {};
+      for (const mode of ["piezo", "galvo"]) {
+        await page.click("#mode-" + mode);
+        check(w, mode + " button is pressed", (await pressed()) === (mode === "galvo" ? "true,false" : "false,true"));
+        const link = await labJob(page);
+        check(w, mode + ": the lab link decodes to a script GWL.run accepts", link.ok && !link.errors.length && link.paths === 7 && link.knownMachine, link);
+        check(w, mode + ": the script uses " + (mode === "galvo" ? "GalvoScanMode" : "PiezoScanMode"), new RegExp("^" + (mode === "galvo" ? "Galvo" : "Piezo") + "ScanMode$", "m").test(link.script || ""));
+        jobs[mode] = await simulate(page, false);
+        const j = jobs[mode];
+        // the formula: seven lines of the pattern's width, each at the scan speed of the script
+        check(w, mode + ": laser-on time of the job is 7 x size / speed", near(j.writeTime, 7 * size / j.first.speed, 1e-9), j.writeTime);
+        check(w, mode + ": path length shown = 7 x size", num(await text(page, "r-length")) === Math.round(7 * size) && near(j.length, 7 * size, 1e-6));
+        check(w, mode + ": the result sentence names the mode", (await page.evaluate(() => document.getElementById("r-result").dataset.mode)) === mode);
+        if (run.webgl) {
+          const said = await page.waitForFunction((mode) => { const s = document.querySelector(".animation .s3d"); return s && s.innerText.indexOf(mode + ":") >= 0; }, mode, { timeout: 8000 }).then(() => true, () => false);
+          check(w, mode + ": the status line of the picture says which mode is drawn", said);
+        }
+      }
+      check(w, "galvo time shown = job clock of PrintSim", near(num(await text(page, "r-galvo")), jobs.galvo.duration, 0.0006), [await text(page, "r-galvo"), jobs.galvo.duration]);
+      check(w, "piezo time shown = job clock of PrintSim", near(num(await text(page, "r-piezo")), jobs.piezo.duration, jobs.piezo.duration < 10 ? 0.006 : 0.06), [await text(page, "r-piezo"), jobs.piezo.duration]);
+      check(w, "factor shown = ratio of the two job clocks", num(await text(page, "r-factor")) === Math.round(jobs.piezo.duration / jobs.galvo.duration));
+      check(w, "the piezo is slower by about the ratio of the speeds", jobs.piezo.duration / jobs.galvo.duration > 50 && near(jobs.galvo.first.speed / jobs.piezo.first.speed, 100, 1e-9));
+      // inside the writing field? The page's answer against the findings of the simulator for the galvo job
+      const inside = await page.evaluate(() => document.getElementById("r-result").dataset.inside);
+      const warns = jobs.galvo.warnings.some((m) => /writing field/.test(m));
+      check(w, "\"inside the writing field\" agrees with PrintSim's finding for the galvo job", (inside === "no") === warns, [inside, jobs.galvo.warnings]);
+      check(w, "the piezo job stays inside the piezo range (no warning of PrintSim)", jobs.piezo.warnings.length === 0, jobs.piezo.warnings);
+    }
+    await named(page, where, "80 µm across", true);          // the name is renewed without WebGL too (the stub keeps it)
+  },
+
+  /* ---- 08: slicing and hatching ---- */
+  "08-slicing-hatching": async function (page, where, run) {
+    await keyboard(page, where, "thick", "thick-val");
+    await keyboard(page, where, "hatch", "hatch-val");
+    let lastLength = null;
+    for (const [slice, hatch] of [[0.3, 0.2], [0.3, 0.4], [1, 0.5], [0.2, 0.1]]) {
+      await slide(page, "thick", slice); await slide(page, "hatch", hatch);
+      const w = where + " slice " + slice + " hatch " + hatch;
+      check(w, "the sliders show their numbers", num(await text(page, "thick-val")) === slice && num(await text(page, "hatch-val")) === hatch);
+      const link = await labJob(page);
+      check(w, "the lab link decodes to a script GWL.run accepts", link.ok && !link.errors.length && link.paths > 0 && link.knownMachine, link);
+      const v = (name) => num(((link.script || "").match(new RegExp("var \\$" + name + " = ([0-9.]+)")) || [])[1]);
+      check(w, "the script carries the two slider values", v("slice") === slice && v("hatch") === hatch, [v("slice"), v("hatch")]);
+      // the formula, computed here from the numbers of the script: layers, and hatch lines per layer
+      const H = v("height"), R = v("radius"), z0 = num((link.script.match(/for \$z = ([0-9.]+) to/) || [])[1]);
+      let layers = 0, lines = 0;
+      for (let k = 0; z0 + k * slice <= H + 1e-9; k++) {
+        const r = R * (1 - (z0 + k * slice) / H);
+        if (r <= 0.05) continue;
+        layers++;
+        const n = Math.floor((r - hatch / 2) / hatch + 1e-9);     // lines at y = j x hatch that keep half a hatch away from the outline
+        for (let j = -n; j <= n; j++) if (Math.sqrt(r * r - j * hatch * j * hatch) - hatch / 2 > 0) lines++;
+      }
+      await waitDone(page);
+      const sim = await simulate(page, true);
+      check(w, "layers shown = layers of the formula = heights in the PrintSim job", num(await text(page, "r-layers")) === layers && sim.heights === layers, [await text(page, "r-layers"), layers, sim.heights]);
+      check(w, "hatch lines shown = hatch lines of the formula = one-segment strokes in the job", num(await text(page, "r-lines")) === lines && sim.single === lines, [await text(page, "r-lines"), lines, sim.single]);
+      check(w, "length shown = path length of PrintSim", num(await text(page, "r-length")) === Math.round(sim.length), [await text(page, "r-length"), sim.length]);
+      const ms = (t) => (/ms/.test(t) ? num(t) / 1000 : num(t));
+      check(w, "laser-on time shown = PrintSim (= length / speed)", near(ms(await text(page, "r-laser")), sim.writeTime, 0.0006) && near(sim.writeTime, sim.length / sim.first.speed, 1e-9), [await text(page, "r-laser"), sim.writeTime]);
+      check(w, "job clock shown = PrintSim", near(ms(await text(page, "r-clock")), sim.duration, sim.duration < 1 ? 0.0006 : 0.006), [await text(page, "r-clock"), sim.duration]);
+      const line = (await text(page, "r-line")).split("×").map(num);
+      check(w, "size of one line shown = PrintSim", line[0] === Math.round(sim.first.width * 1000) && line[1] === Math.round(sim.first.height * 1000), line);
+      const res = await page.evaluate(() => Object.assign({ text: document.getElementById("r-result").textContent }, document.getElementById("r-result").dataset));
+      check(w, "what is left after development = PrintSim.develop of the script", near(+res.kept, sim.stats.keptVolume, 1e-6) && +res.washed === sim.stats.washedParts, [res, sim.stats]);
+      check(w, "the sentence carries the volume", res.text.indexOf(sim.stats.keptVolume.toFixed(1)) >= 0 || sim.stats.keptVolume === 0, res.text);
+      if (slice === 1) check(w, "layers further apart than a line is tall: loose pieces are washed away", sim.stats.washedParts > 0 && slice > sim.first.height && /washed away/.test(res.text), res.text);
+      if (lastLength != null && slice === 0.3) check(w, "a wider hatch needs less line length", sim.length < lastLength);
+      lastLength = sim.length;
+      await named(page, w, layers + " layers", run.webgl);
+    }
+    if (run.webgl) {
+      // after a slider moved the player shows the developed print at once
+      const view = await page.waitForFunction(() => { const b = document.querySelector(".pl-chips [data-view=developed]"); return b && b.getAttribute("aria-pressed") === "true"; }, null, { timeout: 15000 }).then(() => true, () => false);
+      check(where, "after a slider moved the player shows the Developed view", view);
+    }
+  },
+
+  /* ---- 10: dose and the proximity effect ---- */
+  "10-proximity-dose": async function (page, where, run) {
+    await keyboard(page, where, "pitch", "pitch-val");
+    await keyboard(page, where, "power", "power-val");
+    await keyboard(page, where, "speed", "speed-val");
+    const start = await page.evaluate(() => ({ power: +document.getElementById("power").defaultValue, speed: +document.getElementById("speed").defaultValue }));
+    const seen = {};
+    for (const [pitch, power, speed] of [[300, 40, 10000], [200, 40, 10000], [150, 30, 10000], [300, 40, 20000], [300, 80, 10000], [400, 25, 5000]]) {
+      await slide(page, "pitch", pitch); await slide(page, "power", power); await slide(page, "speed", speed);
+      const w = where + " " + pitch + " nm " + power + " % " + speed + " µm/s";
+      check(w, "the sliders show their numbers", num(await text(page, "pitch-val")) === pitch && num(await text(page, "power-val")) === power && num(await text(page, "speed-val")) === speed / 1000);
+      const link = await labJob(page);
+      check(w, "the lab link decodes to a script GWL.run accepts", link.ok && !link.errors.length && link.paths === 7 && link.knownMachine, link);
+      const sim = await simulate(page, false);
+      check(w, "the script carries power, speed and spacing", sim.first.power === power && sim.first.speed === speed && near(sim.first.a[1], -3 * pitch / 1000, 1e-9), sim.first);
+      // the expectation, from the model of the print lab and the slider values
+      const want = await page.evaluate(([pitch, power, speed, objective, resist]) => {
+        const m = PrintSim.model({ objective, resist }), ratio = m.lineRatio(power, speed, 0), size = m.lineSize(power, speed, 0);
+        const sum = (x) => { let d = 0; for (let i = 0; i < 7; i++) d += m.optics.lineDoseAt(ratio, (x - (i - 3) * pitch) / 1000, 0); return d; };
+        let pieces = 0, above = false;
+        for (let x = -1600; x <= 1600; x += 0.25) { const now = sum(x) >= 1; if (now && !above) pieces++; above = now; }
+        return { ratio, width: size ? size.width * 1000 : null, mid: sum(pitch / 2), pieces };
+      }, [pitch, power, speed, link.objective, link.resist]);
+      const tol = (v) => (v >= 10 ? 0.051 : 0.0051);
+      check(w, "dose of one line shown = PrintSim lineRatio (= the ratio of the job's segments)", near(num(await text(page, "r-ratio")), want.ratio, tol(want.ratio)) && near(sim.first.ratio, want.ratio, 1e-9), [await text(page, "r-ratio"), want.ratio]);
+      const wide = await text(page, "r-width");
+      check(w, "width of one line shown = PrintSim lineSize", want.width == null ? !/\d/.test(wide) : num(wide) === Math.round(want.width), [wide, want.width]);
+      check(w, "dose between two lines shown = the sum of the seven line profiles", near(num(await text(page, "r-mid")), want.mid, tol(want.mid)), [await text(page, "r-mid"), want.mid]);
+      const pv = (power * power / speed) / (start.power * start.power / start.speed);
+      check(w, "power² ÷ speed shown = the formula", near(num(await text(page, "r-pv")), pv, tol(pv)), [await text(page, "r-pv"), pv]);
+      const res = await page.evaluate(() => Object.assign({ text: document.getElementById("r-result").textContent }, document.getElementById("r-result").dataset));
+      check(w, "number of hardened pieces = where the summed dose is above the threshold", +res.pieces === want.pieces, [res, want.pieces]);
+      seen[w] = Object.assign({ pv, text: res.text }, want);
+      await named(page, w, pitch + " nm apart, at " + power + " %", run.webgl);
+    }
+    const s = Object.values(seen);
+    check(where, "start: seven separate lines, and dose between them although nothing was written there", s[0].pieces === 7 && s[0].mid > 0.2 && s[0].mid < 1);
+    check(where, "closer lines: more dose between them, one block; the dose of one line is unchanged", s[1].mid > 1 && s[1].pieces === 1 && near(s[1].ratio, s[0].ratio, 1e-12));
+    check(where, "lines too weak to harden alone harden together when close", s[2].width == null && s[2].pieces === 1 && /would not harden/.test(s[2].text), s[2]);
+    check(where, "twice the speed halves power² ÷ speed; twice the power quadruples it", near(s[3].pv, s[0].pv / 2, 1e-12) && near(s[4].pv, 4 * s[0].pv, 1e-12));
+    check(where, "faster writing lowers the dose of a line, more power raises it", s[3].ratio < s[0].ratio && s[4].ratio > s[0].ratio);
+    if (run.webgl) {
+      const view = await page.waitForFunction(() => { const b = document.querySelector(".pl-chips [data-view=dose]"); return b && b.getAttribute("aria-pressed") === "true"; }, null, { timeout: 15000 }).then(() => true, () => false);
+      check(where, "after a slider moved the player shows the Dose view", view);
+    }
+  },
+
+  /* ---- 11: development ---- */
+  "11-development": async function (page, where, run) {
+    await keyboard(page, where, "power", "power-val");
+    await keyboard(page, where, "lift", "lift-val");
+    const seen = [];
+    for (const [power, lift] of [[50, 0.1], [30, 0.1], [50, 0.8], [75, 0], [36, 0.3]]) {
+      await slide(page, "power", power); await slide(page, "lift", lift);
+      const w = where + " " + power + " % lift " + lift;
+      check(w, "the sliders show their numbers", num(await text(page, "power-val")) === power && num(await text(page, "lift-val")) === lift);
+      const link = await labJob(page);
+      check(w, "the lab link decodes to a script GWL.run accepts", link.ok && !link.errors.length && link.paths === 6 && link.knownMachine, link);
+      await waitDone(page);
+      const sim = await simulate(page, true);
+      check(w, "the script carries power and height", sim.first.power === power && near(sim.first.a[2], lift, 1e-9), sim.first);
+      const want = await page.evaluate(([power, speed, objective, resist]) => {
+        const m = PrintSim.model({ objective, resist }), size = m.lineSize(power, speed, 0);
+        return { ratio: m.lineRatio(power, speed, 0), width: size ? size.width * 1000 : null, height: size ? size.height * 1000 : null, threshold: m.window(speed, 0).threshold };
+      }, [power, sim.first.speed, link.objective, link.resist]);
+      check(w, "dose shown = PrintSim lineRatio", near(num(await text(page, "r-ratio")), want.ratio, 0.0051), [await text(page, "r-ratio"), want.ratio]);
+      const size = await text(page, "r-size");
+      check(w, "size of a line shown = PrintSim lineSize", want.width == null ? !/\d/.test(size) : size.split("×").map(num).join() === [Math.round(want.width), Math.round(want.height)].join(), [size, want]);
+      const res = await page.evaluate(() => Object.assign({ text: document.getElementById("r-result").textContent, low: document.getElementById("r-foot").dataset.low }, document.getElementById("r-result").dataset));
+      check(w, "what is left after development = PrintSim.develop of the script", near(+res.kept, sim.stats.keptVolume, 1e-6) && +res.washed === sim.stats.washedParts, [res, sim.stats]);
+      if (want.width != null) check(w, "the foot of a line = height above the glass - half its height", near(+res.low, lift - want.height / 2000, 1e-9), [res.low, lift, want.height]);
+      seen.push({ power, lift, want, stats: sim.stats, text: res.text });
+      await named(page, w, "at " + power + " % laser power", run.webgl);
+    }
+    check(where, "start: all six lines stay", seen[0].stats.keptVolume > 0 && seen[0].stats.washedParts === 0 && /All six lines stand/.test(seen[0].text), seen[0]);
+    check(where, "below the threshold nothing is left", seen[1].power < seen[1].want.threshold && seen[1].stats.keptVolume === 0 && /Under-exposed/.test(seen[1].text), seen[1]);
+    check(where, "hardened lines that do not touch the glass float away", seen[2].want.width != null && seen[2].stats.keptVolume === 0 && seen[2].stats.washedParts === 6 && /float away/.test(seen[2].text), seen[2]);
+    check(where, "more dose: wider lines, narrower gaps", seen[3].want.width > seen[0].want.width && seen[3].stats.keptVolume > seen[0].stats.keptVolume);
+    if (run.webgl) {
+      const view = await page.waitForFunction(() => { const b = document.querySelector(".pl-chips [data-view=developed]"); return b && b.getAttribute("aria-pressed") === "true"; }, null, { timeout: 15000 }).then(() => true, () => false);
+      check(where, "after a slider moved the player shows the Developed view", view);
+    }
+  },
+};
+
+/* --------------------------------------------------------------------------------------- the runs --- */
+const RUNS = [
+  { name: "1280 light", width: 1280, scheme: "light", webgl: true },
+  { name: "1280 dark", width: 1280, scheme: "dark", webgl: true },
+  { name: "390 light", width: 390, scheme: "light", webgl: true, touch: true },
+  { name: "390 dark", width: 390, scheme: "dark", webgl: true, touch: true },
+  { name: "1280 dark, reduced motion", width: 1280, scheme: "dark", webgl: true, reduced: true },
+  { name: "390 light, no WebGL", width: 390, scheme: "light", webgl: false, touch: true },
+  { name: "1280 dark, no WebGL, reduced motion", width: 1280, scheme: "dark", webgl: false, reduced: true },
+];
+
+(async () => {
+  const browser = await chromium.launch();
+  const names = Object.keys(MODULES).filter((m) => !only.length || only.some((o) => m.indexOf(o) >= 0));
+  for (const mod of names) {
+    const before = failed, t0 = Date.now();
+    for (const run of RUNS) {
+      const where = mod + " [" + run.name + "]";
+      const context = await browser.newContext({ viewport: { width: run.width, height: 860 }, colorScheme: run.scheme, hasTouch: !!run.touch,
+        reducedMotion: run.reduced ? "reduce" : "no-preference" });
+      const page = await context.newPage();
+      const errors = [];
+      page.on("pageerror", (e) => errors.push(String(e)));
+      page.on("console", (c) => { if (c.type() === "error") errors.push(c.text()); });
+      page.on("requestfailed", (r) => errors.push("failed: " + r.url()));
+      if (!run.webgl) await page.addInitScript(() => {
+        const real = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (type) { return /webgl/.test(type) ? null : real.apply(this, arguments); };
+      });
+      await page.goto("file://" + root + "modules/" + mod + "/index.html");
+      // the picture is there: with WebGL the stage has wrapped its canvas, without it the canvas carries the notice in its name
+      const up = await page.waitForFunction((webgl) => {
+        const c = document.querySelector(".animation canvas");
+        return c && (c.getAttribute("aria-label") || "").length > 20 && (webgl ? !!c.closest(".s3d") : /WebGL/.test(c.getAttribute("aria-label")));
+      }, run.webgl, { timeout: 20000 }).then(() => true, () => false);
+      check(where, run.webgl ? "the 3D stage starts" : "without WebGL the stage says so in the name of the picture", up);
+      await page.waitForTimeout(700);
+
+      // ---- the start state already shows the point: numbers are there before anything is touched
+      const start = await page.evaluate(() => ({
+        numbers: Array.from(document.querySelectorAll(".readout b")).map((b) => b.textContent),
+        result: document.getElementById("r-result").textContent,
+        template: ["h1", ".lead", ".animation", ".keypoints"].map((s) => !!document.querySelector("main " + s)).join(),
+        canvases: Array.from(document.querySelectorAll(".animation canvas")).map((c) => ({ role: c.getAttribute("role"), name: c.getAttribute("aria-label") || "", touch: getComputedStyle(c).touchAction })),
+        play: Array.from(document.querySelectorAll(".animation [data-play]")).map((b) => b.dataset.state),
+        stage: (document.querySelector(".animation").closest("html").getAttribute("data-theme") || ""),
+        stageDark: getComputedStyle(document.querySelector(".animation")).colorScheme,
+        labels: Array.from(document.querySelectorAll(".animation .controls label")).map((l) => !!l.querySelector("input") && !!l.querySelector("span")),
+      }));
+      check(where, "the numbers are filled in at the start", start.numbers.length > 0 && start.numbers.every((n) => /\d/.test(n)) && start.result.length > 20, start.numbers);
+      check(where, "the parts of the template are there", start.template === "true,true,true,true");
+      check(where, "every canvas is an image with a name", start.canvases.length >= 1 && start.canvases.every((c) => c.role === "img" && c.name.length > 40), start.canvases);
+      check(where, "every slider has its number in a <span> inside its <label>", start.labels.length > 0 && start.labels.every(Boolean));
+      check(where, "the stage is dark in both themes", /dark/.test(start.stageDark), start.stageDark);
+      if (run.webgl) check(where, "a vertical swipe over a picture scrolls the page (touch-action: pan-y)", start.canvases.every((c) => /pan-y/.test(c.touch)), start.canvases.map((c) => c.touch));
+      if (run.reduced || !run.webgl) check(where, (run.reduced ? "reduced motion" : "no WebGL") + ": nothing plays by itself", start.play.every((s) => s === "paused"), start.play);
+      else check(where, "it plays by itself", start.play.length === 1 && start.play[0] === "playing", start.play);
+      if (!run.webgl && mod !== "07-scanning") {
+        const notice = await page.evaluate(() => (document.querySelector(".animation .pl-view") || document.body).innerText);
+        check(where, "without WebGL the player gives its report in words", /WebGL/.test(notice) && /threshold|job/i.test(notice), notice.slice(0, 120));
+      }
+
+      // ---- the controls
+      await MODULES[mod](page, where, run);
+
+      // ---- the play button (with WebGL)
+      if (run.webgl) {
+        await page.waitForTimeout(500);                      // a job that was just loaded settles first
+        const states = await page.evaluate(async () => {
+          const b = document.querySelector(".animation [data-play]"), out = [b.dataset.state];
+          for (let i = 0; i < 2; i++) { b.click(); await new Promise((r) => setTimeout(r, 250)); out.push(b.dataset.state); }
+          return out;
+        });
+        check(where, "the play button switches between playing and paused", states[1] !== states[0] && states[2] === states[0], states);
+      }
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      check(where, "no sideways scroll", over <= 0, over);
+      check(where, "no script errors, no failed requests", errors.length === 0, errors);
+      if (shots && run.name === "1280 dark") {
+        const file = path.join(os.tmpdir(), "modules-b-" + mod + ".jpg");
+        await (await page.$(".animation")).screenshot({ path: file, type: "jpeg", quality: 55 });
+        console.log("      picture: " + file);
+      }
+      await context.close();
+    }
+    console.log((failed === before ? "ok    " : "FAIL  ") + mod + "  (" + RUNS.length + " layouts, " + ((Date.now() - t0) / 1000).toFixed(0) + " s)");
+  }
+  await browser.close();
+  console.log(passed + " passed, " + failed + " failed");
+  process.exit(failed ? 1 : 0);
+})();

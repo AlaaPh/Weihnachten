@@ -207,7 +207,7 @@
       if (!player || text === loaded) return;
       loaded = text;
       // after a slider moved: straight to the dose of the finished job; Play tells the story again
-      player.load(text, { phase: "dose", autoplay: false }).then(function (p) { if (loaded === text) p.seek(1); });
+      player.load(text, { phase: "dose", autoplay: false }).then(function (p) { if (loaded === text && !p.playing) p.seek(1); });
     }, 140);
   }
   PrintLab.player(box, {

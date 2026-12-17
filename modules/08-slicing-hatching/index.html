@@ -122,7 +122,7 @@
       "    end",
       "    Write",
       "    % the hatch: parallel lines that fill the outline",
-      "    set $n = floor(($r - $hatch / 2) / $hatch)",
+      "    set $n = floor(($r - $hatch / 2) / $hatch + 0.001)",
       "    for $j = -$n to $n",
       "      set $y = $j * $hatch",
       "      set $x1 = sqrt($r * $r - $y * $y) - $hatch / 2",
