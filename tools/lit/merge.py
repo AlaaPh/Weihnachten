@@ -103,7 +103,8 @@ for same in by_title.values():
     if len(same) > 1:
         same.sort(key=lambda p: (p["type"] not in ("article", "review"), -(p["cited_by"] or 0)))
         for other in same[1:]:
-            other["version_of"] = same[0]["id"]
+            if abs((other["year"] or 0) - (same[0]["year"] or 0)) <= 2:   # two talks with one title, years apart, are two talks
+                other["version_of"] = same[0]["id"]
 papers.sort(key=lambda p: (-(p["year"] or 0), p["title"]))
 out = {"made": "tools/lit (OpenAlex, Crossref) and readers' own-words entries", "count": len(papers), "papers": papers}
 (ROOT / "data").mkdir(exist_ok=True)

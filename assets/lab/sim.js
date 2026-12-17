@@ -669,7 +669,7 @@
     var gx0 = box[0][0], gy0 = box[0][1], gz0 = box[0][2];
     var dx = (box[1][0] - gx0) / (nx - 1), dy = (box[1][1] - gy0) / (ny - 1), dz = (box[1][2] - gz0) / (nz - 1);
     var data = new Float32Array(nx * ny * nz), overMask = null;
-    var cut = pos(o.cut, 0.01), cutoff = cut;
+    var cut = pos(o.cut, 0.01);
     var subZ = o.substrateZ === null ? -Infinity : num(o.substrateZ, 0);
     var kMin = subZ === -Infinity ? 0 : Math.max(0, Math.ceil((subZ - gz0) / dz - 1e-9));   // layers below are glass
     var ops = opsOf(job), nOps = ops.length / OPS;
@@ -722,17 +722,19 @@
     }
 
     // One exposure at rest: dose = q * s^-2 * exp(-4 r^2 / (w0^2 s)).
-    // share: the part this stamp is of a whole exposure (a slice of its time, one step of a steep
-    // line). The cut-off shrinks with it, so that the parts together are cut where the whole would be.
-    function stampDot(x, y, zs, q, share) {
-      var cut = cutoff * (share > 0 && share < 1 ? share : 1);
-      if (!(q > cut)) return;
-      var smax = Math.sqrt(q / cut), zreach = zR * Math.sqrt(smax - 1);
+    // The stamp may be a part of something larger: a slice of the time of a point exposure, or one
+    // step of a steep line or of a curve. Where it is cut off is decided by that whole thing, so
+    // that the parts together are cut where the whole would be: ref is the peak dose of the whole
+    // point exposure (asLine false) or of the line the step belongs to (asLine true, with the
+    // profile of a line, s^-1.5).
+    function stampDot(x, y, zs, q, ref, asLine) {
+      if (!(ref > cut) || !(q > 0)) return;
+      var smax = asLine ? Math.pow(ref / cut, 2 / 3) : Math.sqrt(ref / cut), zreach = zR * Math.sqrt(smax - 1);
       var kA = Math.max(kMin, Math.ceil((zs - zreach - gz0) / dz)), kB = Math.min(nz - 1, Math.floor((zs + zreach - gz0) / dz));
       for (var k = kA; k <= kB; k++) {
-        var zz = gz0 + k * dz - zs, s = 1 + zz * zz / zR2, amp = q / (s * s);
-        if (amp < cut) continue;
-        var w2 = w02 * s, R2 = w2 / 4 * Math.log(amp / cut), R = Math.sqrt(R2), c4 = 4 / w2;
+        var zz = gz0 + k * dz - zs, s = 1 + zz * zz / zR2, lim = asLine ? ref / (s * Math.sqrt(s)) : ref / (s * s);
+        if (lim < cut) continue;
+        var amp = q / (s * s), w2 = w02 * s, R2 = w2 / 4 * Math.log(lim / cut), R = Math.sqrt(R2), c4 = 4 / w2;
         var jA = Math.max(0, Math.ceil((y - R - gy0) / dy)), jB = Math.min(ny - 1, Math.floor((y + R - gy0) / dy));
         for (var j = jA; j <= jB; j++) {
           var py = gy0 + j * dy - y, rem = R2 - py * py;
@@ -752,7 +754,7 @@
     // the part [f0, f1] of exposure number n
     function addPart(n, f0, f1) {
       var k = n * OPS, q = ops[k + 8];
-      if (ops[k + 9] === KIND_DOT) { stampDot(ops[k], ops[k + 1], ops[k + 2], q * (f1 - f0), f1 - f0); return; }
+      if (ops[k + 9] === KIND_DOT) { stampDot(ops[k], ops[k + 1], ops[k + 2], q * (f1 - f0), q, false); return; }
       var ax = ops[k], ay = ops[k + 1], az = ops[k + 2], ddx = ops[k + 3] - ax, ddy = ops[k + 4] - ay, ddz = ops[k + 5] - az;
       var Lh = Math.sqrt(ddx * ddx + ddy * ddy), L = Math.sqrt(Lh * Lh + ddz * ddz);
       if (!(L > 0)) return;
@@ -777,7 +779,7 @@
           if (!(part > 0)) continue;
           fm = (m + 0.5 + (two ? (g ? GAUSS2 : -GAUSS2) : 0)) / N;
           qd = q * L * part / tau0;
-          stampDot(ax + ddx * fm, ay + ddy * fm, az + ddz * fm, qd, qd / peak);
+          stampDot(ax + ddx * fm, ay + ddy * fm, az + ddz * fm, qd, peak, true);
         }
       } else {
         // Shallow: a staircase of level lines, each 0.1 zR high and written at the height of its middle.
@@ -997,13 +999,29 @@
 
     if (developed && developed.stats) {
       var s = developed.stats, f = developed.field;
+      // the source lines of exposures whose middle lies in a cell marked in arr (at most three)
+      var linesIn = function (arr) {
+        var found = [], list = job.segments, step = Math.max(1, (list.length / 20000) | 0), k, e, at;
+        if (!f || !arr) return found;
+        for (k = 0; k < list.length && found.length < 3; k += step) {
+          e = list[k]; at = f.indexAt((e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2, (e.a[2] + e.b[2]) / 2);
+          if (at >= 0 && arr[at] > 0 && e.line != null && found.indexOf(e.line) < 0) found.push(e.line);
+        }
+        for (k = 0; k < job.dots.length && found.length < 3; k++) {
+          e = job.dots[k]; at = f.indexAt(e.at[0], e.at[1], e.at[2]);
+          if (at >= 0 && arr[at] > 0 && e.line != null && found.indexOf(e.line) < 0) found.push(e.line);
+        }
+        return found;
+      };
+      var loose = s.washedVolume > 0 ? linesIn(developed.washed) : [];
+      var looseText = loose.length ? " They were written at source line" + (loose.length > 1 ? "s " : " ") + loose.join(", ") + (loose.length === 3 ? " (and perhaps more)." : ".") : "";
       if (!developed.reachesSubstrate) add("warning", "Development", "The simulated volume does not reach down to the substrate, so nothing in it can be attached. Choose a box that starts at the glass.", null);
       else if (s.keptVolume <= 0 && s.washedVolume <= 0) add(nExp ? "error" : "note", "Development", "Nothing reached the threshold dose in the simulated volume: after development the substrate is empty.", null);
-      else if (s.keptVolume <= 0) add("error", "Development", "Nothing stays: " + fmt(s.washedVolume) + " µm³ hardened, but no part of it is connected to the substrate. Everything floats away in the developer.", null);
+      else if (s.keptVolume <= 0) add("error", "Development", "Nothing stays: " + fmt(s.washedVolume) + " µm³ hardened, but no part of it is connected to the substrate. Everything floats away in the developer.", loose.length ? loose[0] : null);
       else {
         add("good", "Development", fmt(s.keptVolume) + " µm³ of polymer stay on the substrate.", null);
         if (s.washedParts > 0) add("warning", "Loose parts", plural(s.washedParts, "part") + " (" + fmt(s.washedVolume) + " µm³) hardened without any connection to the substrate. " +
-          (s.washedParts === 1 ? "It is" : "They are") + " washed away in the developer.", null);
+          (s.washedParts === 1 ? "It is" : "They are") + " washed away in the developer." + looseText.replace("They were", s.washedParts === 1 ? "It was" : "They were"), loose.length ? loose[0] : null);
       }
       if (s.overVolume > 0) add("error", "Damaged polymer", fmt(s.overVolume) + " µm³ were hardened by over-exposed passes: in a real print that polymer is rough, full of bubbles or torn apart.", null);
       // lines that are too weak alone but stand inside hardened polymer: the proximity effect at work

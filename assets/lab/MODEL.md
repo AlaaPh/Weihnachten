@@ -163,8 +163,9 @@ is computed properly:
   0.1 zR high, written at the height of its middle with the formula of 4.4. Error below 0.5 % of
   the peak dose of the line (measured 0.3 %).
 * steep, and curves made of pieces shorter than 0.5 w0: a row of exposures at rest, steps of at
-  most 0.5 w0 sideways and 0.4 zR in height, two per step (two-point Gauss rule), each lasting as
-  long as the focus needs for its part of the path. Measured error below 0.2 %.
+  most 0.5 w0 sideways and 0.4 zR in height, two per step (two-point Gauss rule; one when the
+  step is shorter than half of that), each lasting as long as the focus needs for its part of
+  the path. Measured error below 0.2 %.
 
 ### 4.6 Power that changes along a line
 
@@ -278,7 +279,10 @@ at the grid nodes, not averages over cells (test group 8).
 * **Cut-off.** A pass adds dose only where the dose of that whole pass is at least `cut` = 1 % of
   the threshold dose (option `cut`). This bounds the work, and it removes the far tails that the
   focus of section 2 overstates anyway. The price: far tails of many passes are not summed. For
-  the block of section 13, `cut: 0.001` moves the top surface up by another 0.12 µm.
+  the block of section 13, `cut: 0.001` moves the top surface up by another 0.12 µm. For one
+  straight pass the error is at most the cut-off. A curve is cut piece by piece: where the far
+  tails of many pieces meet (above and below the middle of a circle of 0.5 µm radius) up to
+  0.04 threshold doses are missing.
 * **Glass.** Layers below `substrateZ` (default 0; `null` switches this off) stay zero.
 * **Incremental.** `f.addUntil(t, budgetMs)` adds the exposure up to job time t and remembers how
   far it got; nothing is ever added twice. A segment that is being written at time t is added up
@@ -372,8 +376,9 @@ source line it concerns):
 `PrintSim.inspect(job, developed | null)` turns the findings and, when given, the result of
 `develop()` into the report a tutor would give: `[{ level: "good" | "note" | "warning" | "error",
 title, text, line }]`. It also says what is good (all doses inside the window, with the size of a
-line; the structure stands on the substrate), counts loose parts, names damaged polymer, and
-points out the proximity effect when lines that are too weak alone hardened together.
+line; the structure stands on the substrate), counts loose parts and traces them to the source
+lines that wrote them (the exposures whose middle lies in a washed cell), names damaged polymer,
+and points out the proximity effect when lines that are too weak alone hardened together.
 
 ## 11. Presets, and where their numbers come from
 
@@ -393,7 +398,10 @@ usually used with); the focus itself is computed with the index of the resist ch
 The working distance limits the height of a print in oil immersion only. The numbers 360 µm,
 380 µm and the indices 1.52 (IP-Dip) and 1.48 (IP-S) come from **a web search summary of those
 facility pages on 17 December 2026; the pages were not read in full**. They are not in
-`data/gwl.json`.
+`data/gwl.json`. The pages named by the search:
+`https://www.epfl.ch/research/facilities/cmi/equipment/photolithography/nanoscribe-photonic-professional-gt/`
+and `https://www.nanofab.utah.edu/wp-content/uploads/2022/11/Objective-Table.pdf`. Someone
+should read them before these four numbers are quoted anywhere else.
 
 No 10× and no 20× air objective: the scaling rule of section 3 is poor at low NA, and focusing
 from air into the resist adds an aberration the model does not have.
@@ -510,6 +518,12 @@ A minimal use, with the 3D stage:
     solid.update(dev.kept, 1);
     const report = PrintSim.inspect(job, dev);
 
+An isosurface of the stage keeps the dimensions it was made with: update it only with arrays of
+the same field (`f.data`, `dev.kept`, `dev.washed`), and make a new one for a new field. This use
+was run in headless Chromium from `file://`: a voxel placed off-centre in a 51 × 41 × 26 field
+came out of `Stage3D.isosurface` centred on its coordinates to within 1 nm, and after `develop()`
+only the line standing on the substrate was left.
+
 ## 15. Tests and measured times
 
 `node tools/lab/test-sim.js` runs 13 groups with node's `assert` and prints one line each:
@@ -528,6 +542,9 @@ Measured on the build machine (node 22, one core):
 | the same in slices of 8 ms | longest slice 8.4 ms |
 | `develop()` on that field | 0.02 s |
 | a field of 1.1 mm of gently climbing curve in 0.3 µm pieces | 0.9 s |
+| a field of 0.11 mm of steep helix (climbing at 56°) | 0.13 s |
 
-Curves cost more than straight lines, because every short piece adds to all cells within 1.5 beam
-radii of its ends.
+Curves and steep lines cost about 1 ms per micrometre of path at this resolution, five to ten
+times more than straight level lines: every short piece adds to all cells within 1.5 beam radii
+of its ends, and a steep line is a row of single exposures. A page should therefore always call
+`addUntil` with a budget.

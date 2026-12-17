@@ -1,6 +1,8 @@
 // The shared script of the DLW course. Every page loads it at the end of <body>.
 // Change it only in a task that says so.
 //
+//   PARTS  the parts of the site as the navigation lists them (course, print lab, showcase,
+//          data, library), each with a switch that says whether its page is ready to be shown.
 //   Anim   helpers for a module's animation (Anim.loop, Anim.color).
 //   DLW    the list of chapters and modules: the one place that knows the order of the course.
 //          To add a module, add one line to MODULES below and make its preview picture

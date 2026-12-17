@@ -237,10 +237,19 @@ group("the dose field equals the time sum: short, slanted, climbing and vertical
     assert.ok(err.worst < tol, name + ": largest difference " + err.worst + " at a peak of " + peak);
     report.push((err.worst / peak * 100).toFixed(2) + " %");
   }
-  // with the default cut-off (1 % of the threshold per pass) the field stays within that 1 %
-  const one = cases["short slanted line"], f = fieldOf(one, box, cells);
-  assert.ok(maxError(f, one, 0).worst <= 0.0101, "cut-off error below 1 % of the threshold");
-  assert.strictEqual(f.cut, 0.01);
+  // with the default cut-off (1 % of the threshold per pass) every field stays within about that 1 %
+  let cutWorst = 0;
+  for (const name in cases) {
+    const all = cases[name], f = fieldOf(all.filter((e) => !e.skip), box, cells);
+    assert.strictEqual(f.cut, 0.01);
+    let peak = 0; for (const v of f.data) peak = Math.max(peak, v);
+    const err = maxError(f, all, 0).worst, passes = all.filter((e) => !e.skip).length;
+    cutWorst = Math.max(cutWorst, err);
+    // A straight pass is off by at most the cut-off. A curve is cut piece by piece: where the far
+    // tails of many pieces meet (above and below the middle of a small circle) more is missing.
+    const allowed = /short pieces/.test(name) ? 0.06 : 0.0101 * passes + (/climbing|corner/.test(name) ? 0.005 * peak : 0);
+    assert.ok(err <= allowed, name + ": error with the cut-off " + err);
+  }
   // the peak dose of a climbing line: the model's slope factor against the time sum
   const M = S.model({});
   for (const deg of [15, 30, 60, 80, 90]) {
@@ -249,7 +258,7 @@ group("the dose field equals the time sum: short, slanted, climbing and vertical
     rel(M.lineRatio(40, 10000, deg), numeric, deg === 90 ? 2e-3 : 1e-3, "peak dose of a line climbing at " + deg + "°");
   }
   rel(M.lineRatio(40, 10000, 90) / M.lineRatio(40, 10000, 0), Math.sqrt(Math.PI) * ZR / W0, 1e-9, "vertical against horizontal: √π zR / w0");
-  return "largest differences, as a share of the peak dose: " + report.join(", ");
+  return "largest differences, as a share of the peak dose: " + report.join(", ") + "; with the 1 % cut-off at most " + cutWorst.toFixed(4) + " threshold doses";
 });
 
 group("proximity: doses add, and two lines merge below the spacing the model gives", () => {
@@ -590,13 +599,13 @@ group("inspect: the print report in plain words", () => {
   job = S.plan(toEvents([{ a: [-3, 0, 2], b: [3, 0, 2], power: 50, speed: 10000, line: 8 }]), {});
   f = S.field(job, { cells: [81, 21, 41] }); f.addUntil(Infinity);
   rep = S.inspect(job, S.develop(f));
-  assert.ok(rep.some((x) => x.level === "error" && /Nothing stays/.test(x.text)));
+  assert.ok(rep.some((x) => x.level === "error" && /Nothing stays/.test(x.text) && x.line === 8));
   assert.ok(rep.some((x) => x.level === "warning" && x.line === 8), "a finding keeps its source line");
   // a loose part next to a sound one
   job = S.plan(toEvents(good.concat([{ a: [-1, 0.25, 1.6], b: [1, 0.25, 1.6], power: 50, speed: 10000, line: 9 }])), {});
   f = S.field(job, { cells: [81, 41, 41] }); f.addUntil(Infinity);
   rep = S.inspect(job, S.develop(f));
-  assert.ok(rep.some((x) => x.level === "warning" && /1 part/.test(x.text) && /washed away/.test(x.text)));
+  assert.ok(rep.some((x) => x.level === "warning" && /1 part/.test(x.text) && /washed away/.test(x.text) && x.line === 9 && /source line 9/.test(x.text)), "the loose part is traced to its source line");
   // weak lines that harden together: the proximity effect is named
   const weak = [];
   for (let i = -6; i <= 6; i++) weak.push({ a: [-2, i * 0.15, 0], b: [2, i * 0.15, 0], power: powerFor(0.8), speed: 10000, line: 20 + i });

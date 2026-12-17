@@ -216,7 +216,7 @@
   cmd("CenterStage", "none", "", "A", "position", "CenterStage", "Moves the stage back to the centre (0,0) of the sample position.", "");
   cmd("PiezoGotoX", "num", "µm", "B", "position", "PiezoGotoX <coordinate>",
     "Moves the piezo to an absolute x position (0 to 300) without writing.",
-    "'Ignores offsets' is stated by one source. That the move shifts where the galvo field lies on the substrate follows from the description of GalvoScanMode; the simulator shifts later points by it." + CHECK);
+    "'Ignores offsets' is stated by one source. That the move shifts where the galvo field lies on the substrate follows from the description of GalvoScanMode; in the simulator later lines land shifted by it, like after a stage move." + CHECK);
   cmd("PiezoGotoY", "num", "µm", "B", "position", "PiezoGotoY <coordinate>",
     "Moves the piezo to an absolute y position (0 to 300) without writing.",
     "See PiezoGotoX." + CHECK);
@@ -827,8 +827,11 @@
       case "elif": return { op: OP_ELIF, line: line, cond: condition(need(rest, "elif needs a condition.", "For example: elif $i == 1"), P) };
       case "else":
         if (/^if\b/i.test(rest)) throw new ParseError("'else if' is written as one word in GWL.", "Write: elif " + rest.slice(2).trim(), "else-if");
-        return { op: OP_ELSE, line: line, extra: rest !== "" };
-      case "end": return { op: OP_END, line: line, extra: rest !== "" };
+        if (rest !== "") P.R.problem("warning", "extra-text", "'else' stands alone on its line; the rest of this line is ignored.", "", line, P.name);
+        return { op: OP_ELSE, line: line };
+      case "end":
+        if (rest !== "") P.R.problem("warning", "extra-text", "'end' stands alone on its line; '" + rest + "' is ignored.", "The same word 'end' closes for, while and if.", line, P.name);
+        return { op: OP_END, line: line };
       case "break": return { op: OP_BREAK, line: line };
       case "continue": return { op: OP_CONTINUE, line: line };
       case "include": return parseInclude(rest, line, P);
@@ -856,7 +859,9 @@
     if (u) return { op: OP_UNSUPPORTED, line: line, u: u, rest: rest };
 
     if (ALIASES[low]) sug = ALIASES[low];
-    else sug = nearest(low, ALL_NAMES);
+    else if (low in P.R.suggest) sug = P.R.suggest[low];
+    else if (P.R.suggestCount++ < 200) sug = P.R.suggest[low] = nearest(low, ALL_NAMES);     /* looking for a near name costs time: not for every line of a huge wrong file */
+    else sug = null;
     throw new ParseError("'" + name + "' is not a GWL command the simulator knows.",
       sug ? "Did you mean " + sug + "?" : (rest === "" && s.length > 20 ? "If this line is a remark, start it with %." : "Check the spelling; a remark starts with %."), "unknown-command");
   }
@@ -1044,6 +1049,8 @@
     this.maxSteps = limits.maxSteps > 0 ? limits.maxSteps : 2000000;
     this.maxPasses = limits.maxLoopPasses > 0 ? limits.maxLoopPasses : 100000;
     this.maxLog = limits.maxLog > 0 ? limits.maxLog : 5000;
+    this.maxProblems = limits.maxProblems > 0 ? limits.maxProblems : 200;
+    this.errors = 0; this.suggest = Object.create(null); this.suggestCount = 0;
     this.events = []; this.problems = []; this.log = [];
     this.S = defaults(); this.isSet = Object.create(null); this.assumed = Object.create(null);
     if (opts.settings && typeof opts.settings === "object") {
@@ -1061,7 +1068,10 @@
   Runtime.prototype.problem = function (level, code, message, hint, line, file) {
     var f = file === undefined ? this.file : file;
     var p = { level: level, line: line, file: f, message: message, hint: hint || "", code: code, mainLine: f === this.mainName ? line : this.mainLine };
-    this.problems.push(p);
+    if (level === "error") this.errors++;
+    if (this.problems.length < this.maxProblems) this.problems.push(p);
+    else if (this.problems.length === this.maxProblems) this.problems.push({ level: "note", line: line, file: f, code: "more-problems", mainLine: p.mainLine,
+      message: "There are more problems than the " + this.maxProblems + " listed here.", hint: "Repair the first ones and run the script again." });
     return p;
   };
   /* a note or warning that is given once per run (key) */
@@ -1190,7 +1200,7 @@
   };
 
   Runtime.prototype.write = function (st) {
-    var S = this.S, pend = this.pend, n = pend.n, i, pts, power, powerMw, base, dz, sx, sy, any, lo, hi, r2, v, off, d, copies, c, q, first;
+    var S = this.S, pend = this.pend, n = pend.n, i, pts, power, powerMw, base, dz, any, lo, hi, r2, v, off, d, copies, c, q, first;
     if (st.terminator) this.noteOnce("old-terminator", "note", "The line '-999 -999 -999' is the Write of very old GWL files; the simulator reads it as Write.",
       "Seen in one repository of old files only. Use Write in new scripts.", st.line);
     else if (st.extra) this.warnLine("extra-text", "warning", "Write takes no value; the rest of this line is ignored.", "", st);
@@ -1198,7 +1208,6 @@
     this.beforeExposure(st);
     this.use("ExposureMode", st);
     dz = S.ZDrive - S.InterfaceAt;
-    sx = S.ScanMode === "galvo" ? S.PiezoX : 0; sy = S.ScanMode === "galvo" ? S.PiezoY : 0;
     first = { line: pend.line, file: pend.file };
 
     /* ranges */
@@ -1253,9 +1262,9 @@
         "On a real machine the result also depends on ConnectPointsOn / ConnectPointsOff (extra points in between). Printed jobs use one point per Write." + CHECK, st.line);
       for (i = 0; i < n; i++) {
         this.emit({ type: "dot", index: 0, line: st.line, file: this.file, mainLine: this.mainLine,
-          at: [pend.x[i] + sx, pend.y[i] + sy, pend.z[i] + dz],
+          at: [pend.x[i], pend.y[i], pend.z[i] + dz],
           power: pend.has4 ? power[i] : power, powerMw: pend.has4 ? powerMw[i] : powerMw,
-          exposure: S.ExposureTime, scan: S.ScanMode, stage: [S.StageX, S.StageY], firstLine: first.line });
+          exposure: S.ExposureTime, scan: S.ScanMode, stage: this.origin(), firstLine: first.line });
         this.stats.dots++; this.stats.points++;
       }
     } else if (n === 1) {
@@ -1264,7 +1273,7 @@
     } else {
       this.use("ScanSpeed", st);
       pts = new Array(n);
-      for (i = 0; i < n; i++) pts[i] = [pend.x[i] + sx, pend.y[i] + sy, pend.z[i] + dz];
+      for (i = 0; i < n; i++) pts[i] = [pend.x[i], pend.y[i], pend.z[i] + dz];
       copies = S.LineNumber;
       if (copies <= 1) this.emitPath(st, pts, power, powerMw, S.ScanSpeed, false, 0, 0, first.line);
       else {
@@ -1288,6 +1297,11 @@
     pend.x = []; pend.y = []; pend.z = []; pend.p = []; pend.n = 0; pend.has4 = false;
   };
 
+  /* where the origin of the points lies on the substrate: the stage position, plus the piezo position in GalvoScanMode */
+  Runtime.prototype.origin = function () {
+    var S = this.S;
+    return S.ScanMode === "galvo" ? [S.StageX + S.PiezoX, S.StageY + S.PiezoY] : [S.StageX, S.StageY];
+  };
   Runtime.prototype.emitPath = function (st, pts, power, powerMw, speed, isText, copy, of, firstLine) {
     var S = this.S, len = 0, i, a, b, dx, dy, dz, ev;
     for (i = 1; i < pts.length; i++) {
@@ -1295,7 +1309,7 @@
       len += Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
     ev = { type: "path", index: 0, line: st.line, file: this.file, mainLine: this.mainLine,
-      points: pts, power: power, powerMw: powerMw, speed: speed, scan: S.ScanMode, stage: [S.StageX, S.StageY], text: isText,
+      points: pts, power: power, powerMw: powerMw, speed: speed, scan: S.ScanMode, stage: this.origin(), text: isText,
       length: len, firstLine: firstLine };
     if (of > 1) { ev.copy = copy; ev.of = of; }
     this.emit(ev);
@@ -1386,7 +1400,7 @@
   var HANDLERS = Object.create(null);
 
   HANDLERS.writetext = function (R, st) {
-    var S = R.S, text = R.textOf(st).replace(/\\n/g, "\n"), lines = text.split("\n"), L = lines.length, j, k, i, lay, s, pts, power, spacing, oy, z, sx, sy, unknown = [];
+    var S = R.S, text = R.textOf(st).replace(/\\n/g, "\n"), lines = text.split("\n"), L = lines.length, j, k, i, lay, s, pts, power, spacing, oy, z, unknown = [];
     R.beforeExposure(st);
     if (!R.isSet.TextLaserPower || !R.isSet.TextScanSpeed) R.noteOnce("text-own-settings", "note",
       "WriteText does not use LaserPower and ScanSpeed. The script never set " + (!R.isSet.TextLaserPower ? "TextLaserPower" : "") + (!R.isSet.TextLaserPower && !R.isSet.TextScanSpeed ? " and " : "") + (!R.isSet.TextScanSpeed ? "TextScanSpeed" : "") +
@@ -1401,14 +1415,13 @@
       "One printed job sets LineNumber 2 before WriteText; whether the machine applies it to text is not documented.", st.line);
     power = S.TextLaserPower;                                    /* text uses a fixed PowerScaling of 1.0 */
     z = S.TextPositionZ + S.ZDrive - S.InterfaceAt;
-    sx = S.ScanMode === "galvo" ? S.PiezoX : 0; sy = S.ScanMode === "galvo" ? S.PiezoY : 0;
     R.say("WriteText: " + text.replace(/\n/g, " / "), "text", st);
     for (j = 0; j < L; j++) {
       lay = lineStrokes(lines[j], S.TextFontSize);
       oy = S.TextPositionY - (L - 1 - j) * (spacing || 0);
       for (k = 0; k < lay.strokes.length; k++) {
         s = lay.strokes[k].points; pts = new Array(s.length);
-        for (i = 0; i < s.length; i++) pts[i] = [S.TextPositionX + sx + s[i][0], oy + sy + s[i][1], z];
+        for (i = 0; i < s.length; i++) pts[i] = [S.TextPositionX + s[i][0], oy + s[i][1], z];
         R.emitPath(st, pts, power, power * R.refMw / 100, S.TextScanSpeed, true, 0, 0, st.line);
       }
       for (k = 0; k < lay.unknown.length; k++) if (unknown.indexOf(lay.unknown[k]) < 0) unknown.push(lay.unknown[k]);
@@ -1472,8 +1485,8 @@
     if (v < 0 || v > PIEZO_RANGE) R.warnLine("piezo-range", "warning", "PiezoGoto" + axis + " " + show(v) + " is outside the piezo range of 0 to " + PIEZO_RANGE + " µm.",
       "What the real machine does outside the range is not public: this warning is the simulator's.", st);
     if (axis !== "Z" && R.S.ScanMode === "galvo") R.noteOnce("piezogoto-shift", "note",
-      "PiezoGoto" + axis + " in GalvoScanMode: the simulator shifts everything written afterwards by the piezo position.",
-      "That follows from the description of GalvoScanMode (points are relative to the piezo position); it is not stated for the command itself. The simulator's piezo starts at 0." + CHECK, st.line);
+      "PiezoGoto" + axis + " in GalvoScanMode: everything written afterwards lands shifted by the piezo position, like after a stage move.",
+      "That follows from the description of GalvoScanMode (points are relative to the stage and piezo position); it is not stated for the command itself, and the direction is assumed. The simulator's piezo starts at 0." + CHECK, st.line);
     R.setS("Piezo" + axis, v, st);
   }
   HANDLERS.piezogotox = function (R, st, v) { piezoGoto(R, st, "X", v); };
@@ -1777,7 +1790,7 @@
     } catch (e3) { /* never throw */ }
     R.stats.steps = R.steps; R.stats.events = R.events.length;
     return {
-      ok: !R.problems.some(function (p) { return p.level === "error"; }),
+      ok: R.errors === 0,
       events: R.events, problems: R.problems, log: R.log, variables: vars, settings: R.S, stats: R.stats,
       assumed: list || [], stoppedAt: R.stoppedAt
     };

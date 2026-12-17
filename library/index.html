@@ -18,15 +18,15 @@
   <div class="lib-about">
     <div>
       <h2>What is in it</h2>
-      <p><b data-n="count">355</b> entries from <span data-n="first">2004</span> to <span data-n="last">2026</span>: <b data-n="rptu">131</b> with the von Freymann group and <b data-n="kit">269</b> with the Wegener group; <b data-n="both">45</b> of these list authors of both. <b data-n="core">153</b> are about the method itself, <b data-n="made">163</b> show something made with it, <b data-n="context">39</b> give context.</p>
+      <p><b data-n="count">355</b> entries from <span data-n="first">2004</span> to <span data-n="last">2026</span>: <b data-n="rptu">131</b> with the von Freymann group and <b data-n="kit">269</b> with the Wegener group; <b data-n="both">45</b> of these list authors of both. <b data-n="core">153</b> are about the method itself, <b data-n="made">163</b> show something made with it, <b data-n="context">39</b> give context. An entry counts for the von Freymann group when Georg von Freymann, Christina Jörg, Julian Hering or Erik Waller is an author, and for the Wegener group when Martin Wegener is.</p>
     </div>
     <div>
       <h2>Where it comes from</h2>
-      <p>The publication lists that <a href="https://openalex.org/">OpenAlex</a> keeps for Georg von Freymann, Christina Jörg, Julian Hering, Erik Waller and Martin Wegener, reduced to the works about direct laser writing. DOIs and titles were checked against <a href="https://www.crossref.org/">Crossref</a>: <b data-n="crossref">344</b> are confirmed, the others carry a note. AI readers wrote the summaries from the abstracts in their own words, and a script tested that every quoted figure stands literally in the abstract. <b data-n="title">26</b> entries had no abstract: they are summarised from the title only and say less.</p>
+      <p>The publication lists that <a href="https://openalex.org/">OpenAlex</a> keeps for these five people, reduced to the works about direct laser writing. DOIs and titles were checked against <a href="https://www.crossref.org/">Crossref</a>: <b data-n="crossref">344</b> are confirmed, the others carry a note. AI readers wrote the summaries from the abstracts in their own words, and a script tested that every quoted figure stands literally in the abstract. <b data-n="title">26</b> entries had no abstract: they are summarised from the title only and say less.</p>
     </div>
     <div>
       <h2>What it is not</h2>
-      <p>It is not complete: a paper without one of these five authors is missing, and so is whatever OpenAlex does not list. The summaries rest on the abstracts, not on the full papers. Found a mistake or a missing paper? Please <a href="https://github.com/AlaaPh/Weihnachten/issues">open an issue in the repository</a>.</p>
+      <p>It is not complete: a paper without one of the five authors is missing, and so is whatever OpenAlex does not list. The summaries rest on the abstracts, not on the full papers. Found a mistake or a missing paper? Please <a href="https://github.com/AlaaPh/Weihnachten/issues">open an issue in the repository</a>.</p>
     </div>
   </div>
 
@@ -35,7 +35,7 @@
 
   <section class="lib-start" aria-labelledby="start-h">
     <h2 id="start-h">Start here</h2>
-    <p class="lib-rule">Chosen by a rule, not by hand: entries with the topic “review or tutorial” that are about the method itself, journal articles and reviews only, the <span id="start-n">eight</span> most cited (OpenAlex, December 2026). Old papers had more time to be cited, so the newest overviews come last. <button type="button" class="lib-link" id="start-all">Show all of them in the list</button></p>
+    <p class="lib-rule">Chosen by a rule, not by hand: entries with the topic “review or tutorial” that are about the method itself, journal articles and reviews only. Of these, the most cited with the von Freymann group come first, then the most cited from the Wegener group, <span id="start-n">eight</span> in all (OpenAlex, December 2026). <button type="button" class="lib-link" id="start-all">Show all of them in the list</button></p>
     <ol class="lib-start-list" id="start-list"></ol>
   </section>
 
@@ -94,7 +94,7 @@
           <label>from <select id="f-from" aria-describedby="years-l"></select></label>
           <label>to <select id="f-to" aria-describedby="years-l"></select></label></div>
         <div class="lib-field"><label for="f-type">Type of publication</label><select id="f-type"></select></div>
-        <label class="lib-check"><input type="checkbox" id="f-versions"><span>Also show the conference version of a paper that is listed as an article (<span id="versions-n">0</span> entries)</span></label>
+        <label class="lib-check"><input type="checkbox" id="f-versions"><span>Also show other versions of a paper that is already in the list, mostly its conference version (<span id="versions-n">0</span> entries)</span></label>
         <button type="button" id="reset">Reset all filters</button>
       </aside>
 

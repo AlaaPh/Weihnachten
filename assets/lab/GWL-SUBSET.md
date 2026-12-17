@@ -352,7 +352,7 @@ the interpreter is the simulator's own.
 **Errors stop the run.** The whole file is checked first and every line that cannot be read is
 listed; then the script runs until the first such line (or the first error that only shows while
 running, such as an undefined variable). What was written before is kept. A file whose blocks do
-not match (a missing `end`) is not run at all.
+not match (a missing `end`) is not run at all. At most 200 problems are listed.
 
 **Start values.** A real machine keeps whatever was set last, and its start-up values are not
 public. A run here starts with: GalvoScanMode, ContinuousMode, LaserPower 40, ScanSpeed 10000,
@@ -409,9 +409,9 @@ lines are shifted by -LineSpacingY each (this matches the one public preview). T
 are not added; the height is TextPositionZ minus the FindInterfaceAt value. Without LineSpacingY,
 lines are 1.5 font sizes apart.
 
-**PiezoGoto (B).** In GalvoScanMode the points written afterwards are shifted in x and y by the
-piezo position, which starts at 0 and is set back to 0 by `GalvoScanMode`. In PiezoScanMode the
-position is only stored.
+**PiezoGoto (B).** In GalvoScanMode whatever is written afterwards lands shifted in x and y by
+the piezo position, like after a stage move (the direction is assumed). The piezo starts at 0 and
+is set back to 0 by `GalvoScanMode` (one source). In PiezoScanMode the position is only stored.
 
 **StageGoto (B).** Micrometres, with (0,0) the centre of the sample position, which is where a
 simulated job starts (unit and origin are assumed, as the research says).
@@ -460,7 +460,7 @@ GWL.run(source, opts) -> { ok, events, problems, log, variables, settings, stats
   `\` or `/`, then by the bare file name.
 * `machine: { referencePowerMw: 50, fieldDiameter, configuration }`. `fieldDiameter` (µm) switches
   the scan-field warning on. `configuration` ("dip-in" or "oil") switches the InvertZAxis check on.
-* `limits: { maxEvents: 200000, maxSteps: 2000000, maxLoopPasses: 100000, maxLog: 5000 }`.
+* `limits: { maxEvents: 200000, maxSteps: 2000000, maxLoopPasses: 100000, maxLog: 5000, maxProblems: 200 }`.
 * `settings: { ... }` start values that replace those of `GWL.defaults()`; `name` for the main file.
 
 Result:
@@ -497,8 +497,10 @@ Events, in execution order. Every event has `type`, `index`, `line`, `file` and 
 | `message` | `text`; for a binary block file also `placeholder: true`, `path`, `stage` |
 | `setting` | `name`, `value` (a key of `settings` and its new value) |
 
-x and y are in µm relative to the stage position of the event (offsets and, in GalvoScanMode, the
-piezo position are in). **z is the height above the substrate surface**: z + ZOffset minus the
+x and y are in µm relative to `stage`, with the offsets already added. `stage` is where the origin
+of the points lies on the substrate: the stage position, plus the piezo position in GalvoScanMode
+(after a PiezoGoto). World position = point + `stage`. In GalvoScanMode x and y are also the
+distance from the optical axis. **z is the height above the substrate surface**: z + ZOffset minus the
 FindInterfaceAt value **plus the z-drive sum**. A consumer must not add the `zdrive` events
 again. `line` of a path is the line of its `Write`; `firstLine` is the line of its first point.
 `power` is in % of the reference power, after PowerScaling: one number, or one value per point

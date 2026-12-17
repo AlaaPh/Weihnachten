@@ -9,7 +9,7 @@
 //   module   1 to 18                           from, to years
 //   type     all | article | review | conference | book-chapter | preprint | dissertation
 //            (left out: journal articles and reviews)
-//   versions 1 = also show the conference version of a paper that is listed as an article
+//   versions 1 = also show an entry that is another version (mostly the conference version) of a listed paper
 //   sort     cited | title (left out: newest first)
 //   paper    the id of one entry: show only this one
 //
@@ -257,9 +257,9 @@
       if (p.volume) where += " " + p.volume + (p.issue ? "(" + p.issue + ")" : "");
       if (p.pages) where += ", " + String(p.pages).replace(/^(\w+)-(\w+)$/, "$1–$2");
     } else if (!journal) where = typeName(p);
-    where += (where ? " " : "") + "(" + p.year + ")";
-    const title = plain(p.title).trim();
-    const parts = [names ? names + "." : "", title + (/[.?!]$/.test(title) ? "" : "."), where + "."];
+    let title = plain(p.title).trim();
+    if (where) where += " (" + p.year + ")."; else title += " (" + p.year + ")"; // nothing known but the year: it follows the title
+    const parts = [names ? names + "." : "", title + (/[.?!]$/.test(title) ? "" : "."), where];
     if (p.doi) parts.push("https://doi.org/" + p.doi);
     else if (p.arxiv) parts.push("arXiv:" + p.arxiv);
     else if (p.open_access) parts.push(p.open_access);
@@ -519,7 +519,7 @@
     if (hidden) {
       const show = el("button", { type: "button", class: "lib-link" }, ["Show " + (hidden === 1 ? "it" : "them")]);
       show.addEventListener("click", function () { change({ versions: true }); });
-      line.append(" " + (hidden === 1 ? "One conference version of a listed paper is" : hidden + " conference versions of listed papers are") + " hidden. ", show);
+      line.append(" " + (hidden === 1 ? "One other version of a listed paper is" : hidden + " other versions of listed papers are") + " hidden. ", show);
     }
     if (line.textContent) end.append(line);
   }
@@ -545,7 +545,7 @@
     if (state.module) offer("Not only the papers behind " + moduleName(state.module), { module: 0 });
     if (state.from || state.to) offer("All years, " + FIRST + " to " + LAST, { from: 0, to: 0 });
     if (state.type !== "all") offer("Every type of publication, conference papers and preprints too", { type: "all" });
-    if (!state.versions) offer("Also the conference versions of listed papers", { versions: true });
+    if (!state.versions) offer("Also the other versions of listed papers", { versions: true });
     const box = el("div", { class: "lib-empty" }, [
       el("h3", {}, ["No entry matches all of this."]),
       el("p", {}, [options.length ? "Giving up one thing brings entries back:" : "No single filter is the cause. Start again with everything:"]),
@@ -685,7 +685,7 @@
     if (state.module) chip("behind " + moduleName(state.module), { module: 0 });
     if (state.from || state.to) chip((state.from || FIRST) === (state.to || LAST) ? String(state.from) : (state.from || FIRST) + " to " + (state.to || LAST), { from: 0, to: 0 }, "years");
     if (state.type !== "all") chip(find(TYPES, state.type).label.toLowerCase() + " only", { type: "all" }, "type of publication");
-    if (state.versions) chip("with conference versions", { versions: false });
+    if (state.versions) chip("with other versions", { versions: false });
     if (address(state)) {
       const all = el("button", { type: "button", class: "all" }, ["reset"]);
       all.addEventListener("click", function () { change(Object.assign({}, DEFAULTS)); });
@@ -712,7 +712,19 @@
     if (old) old.remove();
     countLine.textContent = "";
     countLine.append(results.length + " of " + plural(PAPERS.length, "entry", "entries"));
-    if (!results.length) { end.textContent = ""; list.after(widen()); }
+    if (!results.length) {
+      end.textContent = "";
+      const help = widen();
+      list.after(help);
+      // The advice may be out of sight (on a phone, under the open filters): the bar leads to it.
+      const lead = el("button", { type: "button", class: "lib-link" }, ["how to widen the search"]);
+      lead.addEventListener("click", function () {
+        window.scrollTo(0, Math.max(0, help.getBoundingClientRect().top + window.scrollY - underBar() - 10));
+        const first = help.querySelector("button");
+        if (first) first.focus({ preventScroll: true });
+      });
+      countLine.append(" · ", lead);
+    }
     more(false);
     tail();
     syncControls();
@@ -741,9 +753,14 @@
 
   // The sticky bar sits under the site header, whatever its height is (one row, or two on a phone).
   const main = document.querySelector("main.library");
-  const measure = function () { if (header && main) main.style.setProperty("--lib-top", header.offsetHeight + "px"); };
+  // --lib-bar is the height of the bar itself: a link that takes the keyboard focus is scrolled clear of both.
+  const measure = function () {
+    if (!main) return;
+    if (header) main.style.setProperty("--lib-top", header.offsetHeight + "px");
+    main.style.setProperty("--lib-bar", bar.offsetHeight + "px");
+  };
   measure();
-  if (header && "ResizeObserver" in window) new ResizeObserver(measure).observe(header);
+  if ("ResizeObserver" in window) { const ro = new ResizeObserver(measure); if (header) ro.observe(header); ro.observe(bar); }
   window.addEventListener("resize", measure);
 
   // ---------------------------------------------------------------- the numbers of the introduction
@@ -762,12 +779,16 @@
 
   // ---------------------------------------------------------------- start here
   // The rule, as the page states it: topic "review or tutorial", about the method, journal
-  // articles and reviews, most cited first, the first eight.
+  // articles and reviews; the four most cited of each group.
   const START = { topic: "review or tutorial", kind: "core", type: "journal", sort: "cited" };
   const START_N = 8;
   (function () {
     const holder = $("start-list");
-    const picked = select(Object.assign({}, DEFAULTS, START)).slice(0, START_N);
+    // Half from the von Freymann group (alone or together with KIT), half from the Wegener group,
+    // each half most cited first.
+    const all = select(Object.assign({}, DEFAULTS, START));
+    const picked = all.filter(function (p) { return p.group !== "KIT"; }).slice(0, START_N / 2)
+      .concat(all.filter(function (p) { return p.group === "KIT"; }).slice(0, START_N / 2));
     if (!picked.length) { holder.closest("section").hidden = true; return; }
     const words = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"];
     $("start-n").textContent = words[picked.length] || String(picked.length);

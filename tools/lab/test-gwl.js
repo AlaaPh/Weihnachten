@@ -11,7 +11,7 @@ var path = require("path");
 var GWL = require(path.join(__dirname, "..", "..", "assets", "lab", "gwl.js"));
 var DATA = require(path.join(__dirname, "..", "..", "data", "gwl.json"));
 
-var passed = 0, failed = 0, failures = [];
+var passed = 0, failed = 0, failures = [], remark = "";
 
 function group(name, tests) {
   var ok = 0, bad = [], key;
@@ -20,7 +20,8 @@ function group(name, tests) {
     catch (e) { failed++; bad.push(key + ": " + (e && e.message ? e.message.split("\n")[0] : e)); failures.push({ group: name, test: key, error: e }); }
   }
   if (bad.length) console.log("FAIL  " + name + "  (" + ok + " ok, " + bad.length + " failed)\n        " + bad.join("\n        "));
-  else console.log("ok    " + name + "  (" + ok + ")");
+  else console.log("ok    " + name + "  (" + ok + ")" + (remark ? "  " + remark : ""));
+  remark = "";
 }
 
 /* ---------- helpers ---------- */
@@ -188,7 +189,7 @@ group("rule: expressions", {
   "an expression inside a point line is refused with a hint": function () {
     var p = fails(run("var $x = 1\n$x+1 0 0\nWrite"), "point-expression", 2);
     assert.ok(/set \$x/.test(p.hint));
-    fails(run("var $x = 1\n-$x 0 0"), "point-expression", 2);
+    assert.ok(/var \$neg = -\$x/.test(fails(run("var $x = 1\n-$x 0 0"), "point-expression", 2).hint));
     fails(run("2*3 0 0"), "point-expression", 1);
   },
   "division by zero and roots of negative numbers stop the run": function () {
@@ -500,6 +501,17 @@ group("command: for", {
     assert.strictEqual(r.variables.n, 0);
     assert.strictEqual(prob(r, "for-empty").level, "warning");
   },
+  "a counter changed inside the body goes on from the new value": function () {
+    var r = clean(run("var $i = 0\nvar $n = 0\nfor $i = 0 to 10\nset $n = $n + 1\nset $i = $i + 1\nend"));
+    assert.strictEqual(r.variables.n, 6);
+  },
+  "after the loop the counter holds the first value that failed the test": function () {
+    assert.strictEqual(clean(run("var $i = 0\nfor $i = 1 to 3\nend")).variables.i, 4);
+  },
+  "limits are worked out once, at the start": function () {
+    var r = clean(run("var $i = 0\nvar $n = 3\nvar $c = 0\nfor $i = 1 to $n\nset $n = 100\nset $c = $c + 1\nend"));
+    assert.strictEqual(r.variables.c, 3);
+  },
   "loops nest": function () {
     var r = clean(run("var $a = 0\nvar $b = 0\nvar $n = 0\nfor $a = 1 to 3\nfor $b = 1 to 4\nset $n = $n + 1\nend\nend"));
     assert.strictEqual(r.variables.n, 12);
@@ -534,6 +546,11 @@ group("command: if / elif / else", {
   "nothing runs when the structure is broken": function () {
     var r = run(HEAD + "0 0 0\n1 0 0\nWrite\nvar $i = 0\nfor $i = 0 to 2\n");
     assert.strictEqual(r.ok, false); assert.strictEqual(r.events.length, 0);
+  },
+  "'end if' and 'end for' work, with a warning": function () {
+    var r = clean(run("var $a = 0\nvar $i = 0\nfor $i = 1 to 2\nif $i == 1\nset $a = 5\nend if\nend for"));
+    assert.strictEqual(r.variables.a, 5);
+    assert.deepStrictEqual(r.problems.map(function (p) { return [p.level, p.code, p.line]; }), [["warning", "extra-text", 6], ["warning", "extra-text", 7]]);
   },
   "end, elif and else without their block are errors": function () {
     fails(run("LaserPower 10\nend"), "end-without-block", 2);
@@ -1163,8 +1180,12 @@ group("command: PiezoGotoX / PiezoGotoY / PiezoGotoZ", {
   },
   "in GalvoScanMode it shifts where the field lies, said in a note": function () {
     var r = clean(run(HEAD + "0 0 0\n1 0 0\nWrite\nPiezoGotoX 100\nPiezoGotoY 50\n0 0 0\n1 0 0\nWrite"));
-    assert.deepStrictEqual(paths(r)[1].points, [[100, 50, 0], [101, 50, 0]]);
+    assert.deepStrictEqual(paths(r)[1].points, [[0, 0, 0], [1, 0, 0]], "points stay relative to the optical axis");
+    assert.deepStrictEqual(paths(r)[1].stage, [100, 50], "the origin of the field moved with the piezo");
+    assert.deepStrictEqual(paths(r)[0].stage, [0, 0]);
     assert.strictEqual(prob(r, "piezogoto-shift").level, "note");
+    r = clean(run(HEAD + "MoveStageX 1000\nPiezoGotoX 100\nPiezoScanMode\nScanSpeed 200\n10 10 0\n20 10 0\nWrite"));
+    assert.deepStrictEqual(paths(r)[0].stage, [1000, 0], "in PiezoScanMode the points are the piezo coordinates themselves");
   },
   "offsets do not change the piezo position": function () {
     assert.strictEqual(clean(run("XOffset 30\nPiezoGotoX 150")).settings.PiezoX, 150);
@@ -1386,13 +1407,23 @@ group("limits: a page must never hang", {
     fails(run("var $i = 0\nfor $i = 0 to 1 step 1e-12\nend"), "too-many-steps");
   },
   "a huge LineNumber is refused": function () { fails(run("LineNumber 1000000"), "value-range", 1); },
+  "a huge file that is not GWL at all is refused quickly and the list of problems is capped": function () {
+    var lines = [], i, t;
+    for (i = 0; i < 100000; i++) lines.push("G1 X" + i + " Y" + (i % 7) + " F1200 ; move " + i);
+    t = Date.now(); var r = GWL.run(lines.join("\n")); t = Date.now() - t;
+    assert.strictEqual(r.ok, false); assert.strictEqual(r.problems.length, 201); assert.strictEqual(r.problems[200].code, "more-problems");
+    assert.ok(t < 1500, "took " + t + " ms");
+    lines = [];
+    for (i = 0; i < 20000; i++) lines.push("Cmd" + i + " 1");
+    t = Date.now(); r = GWL.run(lines.join("\n")); t = Date.now() - t;
+    assert.strictEqual(r.ok, false); assert.ok(t < 1500, "took " + t + " ms");
+  },
   "the log is capped": function () {
     var r = clean(run('var $i = 0\nfor $i = 1 to 300\nTimeStampOn\nend', { limits: { maxLog: 100 } }));
     assert.strictEqual(r.log.length, 101);
   }
 });
 
-var speedLine = "";
 group("speed", {
   "100 000 path points in well under a second": function () {
     var lines = [HEAD], i, j, t, r, best = Infinity, k;
@@ -1403,7 +1434,7 @@ group("speed", {
     var src = lines.join("\n");
     for (k = 0; k < 3; k++) { t = process.hrtime.bigint(); r = GWL.run(src); t = Number(process.hrtime.bigint() - t) / 1e6; if (t < best) best = t; }
     assert.strictEqual(r.ok, true); assert.strictEqual(r.stats.points, 100000); assert.strictEqual(paths(r).length, 1000);
-    speedLine = "100 000 points parsed and run in " + best.toFixed(0) + " ms";
+    remark = "100 000 points parsed and run in " + best.toFixed(0) + " ms";
     assert.ok(best < 700, "took " + best.toFixed(0) + " ms");
   },
   "100 000 points made by a loop with sin and cos": function () {
@@ -1411,7 +1442,7 @@ group("speed", {
     var t = process.hrtime.bigint(), r = GWL.run(src);
     t = Number(process.hrtime.bigint() - t) / 1e6;
     assert.strictEqual(r.ok, true); assert.strictEqual(r.stats.points, 100000);
-    speedLine += "; by a loop in " + t.toFixed(0) + " ms";
+    remark += "; made by a loop in " + t.toFixed(0) + " ms";
     assert.ok(t < 700, "took " + t.toFixed(0) + " ms");
   },
   "tokenizing 50 000 lines": function () {
@@ -1421,7 +1452,6 @@ group("speed", {
     assert.strictEqual(toks.length, 50000); assert.ok(t < 700, "took " + t + " ms");
   }
 });
-if (speedLine) console.log("      (" + speedLine + ")");
 
 /* ================================================================== */
 /* the result object, tokenize, reference                              */
