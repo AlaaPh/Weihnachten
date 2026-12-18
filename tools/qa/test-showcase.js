@@ -265,10 +265,10 @@ const expectIds = (group, kind, q) => E.filter(e => {
       await model(page, e.id, true);
       const d = await page.evaluate(async () => {
         const P = window.DLW_SHOWCASE_PAGE.player(), det = document.getElementById('detail');
-        const opened = P.mode, viewNote = det.querySelector('#detail-view') ? { hidden: det.querySelector('#detail-view').hidden, text: det.querySelector('#detail-view').textContent } : null;
+        const opened = P.mode, openPlaying = P.playing, viewNote = det.querySelector('#detail-view') ? { hidden: det.querySelector('#detail-view').hidden, text: det.querySelector('#detail-view').textContent } : null;
         await P.setPhase('developed');
         return {
-          opened: opened, viewNote: viewNote,
+          opened: opened, openPlaying: openPlaying, viewNote: viewNote,
           title: det.querySelector('#detail-h').textContent,
           rows: Array.from(det.querySelectorAll('table.stated tbody tr')).map(tr => ({ paper: tr.dataset.paper, s: +tr.dataset.structure, d: +tr.dataset.dim,
             what: tr.querySelector('th').firstChild.textContent, value: tr.querySelector('.show-value').textContent, quote: tr.querySelector('q').textContent, narrowed: !!tr.querySelector('.show-nmark') })),
@@ -312,7 +312,9 @@ const expectIds = (group, kind, q) => E.filter(e => {
       eq(d.script, e.script, e.id + ': the script is shown');
       ok(!d.problems && d.report.length === 0, e.id + ': the simulator has no objection', d.report);
       ok(d.kept > 0 && d.washed === 0, e.id + ': the model stands after development, nothing is washed away', [d.kept, d.washed]);
-      ok(d.mode === 'developed' && !d.playing && d.objective === e.sim.objective && d.resist === e.sim.resist, e.id + ': the player shows the finished print with the presets of the entry', [d.mode, d.playing]);
+      // (switching a model that opened in the Dose view to Developed plays the development: the
+      // player is still when it opens, and the developed print is read after the switch)
+      ok(d.mode === 'developed' && !d.openPlaying && (d.opened === 'dose' || !d.playing) && d.objective === e.sim.objective && d.resist === e.sim.resist, e.id + ': the player shows the finished print with the presets of the entry', [d.opened, d.mode, d.openPlaying, d.playing]);
       // owner's decision F7: a model whose development is simulated only in a framed box opens in the Dose view, and says why
       ok(d.opened === (d.subBox ? 'dose' : 'developed') && d.viewNote && !d.viewNote.hidden &&
         (d.subBox ? /Shown in the Dose view, because this model is too large/.test(d.viewNote.text) : /Shown in the Developed view: the whole model is simulated/.test(d.viewNote.text)),
