@@ -349,6 +349,8 @@
     $("empty").hidden = shown > 0;
     grid.hidden = shown === 0;
     showDetail();
+    const outside = document.getElementById("detail-outside");
+    if (outside) outside.hidden = !state.model || !byId.get(state.model) || matches(byId.get(state.model), state);
     if (queue.length) setTimeout(pump, 0);
   }
 
@@ -409,7 +411,7 @@
     const parts = ["Shown with the simulator's presets “" + (o && o.name || e.raw.sim.objective) + "” and “" + (r && r.name || e.raw.sim.resist) + "”."];
     if (job) {
       const len = job.length >= 1000 ? (job.length / 1000).toFixed(job.length >= 10000 ? 0 : 1) + " mm" : Math.round(job.length) + " µm";
-      const t = job.duration >= 90 ? (job.duration / 60).toFixed(1) + " min" : job.duration >= 10 ? Math.round(job.duration) + " s" : job.duration.toFixed(1) + " s";
+      const t = job.duration >= 90 ? (job.duration / 60).toFixed(1) + " min" : job.duration >= 10 ? Math.round(job.duration) + " s" : job.duration >= 1 ? job.duration.toFixed(1) + " s" : Math.max(1, Math.round(job.duration * 1000)) + " ms";
       parts.push("In the model: " + job.segments.length + " line segments, " + len + " of path, " + t + " on the job clock, a line about " + nice(e.size.line[0]) + " µm wide and " + nice(e.size.line[1]) + " µm high.");
     }
     return parts.join(" ");
@@ -426,6 +428,11 @@
         el("p", { class: "tags" }, groupTags(e).concat(raw.kinds.map(function (k) { return el("span", { class: "tag" }, [KIND_LABEL.get(k)]); }))),
         el("h3", { id: "detail-h" }, [raw.title]),
       ]), close]);
+    // the open model stays open when the filters exclude it; this line says so, and leads back
+    const outside = el("p", { class: "show-outside", id: "detail-outside", role: "status", hidden: "" }, ["This model is not among the models the filters show. ",
+      el("button", { type: "button", id: "detail-reset" }, ["Clear the filters"])]);
+    outside.querySelector("button").addEventListener("click", function () { change({ group: "", kind: "", q: "" }); });
+    head.append(outside);
     const left = el("div", { class: "show-view" }, [
       stage,
       el("p", { class: "show-scale-note" }, [el("b", {}, ["Scale. "]), raw.section + " " + (e.size ? "The model is " + nice(e.size.x) + " × " + nice(e.size.y) + " × " + nice(e.size.z) + " µm; the picture is to scale and carries a scale bar. " : "") +

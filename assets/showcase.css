@@ -43,6 +43,10 @@
 .show-detail-head .tags{margin:0}
 .show-close{flex:none;display:inline-flex;align-items:center;min-height:36px;padding:5px 14px;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;font-size:14px;line-height:1.3}
 .show-close:hover{border-color:var(--laser);color:var(--ink)}
+.show-outside{flex-basis:100%;margin:0;font-size:14px;line-height:1.5;color:var(--mute)}
+.show-outside[hidden]{display:none}
+.show-outside button{min-height:32px;margin-left:6px;padding:3px 12px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--ink);font:inherit;cursor:pointer}
+.show-outside button:hover{border-color:var(--laser)}
 .show-detail-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px 40px;margin-top:6px}
 @media (min-width:1040px){.show-detail-grid{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr)}
   .show-view{position:sticky;top:calc(var(--lib-top) + 12px);align-self:start}}

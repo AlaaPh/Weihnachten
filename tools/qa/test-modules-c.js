@@ -110,6 +110,25 @@ const MODULES = {
         const dry = await page.waitForFunction(() => /dry: shrunk by 12 %/.test(document.querySelector(".animation .s3d").innerText), null, { timeout: 8000 }).then(() => true, () => false);
         check(where, "after a slider moved the picture shows the dry state at once", dry, await stageText(page));
       }
+      // what is computed and what is chosen: the width of the anchored top is marked as chosen, beside the number and in the fine print
+      const marks = await page.evaluate(() => ({ note: (document.getElementById("r-top-note") || {}).textContent || "", holdsTop: !!(document.getElementById("r-top-note") || document.body).parentNode.querySelector("#r-top"), fine: document.querySelector(".animation .fineprint").textContent }));
+      check(where, "the top width of the anchored cube is marked as chosen for the picture, at the number and in the fine print", /chosen for the picture/.test(marks.note) && marks.holdsTop && /top of the anchored cube shrinks fully sideways[^.]*chosen for the picture/.test(marks.fine) && !/Height, base and top[^.]*follow from the shrinkage alone/.test(marks.fine), marks);
+      // Play while the dry cubes rest (under reduced motion the picture starts there): the drying starts at once
+      if (run.webgl) {
+        const moved = await page.evaluate(async () => {
+          const b = document.querySelector(".animation [data-play]"), words = () => document.querySelector(".animation .s3d").innerText;
+          if (b.dataset.state === "playing") b.click();
+          document.getElementById("shrink").dispatchEvent(new Event("input", { bubbles: true }));      // shows the dry state
+          await new Promise((r) => setTimeout(r, 300));
+          const before = words(); b.click();
+          let after = before;
+          for (let i = 0; i < 15 && !/drying: shrunk by/.test(after); i++) { await new Promise((r) => setTimeout(r, 100)); after = words(); }
+          const state = b.dataset.state;
+          return { before, after, state };
+        });
+        check(where, "Play pressed while the dry cubes rest starts the drying within 1.5 s", /dry: shrunk by 12 %/.test(moved.before) && /drying: shrunk by/.test(moved.after) && moved.state === "playing", moved);
+        if (run.reduced) await page.click(".animation [data-play]");            // back to the paused start of this layout
+      }
       // the box answers to the keyboard
       await page.focus("#prescale"); await page.keyboard.press("Space");
       check(where, "the pre-scale box is ticked with the space bar", near(num(await text(page, "r-written")), side / 0.88, 0.0051), await text(page, "r-written"));
@@ -160,6 +179,9 @@ const MODULES = {
         if (sim.width == null) check(w, "below the threshold power a line alone does not harden", /too little/.test(width) && power < 100, width);
         else check(w, "width and height of one line = PrintSim.optics(...).lineSize(ratio)", near(num(width), sim.width, 1.01) && near(num(width.split(",")[1]), sim.height, 1.01), [width, sim.width, sim.height]);
         check(w, "dose between the lines = the two line doses of PrintSim added", near(num(await text(page, "r-mid")), sim.mid, 0.0051 + sim.mid * 0.002), [await text(page, "r-mid"), sim.mid]);
+        // the spacing at which the two merge: w0 sqrt(ln 2 ratio), with the focus of PrintSim.optics for the sliders' values
+        const merge = await page.evaluate(([wl, na, ratio, resist]) => { const op = PrintSim.optics({ na: na, n: PrintSim.resists[resist].n, wavelength: wl / 1000 }); return 1000 * op.w0 * Math.sqrt(Math.log(2 * ratio)); }, [wl, na, sim.ratio, link.resist]);
+        check(w, "the merge spacing shown = w0 sqrt(ln(2 x ratio)), and the verdict agrees with it", near(num(await text(page, "r-merge")), merge, 1.01) && (Math.abs(pitch - merge) < 1.5 || (pitch < merge) === (sim.pieces === 1)), [await text(page, "r-merge"), merge, sim.pieces]);
         check(w, "merged or apart, as the dose between the lines says", +(await data(page, "r-result", "pieces")) === sim.pieces, [await data(page, "r-result", "pieces"), sim.pieces, await text(page, "r-result")]);
         check(w, "the note about the lab's machine appears only for another machine", ((await text(page, "lab-note")).length > 20) === !sim.labMachine, await text(page, "lab-note"));
         if (run.webgl) {
@@ -178,6 +200,17 @@ const MODULES = {
       check(where, "just above the threshold one line is far narrower than wavelength / (2 sqrt(2) NA), yet two lines closer than that merge", narrow < limit / 2 && (await data(page, "r-result", "pieces")) === "1", [narrow, limit, await text(page, "r-result")]);
       await slide(page, "pitch", Math.ceil(limit / 10) * 10 + 30);
       check(where, "and two lines a little further apart than that stay apart", (await data(page, "r-result", "pieces")) === "2", await text(page, "r-result"));
+      // more power, and the lines merge sooner: what the text says about 1.45 x and 280 nm is what the page shows
+      const story = await page.evaluate(() => document.querySelector("main").textContent.replace(/\s+/g, " "));
+      const told = story.match(/reached only just above the threshold; with more power the lines merge sooner\. Try ([\d.]+) × the threshold: lines (\d+) nm apart merge/);
+      check(where, "the text says that the smallest distance holds only just above the threshold, and names a setting to try", !!told && /only just above the threshold/.test(await page.evaluate(() => document.querySelector(".keypoints").textContent)), story.slice(-900, -500));
+      if (told) {
+        const mergeLow = num(await text(page, "r-merge"));                       // at 1.04 x, set above
+        await slide(page, "power", Math.round(+told[1] * 100)); await slide(page, "pitch", +told[2]);
+        const mergeHigh = num(await text(page, "r-merge"));
+        check(where, "at the setting the text names the two lines have merged, and the merge spacing has grown past it", (await data(page, "r-result", "pieces")) === "1" && mergeHigh > +told[2] && mergeLow < limit + 15 && mergeHigh > mergeLow, [mergeLow, mergeHigh, await text(page, "r-result")]);
+        await slide(page, "power", 104); await slide(page, "pitch", Math.ceil(limit / 10) * 10 + 30);
+      }
       if (run.webgl) {
         // the player is in step: its job is the one of the sliders
         await named(page, where, (Math.ceil(limit / 10) * 10 + 30) + " nm apart");
@@ -330,6 +363,54 @@ const MODULES = {
   },
 };
 
+/* ---- 10: lines that are apart on the cut at the glass and joined above it (the rest of module 10: test-modules-b.js) ---- */
+// At a high dose two lines merge first above their plane (assets/lab/MODEL.md, section 6). The readout counts pieces
+// on the cut at the glass; it must not call lines separate that the 3D picture shows as one block. The expectation is
+// computed here, apart from the page: the dose halfway between the two middle lines, at the glass and at every height.
+async function joinedAbove(browser) {
+  const where = "10-proximity-dose [joined above the glass]", t0 = Date.now(), before = failed;
+  const context = await browser.newContext({ viewport: { width: 1280, height: 860 } }), page = await context.newPage(), errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.goto("file://" + root + "modules/10-proximity-dose/index.html");
+  await page.waitForFunction(() => /\d/.test(document.getElementById("r-mid").textContent), null, { timeout: 20000 });
+  let above = 0, apart = 0;
+  for (const [pitch, power, speed] of [[300, 40, 10000], [380, 80, 10000], [390, 80, 10000], [360, 75, 10000], [400, 60, 2500], [390, 70, 5000], [400, 40, 2500], [200, 40, 10000]]) {
+    await slide(page, "pitch", pitch); await slide(page, "power", power); await slide(page, "speed", speed);
+    const w = where + " " + pitch + " nm " + power + " % " + speed + " µm/s";
+    const want = await page.evaluate(([pitch, power, speed]) => {
+      const m = PrintSim.model({ objective: "63x", resist: "ip-dip" }), op = m.optics, ratio = m.lineRatio(power, speed, 0);
+      const mid = (z) => { let d = 0; for (let i = 0; i < 7; i++) d += op.lineDoseAt(ratio, (pitch / 2 - (i - 3) * pitch) / 1000, z); return d; };
+      let best = 0, at = 0;
+      for (let z = 0; z <= 5 * op.zR; z += op.zR / 200) { const d = mid(z); if (d > best) { best = d; at = z; } }
+      return { ratio, glass: mid(0), best, at: at * 1000 };
+    }, [pitch, power, speed]);
+    const res = await page.evaluate(() => Object.assign({ text: document.getElementById("r-result").textContent, name: document.querySelector(".animation canvas").getAttribute("aria-label") || "" }, document.getElementById("r-result").dataset));
+    if (Math.abs(want.glass - 1) < 0.01 || Math.abs(want.best - 1) < 0.01) { check(w, "this setting is too close to the threshold to test: choose another", false, want); continue; }
+    if (want.glass < 1 && want.best >= 1) {
+      above++;
+      check(w, "apart at the glass (" + want.glass.toFixed(2) + ") and joined above it (" + want.best.toFixed(2) + "): the readout says so and does not call the lines separate",
+        /^Separate at the glass, joined above it/.test(res.text) && !/Seven separate lines/.test(res.text) && +res.pieces === 7 && +res.joinedAbove === 6 && +res.blocks === 1, res);
+      const said = res.text.match(/(\d+) nm above the glass the dose between two lines reaches ([\d.]+)/);
+      check(w, "height and dose of the join are those of the model", !!said && near(+said[1], want.at, 12) && near(+said[2], want.best, 0.011), [said && said.slice(1), want]);
+    } else if (want.best < 1) {
+      apart++;
+      check(w, "below the threshold between the lines at every height (" + want.best.toFixed(2) + "): seven separate lines", /^Seven separate lines/.test(res.text) && +res.joinedAbove === 0 && +res.blocks === 7, res);
+    } else check(w, "joined at the glass already: one block, nothing said about a join above", /^One solid block/.test(res.text) && +res.joinedAbove === 0 && +res.blocks === 1, res);
+  }
+  check(where, "the settings tried hold both cases: joined only above the glass, and apart at every height", above >= 3 && apart >= 2, [above, apart]);
+  // the rule of the key point is the one of the readout "Power² ÷ speed"; the dose of a line is not said to follow it exactly
+  const key = await page.evaluate(() => document.querySelector(".keypoints li").textContent);
+  await slide(page, "pitch", 300); await slide(page, "power", 40); await slide(page, "speed", 10000);
+  const r1 = [num(await text(page, "r-pv")), num(await text(page, "r-ratio"))];
+  await slide(page, "speed", 20000);
+  const r2 = [num(await text(page, "r-pv")), num(await text(page, "r-ratio"))];
+  check(where, "twice the speed halves power² ÷ speed; where \"One line alone\" does not halve with it, the key point says that it does not follow the rule exactly",
+    near(r2[0], r1[0] / 2, 0.0051) && (near(r2[1], r1[1] / 2, 0.011) || /does not follow this rule exactly/.test(key)), [r1, r2, key]);
+  check(where, "no script errors", errors.length === 0, errors);
+  await context.close();
+  console.log((failed === before ? "ok    " : "FAIL  ") + "10-proximity-dose, joined above the glass  (" + ((Date.now() - t0) / 1000).toFixed(0) + " s)");
+}
+
 /* --------------------------------------------------------------------------------------- the runs --- */
 const RUNS = [
   { name: "1280 light", width: 1280, scheme: "light", webgl: true },
@@ -424,6 +505,7 @@ const RUNS = [
     }
     console.log((failed === before ? "ok    " : "FAIL  ") + mod + "  (" + RUNS.length + " layouts, " + ((Date.now() - t0) / 1000).toFixed(0) + " s)");
   }
+  if (!only.length || only.some((o) => "10-proximity-dose".indexOf(o) >= 0)) await joinedAbove(browser);
   await browser.close();
   console.log(passed + " passed, " + failed + " failed");
   process.exit(failed ? 1 : 0);

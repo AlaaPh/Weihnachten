@@ -71,6 +71,20 @@ for (const e of E) {
   ok(e.what.length > 60 && e.alt.length > 40 && e.section.length > 10, e.id + ': has a purpose, a text alternative and a note on the scale');
   ok(!!Sim.objectives[e.sim.objective] && !!Sim.resists[e.sim.resist], e.id + ': the presets exist', e.sim);
   ok(/% STATED/.test(e.script) && /% CHOSEN/.test(e.script), e.id + ': the script marks STATED and CHOSEN');
+  // Every value a script line marks as CHOSEN must stand in the card's table "Chosen for the picture":
+  // the number a variable or a command (LaserPower, ScanSpeed, ...) is set to, and every decimal fraction in any other marked line.
+  {
+    const table = e.chosen.map(c => c.join(' | ')).join('\n').replace(/(\d)[ \u00a0\u202f](?=\d{3}(?!\d))/g, '$1');
+    const absent = [];
+    for (const line of e.script.split('\n')) {
+      const m = line.match(/^(.*?)%\s*CHOSEN/);
+      if (!m) continue;
+      const v = m[1].match(/^\s*(?:var \$\w+ =|[A-Z][A-Za-z]+) (\d+(?:\.\d+)?)\s*$/);
+      const nums = v ? [v[1]] : /^\s*var /.test(m[1]) ? [] : (m[1].replace(/\$\w+/g, ' ').match(/(?<![\w.])\d+\.\d+/g) || []);
+      for (const n of nums) if (!new RegExp('(?<![\\d.])' + n.replace('.', '\\.') + '(?!\\d|\\.\\d)').test(table)) absent.push(n + ' of "' + line.trim().slice(0, 50) + '"');
+    }
+    ok(absent.length === 0, e.id + ': every number of a CHOSEN line of the script is in the table of what was chosen', absent);
+  }
   ok(e.script.split('\n')[0].includes('doi:' + L.get(e.paper).doi) && e.script.split('\n')[0].includes(L.get(e.paper).authors[0].split(' ').pop() + ' et al. (' + L.get(e.paper).year + ')'), e.id + ': the first line of the script names the paper as data/papers.json does', e.script.split('\n')[0]);
   // Variable names are not case sensitive in GWL: two spellings of one name would be one variable.
   const names = new Map(); let clash = null;
@@ -207,7 +221,8 @@ const expectIds = (group, kind, q) => E.filter(e => {
           kept: P.developed ? P.developed.stats.keptVolume : -1, washed: P.developed ? P.developed.stats.washedParts : -1,
           playing: P.playing, mode: P.mode, objective: P.objective, resist: P.resist, gl: window.__gl(),
           current: Array.from(document.querySelectorAll('a.show-open[aria-current]')).map(a => a.closest('.show-card').dataset.id),
-          caption: det.querySelector('#stage').textContent,
+          caption: det.querySelector('#stage').textContent, sim: det.querySelector('#detail-sim').textContent,
+          outside: det.querySelector('#detail-outside') ? det.querySelector('#detail-outside').hidden : null,
         };
       });
       eq(d.title, e.title, e.id + ': opens with its title');
@@ -233,6 +248,13 @@ const expectIds = (group, kind, q) => E.filter(e => {
       ok(d.mode === 'developed' && !d.playing && d.objective === e.sim.objective && d.resist === e.sim.resist, e.id + ': the player shows the finished print with the presets of the entry', [d.mode, d.playing]);
       ok(d.canvasLabel.length > 20 && d.canvasWords === e.alt && d.tab === 0, e.id + ': the 3D picture has a name, the model in words as its description, and is a keyboard stop', [d.canvasLabel.slice(0, 60), d.canvasWords.slice(0, 40)]);
       ok(/teaching simulation/i.test(d.caption), e.id + ': the player says that it is a simulation');
+      { // the job clock on the card: the simulator's, and a short job is given in milliseconds, never as "0.0 s"
+        const job = JOBS.get(e.id), t = (/, ([0-9.]+) (ms|s|min) on the job clock/.exec(d.sim) || []);
+        const seconds = t[2] === 'ms' ? +t[1] / 1000 : t[2] === 'min' ? +t[1] * 60 : +t[1];
+        ok(!!job && +t[1] > 0 && Math.abs(seconds - job.duration) <= (t[2] === 'ms' ? 0.00051 : t[2] === 'min' ? 3.1 : job.duration >= 10 ? 0.51 : 0.051) && (job.duration >= 1 || t[2] === 'ms'),
+          e.id + ': the job clock on the card is the simulator\'s, in a unit that shows it', [d.sim.slice(0, 200), job && job.duration]);
+        eq(d.outside, true, e.id + ': without a filter there is no note about the filter');
+      }
       ok(d.gl.shown <= 1 && d.gl.live <= 1, e.id + ': at most one live WebGL context', d.gl);
       eq(d.current, [e.id], e.id + ': its card is marked as open');
     }
@@ -314,6 +336,24 @@ const expectIds = (group, kind, q) => E.filter(e => {
     await two.page.goBack();
     await model(two.page, want.id, true);
     eq((await two.page.evaluate(() => window.__gl())).shown, 1, 'going back swaps the model: still one WebGL context');
+    // an open model that the filters exclude stays open, and the card says so and leads back
+    {
+      const kitOnly = E.find(e => !groupsOf(F.get(e.paper)).includes('rptu'));
+      await two.page.evaluate(id => { location.hash = '#model=' + id + '&group=rptu'; }, kitOnly.id);
+      await model(two.page, kitOnly.id, true);
+      const out = () => two.page.evaluate(() => { const n = document.getElementById('detail-outside'); return { hidden: n.hidden, text: n.textContent, card: document.querySelector('.show-card[data-id="' + document.getElementById('detail').dataset.id + '"]').hidden, count: document.getElementById('count').textContent }; });
+      const a = await out();
+      ok(a.hidden === false && a.card === true && /not among the models the filters show/.test(a.text) && / of /.test(a.count), 'an open model outside the filters says that it is not in the filter', a);
+      await two.page.click('#detail-reset');
+      const b = await out();
+      ok(b.hidden === true && b.card === false && !/ of /.test(b.count), 'its button clears the filters and the note goes', b);
+      eq(await two.page.evaluate(() => location.hash), '#model=' + kitOnly.id, 'clearing the filters keeps the model open');
+      // the same when a filter is clicked while the model is open
+      await two.page.evaluate(() => document.querySelector('input[name="show-group"][value="rptu"]').click());
+      ok((await out()).hidden === false, 'clicking a filter that excludes the open model shows the note');
+      await two.page.evaluate(() => document.querySelector('input[name="show-group"][value=""]').click());
+      ok((await out()).hidden === true, 'and it goes when the filter is taken back');
+    }
     // a wrong address does no harm
     await two.page.evaluate(() => { location.hash = '#model=no-such-model&group=mars&kind=nothing'; });
     await two.page.waitForFunction(() => document.getElementById('detail').hidden);

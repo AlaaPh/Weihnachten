@@ -34,6 +34,7 @@
       <span>Light cone: half angle <b id="r-angle">–</b></span>
       <span>One line alone: <b id="r-width">–</b></span>
       <span>Halfway between the two lines: <b id="r-mid">–</b> × the threshold dose</span>
+      <span>At this power two lines merge when closer than <b id="r-merge">–</b></span>
       <span id="r-result"></span>
     </p>
     <canvas id="chart" style="height:250px"></canvas>
@@ -72,8 +73,10 @@
     square and is narrower. Each line hardens only where its dose is above the threshold: turn the
     power down towards the threshold and a single line gets as narrow as you like. Now bring the
     two lines together: long before they touch, the dose between them reaches the threshold and
-    they harden as one. Turn the wavelength down or the NA up, and the focus and that smallest
-    distance shrink together.
+    they harden as one. That smallest distance of about 200&nbsp;nm is reached only just above
+    the threshold; with more power the lines merge sooner. Try 1.45&nbsp;× the threshold: lines
+    280&nbsp;nm apart merge, and the readout shows the distance below which they do. Turn the
+    wavelength down or the NA up, and the focus and that smallest distance shrink together.
   </p>
 
   <h2>Key points</h2>
@@ -81,7 +84,7 @@
     <li>The diffraction-limited spot is about λ / (2 NA): ~280 nm for 780 nm at NA 1.4.</li>
     <li>Two-photon absorption narrows the effective spot by about √2.</li>
     <li>Threshold writing lets single features be smaller than the focal spot.</li>
-    <li>Resolution, the smallest distance between two lines, stays limited by diffraction: about λ / (2 √2 NA), roughly 200 nm here.</li>
+    <li>Resolution, the smallest distance between two lines, stays limited by diffraction: about λ / (2 √2 NA), roughly 200 nm here, and only just above the threshold. With more power the lines merge at a larger distance.</li>
   </ul>
 </main>
 <footer class="site">Task T13 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
@@ -161,6 +164,9 @@
     // the light of one focus: the intensity, whose square the dose follows (same peak as the dose of the first line)
     const light = (x) => ratio * Math.sqrt(op.lineDoseAt(1, (x + pitch / 2) / 1000, 0));
     return { m: m, text: text, result: result, job: job, op: op, pitch: pitch, factor: +powerIn.value / 100, ratio: ratio, size: size,
+      // the spacing below which the dose halfway between the lines reaches the threshold (MODEL.md, section 6:
+      // right for a dose ratio up to 2.24; the slider ends at 1.45 times the threshold power, a ratio of 2.10)
+      merge: op.mergeSpacing(ratio) * 1000,
       all: all, alone: alone, light: light, mid: all(0), pieces: Plot.above(all, 1, -HALF, HALF, 3200),
       spot: m.wl / (2 * m.na), two: m.wl / (2 * Math.SQRT2 * m.na), angle: op.halfAngle };
   }
@@ -198,6 +204,7 @@
     $("r-angle").textContent = Math.round(s.angle) + "°";
     $("r-width").textContent = s.size ? nm(s.size.width * 1000) + " wide, " + nm(s.size.height * 1000) + " tall" : "too little dose to harden";
     $("r-mid").textContent = fix(s.mid);
+    $("r-merge").textContent = nm(s.merge);
     const text = verdict(s), result = $("r-result");
     result.textContent = text; result.dataset.pieces = s.pieces.length;
     $("lab-link").href = labLink(s.text);

@@ -733,20 +733,14 @@
       // The key light: a lamp far away, above and to the left of the first view, fixed to the
       // scene (turn the scene and you see its shaded side). It throws the soft shadows.
       const lo = o.light || {};
-      const la = pick(lo.azimuth, this.home.azimuth - 55) * RAD, le = pick(lo.elevation, 52) * RAD;
       const key = this.key = new T.DirectionalLight(new T.Color().setRGB(1.0, 0.96, 0.9), pick(lo.intensity, 2.4));
-      const reach = pick(o.shadowSize, this.radius * 2.6) / 2; // half the width of the region that gets shadows
-      key.position.copy(this.home.target).add(new T.Vector3(Math.sin(la) * Math.cos(le), -Math.cos(la) * Math.cos(le), Math.sin(le)).multiplyScalar(reach * 4));
-      key.target.position.copy(this.home.target);
       key.castShadow = true;
       const map = Math.min(2048, renderer.capabilities.maxTextureSize);
       key.shadow.mapSize.set(map, map);
-      Object.assign(key.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: reach * 0.5, far: reach * 8 });
-      key.shadow.camera.updateProjectionMatrix();
       key.shadow.bias = -0.0006;
-      key.shadow.normalBias = (2 * reach / map) * 2.5; // a few texels of the shadow map
       key.shadow.radius = 3;                            // the softness of the edge, in texels
       key.shadow.intensity = pick(lo.shadow, 0.82);
+      this._lamp();
       scene.add(key, key.target);
 
       // ---- the overlay: scale bar and status line
@@ -790,6 +784,51 @@
       this._request();
     }
 
+    // Where the key light stands and how wide its shadows reach: from the first view (home) and
+    // the options light and shadowSize.
+    _lamp() {
+      const o = this.options, lo = o.light || {}, key = this.key;
+      const la = pick(lo.azimuth, this.home.azimuth - 55) * RAD, le = pick(lo.elevation, 52) * RAD;
+      const reach = pick(o.shadowSize, this.radius * 2.6) / 2; // half the width of the region that gets shadows
+      key.position.copy(this.home.target).add(new T.Vector3(Math.sin(la) * Math.cos(le), -Math.cos(la) * Math.cos(le), Math.sin(le)).multiplyScalar(reach * 4));
+      key.target.position.copy(this.home.target);
+      Object.assign(key.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: reach * 0.5, far: reach * 8 });
+      key.shadow.camera.updateProjectionMatrix();
+      key.shadow.normalBias = (2 * reach / key.shadow.mapSize.x) * 2.5; // a few texels of the shadow map
+    }
+    // Empty the stage for another scene of the same kind, and keep what is costly to make: the
+    // WebGL context, the studio light, the off-screen pictures and the compiled shaders. Everything
+    // the kit made, every label and every onFrame and onDraw callback is taken out. options: size,
+    // target, azimuth, elevation, zoom, orbit (its limits), shadowSize, light, paused, still, label,
+    // as for Stage3D.create; what is left out stays as it is. What was taken out is freed only
+    // after the next picture: materials of the same kind made until then find their shaders ready.
+    reset(o) {
+      o = o || {};
+      Object.assign(this.options, o);
+      this._labels.forEach(function (l) { l.node.remove(); });
+      const old = this.scene.children.filter((c) => c !== this.key && c !== this.key.target);
+      old.forEach((c) => { this.scene.remove(c); });
+      this._trash = (this._trash || []).concat(old);
+      this._labels = []; this._lasers = []; this._kit = []; this._layers = []; this._frame = []; this._drawn = [];
+      this.status("");
+      if (o.size !== undefined) this._region(o.size, true);
+      if (this.orbit && o.orbit && o.orbit !== true) Object.assign(this.orbit, { minElevation: -8, maxElevation: 89 }, o.orbit);
+      else if (this.orbit && o.orbit === true) Object.assign(this.orbit, { minElevation: -8, maxElevation: 89 });
+      const h = this.home;
+      if (o.azimuth !== undefined) h.azimuth = o.azimuth;
+      if (o.elevation !== undefined) h.elevation = o.elevation;
+      if (o.zoom !== undefined) h.zoom = o.zoom;
+      if (o.target) h.target.copy(v3(o.target));
+      [this.view, this.goal].forEach(function (v) { v.azimuth = h.azimuth; v.elevation = h.elevation; v.zoom = h.zoom; v.target.copy(h.target); });
+      this._lamp();
+      const still = calm();
+      if (o.paused !== undefined || still) this.playing = !still && !o.paused;
+      this.time = still ? pick(this.options.still, 0) : 0;
+      this._last = null; this._touched = -1e9; this._shadowed = -1e9;
+      this._label();
+      if (o.label !== undefined) this.describe(o.label);
+      return this.invalidate();
+    }
     // What the picture shows, in a sentence, for readers who do not see it (the aria-label of
     // the canvas). The keys that turn the stage are added by themselves.
     describe(text) {
@@ -1095,6 +1134,11 @@
       }
       this.pipeline.render(this.scene, this.camera, this._lasers, this.look);
       this._shown = true;
+      if (this._trash && this._trash.length) {   // what reset() took out: its shaders are in use by the new scene now, or free to go
+        const keep = this._materials;
+        this._trash.forEach(function (object) { release(object, keep); });
+        this._trash = [];
+      }
       this._overlay(w, h);
       for (let i = 0; i < this._drawn.length; i++) this._drawn[i]();
     }
@@ -1231,6 +1275,8 @@
       this.canvas.removeEventListener("webglcontextrestored", this._onRestored);
       this.canvas.classList.remove("s3d-turn", "s3d-turning");
       release(this.scene, null);
+      (this._trash || []).forEach(function (object) { release(object, null); });
+      this._trash = [];
       this._materials.forEach(function (m) { m.dispose(); });
       this._studio.dispose();
       if (this.key.shadow.map) this.key.shadow.map.dispose();

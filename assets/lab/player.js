@@ -585,7 +585,7 @@
       if (opts) Object.assign(o, opts);
       await parts();
       if (id !== this._loadId || this._disposed) return this;
-      this._teardown();
+      this._teardown(true);
       // where the story starts: options.phase, or the finished print for a visitor who asked for reduced motion
       this.mode = MODE_OF[this.reduced ? o.still : o.phase] || (this.reduced ? "developed" : "writing");
       this.writeMode = this.mode === "dose" ? "dose" : "writing";
@@ -651,12 +651,19 @@
       MODES.forEach((m) => { if (this.chips[m]) this.chips[m].disabled = !on || (m === "dose" && !this.field); });
     }
 
-    _teardown() {
+    // keep: another job follows on the same canvas. The stage then stays, emptied (stage.reset):
+    // making a new one means a new WebGL context and compiling every shader again, which blocks
+    // the page for a second or more after every step of a slider.
+    _teardown(keep) {
       clearTimeout(this._timer); this._timer = 0;
-      if (this.paths) { this.paths.dispose(); this.paths = null; }
-      if (this.stage) {
-        if (this.stage.goal) this._view0 = { azimuth: this.stage.goal.azimuth, elevation: this.stage.goal.elevation, flip: this.flip };
-        this.stage.dispose(); this.stage = null;
+      const stage = this.stage;
+      if (stage && stage.goal) this._view0 = { azimuth: stage.goal.azimuth, elevation: stage.goal.elevation, flip: this.flip };
+      if (stage && keep && stage.webgl) {
+        this.paths = null;            // the stage frees it with everything else, after its next picture
+        stage.reset({});
+      } else {
+        if (this.paths) { this.paths.dispose(); this.paths = null; }
+        if (stage) { stage.dispose(); this.stage = null; }
       }
       this.field = null; this.iso = null; this.isoWashed = null; this.isoOver = null; this.halo = null; this.frame = null; this.developed = null;
       this.job = null; this.P = null; this.map = null; this.report = [];
@@ -703,7 +710,7 @@
       this.u = still || startDeveloped ? 1 : 0;
       this.dev = startDeveloped && (still || !o.autoplay) ? 1 : 0;
       const view = Object.assign({}, this._view0 && this._view0.flip === flip ? this._view0 : {}, o.view || {});
-      const stage = await S3.create(this.canvas, {
+      const setting = {
         size: (o.view && o.view.size) || fit.size, target: (o.view && o.view.target) || fit.target,
         azimuth: view.azimuth !== undefined ? view.azimuth : 34, elevation: view.elevation !== undefined ? view.elevation : flip ? -12 : 19,
         zoom: (o.view && o.view.zoom) || 1,
@@ -711,8 +718,14 @@
         shadowSize: 1.3 * Math.hypot(P.moves ? sd : d, fitH),
         paused: !o.autoplay, still: 0, units: "µm",
         label: "A 3D view of a print job in two-photon lithography.",   // the first picture says more (see _frame)
-      });
-      if (id !== this._loadId || this._disposed) { stage.dispose(); return; }
+      };
+      // the stage of the job before is used again when there is one (see _teardown)
+      let stage = this.stage;
+      if (stage && stage.webgl) stage.reset(setting);
+      else {
+        stage = await S3.create(this.canvas, setting);
+        if (id !== this._loadId || this._disposed) { stage.dispose(); return; }
+      }
       this.stage = stage;
       this._hold = 0; this._after = 0; this._power = 0; this._key = ""; this._line = null; this._sent = "";
       this._isoStale = true; this._isoAt = 0; this._isoCost = 0; this._devAt = NaN; this._devReady = false; this._lastFrame = 0;

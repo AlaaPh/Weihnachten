@@ -32,10 +32,10 @@
       <span>Design: a cube of <b id="r-design">–</b></span>
       <span>Written: <b id="r-written">–</b></span>
       <span>Free cube when dry: <b id="r-free">–</b> on every side</span>
-      <span>Anchored cube when dry: base <b id="r-base">–</b>, top <b id="r-top">–</b> wide, <b id="r-height">–</b> high</span>
+      <span>Anchored cube when dry: base <b id="r-base">–</b>, <b id="r-height">–</b> high; top <b id="r-top">–</b> wide <span id="r-top-note">(if the top shrinks fully sideways: chosen for the picture)</span></span>
       <span id="r-result"></span>
     </p>
-    <p class="fineprint">Both cubes are to scale; the dashed frame is the design. The left cube lies loose on the glass, the right one is attached to it. Height, base and top of the dry cubes follow from the shrinkage alone. How far up the hold of the glass reaches, and with it the curve of the walls, is chosen for the picture and not computed.</p>
+    <p class="fineprint">Both cubes are to scale; the dashed frame is the design. The left cube lies loose on the glass, the right one is attached to it. The height of both cubes and the size of the free one follow from the shrinkage alone. That the top of the anchored cube shrinks fully sideways, and the curve of its walls, are chosen for the picture and not computed.</p>
   </div>
 
   <h2>How it works</h2>
@@ -99,7 +99,8 @@
   }
   // The wall of the anchored cube: how much of the sideways shrinkage has arrived at the height
   // fraction u (0 at the glass, 1 at the top). 0 at the base, 1 at the top, steeper at the bottom,
-  // so the wall bows inward. The shape of this curve is chosen for the picture.
+  // so the wall bows inward. The shape of this curve is chosen for the picture, and so is hold(1) = 1:
+  // that the top of a cube as wide as it is tall is fully free of the glass.
   const hold = (u) => 1.4 * u - 0.4 * u * u;
 
   function verdict(st) {
@@ -120,8 +121,7 @@
     result.textContent = verdict(st); result.dataset.low = st.low.toFixed(4);
     if (stage) {
       stage.describe("Two cubes of the same " + SIDE + " µm design after drying with " + Math.round(st.s * 100) + " % shrinkage" + (st.pre ? ", written larger to make up for it" : "") +
-        ". The loose cube is " + um(st.dry) + " on every side. The cube attached to the glass keeps its base of " + um(st.written) + ", its top is " + um(st.dry) + " wide and " +
-        um(st.dry) + " high, and its walls lean inward. " + verdict(st));
+        ". The loose cube is " + um(st.dry) + " on every side. The cube attached to the glass keeps its base of " + um(st.written) + ", it is " + um(st.dry) + " high, and its walls lean inward to a top drawn " + um(st.dry) + " wide (that width is chosen for the picture). " + verdict(st));
       // show the dry state at once, then let the drying play again
       if (jump === true && stage.time % CYCLE < DRY) stage.setTime(stage.time - (stage.time % CYCLE) + DRY);
       stage.invalidate();
@@ -206,6 +206,10 @@
         lowLabel: stage.label([GAP, 0, SIDE], "attached to the glass", { leader: [20, -34] }) };
     }
     stage.onFrame(frame);
+    // Play pressed while the dry cubes rest (always so under reduced motion, where the picture starts
+    // at its end): start the drying at once, not after the rest. The stage's own listener ran before this one.
+    const playButton = document.querySelector(".animation [data-play]");
+    if (playButton) playButton.addEventListener("click", function () { if (stage.playing && stage.time % CYCLE >= DRY) stage.setTime(0); });
     show();
   });
 

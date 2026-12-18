@@ -18,6 +18,8 @@ const ROOT = path.resolve(__dirname, "..", "..");
 const URL_OF = (rel) => "file://" + path.join(ROOT, rel).split(path.sep).join("/");
 const SHOTS = process.argv[2] === "--shots" ? fs.mkdtempSync(path.join(os.tmpdir(), "modules-a-")) : null;   // pictures only on request, only in the temp folder
 const MODULES = { m01: "modules/01-what-is-dlw/index.html", m03: "modules/03-voxel/index.html", m04: "modules/04-threshold/index.html", m05: "modules/05-photoresists/index.html" };
+// modules 2 and 6 have their own suite (test-modules-d.js); here only the jobs their lab links carry are developed
+const OTHERS = { m02: "modules/02-two-photon-absorption/index.html", m06: "modules/06-setup/index.html" };
 const PLAYER = ["m01", "m03", "m04"];                    // the modules whose picture is a print job in the player
 const OBJECTIVE = "63x", RESIST = "ip-dip";
 
@@ -49,7 +51,7 @@ async function open(browser, key, o) {
   if (o.noWebgl) await ctx.addInitScript(NO_WEBGL);
   const page = await ctx.newPage(), log = [];
   watch(page, log);
-  await page.goto(URL_OF(MODULES[key]));
+  await page.goto(URL_OF(MODULES[key] || OTHERS[key]));
   // the page is ready when its picture is: the player has loaded its job, or the stage exists
   await page.waitForFunction(() => window.DLWModule && (window.DLWModule.stage || (window.DLWModule.player && document.getElementById("stage").dataset.loads)), null, { timeout: 30000 });
   return { ctx, page, log, close: () => ctx.close() };
@@ -245,6 +247,44 @@ async function module03(browser) {
     const tauRef = Math.sqrt(Math.PI) / 2 * sim.w0 / sim.speed, simple = power * power * (us * 1e-6) / ((sim.threshold * sim.threshold - sim.floor * sim.floor) * tauRef);
     check(label + ": 'P² · t alone' is the short-exposure limit of the model, and never below the model", near(num(shown.rule, /alone: ([0-9.]+) ×/), simple, 0.0051) && simple >= sim.ratio - 1e-9, [shown.rule, simple, sim.ratio]);
   }
+  // where the rule stops: the readout gives the gap to the model and says what sets it
+  {
+    await slide(page, "power", 60); await slide(page, "exposure", 10);
+    const sim = await simOf(60, 20), rule = await text(page, "rule"), gap = (us) => page.evaluate(([objective, resist, us]) => { const S = window.PrintSim, m = S.model({ objective, resist }); return m.dotK * Math.pow(0.5 * m.referencePowerMw, 2) * us * 1e-6 / m.dotRatio(50, us / 1000); }, [OBJECTIVE, RESIST, us]);
+    const alone = num(rule, /alone: ([0-9.]+) ×/);
+    check("m03: the readout gives how far P² · t alone lies above the model at this setting", near(num(rule, /threshold, ([0-9.]+) times the dose of the model/), alone / sim.ratio, 0.011), [rule, sim.ratio]);
+    check("m03: it gives the gap at both ends of the exposure slider, as PrintSim does", near(num(rule, /rule gives ([0-9.]+) times at 2 µs/), await gap(2), 0.0051) && near(num(rule, /, ([0-9.]+) times at 1000 µs/), await gap(1000), 0.51), [rule, await gap(2), await gap(1000)]);
+    check("m03: it names the floor power of the preset as the cause, and as a chosen value", num(rule, /floor power of the model, ([0-9.]+) %/) === sim.floor && /chosen for the model, not measured/.test(rule), rule);
+    const prose = plain(await page.evaluate(() => document.querySelector("main").textContent)).replace(/\s+/g, " ");
+    check("m03: the text says that the gap belongs to the model and is not measured", /floor power, and not by a measurement/.test(prose) && /Yang et al\. 2019/.test(prose), "");
+    // the damage rule and the sizes the text gives, against every setting of the sliders
+    const all = await page.evaluate(([objective, resist]) => {
+      const S = window.PrintSim, m = S.model({ objective, resist }), damage = S.resists[resist].damagePercent, out = { damage, minA: 9, maxA: 0, maxW: 0, maxL: 0, inRange: 0 };
+      for (let p = 0; p <= damage; p++) for (let step = 0; step <= 27; step++) {
+        const us = Number((2 * Math.pow(10, step / 10)).toPrecision(2)), ratio = m.dotRatio(p, us / 1000), v = ratio >= 1 ? m.optics.voxel(ratio) : null;
+        if (!v || !(v.width > 0)) continue;
+        const a = v.length / v.width; out.minA = Math.min(out.minA, a); out.maxA = Math.max(out.maxA, a); out.maxW = Math.max(out.maxW, v.width); out.maxL = Math.max(out.maxL, v.length);
+        if (ratio >= 1.2 && ratio <= 5 && (v.width < 0.095 || v.width > 0.305 || v.length < 0.25 || v.length > 0.93)) out.inRange++;
+      }
+      return out;
+    }, [OBJECTIVE, RESIST]);
+    check("m03: the largest undamaged voxel named in the text is the model's", plain(await text(page, "largest")) === all.maxW.toFixed(1) + " × " + all.maxL.toFixed(1) + " µm", [await text(page, "largest"), all]);
+    check("m03: 'about 2.5 to 4 times longer than wide' covers every undamaged voxel of the sliders", all.minA > 2.4 && all.maxA < 4.05 && /about 2\.5 to 4 times longer than wide/.test(prose), all);
+    check("m03: '100 to 300 nm across, 300 to 900 nm long' holds from just above the threshold to five times the threshold dose", all.inRange === 0 && /just above the threshold to about five times the threshold/.test(prose), all);
+    await slide(page, "power", 100); await slide(page, "exposure", 0);
+    const state = await text(page, "voxel-state");
+    check("m03: above the damage limit the words give the rule as it is: a limit on power at any exposure time, a teaching rule", num(state, /above ([0-9.]+) % power/) === all.damage && /whatever the exposure time/.test(state) && /teaching rule/.test(state), state);
+    // the caption of the picture follows the state
+    const caption = () => page.evaluate(() => document.querySelector("#stage .pl-caption").textContent);
+    await slide(page, "power", 0);
+    const none = await caption();
+    await slide(page, "power", 60); await slide(page, "exposure", 10);
+    const some = await caption();
+    check("m03: below the threshold the caption says that nothing hardens", /nothing hardens/.test(none) && !/a single voxel hardens/.test(none), none);
+    check("m03: above the threshold the caption says that a voxel hardens", /a single voxel hardens/.test(some) && !/nothing hardens/.test(some), some);
+    await slide(page, "power", 0); await playerShows(page);
+    check("m03: the caption stays right after the player loaded the job", /nothing hardens/.test(await caption()) && /teaching simulation/i.test(await caption()), await caption());
+  }
   // the rule of the text: twice the power, four times the dose (at any exposure time)
   await slide(page, "exposure", 10); await slide(page, "power", 30); const d30 = num(await text(page, "sizes"), /dose ([0-9.]+)/);
   await slide(page, "power", 60); const d60 = num(await text(page, "sizes"), /dose ([0-9.]+)/);
@@ -365,6 +405,7 @@ async function module05(browser) {
   const sim = await page.evaluate(([objective, resist, power, speed]) => window.PrintSim.model({ objective, resist }).lineSize(power, speed), [OBJECTIVE, RESIST, num(numbers, /(\d+) % power/), num(numbers, /([0-9.]+) mm\/s/) * 1000]);
   check("m05: the line size shown is PrintSim's for the power and the speed named beside it", near(num(numbers, /lines (\d+) nm wide/), sim.width * 1000, 0.51) && near(num(numbers, /and (\d+) nm tall/), sim.height * 1000, 0.51), [numbers, sim]);
   check("m05: what is chosen for the picture is called so", /chosen for the picture/.test(numbers));
+  check("m05: the trench of the positive resist is labelled: the same cross-section, chosen for the picture", /trench in the positive resist is drawn with the same cross-section: chosen for the picture, a positive resist has its own threshold/.test(numbers), numbers);
   const state = () => page.evaluate(() => { const m = window.DLWModule; return { develop: m.develop, clock: m.clock, playing: m.stage.playing, film: m.film.triangles, marks: m.marks.triangles,
     value: document.getElementById("develop-val").textContent, slider: Number(document.getElementById("develop").value), note: document.getElementById("note").textContent, name: document.getElementById("scene").getAttribute("aria-label") }; });
   const settle = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
@@ -394,10 +435,41 @@ async function module05(browser) {
   await v.close();
 }
 
+/* ------------------------------------ the lab links of modules 2 and 6: nothing is washed away --- */
+async function labLinks(browser) {
+  for (const key of Object.keys(OTHERS)) {
+    const v = await open(browser, key), page = v.page;
+    const lab = await labJob(page);
+    check(key + ": the script of the lab link runs without errors or warnings", lab.ok && lab.problems.length === 0 && lab.segments + lab.dots > 0, lab.problems);
+    const d = await page.evaluate(([objective, resist, script]) => {
+      const S = window.PrintSim, job = S.plan(window.GWL.run(script).events, { objective, resist });
+      const f = S.field(job, { box: job.fieldBox, maxCells: 2400000, maxSide: 400 }); f.addUntil(Infinity);
+      const hard = job.segments.concat(job.dots).filter((x) => x.state !== "under");
+      return { stats: S.develop(f).stats, hard: hard.length, floating: hard.filter((x) => (x.at ? x.at[2] - x.length / 2 : Math.min(x.a[2], x.b[2]) - x.height / 2) > 0).length,
+        findings: S.inspect(job, null).filter((r) => r.level === "error" || r.level === "warning").map((r) => r.title) };
+    }, [lab.objective, lab.resist, lab.script]);
+    check(key + ": every exposure of the lab job that hardens reaches the glass", d.hard > 0 && d.floating === 0, d);
+    check(key + ": after development the lab job leaves polymer on the glass and no loose part", d.stats.keptVolume > 0 && d.stats.washedParts === 0, d.stats);
+    check(key + ": the simulator has no warning about anchoring or development", !d.findings.some((t) => /anchor|Development|Loose/i.test(t)), d.findings);
+    if (key === "m02") {
+      // above the damage limit of the model the words say so, as modules 3 and 4 do
+      const damage = await page.evaluate(() => window.PrintSim.model({ objective: "63x", resist: "ip-dip" }).dotWindow(0.02).damage);
+      await slide(page, "power", 100);
+      const over = await text(page, "voxel-state");
+      await slide(page, "power", Math.floor(damage));
+      const under = await text(page, "voxel-state");
+      check("m02: above the damage limit of the model the words say that a real resist would be damaged", /One voxel hardens/.test(over) && num(over, /damage limit of the model \(([0-9.]+) % power\)/) === Math.round(damage) && /would be damaged/.test(over), over);
+      check("m02: at the damage limit and below there is no such word", /One voxel hardens/.test(under) && !/damage/.test(under), under);
+    }
+    check(key + ": no console errors", v.log.length === 0, v.log);
+    await v.close();
+  }
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
-    for (const part of [layouts, reduced, noWebgl, module01, module03, module04, module05]) {
+    for (const part of [layouts, reduced, noWebgl, module01, module03, module04, module05, labLinks]) {
       try { await part(browser); } catch (e) { check(part.name + ": ran to its end", false, String(e && e.stack || e).split("\n").slice(0, 3).join(" | ")); }
     }
   } finally { await browser.close(); }

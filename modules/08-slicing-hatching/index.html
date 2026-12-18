@@ -53,8 +53,13 @@
     the layers get smaller as the cone narrows. In every layer the laser writes an outline (the
     contour) first, then fills it with a hatch. The two sliders let you explore the trade-off: thick
     layers and wide hatch are fast but rough; thin layers and tight hatch are slow but smooth. There
-    is a limit to "fast": when the layers are further apart than one written line is tall, they no
-    longer join, and the developer washes the loose ones away.
+    is a limit to "fast": the layers join only while the dose that all lines together leave between
+    them stays above the threshold. That depends on the hatch as well as on the layer thickness and
+    on how tall one line is: with a close hatch the doses of many lines add up between two layers,
+    so on this page even layers further apart than one line is tall can join, and loose layers,
+    which the developer washes away, appear only when both spacings are wide. The simulator
+    probably overstates this adding up along the beam (in z), so a real print would come apart
+    earlier than the picture does.
   </p>
 
   <h2>Key points</h2>
@@ -81,6 +86,7 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const OBJECTIVE = "63x", RESIST = "ip-dip";
+  const POWER = 40;                                           // percent: the starting recipe of the simulator for this resist
   const RADIUS = 1.8, HEIGHT = 2.4, FIRST = 0.1;              // µm: the cone, and the height of the first layer
   const DRAWN = Math.PI * RADIUS * RADIUS * HEIGHT / 3;       // µm³: the volume of the cone as drawn
   const box = $("job"), knobs = $("knobs"), thickIn = $("thick"), hatchIn = $("hatch");
@@ -92,7 +98,7 @@
       "GalvoScanMode",
       "ContinuousMode",
       "PowerScaling 1.0",
-      "LaserPower 40",
+      "LaserPower " + POWER,
       "ScanSpeed 10000",
       "var $slice = " + slice + "      % layer thickness: the distance between two layers, in micrometres",
       "var $hatch = " + hatch + "      % hatch spacing: the distance between two lines of the fill",
@@ -122,15 +128,18 @@
       "    end",
       "    Write",
       "    % the hatch: parallel lines that fill the outline",
-      "    set $n = floor(($r - $hatch / 2) / $hatch + 0.001)",
-      "    for $j = -$n to $n",
-      "      set $y = $j * $hatch",
-      "      set $x1 = sqrt($r * $r - $y * $y) - $hatch / 2",
-      "      set $x0 = -$x1",
-      "      if $x1 > 0",
-      "        $x0 $y $z",
-      "        $x1 $y $z",
-      "        Write",
+      "    % (near the tip the outline is too small for a fill: no hatch there)",
+      "    if $r > $hatch / 2",
+      "      set $n = floor(($r - $hatch / 2) / $hatch + 0.001)",
+      "      for $j = -$n to $n",
+      "        set $y = $j * $hatch",
+      "        set $x1 = sqrt($r * $r - $y * $y) - $hatch / 2",
+      "        set $x0 = -$x1",
+      "        if $x1 > 0",
+      "          $x0 $y $z",
+      "          $x1 $y $z",
+      "          Write",
+      "        end",
       "      end",
       "    end",
       "  end",
@@ -173,10 +182,14 @@
     const tall = now.line ? Math.round(now.line.height * 1000) : 0;
     let text = st.keptVolume > 0 ? "After development " + st.keptVolume.toFixed(1) + " µm³ of polymer stand on the glass, " + share + " % of the cone as drawn (" + DRAWN.toFixed(1) + " µm³). "
       : "After development nothing stands on the glass. ";
-    if (st.washedParts > 0) text += st.washedParts + (st.washedParts === 1 ? " loose piece is" : " loose pieces are") + " washed away: the layers are " + um(now.slice, 1) +
-      " apart, but one line is only " + tall + " nm tall, so they do not join.";
+    if (st.washedParts > 0) text += st.washedParts + (st.washedParts === 1 ? " loose piece is" : " loose pieces are") + " washed away: with layers " + um(now.slice, 1) +
+      " apart and lines " + um(now.hatch, 2) + " apart the dose between the layers stays below the threshold (one line alone is " + tall + " nm tall).";
     else if (st.keptVolume > DRAWN) text += "It is one solid piece, and larger than drawn: the doses of close lines add up.";
     else if (st.keptVolume > 0) text += "It is one piece, but with less polymer than the drawn cone: the lines are too far apart to fill it.";
+    if (st.keptVolume > 0 && st.washedParts === 0 && now.slice * 1000 > tall) text += " The layers are further apart than one line is tall (" + tall +
+      " nm) and still join, because the doses of the lines add up between them; the simulator probably overstates this along the beam, so a real print would come apart earlier.";
+    if (result.peak > 0) text += " The highest dose in the job is " + result.peak.toFixed(1) + " times the threshold dose" +
+      (st.keptVolume > DRAWN ? ": the doses of close lines add up (module 10), so in the model a fill this dense would harden with less than the " + POWER + " % laser power of this recipe." : ".");
     return text;
   }
   // what stays after development: the dose field of the whole job, filled in slices so that the page stays smooth
@@ -188,6 +201,9 @@
       if (mine !== token) return;
       if (!field.addUntil(Infinity, 10).done) { setTimeout(step, 0); return; }
       result = PrintSim.develop(field);
+      let peak = 0; const data = field.data;
+      for (let i = 0; i < data.length; i++) if (data[i] > peak) peak = data[i];
+      result.peak = peak;                                     // the highest dose of the job, in units of the threshold dose
       say();
     })();
   }
@@ -197,6 +213,7 @@
     out.dataset.state = result ? "done" : "working";
     out.dataset.kept = result ? result.stats.keptVolume : "";
     out.dataset.washed = result ? result.stats.washedParts : "";
+    out.dataset.peak = result ? result.peak : "";
     name();
   }
 

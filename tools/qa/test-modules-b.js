@@ -182,11 +182,32 @@ const MODULES = {
       const res = await page.evaluate(() => Object.assign({ text: document.getElementById("r-result").textContent }, document.getElementById("r-result").dataset));
       check(w, "what is left after development = PrintSim.develop of the script", near(+res.kept, sim.stats.keptVolume, 1e-6) && +res.washed === sim.stats.washedParts, [res, sim.stats]);
       check(w, "the sentence carries the volume", res.text.indexOf(sim.stats.keptVolume.toFixed(1)) >= 0 || sim.stats.keptVolume === 0, res.text);
-      if (slice === 1) check(w, "layers further apart than a line is tall: loose pieces are washed away", sim.stats.washedParts > 0 && slice > sim.first.height && /washed away/.test(res.text), res.text);
+      if (slice === 1) check(w, "layers and lines both far apart: loose pieces are washed away", sim.stats.washedParts > 0 && slice > sim.first.height && /washed away/.test(res.text), res.text);
+      // the cause the sentence gives must be one the simulator supports: never the layer distance alone
+      check(w, "the sentence does not blame the layer distance alone for loose pieces", !/so they do not join/.test(res.text) && (sim.stats.washedParts === 0 || (res.text.indexOf("layers " + slice.toFixed(1) + " µm apart and lines " + hatch.toFixed(2) + " µm apart") >= 0)), res.text);
+      check(w, "one piece although the layers are further apart than a line is tall: the sentence says why, and that the model overstates it",
+        !(sim.stats.washedParts === 0 && sim.stats.keptVolume > 0 && slice > sim.first.height) || /still join/.test(res.text) && /overstates/.test(res.text), res.text);
+      const peak = await page.evaluate(() => { const a = document.getElementById("lab-link").getAttribute("href").split("#")[1].split("&")[0].slice(7).replace(/-/g, "+").replace(/_/g, "/");
+        const script = new TextDecoder().decode(Uint8Array.from(atob(a + "===".slice((a.length + 3) % 4)), (c) => c.charCodeAt(0)));
+        const job = PrintSim.plan(GWL.run(script).events, { objective: "63x", resist: "ip-dip" }), f = PrintSim.field(job, { box: job.fieldBox, maxCells: 400000, maxSide: 400 });
+        f.addUntil(Infinity, 1e9); let m = 0; for (const v of f.data) if (v > m) m = v; return m; });
+      check(w, "the highest dose of the job is shown, as PrintSim's field gives it", near(num((res.text.match(/highest dose in the job is ([0-9.]+) times/) || [])[1]), peak, 0.051) && near(+res.peak, peak, 1e-6), [res.text.slice(-200), peak]);
+      check(w, "larger than drawn: the sentence says that the fill is over-exposed for this power", !(sim.stats.keptVolume > Math.PI * R * R * H / 3) || /harden with less than the \d+ % laser power/.test(res.text), res.text);
       if (lastLength != null && slice === 0.3) check(w, "a wider hatch needs less line length", sim.length < lastLength);
       lastLength = sim.length;
       await named(page, w, layers + " layers", run.webgl);
     }
+    // every position of the two sliders: the script of the lab link runs without a warning (near the tip the hatch loop must not run backwards)
+    const range = (el) => page.evaluate((id) => { const e = document.getElementById(id), out = []; for (let v = +e.min; v <= +e.max + 1e-9; v += +e.step) out.push(Math.round(v * 100) / 100); return out; }, el);
+    const complaints = [];
+    for (const slice of await range("thick")) for (const hatch of await range("hatch")) {
+      await slide(page, "thick", slice); await slide(page, "hatch", hatch);
+      const got = await page.evaluate(() => { const a = document.getElementById("lab-link").getAttribute("href").split("#")[1].split("&")[0].slice(7).replace(/-/g, "+").replace(/_/g, "/");
+        const run = GWL.run(new TextDecoder().decode(Uint8Array.from(atob(a + "===".slice((a.length + 3) % 4)), (c) => c.charCodeAt(0))));
+        return { ok: run.ok !== false, problems: (run.problems || []).filter((p) => p.level === "warning" || p.level === "error").map((p) => p.message), paths: run.events.filter((e) => e.type === "path").length }; });
+      if (!got.ok || got.problems.length || !got.paths) complaints.push([slice, hatch, got.problems[0]]);
+    }
+    check(where, "the script runs without a warning at every position of the two sliders", complaints.length === 0, [complaints.length, complaints[0]]);
     if (run.webgl) {
       // after a slider moved the player shows the developed print at once
       const view = await page.waitForFunction(() => { const b = document.querySelector(".pl-chips [data-view=developed]"); return b && b.getAttribute("aria-pressed") === "true"; }, null, { timeout: 15000 }).then(() => true, () => false);
