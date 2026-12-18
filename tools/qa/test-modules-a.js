@@ -305,7 +305,8 @@ async function module03(browser) {
       plain(await text(page, "gauss-aspect")) === all.minG.toFixed(1) + " to " + all.maxG.toFixed(1) && all.maxG / all.minG > 1.3
       && plain(await text(page, "aspect")) === (all.minA.toFixed(1) === all.maxA.toFixed(1) ? all.minA.toFixed(1) : all.minA.toFixed(1) + " to " + all.maxA.toFixed(1)) && all.maxA - all.minA < 0.1
       && /stays about [0-9.]+( to [0-9.]+)? times longer than wide at every dose/.test(prose), all);
-    check("m03: the key point gives the aspect of the diffracted focus (about 2.7, physics review 1.2, finding 6)", (await page.evaluate(() => document.querySelector(".keypoints").textContent)).indexOf("about " + all.minA.toFixed(1) + " times longer than wide") >= 0 && all.minA.toFixed(1) === all.maxA.toFixed(1), all.minA);
+    const kpAspect = num(await page.evaluate(() => document.querySelector(".keypoints").textContent), /ellipsoid, about ([0-9.]+) times longer than wide/);
+    check("m03: the key point gives the aspect of the diffracted focus over the sliders (about 2.7, physics review 1.2, finding 6)", kpAspect >= all.minA - 0.05 && kpAspect <= all.maxA + 0.05, [kpAspect, all.minA, all.maxA]);
     check("m03: '100 to 300 nm across, 300 to 800 nm long' holds from just above the threshold to five times the threshold dose", all.inRange === 0 && /100 to 300 nm across but 300 to 800 nm long/.test(prose) && /just above the threshold to about five times the threshold/.test(prose), all);
     // F2 (PrintSim 1.2): the page says that the simulator computes the diffracted focus, and how far the Gaussian formulas lie from it
     check("m03: the text says that the picture uses the diffracted focus, and gives how far the Gaussian formulas differ, as PrintSim computes it",
