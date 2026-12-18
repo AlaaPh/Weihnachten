@@ -143,6 +143,8 @@ button[data-play]{display:inline-flex;align-items:center;gap:9px;min-width:92px}
 button[data-play]::before{content:"";flex:none;width:10px;height:12px;background:var(--laser);clip-path:polygon(0 0,36% 0,36% 100%,0 100%,0 0,64% 0,100% 0,100% 100%,64% 100%,64% 0)}
 button[data-play][data-state=paused]::before{clip-path:polygon(0 0,100% 50%,0 100%)}
 input[type=range]{accent-color:var(--laser);width:180px;max-width:100%}
+.animation input[type=range]{min-height:28px}
+.animation .pl-open,.animation .lab-link,#open-lab{display:inline-block;padding:4px 0;min-height:24px}
 input[type=checkbox],input[type=radio]{accent-color:var(--laser);width:17px;height:17px}
 select{font:inherit;font-size:14.5px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .animation select{border-color:#363d76;background:#151a3a}

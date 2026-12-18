@@ -22,7 +22,7 @@
   const PARTS = [
     ["Course", "", true], // the home page and the modules
     ["Print lab", "lab", true],
-    ["Showcase", "showcase", false],
+    ["Showcase", "showcase", true],
     ["Data", "dashboard", true],
     ["Library", "library", true],
   ];

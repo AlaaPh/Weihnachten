@@ -6,6 +6,15 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = require('path').resolve(__dirname, '..', '..') + '/';
 const URL_ = 'file://' + ROOT + 'library/index.html';
+// The parts the navigation shows: read from PARTS in assets/common.js, so this test follows it.
+const READY = (() => {
+  const src = require('fs').readFileSync(ROOT + 'assets/common.js', 'utf8');
+  const out = [];
+  for (const m of src.matchAll(/\["([^"]+)",\s*"([^"]*)",\s*true\]/g)) out.push({ name: m[1], folder: m[2] });
+  return out;
+})();
+const NAV = cur => READY.map(p => p.name + (p.name === 'Course' ? '*' + cur : '')).join('|');
+const NAV_HREFS = READY.map(p => p.folder ? p.folder + '/index.html' : 'index.html#course').join(' ');
 const SHOTS = path.join(require('os').tmpdir(), 'dlw-library-shots');   // pictures stay out of the repository
 fs.mkdirSync(SHOTS, { recursive: true });
 const P = JSON.parse(fs.readFileSync(ROOT + 'data/papers.json', 'utf8')).papers;
@@ -123,7 +132,7 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
       vw: document.documentElement.clientWidth,
     }));
     ok(frame.nav.join('|').includes('Library*page'), tag + 'Library is the current page in the navigation', frame.nav);
-    ok(frame.nav.length === 2 && frame.nav[0].startsWith('Course'), tag + 'navigation shows only the ready parts', frame.nav);
+    ok(frame.nav.length === READY.length && frame.nav[0].startsWith('Course'), tag + 'navigation shows only the ready parts', frame.nav);
     ok(frame.theme, tag + 'theme switch is there');
     ok(!/Module \d+ of/.test(frame.footer) && /Library/.test(frame.footer), tag + 'footer of a part, not of a module', frame.footer);
     ok(frame.navRight <= frame.vw, tag + 'navigation ends inside the window', frame);
@@ -587,7 +596,7 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
   // ---------------------------------------------------------------- 7. the frame on other pages
   {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-    for (const [file, wantNav, wantFooter] of [['index.html', 'Course*page|Library', null], ['modules/03-voxel/index.html', 'Course*true|Library', /^Module 3 of 18/], ['modules/17-glossary/index.html', 'Course*true|Library', /^Module 17 of 18/]]) {
+    for (const [file, wantNav, wantFooter] of [['index.html', NAV('page'), null], ['modules/03-voxel/index.html', NAV('true'), /^Module 3 of 18/], ['modules/17-glossary/index.html', NAV('true'), /^Module 17 of 18/]]) {
       const page = await ctx.newPage();
       const errs = [];
       page.on('pageerror', e => errs.push(String(e)));
@@ -596,7 +605,7 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
       const got = await page.evaluate(() => ({ nav: Array.from(document.querySelectorAll('.site-nav a')).map(a => a.textContent + (a.getAttribute('aria-current') ? '*' + a.getAttribute('aria-current') : '')).join('|'),
         hrefs: Array.from(document.querySelectorAll('.site-nav a')).map(a => a.href.replace(/^.*?\/(?=(index\.html|library\/|lab\/|showcase\/|dashboard\/|modules\/))/, '')), footer: document.querySelector('footer.site').textContent }));
       eq(got.nav, wantNav, file + ': navigation');
-      eq(got.hrefs.join(' '), 'index.html#course library/index.html', file + ': navigation targets');
+      eq(got.hrefs.join(' '), NAV_HREFS, file + ': navigation targets');
       if (wantFooter) ok(wantFooter.test(got.footer), file + ': footer', got.footer);
       else ok(!/Module \d/.test(got.footer), file + ': footer has no module count', got.footer);
       ok(errs.length === 0, file + ': no errors', errs);
