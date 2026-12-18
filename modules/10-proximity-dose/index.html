@@ -30,11 +30,11 @@
     <p class="readout" id="readout">
       <span>Power² ÷ speed: <b id="r-pv">1.00</b> × the start value</span>
       <span>One line alone: <b id="r-ratio">–</b> × the dose it needs, <b id="r-width">–</b></span>
-      <span>Halfway between two lines: <b id="r-mid">–</b> × the threshold dose</span>
+      <span>Halfway between two lines, at the glass: <b id="r-mid">–</b> × the threshold dose</span>
       <span id="r-result"></span>
     </p>
     <canvas id="chart" style="height:250px"></canvas>
-    <p class="fineprint" id="fineprint">The chart is a cut across the seven lines at the height of the glass surface, computed by the simulator of the print lab. The simulator adds doses, whenever they were written; the slower effect of diffusing molecules is not in it. For a slow exposure it also lets the dose a line needs grow, so its number does not follow power² ÷ speed exactly.</p>
+    <p class="fineprint" id="fineprint">The chart is a cut across the seven lines at the height of the glass surface, computed by the simulator of the print lab. At a high dose two lines can join above that cut while they are still apart on it; the sentence above then says so. The simulator adds doses, whenever they were written; the slower effect of diffusing molecules is not in it. For a slow exposure it also lets the dose a line needs grow, so its number does not follow power² ÷ speed exactly.</p>
   </div>
 
   <h2>How it works</h2>
@@ -68,7 +68,7 @@
 
   <h2>Key points</h2>
   <ul class="keypoints">
-    <li>The dose of one line is power² × dwell time, because two photons are absorbed together: writing twice as fast halves it, doubling the power quadruples it.</li>
+    <li>The dose one line delivers is power² × dwell time, because two photons are absorbed together: writing twice as fast halves it, doubling the power quadruples it. The dose a line needs to harden is not a fixed number in the simulator, so &ldquo;One line alone&rdquo; in the readout does not follow this rule exactly; the readout shows both numbers.</li>
     <li>A line's exposure spills sideways, so neighbouring doses overlap and add.</li>
     <li>Proximity effect: dense patterns harden earlier and wider than isolated lines.</li>
     <li>Diffusing molecules add a time effect: a line written right after its neighbour comes out wider than one written later. Heat plays no part in normal writing.</li>
@@ -134,13 +134,43 @@
     const sum = (n) => (x) => { let d = 0; for (let i = 0; i < n; i++) d += one(x, i); return d; };
     const alone = (x) => { let d = 0; for (let i = 0; i < LINES; i++) d = Math.max(d, one(x, i)); return d; };
     const all = sum(LINES);
-    return { power, speed, pitch, ratio, size, sum, alone, all, mid: all(pitch / 2), pieces: Plot.above(all, 1, -HALF, HALF, 3200) };
+    // The cut at the glass is not the whole answer: above about 2.24 times the threshold dose two
+    // lines join first above their plane (assets/lab/MODEL.md, section 6). So for each of the six
+    // gaps: the lowest dose on the way from one line to the next, at the height where that lowest
+    // dose is largest. A gap is closed when this reaches 1. bridge: the largest such value, its height.
+    const zTop = 4 * model.optics.zR, ZN = 80, YN = 24, gaps = [];
+    let bridge = { dose: 0, z: 0 };
+    for (let g = 0; g < LINES - 1; g++) {
+      const y0 = (g - (LINES - 1) / 2) * pitch;                                         // nm, the line on the left of the gap
+      let best = 0, at = 0, glass = 0;
+      for (let k = 0; k <= ZN; k++) {
+        const z = zTop * k / ZN;
+        let low = Infinity;
+        for (let j = 0; j <= YN; j++) {
+          const y = (y0 + pitch * j / YN) / 1000; let d = 0;
+          for (let i = 0; i < LINES; i++) d += model.optics.lineDoseAt(ratio, y - (i - (LINES - 1) / 2) * pitch / 1000, z);
+          if (d < low) low = d;
+        }
+        if (k === 0) glass = low;
+        if (low > best) { best = low; at = z; }
+      }
+      gaps.push({ glass: glass >= 1, joined: best >= 1 });
+      if (best > bridge.dose) bridge = { dose: best, z: at };
+    }
+    const above = gaps.filter((g) => g.joined && !g.glass).length;                      // gaps that are open at the glass and closed above it
+    const pieces = Plot.above(all, 1, -HALF, HALF, 3200);                               // on the cut at the glass
+    const blocks = Math.max(pieces.length ? 1 : 0, pieces.length - above);              // pieces with all heights taken together
+    return { power, speed, pitch, ratio, size, sum, alone, all, mid: all(pitch / 2), pieces, above, blocks, bridge };
   }
   const nm = (v) => Math.round(v) + " nm";
   const fix = (v) => (v >= 10 ? v.toFixed(1) : v.toFixed(2));
   function verdict(s) {
     const n = s.pieces.length, wide = n ? s.pieces[Math.floor(n / 2)] : null;
     if (!n) return "Nothing hardens: the dose stays below the threshold everywhere.";
+    // open on the cut at the glass, closed above it: say so, the 3D picture shows the lines joined
+    if (n > 1 && s.above) return "Separate at the glass, joined above it" + (s.blocks === 1 ? " into one block" : "") + ": " + (s.bridge.z * 1000).toFixed(0) +
+      " nm above the glass the dose between two lines reaches " + fix(s.bridge.dose) + " × the threshold dose. At this dose the lines merge first above their plane. On the glass there are " +
+      n + " pieces" + (wide ? "; the middle one is " + nm(wide[1] - wide[0]) + " wide." : ".");
     if (n === 1) return "One solid block, " + ((wide[1] - wide[0]) / 1000).toFixed(2) + " µm wide: the lines have run together" +
       (s.size ? "." : ", although one such line alone would not harden at all.");
     if (n === LINES) return "Seven separate lines. The middle one is " + nm(wide[1] - wide[0]) + " wide" +
@@ -170,7 +200,8 @@
     $("r-width").textContent = s.size ? nm(s.size.width * 1000) + " wide" : "too little to harden";
     $("r-mid").textContent = fix(s.mid);
     const text = verdict(s), result = $("r-result");
-    result.textContent = text; result.dataset.pieces = s.pieces.length;
+    result.textContent = text; result.dataset.pieces = s.pieces.length;     // pieces on the cut at the glass
+    result.dataset.blocks = s.blocks; result.dataset.joinedAbove = s.above;  // pieces over all heights; gaps closed only above the glass
     $("lab-link").href = labLink(script());
 
     const part = s.sum(shown), peak = Math.max(s.ratio, s.all(0), s.mid);

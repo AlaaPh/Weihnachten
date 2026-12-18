@@ -358,11 +358,11 @@ async function module09(browser) {
       check("m09 air: the cone is asin(NA) in air and asin(NA / n) inside glass and resist", num(numbers, /NA ([0-9.]+)/) === D.naAir && num(numbers, /cone ±(\d+)° in air/) === Math.round(deg(D.naAir)) && num(numbers, /±(\d+)° in glass/) === Math.round(deg(D.naAir / S.n))
         && name.indexOf(Math.round(deg(D.naAir)) + " degrees") > 0 && name.indexOf(Math.round(deg(D.naAir / S.n)) + " degrees") > 0 && /chosen for the picture/.test(numbers), numbers);
       check("m09 air: the focus is PrintSim's estimate: several times wider and much longer than at NA 1.4",
-        near(num(numbers, /focus about ([0-9.]+) ×/), S.air.width, 0.0051) && near(num(numbers, /× ([0-9.]+) µm/), S.air.length, 0.051) && near(num(numbers, /([0-9.]+) times wider/), S.air.width / S.high.width, 0.051) && near(num(numbers, /(\d+) times longer/), S.air.length / S.high.length, 0.5)
+        near(num(numbers, /two-photon focus \(the squared intensity at half its peak\) about ([0-9.]+) ×/), S.air.width, 0.0051) && near(num(numbers, /× ([0-9.]+) µm/), S.air.length, 0.051) && near(num(numbers, /([0-9.]+) times wider/), S.air.width / S.high.width, 0.051) && near(num(numbers, /(\d+) times longer/), S.air.length / S.high.length, 0.5)
         && S.air.width / S.high.width > 2 && S.air.length / S.high.length > S.air.width / S.high.width, numbers);
     } else {
       check("m09 " + config + ": NA, index and the cone asin(NA / n) are those of PrintSim's objective", num(numbers, /NA ([0-9.]+)/) === S.na && num(numbers, /cone ±(\d+)°/) === Math.round(deg(S.na / S.n)) && num(numbers, /n = ([0-9.]+)/) === S.n && name.indexOf(Math.round(deg(S.na / S.n)) + " degrees") > 0, numbers);
-      check("m09 " + config + ": the focus is PrintSim's estimate, taller than wide", near(num(numbers, /focus about ([0-9.]+) ×/), S.high.width, 0.0051) && near(num(numbers, /× ([0-9.]+) µm/), S.high.length, 0.0051) && S.high.length > S.high.width, numbers);
+      check("m09 " + config + ": the focus is PrintSim's estimate, taller than wide", near(num(numbers, /two-photon focus \(the squared intensity at half its peak\) about ([0-9.]+) ×/), S.high.width, 0.0051) && near(num(numbers, /× ([0-9.]+) µm/), S.high.length, 0.0051) && S.high.length > S.high.width, numbers);
       if (config === "oil") check("m09 oil: the tallest pillar is the working distance", num(numbers, /tallest pillar (\d+) µm/) === S.wd, numbers);
       else check("m09 dip: the resist between lens and focus is the dip-in working distance", num(numbers, /(\d+) µm of resist between lens and focus/) === S.reach, numbers);
     }
@@ -379,6 +379,16 @@ async function module09(browser) {
     }
     // the link: the oil objective for oil and air, the dip-in objective for dip-in
     const lab = await checkLab(page, "m09 " + config, config === "dip" ? "63x-dill" : "63x");
+    // the print lab runs the script with the configuration of the chosen objective (assets/lab/lessons.js): it must
+    // have nothing to say, not even a note about settings it had to assume (InvertZAxis, scan mode, exposure mode)
+    const strict = await page.evaluate(([script, objective]) => {
+      const obj = window.PrintSim.objectives[objective], configuration = obj.immersion === "dip-in" ? "dip-in" : "oil";
+      const result = window.GWL.run(script, { machine: { referencePowerMw: 50, fieldDiameter: obj.field, configuration } });
+      return { configuration, problems: (result.problems || []).map((p) => p.level + " line " + p.line + ": " + p.message),
+        invert: (script.match(/^InvertZAxis (\d)/m) || [])[1], paths: result.events.filter((e) => e.type === "path").length };
+    }, [lab.script, lab.objective]);
+    check("m09 " + config + ": the print lab, set to the objective of the link, has no warning and no note about the script (InvertZAxis " + (config === "dip" ? 1 : 0) + ", scan and exposure mode are set)",
+      strict.problems.length === 0 && strict.paths === 1 && strict.configuration === (config === "dip" ? "dip-in" : "oil") && strict.invert === (config === "dip" ? "1" : "0"), strict);
     const tall = num(lab.script, /^0 0 ([1-9]\d*)$/m), beyond = lab.findings.filter((f) => /working distance/.test(f));
     check("m09 " + config + ": the line of the lab link is taller than the working distance; PrintSim " + (config === "dip" ? "accepts it with the dip-in objective" : "warns with the oil objective"),
       tall > S.wd && tall < S.reach + 1 && (config === "dip" ? beyond.length === 0 : beyond.length === 1), [tall, lab.findings]);

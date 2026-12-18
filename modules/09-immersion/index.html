@@ -119,15 +119,15 @@
   const CONFIG = {
     oil: { title: "Oil immersion", na: NA_HIGH, max: WD, objective: "63x", focus: FOCUS_HIGH,
       view: { size: [2700, 1300], target: [0, 0, -250] },
-      numbers: "NA " + NA_HIGH + " · cone ±" + HALF_HIGH.toFixed(0) + "° in oil, glass and resist (n = " + N + ") · focus about " + size(FOCUS_HIGH) + " (estimate) · tallest pillar " + um(WD),
+      numbers: "NA " + NA_HIGH + " · cone ±" + HALF_HIGH.toFixed(0) + "° in oil, glass and resist (n = " + N + ") · two-photon focus (the squared intensity at half its peak) about " + size(FOCUS_HIGH) + " (estimate) · tallest pillar " + um(WD),
       describe: "Oil immersion. The objective looks up through a film of oil and a glass cover slip into a drop of resist. Its light cone opens " + HALF_HIGH.toFixed(0) + " degrees to each side. The pillar grows from the glass upwards and stops " + WD + " micrometres above it, when the front lens touches the cover slip." },
     dip: { title: "Dip-in", na: NA_HIGH, max: Infinity, objective: "63x-dill", focus: FOCUS_HIGH,
       view: { size: [2700, 1600], target: [0, 0, -380] },
-      numbers: "NA " + NA_HIGH + " · cone ±" + HALF_HIGH.toFixed(0) + "° in the resist (n = " + N + ") · focus about " + size(FOCUS_HIGH) + " (estimate) · " + um(REACH) + " of resist between lens and focus, at every height",
+      numbers: "NA " + NA_HIGH + " · cone ±" + HALF_HIGH.toFixed(0) + "° in the resist (n = " + N + ") · two-photon focus (the squared intensity at half its peak) about " + size(FOCUS_HIGH) + " (estimate) · " + um(REACH) + " of resist between lens and focus, at every height",
       describe: "Dip-in. The objective dips from below into the resist, which hangs from the substrate. The light cone opens " + HALF_HIGH.toFixed(0) + " degrees to each side. The pillar hangs from the substrate and grows downwards; the objective backs away as it grows, so nothing stops it." },
     air: { title: "Air objective", na: NA_AIR, max: Infinity, objective: "63x", focus: FOCUS_AIR,
       view: { size: [3300, 3200], target: [0, 0, -1100] },
-      numbers: "NA " + NA_AIR + " (chosen for the picture) · cone ±" + HALF_AIR.toFixed(0) + "° in air, ±" + HALF_AIR_IN.toFixed(0) + "° in glass and resist · focus about " + size(FOCUS_AIR) + " (estimate): "
+      numbers: "NA " + NA_AIR + " (chosen for the picture) · cone ±" + HALF_AIR.toFixed(0) + "° in air, ±" + HALF_AIR_IN.toFixed(0) + "° in glass and resist · two-photon focus (the squared intensity at half its peak) about " + size(FOCUS_AIR) + " (estimate): "
         + (FOCUS_AIR.width / FOCUS_HIGH.width).toFixed(1) + " times wider and " + (FOCUS_AIR.length / FOCUS_HIGH.length).toFixed(0) + " times longer than at NA " + NA_HIGH,
       describe: "An air objective of numerical aperture " + NA_AIR + ", far below the cover slip. Its light cone opens " + HALF_AIR.toFixed(0) + " degrees to each side in air and only " + HALF_AIR_IN.toFixed(0) + " degrees inside the glass and the resist. The focus is several times wider and much longer than with the oil objective; nothing limits the height of the pillar." },
   };
@@ -136,11 +136,21 @@
   $("scale-note").textContent = "To scale, with the scale bar. Not to scale: the glowing focus, drawn " + BIG + " times too large, and the brightness of the cone.";
   $("chosen").textContent = "The cover slip is " + SLIP + " µm thick; the picture puts the " + WD + " µm working distance of the oil objective behind it as oil, so the front lens is "
     + (SLIP + WD) + " µm from the focus, as in dip-in use (our reading of the two numbers). Chosen for the picture, not read at a source: the shapes of the objectives, the pillar's width of "
-    + PILLAR + " µm, the size of the drop, and for the air objective its NA of " + NA_AIR + " and its distance of " + AIR_WD / 1000 + " mm. The sizes of the two foci are estimates by the scaling rule of the print lab's model, which is rough at low NA. Left out: the aberrations of a focus that crosses from air into glass and resist.";
+    + PILLAR + " µm, the size of the drop, and for the air objective its NA of " + NA_AIR + " and its distance of " + AIR_WD / 1000 + " mm. The sizes of the two foci are those of the squared intensity at half its peak, which is narrower than the focus of the light itself by about √2 (module 13); they are estimates by the scaling rule of the print lab's model, which is rough at low NA. Left out: the aberrations of a focus that crosses from air into glass and resist.";
 
-  // the job of the link: one upright line, taller than the working distance of the oil objective
-  const SCRIPT = ["% One upright line, 250 µm tall: taller than the working distance of the", "% oil-immersion objective. Run it, read the report, then choose the dip-in objective.",
-    "LaserPower 40", "ScanSpeed 10000", "0 0 0", "0 0 250", "Write"].join("\n");
+  // the job of the link: one upright line, taller than the working distance of the oil objective.
+  // The header says what the print lab would otherwise have to assume or would warn about: the scan
+  // and exposure modes, and InvertZAxis as the configuration of the link needs it (1 for dip-in, 0
+  // for oil immersion; assets/lab/gwl.js).
+  const scriptOf = (name) => {
+    const dip = name === "dip";
+    return ["% One upright line, 250 µm tall: taller than the working distance of the",
+      dip ? "% oil-immersion objective. This job is set up for the dip-in objective: run it and read the report."
+        : "% oil-immersion objective. Run it, read the report, then choose the dip-in objective and write InvertZAxis 1.",
+      "InvertZAxis " + (dip ? 1 : 0) + "     % " + (dip ? "dip-in" : "oil immersion"),
+      "GalvoScanMode", "ContinuousMode",
+      "LaserPower 40", "ScanSpeed 10000", "0 0 0", "0 0 250", "Write"].join("\n");
+  };
   // the address that opens a script in the print lab: #script=<base64url of the UTF-8 text>, as assets/lab/lab.js reads it
   function base64Url(text) {
     const bytes = new TextEncoder().encode(text); let bin = "";
@@ -224,7 +234,7 @@
     reached.textContent = text;
     reached.dataset.height = h;
     numbers.textContent = c.numbers;
-    link.href = "../../lab/index.html#script=" + base64Url(SCRIPT) + "&objective=" + c.objective + "&resist=ip-dip";
+    link.href = "../../lab/index.html#script=" + base64Url(scriptOf(config)) + "&objective=" + c.objective + "&resist=ip-dip";
     link.textContent = "Open a 250 µm tall line in the print lab, with the " + (config === "dip" ? "dip-in" : "oil-immersion") + " objective";
     stage.describe(c.describe + " The slider asks for " + want + " micrometres; " + h + " are written.");
   }
@@ -279,7 +289,7 @@
   });
   choose("oil", true);
   // for the tests of this page
-  window.DLWModule = { stage: stage, choose: (name) => choose(name, true), get config() { return config; }, get shown() { return shown; }, script: SCRIPT,
+  window.DLWModule = { stage: stage, choose: (name) => choose(name, true), get config() { return config; }, get shown() { return shown; }, get script() { return scriptOf(config); },
     data: { naAir: NA_AIR, end: T_CLIMB } };
 })();
 </script>

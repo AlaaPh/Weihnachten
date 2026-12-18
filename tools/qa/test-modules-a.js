@@ -85,6 +85,12 @@ async function checkLab(page, label) {
 }
 // wait until the player shows the script the page asked for
 const playerShows = (page) => page.waitForFunction(() => { const m = window.DLWModule; return m.player && m.player.script === m.script && m.player.job; }, null, { timeout: 30000 });
+// what the developer leaves of a script, computed in the page with the simulator on a grid as fine as the player's
+const develops = (page, script) => page.evaluate(([objective, resist, script]) => {
+  const S = window.PrintSim, job = S.plan(window.GWL.run(script).events, { objective, resist });
+  const f = S.field(job, { box: job.fieldBox, maxCells: 400000, maxSide: 400 }); f.addUntil(Infinity);
+  return S.develop(f).stats;
+}, [OBJECTIVE, RESIST, script]);
 
 /* ------------------------------------------------------------------ layouts and themes --- */
 async function layouts(browser) {
@@ -323,6 +329,21 @@ async function module04(browser) {
   await page.evaluate(() => window.DLWModule.player.setPhase("developed"));
   await page.waitForFunction(() => window.DLWModule.player.developed, null, { timeout: 30000 });
   check("m04: at 20 % nothing is left after development", await page.evaluate(() => window.DLWModule.player.developed.stats.keptVolume === 0));
+  // every line the page calls written must stand on the glass: a line that floats is washed away (module 11)
+  const lost = [];
+  for (let power = Math.ceil((await simOf(45)).win.threshold); power <= 100; power++) {
+    await slide(page, "power", power);
+    const said = await text(page, "note"), d = await develops(page, await page.evaluate(() => window.DLWModule.script));
+    if (/^Below/.test(said) || !(d.keptVolume > 0) || d.washedParts !== 0) lost.push([power, said.slice(0, 20), d]);
+  }
+  check("m04: from the threshold to 100 % the written line stays on the glass after development", lost.length === 0, lost.slice(0, 3));
+  for (const power of [36, 40]) {
+    await slide(page, "power", power); await playerShows(page);
+    await page.evaluate(() => window.DLWModule.player.setPhase("developed"));
+    await page.waitForFunction(() => window.DLWModule.player.developed, null, { timeout: 30000 });
+    check("m04: at " + power + " % the player keeps the line on the glass", await page.evaluate(() => { const s = window.DLWModule.player.developed.stats; return s.keptVolume > 0 && s.washedParts === 0; }), await page.evaluate(() => window.DLWModule.player.developed.stats));
+  }
+  await slide(page, "power", 20); await playerShows(page);
   // Play tells the story again
   await page.click("#stage button[data-play]");
   await page.waitForFunction(() => window.DLWModule.player.playing && window.DLWModule.player.mode === "writing", null, { timeout: 10000 });

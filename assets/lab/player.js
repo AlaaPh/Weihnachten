@@ -844,6 +844,12 @@
       this.solid = solidMaterial(this.stage, this.shared);
     }
 
+    /** A new line of text below the controls: for a page whose sliders change what the picture shows. */
+    setCaption(text) {
+      this.options.caption = text || "";
+      if (this.job) { this._caption(); if (this.P && this.stage && this.stage.webgl) this._key2(); }
+      return this;
+    }
     _caption() {
       const o = this.options, c = this.caption, job = this.job;
       c.textContent = "";

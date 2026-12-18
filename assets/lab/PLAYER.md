@@ -117,6 +117,7 @@ or a selector. If it is a `.animation` box the player fills it; any other elemen
 | `player.load(script, options)` | Replaces the job (GWL text, a `GWL.run` result, a `PrintSim.plan` job or `{ result, job }`) and, if given, any options. Returns a promise of the player. The story starts again in the view `options.phase` names (pass `{ phase: "developed" }` to stay on the finished print). The stage is made anew, so `player.stage` is another object afterwards; the visitor's viewing angle is kept. |
 | `player.play()`, `player.pause()` | Like the button. Play always tells the story: the writing from where it stands (from the start when it had ended), then the development, then it stops. |
 | `player.seek(fraction)` | Jumps to a fraction (0 to 1) of the writing. Returns a promise that resolves when the picture is up to date (the dose field is filled in slices). |
+| `player.setCaption(text)` | Replaces the `caption` line below the controls, at once and for later loads: for a page whose sliders change what the picture shows (module 3: "a voxel hardens" against "nothing hardens"). |
 | `player.setPhase(name)` | `"write"` (the path being written), `"dose"` (the dose surface) or `"developed"`. Returns a promise that resolves when the picture is up to date; for `"developed"` that is when the result is known, while the liquid is still draining on screen. |
 | `player.setView(view, jump)` | `stage.setView`: any of `{ azimuth, elevation, zoom, target, size }`. |
 | `player.on(name, fn)`, `player.off(name, fn)` | Events, see below. |

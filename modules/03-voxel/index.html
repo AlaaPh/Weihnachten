@@ -31,7 +31,7 @@
     received enough <b>dose</b> to polymerize, and that volume depends on how much light you
     put in. With two-photon absorption the dose grows with the <b>square</b> of the laser power
     and in proportion to the exposure time: dose&nbsp;∝&nbsp;P²&nbsp;·&nbsp;t. Doubling the power
-    does as much as four times the exposure time. This simple rule holds best for short exposures; over long ones real resists deviate from it, and so does the resist model behind the picture: the chart shows both. The times here are those of writing: when lines are written, a spot is exposed for well under a millisecond.
+    does as much as four times the exposure time. This simple rule holds best for short exposures; over long ones real resists deviate from it (Yang et al. 2019, in the sources on the home page), and so does the resist model behind the picture: the chart shows both, solid and dashed. On this page the two already differ at the shortest exposure and drift far apart over long ones. How early and how strongly the model bends away from the rule is set by one value chosen for the model, its floor power, and not by a measurement: the gap between the solid and the dashed curves belongs to the model, it is not a measured property of the resist. The line under the picture gives both doses at your setting. The times here are those of writing: when lines are written, a spot is exposed for well under a millisecond.
   </p>
   <p>
     Below a threshold dose <b>nothing hardens at all</b>: the resist there stays liquid and is
@@ -46,17 +46,17 @@
     focused: sideways to about half a wavelength divided by the NA. Along the optical axis the
     focus is longer, because the light arrives from one side only, inside the cone of the
     objective, and not from all directions. The higher the NA, the wider that cone and the less
-    stretched the focus. The solid volume copies the shape: at NA&nbsp;1.4 a voxel is roughly
-    100 to 300&nbsp;nm across but 300 to 900&nbsp;nm long, about 2.5 to 3.5 times longer than wide. The picture is to scale and keeps its scale while you move the sliders, so the voxel
+    stretched the focus. The solid volume copies the shape: at NA&nbsp;1.4 a voxel written with a dose from just above the threshold to about five times the threshold is roughly
+    100 to 300&nbsp;nm across but 300 to 900&nbsp;nm long. The more strongly it is exposed, the more stretched it is: in the model behind the picture about 2.5 to 4 times longer than wide, and the largest voxel of the sliders below the damage limit measures about <span id="largest">0.4 × 1.6&nbsp;µm</span>. That damage limit is a teaching rule of the model: above a fixed laser power it counts the resist as damaged, whatever the exposure time. The picture is to scale and keeps its scale while you move the sliders, so the voxel
     really grows and shrinks; the chart below it gives both sizes against the exposure time.
   </p>
 
   <h2>Key points</h2>
   <ul class="keypoints">
-    <li>A voxel is the solid volume that one exposure hardens; its size follows the dose, which for two-photon absorption is power² × time.</li>
+    <li>A voxel is the solid volume that one exposure hardens; its size follows the dose, which for two-photon absorption is power² × time. The rule holds best for short exposures; over long ones resists deviate from it.</li>
     <li>Below a threshold dose nothing hardens. Above it the voxel grows, but slowly: its width only with the square root of the logarithm of the dose. Its length grows faster.</li>
-    <li>Light comes from one side only, so the focus is longer along the optical axis: the voxel is an ellipsoid, roughly three times longer than wide.</li>
-    <li>At NA 1.4 a voxel measures about 100–300 nm across and 300–900 nm along the axis, drawn to scale in the animation.</li>
+    <li>Light comes from one side only, so the focus is longer along the optical axis: the voxel is an ellipsoid, roughly three times longer than wide, and more stretched the more strongly it is exposed.</li>
+    <li>At NA 1.4 a voxel written near the threshold dose or a few times above it measures about 100–300 nm across and 300–900 nm along the axis, drawn to scale in the animation; strongly over-exposed voxels are larger.</li>
   </ul>
 </main>
 <footer class="site">Task T03 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
@@ -93,6 +93,18 @@
   const ratioOf = (power, us) => model.dotRatio(power, us / 1000);                                        // the model: dose / dose needed
   const simpleOf = (power, us) => model.dotK * Math.pow(power / 100 * model.referencePowerMw, 2) * us * 1e-6;   // dose = P² · t alone
   const sizeOf = (ratio) => optics.voxel(ratio);                                                          // { width, length } in µm, or null
+  const preset = PrintSim.resists[RESIST];                         // the floor power and the damage limit: teaching values of the model
+  const gapAt = (us) => simpleOf(50, us) / ratioOf(50, us);        // how far the rule lies above the model: the same at every power
+  const CAPTION = { hard: "One exposure at rest: the focus does not move, and a single voxel hardens, taller than wide.",
+    none: "One exposure at rest: the focus does not move, and nothing hardens: the dose stays below the threshold.",
+    more: " Dose: the surface on which the dose reaches the threshold, and around it the shell at half the threshold dose." };
+  // the largest voxel the sliders give below the damage limit, for the text
+  (function () {
+    let best = null;
+    for (let power = 0; power <= Math.min(Number(powerSlider.max), preset.damagePercent); power++) { const v = sizeOf(ratioOf(power, T_MAX)); if (v && (!best || v.length > best.length)) best = v; }
+    const span = document.getElementById("largest");
+    if (best && span) span.textContent = best.width.toFixed(1) + " \u00d7 " + best.length.toFixed(1) + "\u00a0µm";
+  })();
 
   function script(power, us, z) {
     return [
@@ -131,7 +143,7 @@
       .marker(20, 0, { name: "dot-length", color: "polymer" })
       .marker(20, 0, { name: "dot-width", color: "white" });
 
-  let player = null, wanted = "", timer = 0, loads = 0;
+  let player = null, wanted = "", timer = 0, loads = 0, caption = "";
   function show(event) {
     const power = Number(powerSlider.value), us = microseconds(Number(timeSlider.value)), animate = !!event;
     const guess = sizeOf(ratioOf(power, us));
@@ -147,7 +159,7 @@
     if (hard) {
       out.sizes.textContent = "dose " + dot.ratio.toFixed(2) + "\u00a0\u00d7 threshold \u00b7 voxel " + nm(dot.width) + " wide, " + nm(dot.length) + " long \u00b7 " + (dot.length / dot.width).toFixed(1) + " times longer than wide";
       out.state.textContent = dot.state === "over"
-        ? "Above the damage limit of the model: at this power the resist is damaged."
+        ? "Above the damage limit of the model: above " + preset.damagePercent + "\u00a0% power it counts the resist as damaged, whatever the exposure time. That is a teaching rule."
         : dot.width < 0.08
           ? "Barely above the threshold: in a real resist a voxel this small is too weak to survive development."
           : "Above the threshold: the resist hardens in the focus.";
@@ -155,7 +167,11 @@
       out.sizes.textContent = "dose " + dot.ratio.toFixed(2) + "\u00a0\u00d7 threshold \u00b7 no voxel";
       out.state.textContent = "Below the threshold: nothing hardens, the resist stays liquid.";
     }
-    out.rule.textContent = "with dose = P\u00b2\u00a0\u00b7\u00a0t alone: " + simple.toFixed(2) + "\u00a0\u00d7 threshold";
+    out.rule.textContent = "with dose = P\u00b2\u00a0\u00b7\u00a0t alone: " + simple.toFixed(2) + "\u00a0\u00d7 threshold, " + (dot.ratio > 0 ? (simple / dot.ratio).toFixed(2) + " times the dose of the model" : "as in the model") + " (the rule gives " +
+      gapAt(T_MIN).toFixed(2) + " times at " + T_MIN + "\u00a0µs, " + gapAt(T_MAX).toFixed(0) + " times at " + T_MAX + "\u00a0µs). The size of this gap is set by the floor power of the model, " +
+      preset.floorPercent + "\u00a0%: chosen for the model, not measured.";
+    caption = (hard ? CAPTION.hard : CAPTION.none) + CAPTION.more;
+    if (player) player.setCaption(caption);
     out.gwl.textContent = text;
     out.link.href = "../../lab/index.html#script=" + toBase64Url(text) + "&objective=" + OBJECTIVE + "&resist=" + RESIST;
     plot.describe("Width and length of the voxel against the exposure time, from " + T_MIN + " to " + T_MAX + " microseconds on a logarithmic axis, at " + power +
@@ -175,11 +191,11 @@
   const made = PrintLab.player(box, {
     script: wanted, objective: OBJECTIVE, resist: RESIST, height: 380, controls: ["play", "time", "views"],
     view: { size: [1.7, 1.9], target: [0, 0, 0.85] },                // one scale for every setting, so that growth is honest
-    caption: "One exposure at rest: the focus does not move, and a single voxel hardens, taller than wide. Dose: the surface on which the dose reaches the threshold, and around it the shell at half the threshold dose.",
+    caption: caption,
   });
   if (box.lastElementChild.classList.contains("pl")) box.prepend(box.lastElementChild);   // the picture first, then the sliders and the chart
   made.then(function (p) {
-    player = p;
+    player = p; p.setCaption(caption);
     const canvas = box.querySelector(".pl canvas");
     const ready = function () { loads++; box.dataset.loads = loads; if (canvas) canvas.setAttribute("aria-describedby", "voxel-state sizes"); };
     p.on("ready", ready); ready();

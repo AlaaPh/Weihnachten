@@ -115,7 +115,7 @@
     const power = Number(powerIn.value), na = Number(naIn.value), p = power / 100;
     const model = modelOf(na), optics = model.optics;
     const ratio = model.dotRatio(power, MS), voxel = ratio >= 1 ? optics.voxel(ratio) : null;
-    return { power, na, p, model, optics, ratio, voxel, threshold: model.dotWindow(MS).threshold,
+    return { power, na, p, model, optics, ratio, voxel, threshold: model.dotWindow(MS).threshold, damage: model.dotWindow(MS).damage,
       half: optics.halfAngle, focusWidth: optics.w0 * Math.sqrt(2 * Math.LN2),          // the intensity at half its peak
       one: Math.round(DOTS * p), two: Math.round(DOTS * p * p * filmSum(optics) / FILM_REF) };
   }
@@ -185,7 +185,7 @@
 
   // the job of the link: five exposures at rising power, two of them below the threshold
   const SCRIPT = ["% Five exposures of 20 µs at rising power, 2 µm apart.", "% Below the threshold power nothing hardens; above it the voxel grows.",
-    "GalvoScanMode", "PulsedMode", "PowerScaling 1.0", "ExposureTime " + MS + "      % in ms: " + MS * 1000 + " µs", "", "var $i = 0", "var $x = 0", "for $i = 0 to 4", "  LaserPower 20 + 10 * $i      % 20, 30, 40, 50, 60 percent", "  set $x = 2 * $i - 4", "  $x 0 0.15", "  Write", "end"].join("\n");
+    "GalvoScanMode", "PulsedMode", "PowerScaling 1.0", "ExposureTime " + MS + "      % in ms: " + MS * 1000 + " µs", "", "var $i = 0", "var $x = 0", "for $i = 0 to 4", "  LaserPower 20 + 10 * $i      % 20, 30, 40, 50, 60 percent", "  set $x = 2 * $i - 4", "  $x 0 0.1      % 0.1 µm above the glass: lower than half the smallest voxel, so every voxel stands on the glass", "  Write", "end"].join("\n");
   function base64Url(text) {                               // as assets/lab/lab.js reads it: base64url of the UTF-8 text
     const bytes = new TextEncoder().encode(text); let bin = "";
     for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
@@ -205,11 +205,11 @@
     const pct = (x) => (x * 100).toFixed(x < 0.1 ? 1 : 0) + "\u00a0%";
     $("absorbed").textContent = "Compared with full power: one-photon absorption " + pct(s.p) + " (it follows the power), two-photon absorption " + pct(s.p * s.p) + " (it follows the power squared). Dots shown: " + s.one + " and " + s.two + ".";
     $("voxel-state").textContent = s.voxel
-      ? "Two photons: the dose in the focus is " + s.ratio.toFixed(2) + " times the threshold. One voxel hardens, " + s.voxel.width.toFixed(2) + " × " + s.voxel.length.toFixed(2) + "\u00a0µm. One photon: absorbed all along the cone, no single spot stands out."
+      ? "Two photons: the dose in the focus is " + s.ratio.toFixed(2) + " times the threshold. One voxel hardens, " + s.voxel.width.toFixed(2) + " × " + s.voxel.length.toFixed(2) + "\u00a0µm." + (s.power > s.damage ? " This is above the damage limit of the model (" + s.damage.toFixed(0) + "\u00a0% power): a real resist would be damaged (module 4)." : "") + " One photon: absorbed all along the cone, no single spot stands out."
       : "Two photons: the dose in the focus is " + s.ratio.toFixed(2) + " times the threshold: below it, so nothing hardens anywhere in the beam.";
     $("numbers").textContent = "NA " + s.na.toFixed(2) + " · cone ±" + s.half.toFixed(0) + "° · focus " + (s.focusWidth * 1000).toFixed(0) + "\u00a0nm wide · threshold power " + s.threshold.toFixed(0) + "\u00a0% for this exposure";
     const d = $("numbers").dataset;
-    d.ratio = s.ratio; d.threshold = s.threshold; d.half = s.half; d.focus = s.focusWidth; d.one = s.one; d.two = s.two;
+    d.ratio = s.ratio; d.threshold = s.threshold; d.damage = s.damage; d.half = s.half; d.focus = s.focusWidth; d.one = s.one; d.two = s.two;
     d.width = s.voxel ? s.voxel.width : 0; d.length = s.voxel ? s.voxel.length : 0;
 
     const plane = planeOf(s.optics);

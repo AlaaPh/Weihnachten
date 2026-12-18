@@ -95,7 +95,7 @@
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const nm = (um) => Math.round(um * 1000) + "\u00a0nm";
   numbers.textContent = "lines " + nm(W) + " wide and " + nm(H) + " tall (the print lab's model: IP-Dip, " + POWER + "\u00a0% power, " + SPEED / 1000 +
-    "\u00a0mm/s) \u00b7 chosen for the picture: film " + nm(FILM) + " thick, liquid layer " + LAYER + "\u00a0µm deep";
+    "\u00a0mm/s) \u00b7 chosen for the picture: film " + nm(FILM) + " thick, liquid layer " + LAYER + "\u00a0µm deep \u00b7 the trench in the positive resist is drawn with the same cross-section: chosen for the picture, a positive resist has its own threshold";
 
   const stage = await Stage3D.create(canvas, {
     size: [2 * SIDE + GAP + 0.4, SIDE, 1.6], target: [0, 0, 0.25], azimuth: 22, elevation: 34, zoom: 1.25,

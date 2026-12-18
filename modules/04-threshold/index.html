@@ -81,6 +81,9 @@
 // values of a teaching model, not of a real print; the caption of the picture says so.
 (function () {
   const OBJECTIVE = "63x", RESIST = "ip-dip", SPEED = 10000;      // µm/s: the reference speed of the resist preset
+  // The focus runs 0.05 µm above the glass: lower than half the height of the thinnest line of this page
+  // (82 nm at 36 %), so every line that hardens stands on the glass and survives the developer.
+  const Z = 0.05;
   const box = document.getElementById("stage");
   const slider = document.getElementById("power");
   const out = { power: document.getElementById("power-val"), note: document.getElementById("note"), numbers: document.getElementById("numbers"),
@@ -97,8 +100,8 @@
       "ScanSpeed " + SPEED,
       "LaserPower " + power,
       "",
-      "-3 0 0.2",
-      "3 0 0.2",
+      "-3 0 " + Z,
+      "3 0 " + Z,
       "Write",
     ].join("\n");
   }
@@ -167,7 +170,7 @@
 
   const made = PrintLab.player(box, {
     script: wanted, objective: OBJECTIVE, resist: RESIST, height: 360, controls: ["play", "time", "views"],
-    caption: "One line, 6 µm long, written just above the glass. Writing: the line with the cross-section its dose gives it. Dose: the surface on which the dose reaches the threshold. Developed: what stays on the glass.",
+    caption: "One line, 6 µm long, written on the glass: the focus runs 0.05 µm above it, so the lowest part of the line lies in the glass. Writing: the line with the cross-section its dose gives it. Dose: the surface on which the dose reaches the threshold. Developed: what stays on the glass.",
   });
   if (box.lastElementChild.classList.contains("pl")) box.prepend(box.lastElementChild);   // the picture first, then the slider and the chart
   made.then(function (p) {

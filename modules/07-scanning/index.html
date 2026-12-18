@@ -40,7 +40,7 @@
       <span id="r-result"></span>
       <span id="r-pace"></span>
     </p>
-    <p class="fineprint" id="fineprint">Distances are to scale, and the light cone has its real half angle of 67°. Not to scale: the written lines and the glowing focus are drawn 2.4&nbsp;µm thick so that they can be seen (a real line is about 0.2&nbsp;µm wide), the glass is far thinner and smaller than a real cover slip, and the cone is far brighter than it is. The times are the job clock of the simulator of the print lab: path length ÷ speed, plus its own allowance for the jumps between the lines.</p>
+    <p class="fineprint" id="fineprint">Distances are to scale, and the light cone has its real half angle of 67°. Not to scale: the written lines and the glowing focus are drawn 2.4&nbsp;µm thick so that they can be seen<span id="fine-line"></span>, the glass is far thinner and smaller than a real cover slip, and the cone is far brighter than it is. The times are the job clock of the simulator of the print lab: path length ÷ speed, plus its own allowance for the jumps between the lines.<span id="fine-power"></span></p>
   </div>
 
   <h2>How it works</h2>
@@ -61,8 +61,9 @@
   <p>
     Real machines therefore combine them: galvo mirrors for x and y, a piezo stage for z and for
     fine corrections, and a motorised stage for travel over millimetres or more. In the animation
-    the pattern is identical in both modes, and so is the scale; what differs is the time, and
-    what moves. Switch to the piezo: the written lines slide away as the stage carries the sample
+    the pattern is identical in both modes, and so is the scale; what differs is the time,
+    what moves, and the laser power: the slow piezo job gets half the power, because its focus
+    stays longer on every spot. Switch to the piezo: the written lines slide away as the stage carries the sample
     under the fixed focus. Then make the pattern larger: its corners leave the writing field of the
     objective, the ring around the optical axis. Out there the focus gets weaker and less sharp.
     The piezo stage still writes them well, because its beam never leaves the axis.
@@ -106,9 +107,10 @@
 
   // ---- the two jobs
   // Galvo coordinates are counted from the optical axis, so the pattern is centred on (0, 0);
-  // piezo coordinates run from 0 to 300 µm, so the same pattern starts in the corner (0, 0).
+  // piezo coordinates run from 0 to 300 µm, so the same pattern is centred on the middle of that
+  // travel, (150, 150): where the picture draws it inside the square of the piezo travel.
   function script(which, size) {
-    const m = MODES[which], shift = which === "galvo" ? " - $size / 2" : "";
+    const m = MODES[which], shift = which === "galvo" ? " - $size / 2" : " + " + RANGE / 2 + " - $size / 2";
     return [
       "% one serpentine of " + LINES + " lines, written with the " + m.name,
       m.command,
@@ -152,7 +154,7 @@
     Object.keys(MODES).forEach(function (which) {
       const job = PrintSim.plan(GWL.run(script(which, size)).events, { objective: OBJECTIVE, resist: RESIST });
       // the path in coordinates counted from the middle of the pattern, whichever way the script counts
-      const off = which === "galvo" ? 0 : -size / 2;
+      const off = which === "galvo" ? 0 : -RANGE / 2;
       out[which] = { job: job, path: job.segments.map((g) => ({ a: [g.a[0] + off, g.a[1] + off], b: [g.b[0] + off, g.b[1] + off], t0: g.t0, t1: g.t1 })) };
     });
     return out;
@@ -203,6 +205,11 @@
     out.dataset.mode = mode;
     out.dataset.inside = size / Math.SQRT2 <= FIELD / 2 ? "yes" : "no";
     $("r-pace").textContent = "On screen the " + MODES[mode].name + " is " + pace(mode) + ".";
+    // the width of a line as the simulator gives it for the job that is shown, and the two powers
+    const first = jobs[mode].job.segments[0];
+    $("fine-line").textContent = first && first.width > 0 ? " (for this " + MODES[mode].name + " job the simulator gives lines " + Math.round(first.width * 1000) + "\u00a0nm wide)" : "";
+    $("fine-power").textContent = " The piezo job uses " + MODES.piezo.power + "\u00a0% laser power instead of " + MODES.galvo.power + "\u00a0%: its focus stays " +
+      Math.round(MODES.galvo.speed / MODES.piezo.speed) + " times longer on every spot.";
     $("lab-link").href = labLink(script(mode, size));
     $("lab-link").textContent = "Open the " + MODES[mode].name + " job in the print lab";
     Object.keys(buttons).forEach((k) => buttons[k].setAttribute("aria-pressed", k === mode ? "true" : "false"));

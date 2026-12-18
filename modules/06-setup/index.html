@@ -333,9 +333,9 @@
 
   // the job of the link: each command with the part that carries it out
   const SCRIPT = ["% One line per part of the setup.", "ContinuousMode", "LaserPower 40        % the AOM lets 40 % of the light pass", "ScanSpeed 10000      % µm/s: the speed of the focus", "",
-    "GalvoScanMode        % the galvo mirrors move the focus", "-10 0 0.2", "10 0 0.2", "Write", "",
-    "PiezoScanMode        % the piezo stage moves the sample: slower", "ScanSpeed 100", "0 2 0.2", "20 2 0.2", "Write", "",
-    "MoveStageX 50        % the motor stage carries the sample on by 50 µm", "GalvoScanMode", "ScanSpeed 10000", "-10 0 0.2", "10 0 0.2", "Write"].join("\n");
+    "GalvoScanMode        % the galvo mirrors move the focus", "-10 0 0.1", "10 0 0.1", "Write", "",
+    "PiezoScanMode        % the piezo stage moves the sample: slower", "ScanSpeed 100", "0 2 0.1", "20 2 0.1", "Write", "",
+    "MoveStageX 50        % the motor stage carries the sample on by 50 µm", "GalvoScanMode", "ScanSpeed 10000", "-10 0 0.1", "10 0 0.1", "Write"].join("\n");
   function base64Url(text) {                               // as assets/lab/lab.js reads it: base64url of the UTF-8 text
     const bytes = new TextEncoder().encode(text); let bin = "";
     for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);

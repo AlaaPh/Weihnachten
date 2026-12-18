@@ -117,6 +117,15 @@ const MODULES = {
         check(w, mode + ": laser-on time of the job is 7 x size / speed", near(j.writeTime, 7 * size / j.first.speed, 1e-9), j.writeTime);
         check(w, mode + ": path length shown = 7 x size", num(await text(page, "r-length")) === Math.round(7 * size) && near(j.length, 7 * size, 1e-6));
         check(w, mode + ": the result sentence names the mode", (await page.evaluate(() => document.getElementById("r-result").dataset.mode)) === mode);
+        // the fine print: the line width is the simulator's for the job that is shown, and the two powers are those of the two scripts
+        const fine = await text(page, "fineprint");
+        check(w, mode + ": the fine print gives the line width of this job as PrintSim does", num((fine.match(/simulator gives lines (\d+)\s*nm wide/) || [])[1]) === Math.round(j.first.width * 1000) && fine.indexOf("for this " + mode + " job") >= 0, fine.slice(150, 330));
+        check(w, mode + ": no line width in the fine print that the simulator did not give", !/a real line is about/.test(fine));
+        if (mode === "piezo") {
+          // the picture draws the pattern in the middle of the square of the piezo travel: the script must write it there
+          const range = await page.evaluate(() => PrintSim.machine.piezoRange);
+          check(w, "piezo: the script writes the pattern in the middle of the piezo travel, where the picture draws it", near((j.first.a[0] + j.first.b[0]) / 2, range / 2, 1e-9) && near(Math.min(j.first.a[0], j.first.b[0]), range / 2 - size / 2, 1e-9) && near(j.first.a[1], range / 2 - size / 2 + size / 14, 1e-9), j.first);
+        }
         if (run.webgl) {
           const said = await page.waitForFunction((mode) => { const s = document.querySelector(".animation .s3d"); return s && s.innerText.indexOf(mode + ":") >= 0; }, mode, { timeout: 8000 }).then(() => true, () => false);
           check(w, mode + ": the status line of the picture says which mode is drawn", said);
@@ -131,6 +140,8 @@ const MODULES = {
       const warns = jobs.galvo.warnings.some((m) => /writing field/.test(m));
       check(w, "\"inside the writing field\" agrees with PrintSim's finding for the galvo job", (inside === "no") === warns, [inside, jobs.galvo.warnings]);
       check(w, "the piezo job stays inside the piezo range (no warning of PrintSim)", jobs.piezo.warnings.length === 0, jobs.piezo.warnings);
+      const powers = (await text(page, "fineprint")).match(/piezo job uses (\d+)\s*% laser power instead of (\d+)\s*%: its focus stays (\d+) times longer/) || [];
+      check(w, "the fine print says that the piezo job runs at another power, with the powers and speeds of the two scripts", +powers[1] === jobs.piezo.first.power && +powers[2] === jobs.galvo.first.power && +powers[3] === Math.round(jobs.galvo.first.speed / jobs.piezo.first.speed) && jobs.piezo.first.power !== jobs.galvo.first.power, powers);
     }
     await named(page, where, "80 µm across", true);          // the name is renewed without WebGL too (the stub keeps it)
   },
