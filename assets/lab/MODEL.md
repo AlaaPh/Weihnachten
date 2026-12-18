@@ -699,7 +699,9 @@ of module 4 and lets it close at high speed: for IP-Dip the threshold power reac
 77 mm/s (with the old rule the window closed at 92 mm/s).
 
 `segment.state` is `"over"` for such a pass (it wins over `"under"`). In the dose field the cells
-that such a pass hardens by itself (an ellipse of its width and height around its path) are marked
+that such a pass hardens by itself (an ellipse of its width and height around its path: for a line
+the contour of its net dose, `segment.width` and `height`; for a point P ≥ 1 / ratio, where dose
+and net dose agree) are marked
 in `field.over`; `develop()` reports their volume as `overVolume`. The polymer is kept in the
 result: it is damaged, not gone.
 
@@ -1089,7 +1091,7 @@ only the line standing on the substrate was left.
 
 ## 15. Tests and measured times
 
-`node tools/lab/test-sim.js` runs 19 groups with node's `assert` and prints one line each:
+`node tools/lab/test-sim.js` runs 21 groups with node's `assert` and prints one line each:
 module 3's Gaussian voxel numbers to the last digit (`optics().gauss`, with its formulas exact up
 to 25 × (voxel) and 11.2 × (line) the threshold); the diffraction focus against an independent
 quadrature written out in the test file (centre field, lEff, aEff, 17 sample points of P and L̃,
@@ -1107,7 +1109,9 @@ line climbing at 30°, a vertical line and a point, the same field however a pas
 played, the corner, the memories, the hatched block); development; the layout of the field;
 incremental adding; the timeline; the writing window and every finding; the report; a point
 exposure played in time and weak passes at one place (the pause table of section 5.3, 15 % in
-one, two or twenty pieces, a path there and back); the timings.
+one, two or twenty pieces, a path there and back); the timings; the damaged cells of a slow
+over-exposed line (the contour of its net dose); the remembered size of a line (equal copies, and
+plan() of a curved 4000-segment helix in milliseconds).
 
 What changed in the tests with version 1.2: the Gaussian reference of 1.1 stays for module 3 and
 `gauss`; a direct quadrature of the Debye integral is new (group 2), and so are the group on the

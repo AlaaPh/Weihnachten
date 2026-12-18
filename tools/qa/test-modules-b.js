@@ -399,6 +399,22 @@ const RUNS = [
   { name: "1280 dark, no WebGL, reduced motion", width: 1280, scheme: "dark", webgl: false, reduced: true },
 ];
 
+// Words on other pages that must agree with the simulator and with data/ (physics and code review of version 1.2):
+// checked in the files, with the simulator loaded in node.
+(function words() {
+  const fs = require("fs"), read = (f) => fs.readFileSync(root + f, "utf8"), Sim = require(root + "assets/lab/sim.js");
+  const f = Sim.model({ objective: "63x", resist: "ip-dip" }).optics.fwhm.squared, aspect = (f.axial / f.lateral).toFixed(1);
+  const gloss = read("modules/17-glossary/index.html"), quiz = read("modules/18-quiz/index.html"), common = read("assets/common.js");
+  const entry = (term) => ((gloss.match(new RegExp('term: "' + term + '", def: "([^"]*)"')) || [])[1] || "");
+  check("words", "glossary, Voxel: the aspect of the simulator's squared focus (" + aspect + ")", entry("Voxel").indexOf("about " + aspect + " times longer") >= 0 && !/2\.5 to 3\.5/.test(entry("Voxel")), entry("Voxel"));
+  check("words", "glossary, Proximity effect: says doses add up only while the resist remembers, and that the print lab's resist forgets", /while the resist still remembers/.test(entry("Proximity effect")) && /forgets too fast/.test(entry("Proximity effect")), entry("Proximity effect"));
+  check("words", "glossary and module 13 (shrinkage): about 10 % in two papers, the two of data/facts.json", /about 10 % in two papers/.test(entry("Shrinkage")) && /about 10 % in two papers/.test(read("modules/12-shrinkage/index.html")) && !/several papers/.test(gloss + read("modules/12-shrinkage/index.html")));
+  check("words", "quiz: the proximity effect needs a resist that still remembers, and the print lab's forgets", /a resist that still remembers one line when the next comes adds these doses up/.test(quiz) && /forgets too fast/.test(quiz));
+  check("words", "the home card of folder 10 no longer says that exposures add up", !/add up and harden more than you intended/.test(common) && /How neighbouring exposures interact, and what the simulator leaves out/.test(common));
+  const m10 = read("modules/10-proximity-dose/index.html"), l = read("assets/lab/lessons.js");
+  check("words", "no unsourced claim that dense patterns need a lower dose or less power", !/may need a lower dose than a\s+single line/.test(m10) && !/close spacing can force a lower dose/.test(m10) && !/dense lattices need less power than single rods/.test(l));
+})();
+
 (async () => {
   const browser = await chromium.launch();
   const names = Object.keys(MODULES).filter((m) => !only.length || only.some((o) => m.indexOf(o) >= 0));

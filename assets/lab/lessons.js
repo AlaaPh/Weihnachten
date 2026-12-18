@@ -965,7 +965,7 @@
         "% the bar on top of them", "-2.5 -1 1.5", "2.5 -1 1.5", "Write", "",
         "% the same bar, alone", "-2.5 1 1.5", "2.5 1 1.5", "Write", ""].join("\n") },
     { id: "helix", title: "A helix", note: "One trajectory of 145 points from sin and cos.", script: null },
-    { id: "block", title: "A solid block: slicing and hatching", note: "Lines 0.2 µm apart in layers 0.3 µm apart, the starting recipe for IP-Dip.",
+    { id: "block", title: "A block: slicing and hatching", note: "Lines 0.2 µm apart in layers 0.3 µm apart, the starting recipe for IP-Dip. In this model, whose resist forgets each line before the next, the lines stand as walls with gaps between them (course module 8).",
       script: ["% a block of 3 x 3 x 1.5 µm, filled with lines (hatching) in layers (slicing)", HEAD + "LaserPower 40          % the starting recipe: 40 % at 10000 µm/s", "ScanSpeed 10000",
         "var $hatch = 0.2         % distance between lines, µm", "var $slice = 0.3         % distance between layers, µm", "var $size = 3", "var $half = $size / 2", "var $lo = -$half",
         "var $y = 0", "var $z = 0", "", "FindInterfaceAt 0.3      % start 0.3 µm inside the glass, so that the block sticks", "",

@@ -124,7 +124,8 @@
   </p>
   <p>
     In the animation the focus writes two lines side by side, as a real print job. The chart cuts
-    across them at the glass surface: the thin red curve is the intensity of one focus, the dose
+    across them at the glass surface: the thin red curve is the intensity of one focus (its shape;
+    it is scaled to meet the dose of a line at the centre), the dose
     of a line follows its square and is narrower, and the filled curve adds up the doses of both
     lines. The magnified cut beside the sliders shows what the resist of the simulator keeps, its
     net dose, across both lines and up from the glass, with the outline of the hardened polymer
@@ -339,7 +340,7 @@
   });
   let s = state(), top = 2;
   plot.band([], { name: "hardened", label: "hardens in the simulator", color: "white" })
-      .curve(s.light, { name: "light", label: "intensity of one focus", short: "intensity", color: "laser", width: 1.2, glow: false, core: false })
+      .curve(s.light, { name: "light", label: "intensity of one focus, scaled to the dose of a line at its centre", short: "intensity", color: "laser", width: 1.2, glow: false, core: false })
       .curve(s.alone, { name: "alone", label: "dose of each line alone", short: "alone", color: "polymer", width: 1.5, glow: false })
       .curve(s.all, { name: "sum", label: "doses of both lines added", short: "sum", color: "dose", fill: true })
       .hline(1, { name: "threshold", label: "threshold" })
