@@ -1,0 +1,212 @@
+{
+ "id": "W3002966041",
+ "title": "Rapid Assembly of Small Materials Building Blocks (Voxels) into Large Functional 3D Metamaterials",
+ "teaches": "Compares 3D printing methods by two numbers: how many voxels per second they print and how small the voxel is, and shows that two-photon printing is fast enough to compete when the focus is moved by galvo mirrors instead of a piezo stage. The authors split the beam into a 3 x 3 focus array with a diffractive element and print a chiral mechanical metamaterial of over 100,000 unit cells. It also explains why multifocus and projection two-photon writing meet power, proximity-effect, field-of-view and stitching limits.",
+ "setup": {
+  "laser": {
+   "value": "Ti:Sa femtosecond laser (Spectra Physics Mai Tai HP), 2.8 W average, 80 MHz, 90 fs, centre 790 nm",
+   "quote": "2.8 W, repetition rate 80 MHz pulse width at laser output 90 fs)."
+  },
+  "objective": {
+   "value": "Zeiss Plan-Apochromat 40x/NA 1.4 oil DIC",
+   "quote": "objective lens (Zeiss Plan-Apochromat 40×/NA1.4 Oil DIC) focusses the beamlets onto a sample in the fashion"
+  },
+  "configuration": {
+   "value": "oil immersion, inverted microscope arrangement",
+   "quote": "objective lens (Zeiss Plan-Apochromat 40×/NA1.4 Oil DIC) focusses the beamlets onto a sample in the fashion"
+  },
+  "resist": {
+   "value": "IP-Dip (Nanoscribe)",
+   "quote": "IP-Dip (Nanoscribe GmbH), while IP-S (Nanoscribe GmbH) has"
+  },
+  "scanning": {
+   "value": "two galvanometric mirrors (Cambridge Technology 6215H, 6 mm) scan the focus array; sample on piezo z-stage and xy table",
+   "quote": "Technology 6215H with 6 mm mirror diameter) are used. We"
+  },
+  "speed": {
+   "value": "focus speed 0.4 mm/s with 9 foci",
+   "quote": "laser foci and a focus speed of 0.4 mm s−1. The structure was"
+  },
+  "hatching_slicing": {
+   "value": "hatching distance 200 nm, slicing distance 500 nm",
+   "quote": "printed using a hatching distance of 200 nm and a slicing dis-"
+  },
+  "power": {
+   "value": "about 3 W out of the laser for 9 foci at 0.4 m/s scanning speed",
+   "quote": "present work was already at around 3 W (out of the laser) for 9"
+  }
+ },
+ "structures": [
+  {
+   "name": "Chiral and achiral cubic mechanical metamaterial",
+   "purpose": "Benchmark: a micropolar mechanical metamaterial that converts axial motion into twist, made from over a hundred thousand unit cells.",
+   "geometry": "Simple cubic crystal of 3D unit cells with lattice constant a; the unit-cell blueprint is taken from ref. [3] (Frenzel et al.); the twist angle parameter delta is 34.8 degrees for the chiral sample and 0 degrees for the achiral one. The 3 x 3 laser focus array has the same period as the lattice constant, so each focus writes one unit cell column.",
+   "dimensions": [
+    {
+     "what": "lattice constant (equals focus spacing)",
+     "value": "80 um",
+     "quote": "3D unit cells with a = 80 µm (which is identical to the focus spacing in"
+    },
+    {
+     "what": "number of unit cells per sample",
+     "value": "30 x 30 x 120 = 108 000",
+     "quote": "two samples contains a total of 30 × 30 × 120 = 108 000 3D unit"
+    },
+    {
+     "what": "sample volume",
+     "value": "2.4 x 2.4 x 9.6 mm3",
+     "quote": "the laser-focus array), thus a volume of 2.4 × 2.4 × 9.6 mm3. The sample"
+    }
+   ],
+   "how_written": "Nine foci in a 3 x 3 array scanned by galvo mirrors, hatching 200 nm, slicing 500 nm, focus speed 0.4 mm/s; about two days including settling times.",
+   "figure": "Fig. 4, Fig. 5"
+  },
+  {
+   "name": "Diffractive optical element for 3 x 3 beam splitting",
+   "purpose": "Splits one laser beam into nine beamlets for parallel writing.",
+   "geometry": "Phase element made of square pixels with 8 height levels, designed with the Gerchberg-Saxton iterative Fourier algorithm, printed itself on a Nanoscribe Photonic Professional GT with stitching artifacts reduced by making the stitching period incommensurable with the DOE period; backside coated with MgF2.",
+   "dimensions": [
+    {
+     "what": "pixel side length, height levels, diameter",
+     "value": "2 um pixels, 8 levels, 6 mm diameter",
+     "quote": "length of 2 µm, 8 different height levels, and has a total diam-"
+    },
+    {
+     "what": "MgF2 antireflection layer",
+     "value": "140 nm",
+     "quote": "with a single 140 nm thick layer of MgF2 to suppress reflection"
+    }
+   ],
+   "how_written": "Printing time 50 h with IP-L at 10 mm/s scan speed and a 63x/NA 1.4 objective; iterated printing to correct level heights for shrinkage and proximity effects.",
+   "figure": "Fig. 3"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "definition",
+   "statement": "The paper defines the voxel size of a non-spherical voxel as the mean of its lateral and axial diameters.",
+   "quote": "the voxel size by the average of lateral and axial voxel diameter.",
+   "where": "Introduction"
+  },
+  {
+   "kind": "speed",
+   "statement": "Cutting the voxel size ten-fold cuts voxel volume 1000-fold, so a scalable technology would need a 1000-fold higher voxel rate to keep the volume rate constant.",
+   "quote": "103 = 1000, the voxel printing rate would need to be increased",
+   "where": "Introduction"
+  },
+  {
+   "kind": "speed",
+   "statement": "The authors' multifocus printer exceeds previous best voxel printing rate by more than a factor of 30.",
+   "quote": "printing rate by more than a factor of 30. As an example that",
+   "where": "Introduction"
+  },
+  {
+   "kind": "result",
+   "statement": "The metamaterial of more than 100 000 unit cells took about two days of total printing time and consists of about 300 billion voxels.",
+   "quote": "about three hundred billion voxels. Previous largest values were",
+   "where": "Introduction"
+  },
+  {
+   "kind": "result",
+   "statement": "The previous largest samples (ref. 3) had around 500 3D unit cells printed with a single focus on a commercial printer in about one day.",
+   "quote": "around five hundred 3D unit cells, printed with commercial tech-",
+   "where": "Introduction"
+  },
+  {
+   "kind": "speed",
+   "statement": "Piezo stage moving the resist gives low voxel rates; motorized galvo mirrors moving the focus give high voxel rates, the highest with resonant galvo mirrors.",
+   "quote": "the focus is fixed. High voxel printing rates can be achieved",
+   "where": "Section 2"
+  },
+  {
+   "kind": "dose",
+   "statement": "For two-photon absorption the product of scan speed and the square of the laser power must stay constant to keep the exposure dose constant.",
+   "quote": "product of scanning speed and the square of the laser power",
+   "where": "Section 2"
+  },
+  {
+   "kind": "optics",
+   "statement": "Splitting one focus into many often loses much power, easily an order of magnitude or more, so each focus may lack power for fast scanning.",
+   "quote": "Unless great care is taken, one can “easily” loose an order of",
+   "where": "Section 2"
+  },
+  {
+   "kind": "optics",
+   "statement": "Typical field of view diameters of the high-NA objective (NA 1.4) are about 400 um; beyond that, exposures must be stitched, and stage translation errors must be much smaller than the voxel size.",
+   "quote": "for numerical apertures of NA = 1.4 are in the range of 400 µm.",
+   "where": "Section 2"
+  },
+  {
+   "kind": "dose",
+   "statement": "Fully parallel projection (temporal focusing) 2PP has a much stronger proximity effect: the axial dose decays only linearly, so nearby planes add up and dense planes merge into a block.",
+   "quote": "ently connected to much more pronounced proximity effects",
+   "where": "Section 2"
+  },
+  {
+   "kind": "optics",
+   "statement": "The DOE splitting into 3 x 3 beamlets is optimized for 790 nm and the beamlets are made intentionally brighter than the zeroth order to account for spectral bandwidth of about 10 nm.",
+   "quote": "pulses, which is on the order of 10 nm in wavelength, the dif-",
+   "where": "Section 3"
+  },
+  {
+   "kind": "speed",
+   "statement": "The AOM that modulates the laser has a minimal rise time of about 285 ns for a 1.2 mm beam.",
+   "quote": "rise time of about 285 ns for 1.2 mm beam diameter. We use",
+   "where": "Section 3"
+  },
+  {
+   "kind": "speed",
+   "statement": "Galvo mirrors are driven at a peak frequency of 2.8 kHz, just under the 2.9 kHz where the electronics cuts off; closed-loop water cooling was needed for long-term operation.",
+   "quote": "slightly below the frequency of 2.9 kHz at which the electronics",
+   "where": "Section 3"
+  },
+  {
+   "kind": "result",
+   "statement": "The sample has about 3 x 10^11 voxels printed at a peak printing rate of 9 x 10^7 voxels per second.",
+   "quote": "3 × 1011 voxels printed with a peak printing rate of 9 × 107",
+   "where": "Fig. 4"
+  },
+  {
+   "kind": "result",
+   "statement": "The metamaterial gives a Laue diffraction pattern at 633 nm with sharp peaks, as expected for a 3D crystal; disorder would broaden them.",
+   "quote": "wave laser at 633 nm wavelength and shown in Figure 4c exhibits",
+   "where": "Section 4"
+  },
+  {
+   "kind": "result",
+   "statement": "Chiral mechanical metamaterials allow twist on axial compression, which is forbidden in ordinary Cauchy elasticity.",
+   "quote": "forbidden on the level of (linear) Cauchy elasticity. For example,",
+   "where": "Section 4"
+  },
+  {
+   "kind": "material",
+   "statement": "IP-Dip was used; IP-S, used in the earlier work, was incompatible with the objective; remaining photoinitiator in IP-Dip gives the yellow color.",
+   "quote": "IP-Dip resist gives rise to the yellow color. One of the samples",
+   "where": "Section 4"
+  },
+  {
+   "kind": "speed",
+   "statement": "Scale-up is limited because laser power per focus must be kept up: about 3 W was already needed from the laser for 9 foci.",
+   "quote": "required laser power will obviously increase proportionally to",
+   "where": "Conclusions"
+  }
+ ],
+ "models": [
+  {
+   "what": "Volume printing rate vs voxel size",
+   "statement": "Volume rate = voxel volume times voxel rate; constant volume rate means voxel rate scales as inverse cube of voxel size.",
+   "quote": "vidual voxel volume and the 3D voxel printing rate equals the"
+  },
+  {
+   "what": "Two-photon dose scaling",
+   "statement": "Dose proportional to (power squared) times exposure time, so scanning speed times power squared is constant for constant dose.",
+   "quote": "product of scanning speed and the square of the laser power"
+  }
+ ],
+ "for_modules": [
+  7,
+  15,
+  6,
+  14
+ ]
+}

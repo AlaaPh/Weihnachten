@@ -1,0 +1,148 @@
+{
+ "id": "W3108499107",
+ "title": "Large characteristic lengths in 3D chiral elastic metamaterials",
+ "teaches": "A chiral mechanical metamaterial turns axial compression into twist, and the twist per strain depends on how many unit cells the sample has. A two-parameter model and micropolar elasticity describe how the maximum sits at a characteristic number of cells, which the cell design sets. The paper also shows how multi-focus DLW prints samples with over 100,000 cells and how small anisotropic shrinkage twists large printed samples.",
+ "setup": {
+  "machine": {
+   "value": "home-built multi-focus multi-photon 3D printer (3 x 3 foci) for large samples; Nanoscribe Photonic Professional GT for smaller samples",
+   "quote": "the same commercial 3D laser printer (Photonic Professional GT,"
+  },
+  "objective": {
+   "value": "multi-focus setup: 40x, NA 1.4 (Carl Zeiss), oil/NA given in text as numerical aperture 1.4; Nanoscribe samples: 25x, NA 0.8",
+   "quote": "numerical aperture of NA = 1.4. With this setup, the total"
+  },
+  "resist": {
+   "value": "IP-Dip (multi-focus samples, axy = 74 um) and IP-S (Nanoscribe samples, axy = 150 um), both Nanoscribe GmbH",
+   "quote": "IP-Dip (Nanoscribe GmbH) and a 40× objective lens (numerical aperture NA ="
+  },
+  "scanning": {
+   "value": "3 x 3 array of foci scanned rapidly, peak velocity 0.4 m/s, about 10^7 voxels per second",
+   "quote": "the laser foci with a peak velocity of 0.4 ms−1, leading to a total"
+  },
+  "hatching_slicing": {
+   "value": "multi-focus printer: hatching 200 nm, slicing 300 nm; Nanoscribe samples: hatching 300 nm, slicing 700 nm",
+   "quote": "200 nm, the slicing distance to 300 nm. We have used the commercial photoresist"
+  }
+ },
+ "structures": [
+  {
+   "name": "Chiral tetragonal metamaterial unit cell",
+   "purpose": "Unit cell of a push-to-twist mechanical metamaterial whose chiral characteristic length reaches about ten unit cells.",
+   "geometry": "Tetragonal cell with lattice constants ax = ay = axy and az = 2/3 axy. A central cubic chiral element (octagonal rings of radii r1 and r2 on the faces, connected by arms tilted by an angle delta against the face diagonal) is joined along z directly to neighbours. In the xy-plane neighbours are linked only by straight red connector arms of length 2c and width dT, whose ends are retracted into the cube by U-shaped parts. Samples are N x N x 3N cells (aspect ratio 2), made as a left-handed block on top of a right-handed block so that the end torque is zero.",
+   "dimensions": [
+    {
+     "what": "lattice constant axy",
+     "value": "74 um or 150 um",
+     "quote": "ax = ay = axy = 74 µm or axy = 150 µm (depending on the fabrication"
+    },
+    {
+     "what": "az",
+     "value": "(2/3) x axy",
+     "quote": "technique) and az = (2/3) × axy is placed on a tetragonal translation lattice."
+    },
+    {
+     "what": "ring radii",
+     "value": "r1/axy = 21.3%, r2/axy = 26.7%",
+     "quote": "21.3%, r2/axy = 26.7%, b/axy = 14.2%, c/axy = 34.2%, d/axy = dT/axy = 4%,"
+    },
+    {
+     "what": "chirality angle",
+     "value": "34.8 degrees (h/axy = 14.2%)",
+     "quote": "h/axy = 14.2%, δ = 34.8°."
+    },
+    {
+     "what": "largest sample",
+     "value": "N = 27, 118,098 unit cells",
+     "quote": "N = 27 sample, which contains a total of 2 × 3 × (27)3 = 118,098"
+    }
+   ],
+   "how_written": "Multi-focus multi-photon printing for N = 3 to 27 (hatching 200 nm, slicing 300 nm); Nanoscribe printer for N = 1 to 6 (hatching 300 nm, slicing 700 nm).",
+   "figure": "Figure 1, Figure 4"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "speed",
+   "statement": "Multi-focus printing reaches a peak rate of about 10^7 voxels per second (printed as 107 in the text).",
+   "quote": "peak printing rate of about 107 voxels s−1, and tight focusing of",
+   "where": "Experiments"
+  },
+  {
+   "kind": "speed",
+   "statement": "Printing the N = 27 sample with more than 10^5 unit cells takes about 30 h.",
+   "quote": "> 105 unit cells, is about 30 h. Obviously, this setup only allows for",
+   "where": "Experiments"
+  },
+  {
+   "kind": "speed",
+   "statement": "Printing the N = 6 sample on the single-focus commercial printer takes about 19 h.",
+   "quote": "this setup, the printing time for the N = 6 sample is about 19 h.",
+   "where": "Experiments"
+  },
+  {
+   "kind": "result",
+   "statement": "The experimental samples exceed previous work by more than two orders of magnitude in number of unit cells (more than 10^5).",
+   "quote": "number of unit cells in the metamaterial >105—which has to be",
+   "where": "Introduction"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "A relative difference of only 1% between axial and lateral shrinkage (10% vs 9.9%) acts like an axial strain and twists samples by up to about 10 degrees.",
+   "quote": "direction was 10% and that in the lateral xy-directions was 9.9%,",
+   "where": "Experiments"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "Shrinkage twist arises because the substrate fixes the sample and the slicing and hatching process makes the polymer locally anisotropic.",
+   "quote": "and hatching procedure in the 3D printing process (see",
+   "where": "Experiments"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "Constituent polymer assumed in the simulations: Young's modulus 2.6 GPa, Poisson's ratio 0.4.",
+   "quote": "constituent material, we use a Young’s modulus of E = 2.6 GPa,",
+   "where": "Microstructure-based simulations"
+  },
+  {
+   "kind": "result",
+   "statement": "The simple model peaks at about 8-12 deg per percent strain, about 4-6 times the 2 deg per percent maximum of the earlier work.",
+   "quote": "twist angle per axial strain around 8–12°/%. This value is about",
+   "where": "Discussion"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "Stacking a left-handed on a right-handed block gives zero total torque, so only the middle twists and no sliding boundary is needed.",
+   "quote": "vice versa. Therefore, the total torque is zero. Thereby, the middle",
+   "where": "Experiments"
+  },
+  {
+   "kind": "definition",
+   "statement": "The twist angle per strain is nonlinear: it grows with compressive strain magnitude, by 50% or more near N = 15, even below 1% strain.",
+   "quote": "However, it becomes quite prominent at",
+   "where": "Discussion"
+  }
+ ],
+ "models": [
+  {
+   "what": "Simple analytical model of macrotwist versus number of unit cells N",
+   "statement": "phi(N) = phi(1) * N * Nc^2 / (N^2 + Nc^2), with Nc^2 = c3/c2; energy W = W1 (compression) + W2 (beam twist, c2 Nx^4/Nz phi^2) + W3 (c3 coupling of cells in the xy-plane), minimized with respect to phi; for N << Nc phi grows proportional to N, maximum at N = Nc, for N >> Nc it falls as 1/N.",
+   "quote": "The behavior of φ(N) is determined by only two parameters. As"
+  },
+  {
+   "what": "Shape of phi(N) versus N",
+   "statement": "phi(N) rises proportional to N for N much smaller than Nc, peaks at N = Nc and decays proportional to 1/N for N much larger than Nc.",
+   "quote": "function φ(N) starts ∝ N for N ≪ Nc, exhibits a maximum at N ="
+  },
+  {
+   "what": "Elastic energy terms",
+   "statement": "Total linear elastic energy W is the sum W1 + W2 + W3 (compression, beam twist, cell coupling).",
+   "quote": "We consider three contributions to the linear elastic energy:"
+  }
+ ],
+ "for_modules": [
+  15,
+  14,
+  12,
+  8
+ ]
+}

@@ -1,0 +1,200 @@
+{
+ "id": "W2492031483",
+ "title": "Spatio-Temporal Proximity Characteristics in 3D μ-Printing via Multi-Photon Absorption",
+ "teaches": "Two foci, one trailing the other by a known distance and delay, are used to measure how a line written earlier widens a line written later next to it. The widening is strong in radical-initiated resists, extends over micrometres and hundreds of milliseconds, and is almost absent in cationic SU-8. The authors explain it by diffusion of radicals or oxygen and give a threshold-plus-diffusion linewidth model. Learners see why writing order, speed and line spacing change feature size.",
+ "setup": {
+  "machine": {
+   "value": "home-built SLM-based DLW setup with a spatial light modulator imaged by a 4-f setup onto the objective pupil",
+   "quote": "The SLM-based DLW setup differs from the conventional DLW setup by the introduction of an"
+  },
+  "laser": {
+   "value": "Ti:Sa laser, Chameleon Ultra 2 (Coherent)",
+   "quote": "the output of a Ti:Sa laser (Chameleon Ultra 2, Coherent Inc., Santa Clara, CA, USA) is guided to overfill the aperture of"
+  },
+  "objective": {
+   "value": "NA 1.4 Plan-ApoChromat DIC (Zeiss)",
+   "quote": "high numerical aperture objective (numerical aperture NA = 1.4, Plan-ApoChromat DIC, Carl Zeiss Microscopy GmbH, Jena, Germany)"
+  },
+  "resist": {
+   "value": "IP-L (liquid, radical), IP-G (gel-like, radical), both Nanoscribe; SU-8 50 (solid, cation-initiated, micro resist technology)",
+   "quote": "The negative-tone photo resists IP-L (radical-initiated, liquid, Nanoscribe GmbH, Eggenstein-Leopoldshafen, Germany)"
+  },
+  "substrate": {
+   "value": "170 um thick round glass, 30 mm diameter, cleaned in acetone and isopropanol ultrasonic baths",
+   "quote": "170 µm thick round glass substrates with a diameter of 30 mm are cleaned in"
+  },
+  "speed": {
+   "value": "100 um/s for most experiments",
+   "quote": "we keep the writing speed constant at v = 100 µm/s and may therefore calculate the delay between the foci"
+  },
+  "power": {
+   "value": "a few milliwatts average, at the entrance pupil of the objective",
+   "quote": "Average powers of the light incident on the entrance pupil of the objective are in the range of a few milliwatts."
+  },
+  "development": {
+   "value": "IP-L: isopropanol 20 min then water; IP-G: AZ-EBR 20 min; SU-8: AZ-EBR 6 min",
+   "quote": "IP-L is developed by immersion of the sample in isopropanol for 20 min and subsequent"
+  },
+  "post": {
+   "value": "SU-8 50 spin-coated 3000 rpm 30 s (40 um), soft bake 6 min 65 C then 15 min 95 C; post-exposure bake 1 min 65 C then 4 min 95 C; IP-G pre-baked 1 h at 100 C",
+   "quote": "SU-8 50 is spin-coated at 3000 rpm for 30 s to yield a 40 µm thick film."
+  },
+  "scanning": {
+   "value": "single-focus or two-focus writing with SLM; delay set by focus offset along the writing direction",
+   "quote": "The two foci are positioned in a way where one focus trails the other along the writing direction by ∆y"
+  }
+ },
+ "structures": [
+  {
+   "name": "Pairs of parallel lines written by two foci",
+   "purpose": "Test pattern to measure how one line widens its neighbour (proximity effect) as a function of spacing and time delay.",
+   "geometry": "Two parallel straight lines are written at the same time by two foci. One focus is offset sideways by dx from the other and trails it along the writing direction by dy, giving a delay dt = dy/v. Lines are written in alternating directions and measured by SEM.",
+   "dimensions": [
+    {
+     "what": "line width of the leading line",
+     "value": "approximately 250 nm",
+     "quote": "the line written by the leading focus measures approximately 250 nm in width."
+    },
+    {
+     "what": "minimum focus separation for separated lines",
+     "value": "approximately 400 nm",
+     "quote": "our method requires a minimum separation ∆x of approximately 400 nm for separated lines"
+    },
+    {
+     "what": "maximum focus separation (optical clipping)",
+     "value": "10 um, corresponding to 100 ms delay",
+     "quote": "does not allow for the separation between the two foci to be larger than 10 µm (corresponding to 100 ms delay)"
+    }
+   ],
+   "how_written": "Two foci from a spatial light modulator write two lines at once at 100 um/s; longer delays use a single focus with waiting time.",
+   "figure": "Figure 1"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "definition",
+   "statement": "The proximity effect means features written close together influence each other: linewidth broadening, small stray connections and bending.",
+   "quote": "Features written in close proximity influence each other, causing undesired effects such as linewidth broadening, tiny sporadic connections and bending",
+   "where": "Introduction"
+  },
+  {
+   "kind": "optics",
+   "statement": "The focal intensity distribution has a FWHM of about 400 nm, yet broadening is seen far beyond this scale in IP-G.",
+   "quote": "scales that extend well beyond what is expected by the focal intensity distribution (FWHM: ≈ 400 nm)",
+   "where": "Section 3.2"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "Broadening rises quickly to a maximum within a few milliseconds and then decays slowly over several hundred milliseconds in IP-G.",
+   "quote": "we notice a quick rise to a maximum value within a few milliseconds (Figure 2b) and a slow decay within several hundreds of milliseconds",
+   "where": "Section 3.2, Fig. 2"
+  },
+  {
+   "kind": "dose",
+   "statement": "The reference power used was about 20 percent above the threshold for two foci 600 nm apart, and the damage threshold was about 100 percent above that reference.",
+   "quote": "but is still well below the damage threshold, which is approximately 100% above the reference power.",
+   "where": "Section 3.2, Fig. 3a"
+  },
+  {
+   "kind": "dose",
+   "statement": "Broadening decreases only slightly when power is raised to 1.5 times the reference, so small power fluctuations barely affect it.",
+   "quote": "We may therefore conclude that small power fluctuations typically observed in DLW only affect b to a negligible extent.",
+   "where": "Section 3.2"
+  },
+  {
+   "kind": "speed",
+   "statement": "Broadening drops at low writing speed and is nearly constant above about 60 um/s up to 500 um/s (the maximum tested, at fixed 20 ms delay).",
+   "quote": "we see a drop of b towards small writing speeds and a rather constant behaviour above ≈ 60 µm/s all the way up to 500 µm/s,",
+   "where": "Section 3.2, Fig. 3b"
+  },
+  {
+   "kind": "speed",
+   "statement": "Galvanometer-based DLW systems reach several tens of millimetres per second, so the diffusion effect does not vanish and later-written features get broader.",
+   "quote": "galvanometer-based DLW systems that typically reach writing speeds of several tens of millimetres per second.",
+   "where": "Section 3.2"
+  },
+  {
+   "kind": "result",
+   "statement": "In the cation-initiated SU-8 50, hardly any broadening was seen on the studied time scales, unlike in the radical-initiated resists.",
+   "quote": "clearly shows that hardly any—if any—broadening is observed for the former on the time",
+   "where": "Section 3.4, Fig. 4d"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "In radical polymerization oxygen quenches excited photoinitiator and inhibits the chain reaction; this oxygen barrier and the crosslinking needed to survive development give a threshold behaviour.",
+   "quote": "lead to a threshold behaviour of the photo resist where only above a certain threshold radical generation rate a solid structure evolves.",
+   "where": "Section 3.1"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "The H+ initiator of SU-8 is much smaller and more mobile than the radicals of radical resists, and oxygen does not influence its reaction.",
+   "quote": "the H+ ion is much smaller than any of the rather complex radicals in radical-based polymerization, and thus more mobile",
+   "where": "Section 3.1"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "The polymerization reaction is assumed to have mostly ended within about 2 ms at 100 um/s writing speed, so later broadening cannot come from the reaction itself.",
+   "quote": "we may safely assume the polymerization reaction to have mostly terminated before about 2 ms",
+   "where": "Section 3.5"
+  },
+  {
+   "kind": "result",
+   "statement": "Heat diffusion is dismissed because the cited temperature rise in ultra-short pulse DLW matters only at very high intensities, while this work used low to moderate ones.",
+   "quote": "the local temperature increase in ultra-short pulse DLW is measured and found to be only relevant when using very high illumination intensities.",
+   "where": "Section 3.5"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "The diffusion models give effective diffusion constants of several tens of square micrometres per second.",
+   "quote": "lead to diffusion constants on the order of several tens of µm2 /s",
+   "where": "Conclusions"
+  },
+  {
+   "kind": "resolution",
+   "statement": "The response reaches several micrometres in space and several hundred milliseconds in time.",
+   "quote": "increases the linewidth on a spatial scale on the order of several micrometers and on a temporal scale of several hundreds of milliseconds.",
+   "where": "Conclusions"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "Repeated identical structures gave broadening values scattering by plus or minus 0.025.",
+   "quote": "(values of b differ ±0.025 across different but identically parallelly written structures)",
+   "where": "Section 3"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "The effective diffusion constant is larger in the liquid IP-L than in gel-like IP-G at large line separations; both approach similar values at small separations.",
+   "quote": "for both the gel-like (IP-G) and the liquid (IP-L) resist the diffusion constant approaches approximately the same value for small line separations",
+   "where": "Section 5, Fig. 6"
+  }
+ ],
+ "models": [
+  {
+   "what": "Threshold model of linewidth for two-photon absorption",
+   "statement": "Radical generation rate R(x) = R0 exp(-4 x^2 / sigma^2) (proportional to squared Gaussian intensity); a solid network forms where R(x) >= Rth; with diffusing radicals or inhibitor adding Rdiff, linewidth w = sqrt(-sigma^2 ln((Rth - Rdiff)/R0)).",
+   "quote": "we may assume that a well crosslinked structure forms anywhere where a certain radical generation rate threshold Rth is exceeded."
+  },
+  {
+   "what": "Broadening ratio from radical diffusion",
+   "statement": "b = wt/wl = sqrt((1 + beta Rdiff,l->t)/(1 + beta Rdiff,t->l)); the radical contributions are integrals over point sources diffusing into half-space with diffusion constant D, with only beta and D as fit constants.",
+   "quote": "if we neglect inhibitor diffusion, in its most simplified form, the broadening b = wt /wl is given by:"
+  },
+  {
+   "what": "Radical concentration from point-source diffusion",
+   "statement": "The momentary radical amount at a position is a sum over point sources on the written line, each spreading as exp(-r^2/(4 D t)) / (4 pi D t)^(3/2)-type kernel, integrated over writing time.",
+   "quote": "the momentary total amount of radicals present at position 1 when the trailing focus passes may be described as the sum over contributions from point sources diffusing into half-space"
+  },
+  {
+   "what": "Oxygen-inhibition variant",
+   "statement": "Inhibitor raises the effective threshold: w = sqrt(-sigma^2 ln((Rth + R_O2)/R0)) with R_O2 proportional to oxygen concentration.",
+   "quote": "The inhibition rate is proportional to the inhibitor concentration and increases the effective threshold rate."
+  }
+ ],
+ "for_modules": [
+  10,
+  4,
+  5,
+  7,
+  13
+ ]
+}

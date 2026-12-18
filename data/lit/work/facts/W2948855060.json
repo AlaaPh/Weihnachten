@@ -1,0 +1,161 @@
+{
+ "id": "W2948855060",
+ "title": "Tailoring the Mechanical Properties of 3D Microstructures Using Visible Light Post-Manufacturing",
+ "teaches": "A DLW resist built around an anthracene-based crosslinker lets the mechanical properties of a finished microstructure be changed afterwards by shining visible light on it. Irradiation forms extra crosslinks by photodimerization, which stiffens and hardens the polymer while the fluorescence fades, so fluorescence can be read as a proxy for stiffness. The paper also shows nanoDMA as a way to measure viscoelastic properties of DLW microstructures and explains why the resist uses the dimer rather than the monomer.",
+ "setup": {
+  "resist": {
+   "value": "anthracene-dimer bifunctional crosslinker (PEG linker, Mn 400 g/mol) with 2 wt% Irgacure 369 and 20 wt% propylene carbonate",
+   "quote": "the resist only contained 2%wt Irgacure 369 as a photoinitiator and 20%wt propylene carbonate"
+  },
+  "post": {
+   "value": "photo-annealing with a 10 W, 415 nm LED for 70 hours",
+   "quote": "the structures were photo-annealed by irradiation with a 10 W 415 nm LED for a total of 70 hours"
+  }
+ },
+ "structures": [
+  {
+   "name": "Test blocks for nanoDMA",
+   "purpose": "Block arrays whose size suits nanoDMA and fluorescence measurements of the photoresponsive resist.",
+   "geometry": "Rectangular blocks, 40 by 40 micrometres in plan and 10 micrometres high, printed as arrays on the substrate; thick enough that the substrate does not affect the indentation and wide enough that edges do not.",
+   "dimensions": [
+    {
+     "what": "block size",
+     "value": "40 µm x 40 µm x 10 µm",
+     "quote": "Arrays of block structures with dimensions of 40 µm x 40 µm x 10 µm"
+    }
+   ],
+   "how_written": "Written by DLW from the anthracene-dimer resist (laser writing parameters not given in the text).",
+   "figure": "Figure 1b"
+  },
+  {
+   "name": "Free-standing structures with 60% dimer",
+   "purpose": "Show that adding PETA as extra crosslinker gives structures that can stand freely.",
+   "geometry": "Microstructures from a resist with 60 wt% anthracene dimer plus pentaerythritol triacrylate; shape only shown in the SEM image.",
+   "dimensions": [],
+   "how_written": "DLW, with PETA raising crosslink density.",
+   "figure": "Figure 1a"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "optics",
+   "statement": "Single-photon absorption scales with optical intensity, two-photon absorption with its square, so polymerization happens only in the focal volume where the squared intensity exceeds the threshold.",
+   "quote": "TPA is proportional to the square of the optical intensity",
+   "where": "Introduction"
+  },
+  {
+   "kind": "resolution",
+   "statement": "The paper states that feature sizes below 100 nm can be reached by DLW (citing other work).",
+   "quote": "In this way, very small feature sizes of less than 100 nm can be achieved",
+   "where": "Introduction"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "The paper says tuning laser power and scan speed changes the mechanical properties of DLW structures only to a limited extent.",
+   "quote": "certainly be tuned by careful adjustment of the writing parameters (i.e. laser power and scan",
+   "where": "Introduction"
+  },
+  {
+   "kind": "material",
+   "statement": "The anthracene monomer was linked to the acrylate through a PEG chain of Mn 400 g/mol, the shortest length that still gave a liquid dimer.",
+   "quote": "a poly(ethylene glycol) (PEG) linker (Mn= 400 g mol-1) was inserted between the functionalities",
+   "where": "Main text"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "The monomer was dimerized in chloroform with a single 10 W LED for 16 hours to full conversion, even though the monomer's extinction coefficient at the 415 nm LED wavelength is only 1% of its maximum at 364 nm.",
+   "quote": "the molar extinction coefficient of the anthracene monomer at this wavelength was merely 1% of its maximum molar extinction coefficient at 364 nm",
+   "where": "Main text"
+  },
+  {
+   "kind": "material",
+   "statement": "Adding the anthracene monomer instead of the dimer to the resist caused frequent microexplosions at the same writing parameters, attributed to its strong absorption of the incoming light and local heating.",
+   "quote": "that contained the anthracene dimer, microexplosions occurred with high frequency",
+   "where": "Main text"
+  },
+  {
+   "kind": "material",
+   "statement": "Adding PETA, a trifunctional acrylate, raises crosslink density and stability; with less anthracene dimer (60 or 80 wt%) the structures are harder and stiffer right after writing and change less on irradiation.",
+   "quote": "The addition of PETA increased the density of crosslinks and thus the stability of the fabricated structures",
+   "where": "Main text"
+  },
+  {
+   "kind": "material",
+   "statement": "The blank reference resist used PEG diacrylate with Mn 700 g/mol in place of the anthracene crosslinker.",
+   "quote": "unfunctionalized PEG diacrylate (PEG-DA) (Mn=700 g mol-1) instead of the anthracene",
+   "where": "Main text"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "Heating the anthracene dimer to 160 degC for 1 h recovered 67% of the monomer's initial absorbance, showing thermal cleavage; the authors suggest cleavage of some dimers during writing, by multiphoton processes or local heating near the focus.",
+   "quote": "After 1 h of heating, 67% of the initial absorbance of the anthracene monomer could be recovered",
+   "where": "Main text, Figure S6"
+  },
+  {
+   "kind": "result",
+   "statement": "Blank PEG-DA samples had less than 1% of the fluorescence of the anthracene samples right after writing; this was taken as the lowest value reachable if all anthracene were dimerized.",
+   "quote": "displayed an average fluorescence intensity of less than 1% of that of the anthracene-containing samples directly after writing",
+   "where": "Main text, Figure 1c"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "Under 415 nm irradiation the average complex modulus E* of the anthracene microstructures rose from 1.50 GPa to 6.46 GPa.",
+   "quote": "The average complex modulus E* of the structures changed from 1.50 GPa to 6.46 GPa",
+   "where": "Figure 1d-f"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "The average hardness H rose from 5.90 MPa to 245 MPa during irradiation.",
+   "quote": "The average hardness H underwent an even larger change, from 5.90 MPa to 245 MPa",
+   "where": "Figure 1d-f"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "The loss factor tan delta fell from 1.50 to 0.04, moving the polymer from viscous-dominated to elastic-dominated behaviour.",
+   "quote": "their loss factor tan δ, going from 1.50 to 0.04",
+   "where": "Figure 1d-f"
+  },
+  {
+   "kind": "definition",
+   "statement": "The paper reads the loss factor as the balance of viscous and elastic character: above 1 the viscous character dominates, below 1 the elastic character dominates.",
+   "quote": "If this ratio is above 1, the viscous character of the material dominates",
+   "where": "Main text"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "Hardness shows an induction period: it changes significantly only after about 20 h of irradiation and then keeps rising strongly.",
+   "quote": "Only after 20 h of irradiation a significant change in H is observed",
+   "where": "Main text"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "Blank PEG-DA samples showed barely any change in mechanical properties on 415 nm irradiation, so the changes in the anthracene samples come from the anthracene groups and not from extra acrylate crosslinks.",
+   "quote": "There was barely any change in the mechanical properties of the blank samples after",
+   "where": "Main text"
+  },
+  {
+   "kind": "result",
+   "statement": "Normalized fluorescence and the normalized mechanical properties are linearly related, so fluorescence can serve as a read-out of mechanical state.",
+   "quote": "In all cases a linear relationship between the changes in these properties is indeed observed",
+   "where": "Figure 2"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "Quasistatic nanoindentation is unreliable for polymers because viscoelastic creep during unloading strongly affects the modulus, which is why nanoDMA was used.",
+   "quote": "will dramatically affect the value determined for the elastic modulus",
+   "where": "Main text"
+  }
+ ],
+ "models": [
+  {
+   "what": "Complex modulus of a viscoelastic material",
+   "statement": "E* combines storage modulus E' and loss modulus E''; E* grows as E' rises and E'' falls. Directly after writing E' < E'', after irradiation E' > E''.",
+   "quote": "The complex modulus E* is a combination of the storage modulus E’ and the loss modulus E’’"
+  }
+ ],
+ "for_modules": [
+  5,
+  14,
+  4
+ ]
+}

@@ -1,0 +1,200 @@
+{
+ "id": "W4281637763",
+ "title": "Towards efficient structure prediction and pre-compensation in multi-photon lithography",
+ "teaches": "The paper builds a quick model of what DLW actually prints: exposure is a Gaussian focus convolved with the design, a threshold gives the exposed region, a second Gaussian spreads cross-linking, and a linear map turns cross-linking into shrinkage. The bulging from proximity effect and the shrinkage from development and drying are the two deviations it targets. Fitting a handful of physical parameters to one measured calibration print lets the target be pre-compensated in one or two further prints instead of five to ten.",
+ "setup": {
+  "machine": {
+   "value": "Photonic Professional GT+ (Nanoscribe)",
+   "quote": "3D printer Photonic Professional GT+ (Nanoscribe GmbH & Co. KG)"
+  },
+  "objective": {
+   "value": "63x, NA 1.4 (Zeiss)",
+   "quote": "a 63x objective (NA = 1.4 – Carl Zeiss Microscopy Deutschland GmbH)"
+  },
+  "scanning": {
+   "value": "galvanometric mirrors lateral, piezo stage axial",
+   "quote": "using galvanometric mirrors for lateral, and a piezo stage for axial positioning."
+  },
+  "speed": {
+   "value": "20,000 um/s",
+   "quote": "a constant writing speed of 20,000 µm/s were used for all structures"
+  },
+  "power": {
+   "value": "roughly 40 mW filling the entrance pupil",
+   "quote": "A constant laser power of roughly 40 mW illuminating"
+  },
+  "resist": {
+   "value": "IP-S (Nanoscribe)",
+   "quote": "were used for all structures, as well as IP-S (Nanoscribe GmbH & Co. KG) as photo resin."
+  },
+  "substrate": {
+   "value": "cleaned and silanized glass",
+   "quote": "printing onto cleaned and silanized glass"
+  },
+  "hatching_slicing": {
+   "value": "slicing distance 0.1 um, hatching distance 0.1 um",
+   "quote": "with a so-called slicing distance of 0.1 µm and each plane into lateral lines with a"
+  },
+  "development": {
+   "value": "20 min PGMEA, 5 min isopropanol, gentle nitrogen drying",
+   "quote": "first, resting for 20 minutes in propylene glycol"
+  }
+ },
+ "structures": [
+  {
+   "name": "Radially chirped topography (CIN)",
+   "purpose": "Resolution calibration measure for optical topography instruments; used here as a test of shrinkage prediction.",
+   "geometry": "A 2.5D height surface with smooth radial waves whose wavelength increases outward, on a 50 um footprint, printed as a height matrix z(x,y).",
+   "dimensions": [
+    {
+     "what": "footprint",
+     "value": "50 um",
+     "quote": "structures from 50 µm of the CIN to 100 µm of the AIR"
+    }
+   ],
+   "how_written": "Surface matrix exported as stl, sliced and hatched in Describe, written unidirectionally along y.",
+   "figure": "Fig. 1, 3, 4"
+  },
+  {
+   "name": "Areal roughness measure (AIR)",
+   "purpose": "Calibration measure for height axis and roughness of measuring instruments.",
+   "geometry": "A 2.5D surface based on an engineering surface with a tailored height distribution giving a linear Abbot curve; 100 um footprint.",
+   "dimensions": [
+    {
+     "what": "footprint",
+     "value": "100 um",
+     "quote": "structures from 50 µm of the CIN to 100 µm of the AIR"
+    }
+   ],
+   "how_written": "Same as CIN.",
+   "figure": "Fig. 3, 5"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "definition",
+   "statement": "The paper models the three main DLW steps as exposure, cross-linking and shrinkage, each approximated by a mathematical operation.",
+   "quote": "exposure of a photo resin, (ii) cross-linking of the resin, and (iii) subsequent shrinkage are approximated",
+   "where": "Abstract"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "For the chirped structure, predicted topography differed 0.46 um rmse from the unmodified print, whereas that print differed 1.49 um rmse from target (abstract wording).",
+   "quote": "print of a radial-symmetrically chirped topography and our predicted topography is only 0.46 µm",
+   "where": "Abstract"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "Two correction loops lowered rmse from 4.04 um to 0.33 um in the best case, 0.72 um after one loop.",
+   "quote": "rmse from 4.04 µm to 0.33 µm by only two correction loops",
+   "where": "Abstract"
+  },
+  {
+   "kind": "material",
+   "statement": "Negative-tone resin is denser polymerized than unpolymerized, so mass conservation requires volume loss; shrinkage grows with degree of polymerization and so with laser intensity.",
+   "quote": "Here, shrinkage depends on the degree of polymerization and thus on the intensity of the laser used for printing.",
+   "where": "Introduction"
+  },
+  {
+   "kind": "material",
+   "statement": "Extra shrinkage during development comes from dissolving unpolymerized monomer and unreacted photoinitiator; capillary forces during drying are named as the most prominent contributor (citing earlier work).",
+   "quote": "capillary effects during the drying process also lead to",
+   "where": "Introduction"
+  },
+  {
+   "kind": "dose",
+   "statement": "Bulging comes from the proximity effect: overlapping voxels along the trajectory locally raise the exposure dose, so a designed flat disc gets a height maximum at its centre.",
+   "quote": "leading to a local heightening of the exposure dose.",
+   "where": "Introduction"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "Bulging and shrinkage together can cause structure deviations up to 30 percent (cited from another work).",
+   "quote": "result in structure deviations of up to 30% [22].",
+   "where": "Introduction"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "Conventional iterative pre-compensation commonly needs five to ten or more print-measure iterations.",
+   "quote": "five to ten (or even more) correction iterations are not uncommon",
+   "where": "Introduction"
+  },
+  {
+   "kind": "statement",
+   "statement": "Spatially adjusting dose requires an intensity value for every coordinate and can add several GB of data for large structures.",
+   "quote": "and can sum up to several additional GB, depending on",
+   "where": "Introduction"
+  },
+  {
+   "kind": "optics",
+   "statement": "The exposing focus is modelled as a 3D Gaussian instead of the true point spread function; default exposure widths are 0.5 um lateral and 1.5 um axial.",
+   "quote": "= 0.5 µm, σzexp = 1.5 µm",
+   "where": "Sec. 4"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "Default cross-linking (radical diffusion) Gaussian width is 7.0 um laterally and axially, and the polymerization threshold default is 50 percent of maximal power.",
+   "quote": "(default value: Pthresh = 50 % of maximal power),",
+   "where": "Sec. 4"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "Default shrinkage factors are kmin 0.7 and kmax 1.0, i.e. the most cross-linked points shrink to 0.7 of height.",
+   "quote": "Typically, our algorithm is initiated with κmax = 1 and κmin = 0.7.",
+   "where": "Sec. 4"
+  },
+  {
+   "kind": "definition",
+   "statement": "Voxel size parameters can be estimated by writing single voxels, and the diffusion range by writing single lines under spatio-temporal control.",
+   "quote": "can be estimated by fabricating and measuring individual voxels",
+   "where": "Sec. 4"
+  },
+  {
+   "kind": "result",
+   "statement": "After fitting, the exposure Gaussian became about 0.41 um lateral and 2.15 um axial, raising the simulated voxel aspect ratio from 1.5 to 5.2; cross-linking widths fell to 4.4-5.7 um.",
+   "quote": "values (σxy = 0.5 µm, σzexp = 1.5 µm) to roughly 0.41 µm and 2.15 µm",
+   "where": "Sec. 5"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "Second-generation correction reduced rmse from 4.044 um to 0.332 um for CIN and from 3.490 um to 0.477 um for AIR.",
+   "quote": "from 4.044 µm to 0.332 µm for CIN and from 3.490 µm to 0.477 µm for AIR",
+   "where": "Sec. 5, Table 1"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "Axial amplification coefficient of the AIR structure deviated by about 23 percent unmodified, 21 percent after first correction and 8 percent after second.",
+   "quote": "deviates by roughly 23%, getting slightly improved to 21% by the first generation correction.",
+   "where": "Sec. 5"
+  },
+  {
+   "kind": "statement",
+   "statement": "The algorithm is limited to 2.5D structures and does not deform vertical edges laterally.",
+   "quote": "fundamentally limited to 2.5D structures right now due to the mathematical working principle",
+   "where": "Summary"
+  }
+ ],
+ "models": [
+  {
+   "what": "Exposure model",
+   "statement": "m_exp = pc_tar convolved with f_foc, a 3D Gaussian focus; binarize m_exp at a threshold to get the exposed point-cloud.",
+   "quote": "The exposure of the resin is then approximated by convolving this Gaussian function"
+  },
+  {
+   "what": "Cross-linking model",
+   "statement": "m_cl = pc_exp convolved with f_cl, a Gaussian of given FWHM representing radical diffusion and cross-linking.",
+   "quote": "calculating the convolution of pcexp with this second Gaussian distribution fcl (x, y, z)"
+  },
+  {
+   "what": "Shrinkage mapping",
+   "statement": "m_s = (kmax - kmin)/(max(m_cl) - min(m_cl)) * m_cl + kmin, then averaged along z and multiplied by the exposed height.",
+   "quote": "a linear mapping operation (equation 3) transfers this cross-linking"
+  }
+ ],
+ "for_modules": [
+  12,
+  10,
+  8,
+  4
+ ]
+}

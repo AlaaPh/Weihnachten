@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Two-photon absorption · Direct laser writing</title>
 <link rel="stylesheet" href="../../assets/style.css">
+<style>
+.duo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:center}
+.duo>div{min-width:0}
+@media (max-width:900px){.duo{grid-template-columns:minmax(0,1fr)}}
+#voxel-state,#absorbed,#local,#numbers,#scale-note{flex-basis:100%}
+#voxel-state{color:var(--ink)}
+#open-lab{font-size:14px;color:#eceef8;text-decoration:none;border-bottom:1px solid #5a63b8;padding-bottom:1px}
+#open-lab:hover{border-color:var(--laser)}
+</style>
 </head>
 <body>
 <header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a><a href="../../board.html">Task board</a></header>
@@ -13,17 +22,27 @@
   <p class="lead">Light passes through the whole cone of the beam &mdash; so why does the resist harden only in the focus? Two photons must arrive at the same moment, and only the focus is crowded enough.</p>
 
   <div class="animation">
-    <canvas id="scene" style="height:360px"></canvas>
+    <div class="duo">
+      <div><canvas id="scene" style="height:min(400px, 92vw)"></canvas></div>
+      <div><canvas id="chart"></canvas></div>
+    </div>
     <div class="controls">
       <button data-play>Pause</button>
-      <label>Laser power <input id="power" type="range" min="10" max="100" value="50"> <output id="power-out">50 %</output></label>
-      <label>Focus width <input id="focus" type="range" min="150" max="800" value="350"> <output id="focus-out">350 nm</output></label>
+      <label>Laser power <input id="power" type="range" min="10" max="100" value="50" step="1"> <span id="power-val">50&nbsp;%</span></label>
+      <label>Numerical aperture <input id="na" type="range" min="0.8" max="1.4" value="1.4" step="0.05"> <span id="na-val">1.40</span></label>
+      <span id="voxel-state" role="status"></span>
+      <span id="absorbed"></span>
+      <span id="local"></span>
+      <span id="numbers"></span>
+      <span id="scale-note"></span>
+      <details style="flex-basis:100%;font-size:13.5px;color:var(--mute)"><summary>What is simplified, and what is chosen for the picture</summary><p id="chosen" style="margin:8px 0 0"></p></details>
+      <a id="open-lab" href="../../lab/index.html">Try five exposures around the threshold in the print lab</a>
     </div>
   </div>
 
   <h2>How it works</h2>
-  <p>A femtosecond laser (about 780&nbsp;nm wavelength, about 100&nbsp;fs pulses) is focused by a high-NA objective (NA about 1.4) into a liquid photoresist. Only in the focus is the light squeezed to a few hundred nanometres. The resist is transparent at 780&nbsp;nm &mdash; one photon cannot trigger the photo-initiator, which needs light of about 390&nbsp;nm. But if two 780&nbsp;nm photons arrive within a femtosecond of each other, together they carry the energy of one 390&nbsp;nm photon, and the molecule can absorb it.</p>
-  <p>That simultaneous arrival is the trick: two-photon absorption grows with the <em>square</em> of the intensity, I&sup2;. Halve the intensity and the effect drops to a quarter. The light power passes every plane of the cone unchanged, so one-photon absorption would happen everywhere the light goes &mdash; that is why a normal ultraviolet laser cannot write freely in 3D. The squaring behaves differently: in the plot, where both curves are scaled to the same height, the I&sup2; curve is far narrower than the I curve and rises only near the focus. The picture is stretched along the beam to make room for the plot: the real cone at NA&nbsp;1.4 opens about 67° to each side. Move the <i>Focus width</i> slider to see the rule behind that: a tighter focus needs a wider cone.</p>
+  <p>A femtosecond laser (about 780&nbsp;nm wavelength, about 100&nbsp;fs pulses) is focused by a high-NA objective (NA about 1.4) into a liquid photoresist. Only in the focus is the light squeezed to a few hundred nanometres. The resist is transparent at 780&nbsp;nm &mdash; one photon cannot trigger the photo-initiator, which needs light of about 390&nbsp;nm. But two 780&nbsp;nm photons absorbed at the same moment together supply the energy of one 390&nbsp;nm photon, and that can excite the molecule. This is a different process from absorbing one ultraviolet photon, with its own rules and its own strength, so the initiators for laser writing are chosen for strong two-photon absorption.</p>
+  <p>That simultaneous arrival is the trick: two-photon absorption grows with the <em>square</em> of the intensity, I&sup2;. Halve the intensity and the effect drops to a quarter. Two things must be kept apart here: the <em>local</em> intensity at one point, and the light a whole plane of the resist absorbs. The light power passes every plane of the cone unchanged, so with one photon every plane absorbs the same total amount. Locally the one-photon intensity is still highest in the focus, where the light is squeezed together, but along the beam it falls off far more slowly than its square. For a single spot that is not yet the problem. It becomes one as soon as many points are written, a layer or a 3D object: the planes above and below collect as much dose in total as the focal plane, and the resist out of focus hardens too. That is why a normal ultraviolet laser cannot write freely in 3D. The squaring behaves differently: the same power squeezed into a smaller spot gives more two-photon absorption. So the plot of what each plane of the resist absorbs is flat for one photon and rises only near the focus for two photons. In the picture every dot stands for a portion of absorbed light: the one-photon dots fill the whole cone inside the resist, the same number in every plane, the two-photon dots crowd into the focus. The line under the picture compares the local intensity on the axis, at a distance from the focus, with its value in the focus. The picture is to scale: the cone at NA&nbsp;1.4 opens about 67° to each side. Move the <i>Numerical aperture</i> slider to see the rule behind that: a tighter focus needs a wider cone.</p>
   <p>
     The resist hardens where it has absorbed enough: above a <b>threshold dose</b>, enough
     initiator molecules have been activated to link the resist into a solid network. With the
@@ -37,162 +56,226 @@
 
   <h2>Key points</h2>
   <ul class="keypoints">
-    <li>The resist is transparent at 780&nbsp;nm; only two photons together give the energy of one 390&nbsp;nm ultraviolet photon.</li>
+    <li>The resist is transparent at 780&nbsp;nm; two photons absorbed together supply the energy of one 390&nbsp;nm ultraviolet photon, in a process with its own rules and strength.</li>
     <li>Two-photon absorption grows with I&sup2; &mdash; strong in the focus, negligible outside it.</li>
-    <li>Every plane of the cone receives the same light power, so one-photon absorption would harden the whole light path.</li>
+    <li>Every plane of the cone absorbs the same total one-photon light. Locally the one-photon intensity still peaks in the focus, but when many points are written the resist above and below the focus collects as much dose as the focus itself.</li>
     <li>Above the threshold, I&sup2; hardens exactly one voxel per focus.</li>
     <li>Typical: about 780&nbsp;nm, about 100&nbsp;fs pulses, NA about 1.4; the voxel is a few hundred nanometres long.</li>
   </ul>
 </main>
 <footer class="site">Task T02 &middot; made by an agent in the workshop &middot; <a href="../../index.html">all modules</a></footer>
 <script src="../../assets/common.js"></script>
+<script src="../../assets/stage3d.js"></script>
+<script src="../../assets/plot.js"></script>
+<script src="../../assets/lab/sim.js"></script>
 <script>
-// --- controls -------------------------------------------------------------
-const powerEl = document.getElementById("power");
-const focusEl = document.getElementById("focus");
-const powerOut = document.getElementById("power-out");
-const focusOut = document.getElementById("focus-out");
-powerEl.addEventListener("input", () => { powerOut.textContent = powerEl.value + " %"; });
-focusEl.addEventListener("input", () => { focusOut.textContent = focusEl.value + " nm"; });
-
-// --- colors: the shared look (re-resolved each frame, so light/dark switches
-// apply at once) plus fixed semantic colors for solid resist and the I² curve.
-const SOLID = "#2ecc71", CURVE2 = "#6c77e8", AXIS = "rgba(124,133,166,.45)";
-
-// --- physics along the beam axis (arbitrary units) --------------------------
-// I(z) = I0 / (1 + ((z - focusY) / zR)^2)  (shape of a focused Gaussian beam).
-// I0 scales with power and 1 / (focus width)^2; zR grows with (focus width)^2.
-const THR = 0.5, VMAX = 1.15;
-
-Anim.loop(document.getElementById("scene"), (ctx, t, w, h) => {
-  const LASER = Anim.color("--laser") || "#ff2e5f";
-  const TEXT = Anim.color("--mute") || "#7c85a6";
-  const P = +powerEl.value, fw = +focusEl.value;
-  const s = fw / 350;                                   // 1 at the default
-  const I0 = 0.75 * (P / 50) / (s * s);                 // peak intensity
-  const zR = 130 * s * s;                               // Rayleigh length
-  const I = z => I0 / (1 + Math.pow((z - 175) / zR, 2));
-  const I2 = z => I(z) * I(z);
-  const solid = I2(175) > THR;
-
-  ctx.textBaseline = "middle";
-  ctx.font = "12px system-ui, sans-serif";
-
-  // --- status line on top
-  ctx.textAlign = "center"; ctx.fillStyle = solid ? SOLID : "#e05577";
-  ctx.fillText(solid
-    ? "I\u00B2 is above the threshold \u2192 one voxel hardens in the focus"
-    : "I\u00B2 stays below the threshold everywhere \u2192 nothing hardens", w / 2, 14);
-
-  // --- geometry (z is shared by the cone and the plot)
-  const cx = 0.24 * w;                                  // beam axis
-  const lensY = 54, focusY = 175, resistTop = 118, resistBot = h - 26;
-  const w0 = Math.min(24, Math.max(3, 8 * s));          // visual waist radius, px: wider focus, wider waist
-  const spread = Math.min(1.1, Math.max(0.16, 0.43 / s)); // a tighter focus needs a wider cone (and the reverse)
-  const env = z => Math.hypot(w0, spread * Math.abs(z - focusY));
-  const zTop = 50, zBot = resistBot;
-
-  // --- left: the cone of light
-  ctx.fillStyle = "rgba(242,201,76,.14)";               // photoresist slab
-  ctx.fillRect(14, resistTop, 0.46 * w - 14, resistBot - resistTop);
-  ctx.strokeStyle = AXIS; ctx.lineWidth = 1;
-  ctx.strokeRect(14, resistTop, 0.46 * w - 14, resistBot - resistTop);
-  ctx.fillStyle = TEXT; ctx.textAlign = "left";
-  ctx.fillText("photoresist", 20, resistBot - 12);
-  ctx.textAlign = "center"; ctx.strokeStyle = TEXT; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.ellipse(cx, lensY - 4, 60, 15, 0, 0, Math.PI); ctx.stroke();
-  ctx.fillStyle = TEXT; ctx.lineWidth = 1;
-  ctx.fillText("objective \u00b7 780 nm laser", cx, lensY - 26);
-  ctx.fillStyle = "rgba(255,46,95,.10)";                // beam envelope
-  ctx.beginPath();
-  for (let z = lensY; z <= resistBot; z += 4) ctx.lineTo(cx - env(z), z);
-  for (let z = resistBot; z >= lensY; z -= 4) ctx.lineTo(cx + env(z), z);
-  ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = "rgba(255,46,95,.45)"; ctx.stroke();
-  ctx.strokeStyle = AXIS;                               // same power through every plane
-  for (const az of [132, 252]) {
-    const r = env(az) + 6;
-    ctx.beginPath(); ctx.moveTo(cx - r, az); ctx.lineTo(cx + r, az); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(cx + r, az); ctx.lineTo(cx + r - 6, az - 3); ctx.lineTo(cx + r - 6, az + 3);
-    ctx.closePath(); ctx.fillStyle = AXIS; ctx.fill();
+// Module 2: one-photon against two-photon absorption, as one 3D scene that is to scale
+// (assets/ENGINE.md), with a chart beside it (assets/PLOT.md). Lengths in micrometres.
+//
+// Two beams are focused from below, through the glass, into the same film of liquid resist, with
+// the same cone and the same focus. Left: light the resist absorbs photon by photon (ultraviolet).
+// Right: 780 nm light, which it absorbs only two photons at a time. Every dot is a portion of
+// absorbed light, drawn at a place chosen at random with the right probability:
+//   one photon:   absorption ∝ I(r, z).  Summed over a plane this is the power: the same in every plane.
+//   two photons:  absorption ∝ I²(r, z). Summed over a plane this is large only where the beam is narrow.
+//
+// Where the numbers come from:
+//   the focus: PrintSim.optics (assets/lab/MODEL.md, section 2.1), the scalar Debye focus of the
+//     objective, computed by the simulator for each NA. The intensity is I = power · sqrt(P) / aEff,
+//     P = optics.pointProfile(r, z) the squared intensity over its peak, aEff the effective area of
+//     the focus; so a plane absorbs ∫ I² dA = power² · ∫ P dA / aEff² by two photons. The plane
+//     integral runs out to the end of the simulator's table (2.1 µm from the axis at NA 1.4): at the
+//     edge of the film that leaves out less than 0.2 % of what the focal plane absorbs. The local
+//     intensity on the axis is sqrt(P(0, z)); the width of the focus is optics.fwhm;
+//   the threshold and the size of the voxel: PrintSim.model(...).dotRatio and optics.voxel for the
+//     resist preset "ip-dip", asked at run time. The threshold power is a teaching value of that model;
+//   A SKETCH: the dots are spread sideways with the Gaussian beam of course module 3
+//     (optics.gauss: w(z)² = w0² · spread(z), widened far from the focus to the cone), because the
+//     simulator's table ends 2.1 µm from the axis and the one-photon cone is wider than that at the
+//     edges of the film; their heights follow the absorption per plane of the diffracted focus;
+//   CHOSEN FOR THE PICTURE: the exposure time of 20 µs (the start value of module 3), the film
+//     thickness of 5 µm, the distance between the two beams, 1500 dots per beam at full power, and
+//     the distance of 1 µm from the focus at which the line on local intensity compares the axis.
+// Simplified, and said on the page: the ultraviolet beam is drawn with the focus of the 780 nm beam
+// (a real 390 nm focus would be half as wide, by λ / (2 NA)), and the absorption is taken as weak,
+// so that the one-photon beam does not get weaker on its way through the film.
+(async function () {
+  const $ = (id) => document.getElementById(id);
+  const OBJECTIVE = PrintSim.objectives["63x"], RESIST = "ip-dip";
+  const N_INDEX = OBJECTIVE.n, NA_REF = OBJECTIVE.na;
+  const MS = 0.02;                                         // exposure time of the one exposure, in ms
+  const FILM = 5, Z0 = FILM / 2, APART = 5.2, DOTS = 1500; // µm, µm, µm, dots per beam at full power
+  const AXIS = 1;                                          // µm: the distance from the focus of the line on local intensity (chosen)
+  const powerIn = $("power"), naIn = $("na");
+  const modelOf = (na) => PrintSim.model({ objective: Object.assign({}, OBJECTIVE, { na: na }), resist: RESIST });
+  // the two-photon absorption of a plane at the distance z from the focal plane, ∫ P dA / aEff²
+  // (Simpson's rule in r, out to the end of the simulator's table)
+  function planeRaw(optics, z) {
+    const R = optics.tableExtent.r, n = 240, h = R / n; let sum = 0;
+    for (let i = 1; i <= n; i++) sum += (i === n ? 1 : i % 2 ? 4 : 2) * optics.pointProfile(i * h, z) * i * h;
+    return (2 * Math.PI * sum * h) / 3 / (optics.aEff * optics.aEff);
   }
-  ctx.fillStyle = TEXT; ctx.textAlign = "center";
-  ctx.fillText("same power through every plane", cx, 268);
-  const T = 1.5, phase = (t % T) / T;                   // femtosecond pulse train
-  for (let k = 0; k < 3; k++) {
-    let ph = phase - k / 3; if (ph < 0) ph += 1;
-    ctx.fillStyle = "rgba(255,122,154,.9)";
-    ctx.beginPath(); ctx.arc(cx, lensY + 8 + ph * (resistBot - lensY - 8), 2.5, 0, Math.PI * 2); ctx.fill();
-  }
-  const glow = Math.exp(-40 * Math.pow(phase - 0.45, 2));  // flash at the focus
-  if (glow > 0.02) {
-    const r = 12 + 26 * glow, g = ctx.createRadialGradient(cx, focusY, 1, cx, focusY, r);
-    g.addColorStop(0, "rgba(138,92,255," + (0.8 * glow).toFixed(3) + ")");
-    g.addColorStop(1, "rgba(138,92,255,0)");
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, focusY, r, 0, Math.PI * 2); ctx.fill();
-  }
-  const span = solid ? zR * Math.sqrt(Math.sqrt(I2(175) / THR) - 1) : 0;  // voxel half-length
-  if (solid) {
-    const vt = Math.max(focusY - span, resistTop), vb = Math.min(focusY + span, resistBot);
-    ctx.fillStyle = SOLID;
-    ctx.fillRect(cx - 3, vt, 6, vb - vt);
-    ctx.fillStyle = TEXT; ctx.textAlign = "left";
-    ctx.fillText("voxel", cx + 8, focusY);
-  }
-  ctx.fillStyle = TEXT; ctx.textAlign = "right";
-  ctx.fillText("focus", cx - env(focusY) - 12, focusY);
-
-  // --- right: the plot along z (values grow to the right, depth grows down).
-  // Both curves are scaled to their own peak (CEO 15:50): then I² is clearly
-  // narrower than I, which is the whole point. The threshold line marks where
-  // the I² curve hardens; off scale when the power cannot reach it.
-  const plX = 0.54 * w + 10, plW = 0.46 * w - 30;
-  const I2pk = I2(175);                                  // peak of I² (arbitrary units)
-  const In = z => I(z) / I0, I2n = z => I2(z) / I2pk;    // normalized curves, peak = 1
-  const thrN = THR / I2pk;                               // threshold on the normalized I² scale
-  const toX = v => plX + v / VMAX * plW;
-  ctx.save();
-  ctx.beginPath(); ctx.rect(plX, 34, plW, zBot - 34); ctx.clip();   // clip plot to its own area
-  ctx.fillStyle = TEXT; ctx.textAlign = "left";
-  ctx.fillText("each curve scaled to its own peak", plX, 26);
-  if (thrN <= VMAX) {                                     // threshold line
-    ctx.setLineDash([5, 4]); ctx.strokeStyle = TEXT;
-    ctx.beginPath(); ctx.moveTo(toX(thrN), 36); ctx.lineTo(toX(thrN), zBot - 2); ctx.stroke();
-    ctx.setLineDash([]);
-  }
-  if (solid) {                                            // hardened band
-    ctx.fillStyle = "rgba(46,204,113,.30)";
-    for (let z = zTop; z <= zBot; z += 2) if (I2n(z) > thrN) ctx.fillRect(toX(thrN), z - 1, toX(I2n(z)) - toX(thrN), 3);
-  }
-  const labelY = [];                            // keep the two curve labels apart
-  for (const [fn, col, isOne] of [[In, LASER, true], [I2n, CURVE2, false]]) {
-    ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath();
-    for (let z = zTop; z <= zBot; z += 2) {
-      const x = Math.min(toX(fn(z)), plX + plW + 40);
-      z === zTop ? ctx.moveTo(x, z) : ctx.lineTo(x, z);
+  // per NA, a table of it over the film (Z_STEPS steps), in units of the focal plane at the
+  // reference NA and full power, and its sum over the film (trapezoid rule)
+  const Z_STEPS = 400, planes = new Map();
+  const REF_PLANE = planeRaw(modelOf(NA_REF).optics, 0);
+  function planeTable(optics) {
+    const key = optics.na.toFixed(4);
+    if (!planes.has(key)) {
+      const v = new Float64Array(Z_STEPS + 1); let sum = 0;
+      for (let i = 0; i <= Z_STEPS; i++) { v[i] = planeRaw(optics, -Z0 + (FILM * i) / Z_STEPS) / REF_PLANE; sum += (i === 0 || i === Z_STEPS ? 0.5 : 1) * v[i]; }
+      planes.set(key, { v: v, film: (sum * FILM) / Z_STEPS });
     }
-    ctx.stroke();
-    let zl = focusY - (isOne ? zR * 1.9 : Math.min(zR * 0.4, span || zR) + 18);
-    zl = Math.max(zTop + 8, Math.min(zl, focusY - 20));             // stay on the visible curve
-    if (labelY.length && Math.abs(zl - labelY[0]) < 18) zl = Math.min(labelY[0] + 18, focusY - 8);
-    labelY.push(zl);
-    ctx.fillStyle = col; ctx.lineWidth = 1;
-    const lab = isOne ? "\u221D I (one-photon)" : "\u221D I\u00B2 (two-photon)";
-    const ax = Math.min(toX(fn(zl)), plX + plW);        // where the drawn curve sits at zl
-    if (ax + ctx.measureText(lab).width + 10 > plX + plW) {
-      ctx.textAlign = "right"; ctx.fillText(lab, ax - 8, zl);        // no room right: draw left
-    } else {
-      ctx.textAlign = "left"; ctx.fillText(lab, ax + 8, zl);
+    return planes.get(key);
+  }
+  const planeOf = (optics) => { const t = planeTable(optics).v; return (z) => {
+    const x = Math.min(Z_STEPS, Math.max(0, ((z + Z0) / FILM) * Z_STEPS)), i = Math.min(Z_STEPS - 1, Math.floor(x));
+    return t[i] + (t[i + 1] - t[i]) * (x - i);
+  }; };
+  const filmSum = (optics) => planeTable(optics).film;
+  const FILM_REF = filmSum(modelOf(NA_REF).optics);
+
+  function state() {
+    const power = Number(powerIn.value), na = Number(naIn.value), p = power / 100;
+    const model = modelOf(na), optics = model.optics;
+    const ratio = model.dotRatio(power, MS), voxel = ratio >= 1 ? optics.voxel(ratio) : null;
+    return { power, na, p, model, optics, ratio, voxel, threshold: model.dotWindow(MS).threshold, damage: model.dotWindow(MS).damage,
+      half: optics.halfAngle, focusWidth: optics.fwhm.intensity.lateral,                // the intensity at half its peak
+      one: Math.round(DOTS * p), two: Math.round(DOTS * p * p * filmSum(optics) / FILM_REF),
+      // on the axis, AXIS µm from the focus: the local intensity and its square, compared with the focus
+      // (the one-photon absorption of a whole plane is the same in every plane)
+      localOne: Math.sqrt(optics.pointProfile(0, AXIS)), localTwo: optics.pointProfile(0, AXIS) };
+  }
+
+  // ---- the chart: what each plane of the film absorbs
+  const plot = Plot.create("#chart", {
+    x: { label: "Distance from the focal plane", short: "From the focal plane", unit: "µm", min: -Z0, max: Z0 },
+    y: { label: "Light absorbed in each plane (1 = full power, focal plane at NA " + NA_REF + ")", short: "Absorbed per plane", min: 0, max: 1.08 },
+    height: 320,
+    label: "What each plane of the resist film absorbs, against its distance from the focal plane. One photon: a flat line, the same in every plane. Two photons: a peak at the focal plane. The line rises with the power, the peak with the power squared.",
+  });
+  plot.curve((x) => 0.5, { name: "one", label: "one photon: the same in every plane", short: "one photon", color: Stage3D.look.accent })
+      .curve((x) => 0.25, { name: "two", label: "two photons: only near the focus", short: "two photons", color: "laser", fill: true });
+
+  // ---- the scene
+  const stage = await Stage3D.create("scene", { size: [21, 8, 6.4], target: [0, 0, 1.8], azimuth: 8, elevation: 10, zoom: 1.1, autoRotate: 3, still: 5,
+    orbit: { minElevation: -20, maxElevation: 70 }, shadows: false,
+    label: "Two laser beams are focused from below into one film of liquid resist." });
+  const THREE = stage.THREE, LOOK = Stage3D.look;
+  stage.substrate({ shape: "slab", size: [21, 8], thickness: 1.2, grid: 1 });
+  stage.resist({ shape: "slab", size: [21, 8], height: FILM });
+  const beamOne = stage.laser({ na: NA_REF, n: N_INDEX, from: "below", length: Z0 + 0.9, beyond: Z0, fade: 0.75, falloff: 0.6, color: "accent", brightness: 1.6 }).focusAt([-APART, 0, Z0]);
+  const beamTwo = stage.laser({ na: NA_REF, n: N_INDEX, from: "below", length: Z0 + 0.9, beyond: Z0, fade: 0.75, falloff: 0.6, brightness: 1.3 }).focusAt([APART, 0, Z0]);
+  const dot = () => new THREE.MeshBasicMaterial({ color: LOOK.resist });
+  const dotsOne = stage.spheres({ size: 0.1, material: dot(), capacity: DOTS, detail: 6 });
+  const dotsTwo = stage.spheres({ size: 0.1, material: dot(), capacity: DOTS, detail: 6 });
+  const solid = stage.mesh(new THREE.SphereGeometry(0.5, 32, 20), "polymer");
+  solid.position.set(APART, 0, Z0);
+  const nameOne = stage.label([-APART, 0, FILM], "", { leader: [-46, -36] }), nameTwo = stage.label([APART, 0, FILM], "", { leader: [46, -36] });
+  function nameBeams() {                                   // short names where the long ones would lie on each other
+    const wide = stage.canvas.clientWidth >= 520;
+    nameOne.set(wide ? "one photon: the same total in every plane" : "one photon"); nameTwo.set(wide ? "two photons: absorbed in the focus only" : "two photons");
+  }
+  nameBeams(); window.addEventListener("resize", nameBeams);
+  const voxelLabel = stage.label([APART, 0, Z0], "voxel", { leader: [40, 8], minWidth: 520 });
+  stage.label([-10.5, 0, FILM * 0.5], "liquid resist", { leader: [-14, 30], minWidth: 520 });
+  stage.label([-APART, 0, -0.7], "ultraviolet light", { minWidth: 420 });
+  stage.label([APART, 0, -0.7], "780 nm light", { minWidth: 420 });
+  stage.label([10.5, 0, -0.6], "glass", { leader: [14, 26], minWidth: 520 });
+
+  // The random numbers of the dots are drawn once, so that a slider moves the dots and does not shuffle them.
+  let seed = 20261217;
+  const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return (seed + 0.5) / 4294967296; };
+  const RND = new Float32Array(DOTS * 2 * 4), HEIGHT = new Float32Array(DOTS * 2);   // HEIGHT: where each dot sits, for the tests
+  for (let i = 0; i < RND.length; i++) RND[i] = random();
+  function place(optics) {
+    const w0 = optics.gauss.w0, plane = planeOf(optics);           // sideways: the Gaussian sketch; heights: the diffracted focus
+    // two photons: the height follows the absorption per plane (a table of its running sum)
+    const STEPS = 400, sums = new Float32Array(STEPS + 1);
+    for (let i = 1; i <= STEPS; i++) sums[i] = sums[i - 1] + plane(-Z0 + (FILM * (i - 0.5)) / STEPS);
+    const heightTwo = (u) => {
+      const want = u * sums[STEPS]; let lo = 0, hi = STEPS;
+      while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (sums[mid] < want) lo = mid; else hi = mid; }
+      return (FILM * (lo + (want - sums[lo]) / (sums[hi] - sums[lo] || 1))) / STEPS;
+    };
+    for (let i = 0; i < DOTS * 2; i++) {
+      const two = i >= DOTS, k = i * 4;
+      const z = two ? heightTwo(RND[k]) : RND[k] * FILM;                        // one photon: every plane alike
+      HEIGHT[i] = z;
+      const w = w0 * Math.sqrt(optics.gauss.spread(z - Z0));
+      const sigma = two ? w / (2 * Math.SQRT2) : w / 2;                         // I² ∝ exp(−4 r²/w²), I ∝ exp(−2 r²/w²)
+      const r = sigma * Math.sqrt(-2 * Math.log(RND[k + 1])), a = 2 * Math.PI * RND[k + 2];
+      (two ? dotsTwo : dotsOne).move(two ? i - DOTS : i, [(two ? APART : -APART) + r * Math.cos(a), r * Math.sin(a), z]);
     }
   }
-  ctx.restore();
-  ctx.strokeStyle = AXIS; ctx.strokeRect(plX, 34, plW, zBot - 34);  // frame over the clip edge
-  ctx.fillStyle = TEXT;
-  if (solid) { ctx.textAlign = "left"; ctx.fillText("threshold", toX(thrN) + 4, zBot + 12); }
-  else { ctx.textAlign = "right"; ctx.fillText("threshold off scale \u2192", plX + plW, zBot + 12); }
-  ctx.save(); ctx.translate(plX - 8, (34 + zBot) / 2); ctx.rotate(Math.PI / 2);
-  ctx.textAlign = "center"; ctx.fillText("depth along the beam \u2192", 0, 0); ctx.restore();
-});
+  for (let i = 0; i < DOTS; i++) { dotsOne.add([0, 0, -9]); dotsTwo.add([0, 0, -9]); }
+
+  // the job of the link: five exposures at rising power, two of them below the threshold
+  const SCRIPT = ["% Five exposures of 20 µs at rising power, 2 µm apart.", "% Below the threshold power nothing hardens; above it the voxel grows.",
+    "GalvoScanMode", "PulsedMode", "PowerScaling 1.0", "ExposureTime " + MS + "      % in ms: " + MS * 1000 + " µs", "", "var $i = 0", "var $x = 0", "for $i = 0 to 4", "  LaserPower 20 + 10 * $i      % 20, 30, 40, 50, 60 percent", "  set $x = 2 * $i - 4", "  $x 0 0.1      % 0.1 µm above the glass: lower than half the smallest voxel, so every voxel stands on the glass", "  Write", "end"].join("\n");
+  function base64Url(text) {                               // as assets/lab/lab.js reads it: base64url of the UTF-8 text
+    const bytes = new TextEncoder().encode(text); let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  $("open-lab").href = "../../lab/index.html#script=" + base64Url(SCRIPT) + "&objective=63x&resist=" + RESIST;
+  $("scale-note").textContent = "To scale, with the scale bar. Not to scale: the brightness of the cones. Every dot is a portion of absorbed light; each beam shows " + DOTS + " dots at full power, so the two numbers of dots cannot be compared with each other.";
+  $("chosen").textContent = "Simplified: the ultraviolet beam is drawn with the same cone and the same focus as the 780 nm beam, so that only the absorption differs (its real focus would be half as wide). The absorption is taken as weak: the one-photon beam does not get weaker on its way through the film. "
+    + "The numbers, the chart and the voxel come from the focus that diffraction gives, as the print lab computes it. The dots are a sketch: they are spread sideways with the Gaussian beam of module 3, widened far from the focal plane to the cone of the objective, and their heights follow the chart. Chosen for the picture: a film " + FILM + " µm thick and one exposure of " + MS * 1000
+    + " µs. The threshold is a teaching value of that model for the resist IP-Dip, not a measured one.";
+
+  let now = null, placedFor = null;
+  function tell(event) {
+    const s = now = state(), animate = !!event;
+    $("power-val").textContent = s.power + "\u00a0%";
+    $("na-val").textContent = s.na.toFixed(2);
+    const pct = (x) => (x * 100).toFixed(x < 0.001 ? 2 : x < 0.1 ? 1 : 0) + "\u00a0%";
+    $("absorbed").textContent = "Compared with full power: one-photon absorption " + pct(s.p) + " (it follows the power), two-photon absorption " + pct(s.p * s.p) + " (it follows the power squared). Dots shown: " + s.one + " and " + s.two + ".";
+    $("voxel-state").textContent = s.voxel
+      ? "Two photons: the dose in the focus is " + s.ratio.toFixed(2) + " times the threshold. One voxel hardens, " + s.voxel.width.toFixed(2) + " × " + s.voxel.length.toFixed(2) + "\u00a0µm." + (s.power > s.damage ? " This is above the damage limit of the model (" + s.damage.toFixed(0) + "\u00a0% power), a teaching value: the model counts the resist as damaged there. Where a real resist is damaged depends on the resist, the machine and the speed (module 4)." : "") + " One photon: every plane absorbs the same total, so it builds up out of focus as soon as many points are written."
+      : "Two photons: the dose in the focus is " + s.ratio.toFixed(2) + " times the threshold: below it, so nothing hardens anywhere in the beam.";
+    $("local").textContent = "On the axis, " + AXIS + "\u00a0µm from the focus (a distance chosen for this line), the local intensity is " + pct(s.localOne) + " of its value in the focus, its square " + pct(s.localTwo)
+      + ". Summed over the whole plane, the one-photon absorption there is the same as in the focal plane (the flat line of the chart).";
+    $("numbers").textContent = "NA " + s.na.toFixed(2) + " · cone ±" + s.half.toFixed(0) + "° · focus " + (s.focusWidth * 1000).toFixed(0) + "\u00a0nm wide · threshold power " + s.threshold.toFixed(0) + "\u00a0% for this exposure";
+    const d = $("numbers").dataset;
+    d.localOne = s.localOne; d.localTwo = s.localTwo; d.ratio = s.ratio; d.threshold = s.threshold; d.damage = s.damage; d.half = s.half; d.focus = s.focusWidth; d.one = s.one; d.two = s.two;
+    d.width = s.voxel ? s.voxel.width : 0; d.length = s.voxel ? s.voxel.length : 0;
+
+    const plane = planeOf(s.optics);
+    plot.set("one", (x) => s.p, { animate }).set("two", (x) => s.p * s.p * plane(x), { animate });
+
+    if (placedFor !== s.na) {
+      placedFor = s.na;
+      place(s.optics);
+      const tall = s.optics.voxel(2);                       // the squared focus at half its peak: the shape of the glow
+      beamOne.set({ na: s.na, voxel: [s.optics.fwhm.intensity.lateral, s.optics.fwhm.intensity.axial] });   // the intensity at half its peak
+      beamTwo.set({ na: s.na, voxel: [tall.width, tall.length] });
+    }
+    beamOne.setPower(s.p); beamTwo.setPower(s.p);
+    solid.visible = !!s.voxel;
+    if (s.voxel) solid.scale.set(s.voxel.width, s.voxel.width, s.voxel.length);
+    voxelLabel.show(!!s.voxel);
+    stage.describe("Two laser beams are focused from below, through glass, into one film of liquid resist, each in a cone of " + s.half.toFixed(0) + " degrees to each side. "
+      + "Dots mark where light is absorbed. Left, one photon at a time: " + s.one + " dots, spread evenly over the whole cone inside the film. "
+      + "Right, two photons at a time: " + s.two + " dots, crowded into the focus. "
+      + (s.voxel ? "In the right focus one voxel has hardened, " + s.voxel.width.toFixed(2) + " by " + s.voxel.length.toFixed(2) + " micrometres." : "Nothing has hardened: the dose stays below the threshold."));
+    stage.invalidate();
+  }
+  [powerIn, naIn].forEach((input) => input.addEventListener("input", (e) => { tell(e); stage.setTime(T_EXPOSE); }));
+
+  const T_EXPOSE = 5, T_HOLD = 4;                           // seconds: the dots appear during the exposure, then stay
+  stage.onFrame((t) => {
+    const u = Math.min(1, (t % (T_EXPOSE + T_HOLD)) / T_EXPOSE), s = now;
+    dotsOne.setProgress(s.one * u); dotsTwo.setProgress(s.two * u);
+    const hard = !!s.voxel && u >= 1;                       // the voxel is there when the exposure is over
+    if (s.voxel) { solid.visible = hard; voxelLabel.show(hard); }
+    stage.status(u < 1 ? "exposing · absorbed light adds up" : s.voxel ? "exposed · one voxel has hardened in the two-photon focus" : "exposed · below the threshold: nothing hardens", u < 1 ? "laser" : "resist");
+  });
+  tell();
+  window.DLWModule = { stage: stage, plot: plot, script: SCRIPT, get state() { return now; }, get shown() { return { one: dotsOne.mesh ? dotsOne.mesh.count : 0, two: dotsTwo.mesh ? dotsTwo.mesh.count : 0, voxel: !!solid.visible }; },
+    heights: () => ({ one: Array.from(HEIGHT.subarray(0, now.one)), two: Array.from(HEIGHT.subarray(DOTS, DOTS + now.two)) }),
+    data: { film: FILM, focusHeight: Z0, ms: MS, dots: DOTS, resist: RESIST, n: N_INDEX, end: T_EXPOSE, axis: AXIS } };
+})();
 </script>
 </body>
 </html>

@@ -1,0 +1,55 @@
+{
+"id": "W4321185906",
+"title": "Initiator-free photo-crosslinkable cellulose-based resists for fabricating submicron patterns via direct laser writing",
+"teaches": "A photoresist for two-photon DLW does not have to contain a photoinitiator: cellulose diacetate carrying both thiol and alkene or methacrylate groups crosslinks by thiol-ene chemistry when exposed. The paper shows how solvent volatility and resist concentration (viscosity) decide whether a resist is usable during hours-long prints, and gives a full writing and development recipe. It also shows the trade-off between resist chemistries, with line widths near 230 nm but poor quality in complex 3D structures.",
+"setup": {
+ "machine": {"value": "Nanoscribe Photonic Professional GT", "quote": "The structures are fabricated with a Photonic Professional GT (Nanoscribe GmbH, Germany) using"},
+ "laser": {"value": "780 nm; 57.8 mW corresponds to 100 % power", "quote": "a wavelength of 780 nm with a laser power of 57.8 mW (= 100%)."},
+ "objective": {"value": "63x, NA 1.4, oil immersion (Immersol 518F)", "quote": "objective (63×, NA = 1.4) and the bottom of the substrate."},
+ "configuration": {"value": "oil immersion, beam focused into the resist through the substrate; resist sandwiched between two coverslips", "quote": "The laser beam is focused into the resist through the substrate, applying a drop of immersion oil"},
+ "resist": {"value": "CDA-SH 4-pentenoate (100 to 140 g/l in DMF) or CDA-SH methacrylate (about 50 g/l in DMF); cellulose diacetate with thiol and olefinic or methacrylic groups, no photoinitiator", "quote": "Therefore, we modify CDA with different function- alities (methacrylate, 4-pentenoate, thiol moiety) resulting in two derivatives, CDA-SH methacrylate and CDA-SH 4-pentenoate."},
+ "substrate": {"value": "170 um glass coverslip coated with a thin aluminium oxide layer by atomic layer deposition", "quote": "Coating the top side of the substrate with a thin layer of aluminum oxide using atomic layer deposition"},
+ "speed": {"value": "100 um/s (4-pentenoate, 100 % power); 20 um/s (methacrylate, 80 % lines, 40 % grid)", "quote": "A writing speed of 100 µm/s and 100% laser power is used in both cases."},
+ "power": {"value": "100 % (57.8 mW) for 4-pentenoate; 80 % and 40 % for methacrylate", "quote": "A writing speed of 20 µm/s is used in both cases as well as a laser power of 80% (c) and"},
+ "development": {"value": "4-pentenoate: acetone 30 min then isopropanol 10 min; methacrylate: DMF 10 min, acetone 75 min, isopropanol 5 min", "quote": "methacrylate based resists the developing routine consists of a 10 min bath in DMF followed by 75 min in acetone and 5 min in isopropyl."},
+ "post": {"value": "blow dry with nitrogen", "quote": "Finally the samples are carefully blown dry using a nitrogen pistol."}
+},
+"structures": [
+ {"name": "2D line patterns", "purpose": "Show the minimum feature size of the initiator-free cellulose resist.",
+  "geometry": "Single written lines (a line array) on the substrate, one voxel wide; feature widths about 220 to 230 nm.",
+  "dimensions": [
+   {"what": "line width, 4-pentenoate resist", "value": "down to 230 nm", "quote": "While two-dimensional structures (see Fig. 4a) with feature size down to 230 nm can be readily fabricated,"},
+   {"what": "line width, methacrylate resist", "value": "about 220 nm", "quote": "sharper while a similar feature size of around 220 nm is achieved."}
+  ],
+  "how_written": "Single-pass lines, 100 um/s at 100 % power (4-pentenoate) or 20 um/s at 80 % (methacrylate).",
+  "figure": "Fig. 4a, 4c"},
+ {"name": "Four-layer woodpile", "purpose": "Test three-dimensional capability of the 4-pentenoate resist.",
+  "geometry": "A stack of four layers of parallel lines, each layer rotated against the one below (woodpile); the general shape is visible but random bulges appear on the lines.",
+  "dimensions": [],
+  "how_written": "Written at 100 um/s and 100 % laser power.",
+  "figure": "Fig. 4b"},
+ {"name": "Four-layer grid", "purpose": "Test simple 3D structure with the methacrylate resist.",
+  "geometry": "A grid of crossing lines in four layers; some upper lines already bridge the lines below; viewed from 45 degrees in the figure.",
+  "dimensions": [
+   {"what": "line width in simple 3D structures", "value": "around 230 nm", "quote": "also for simple three-dimensional structures line widths of around 230 nm are obtained."}
+  ],
+  "how_written": "20 um/s at 40 % laser power.",
+  "figure": "Fig. 4d"}
+],
+"facts": [
+ {"kind": "material", "statement": "Without an initiator, DLW works through thiol-ene crosslinking; the paper argues initiators can degrade (yellowing), migrate out of the voxel, and be toxic and costly.", "quote": "of the laser [3], which might cause undesired polymerization of the surrounding resist.", "where": "Introduction"},
+ {"kind": "material", "statement": "Thiol-ene reactions are not susceptible to oxygen inhibition and need low radical concentrations.", "quote": "are not susceptible to oxygen inhibition and require low radical concentrations for photochemical ini-", "where": "Introduction"},
+ {"kind": "material", "statement": "The degree of substitution of olefinic groups and of thiol groups is 0.2 in both derivatives, giving about equal amounts of the two functionalities.", "quote": "is determined to 0.2 for methacrylic groups as well as for 4-pentenoate groups.", "where": "Section 3.1"},
+ {"kind": "material", "statement": "Resist shelf life after mixing is about one day (spontaneous thermal polymerization afterwards); frozen derivatives keep months.", "quote": "is about one day, hence they are applied for DLW within the same day.", "where": "Section 2.2"},
+ {"kind": "material", "statement": "Volatile solvents (acetone, chloroform) are rejected because prints take hours and resist properties must stay constant; DMF and DMSO are barely volatile and give a stable system.", "quote": "both capable to dissolve the cellulose derivatives are discarded as solvents for a DLW-suitable resist since", "where": "Section 3.2"},
+ {"kind": "material", "statement": "DMSO attacks already polymerized structures, DMF does not, so DMF is the solvent of choice.", "quote": "to DMSO shows a degeneration of the structures revealing that DMSO attacks the polymer.", "where": "Section 3.2"},
+ {"kind": "material", "statement": "Too little cellulose makes an inviscid resist that flows and limits height; too much makes a viscous resist that traps bubbles; viscosity also affects radical diffusion and resolution.", "quote": "viscosity also has impact on the diffusion of the radicals influencing the achievable resolution and feature", "where": "Section 3.2"},
+ {"kind": "material", "statement": "Good concentration for CDA-SH 4-pentenoate is 100 to 140 g/l in DMF, for CDA-SH methacrylate about 50 g/l.", "quote": "and 140 g/l are a good trade-off with respect to handling of the resist as well as enabling the fabrication", "where": "Section 3.2"},
+ {"kind": "resolution", "statement": "Smallest lines are about 230 nm, about half the previous state of the art for cellulose-based resists as the authors cite.", "quote": "This remarkably small feature size is only about the half of the feature size,", "where": "Section 3.2"},
+ {"kind": "result", "statement": "Methacrylate resist gives sharper 2D lines than 4-pentenoate, but in complex 3D it forms unwanted filaments between close features and overgrows with a polymer film.", "quote": "since the resist tends to form small, unintended filaments between features in close prox-", "where": "Section 3.2"},
+ {"kind": "kinetics", "statement": "UV crosslinking of the resist (50 mg derivative in 500 uL acetone) used 254 and 365 nm light for 20 min at 5 cm distance from an 8 W lamp.", "quote": "The photoresist is irradiated with wavelengths of 254 nm and 365 nm for 20 minutes whereas", "where": "Section 2.1.3"},
+ {"kind": "definition", "statement": "To remove undissolved particles resists are centrifuged for 20 minutes before DLW.", "quote": "separated for 20 minutes in a centrifuge", "where": "Section 2.2"}
+],
+"models": [],
+"for_modules": [5, 11, 13, 14]
+}

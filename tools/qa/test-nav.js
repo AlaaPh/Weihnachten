@@ -1,6 +1,6 @@
-// The navigation with all five parts switched on (a scratch copy of the frame), at several widths.
+// The navigation with all five parts switched on, on the real pages, at several widths.
 const { chromium } = require('playwright');
-const base = 'file://' + __dirname + '/navtest/';
+const base = 'file://' + require('path').resolve(__dirname, '../..') + '/';
 (async () => {
   const b = await chromium.launch();
   let bad = 0;
@@ -29,7 +29,46 @@ const base = 'file://' + __dirname + '/navtest/';
       await ctx.close();
     }
   }
-  console.log(bad ? bad + ' problems' : 'navigation with five parts: no problems');
+  // The order of the course (owner's decision F9, 2026-12-18): Safety is module 7, right after the
+  // setup; the folders keep their names, so 07-scanning is module 8 and 15-stitching module 16.
+  // The rail, the crumb, previous/next, the footer and the home page's course list must follow it.
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } });
+  const want = [
+    ['06-setup', '06', 'Chapter 2', '05-photoresists', '16-safety'],
+    ['16-safety', '07', 'Chapter 2', '06-setup', '07-scanning'],
+    ['07-scanning', '08', 'Chapter 3', '16-safety', '08-slicing-hatching'],
+    ['15-stitching', '16', 'Chapter 5', '14-structures', '17-glossary'],
+    ['17-glossary', '17', 'Chapter 6', '15-stitching', '18-quiz'],
+  ];
+  for (const [folder, label, chapter, prev, next] of want) {
+    const p = await ctx.newPage();
+    const errs = [];
+    p.on('pageerror', e => errs.push(String(e)));
+    await p.goto(base + 'modules/' + folder + '/index.html');
+    const r = await p.evaluate(() => ({
+      rail: document.querySelector('.rail-label').textContent, crumb: document.querySelector('.crumb').textContent,
+      current: document.querySelector('.rail a[aria-current="page"]').getAttribute('aria-label'),
+      prev: (document.querySelector('.module-nav a.prev') || { href: '' }).href, next: document.querySelector('.module-nav a.next').href,
+      footer: document.querySelector('footer.site').textContent }));
+    const good = r.rail === 'Module ' + label + ' of 18' && r.crumb.startsWith(chapter + ' ·') && r.current.startsWith('Module ' + Number(label) + ':') &&
+      r.prev.includes('/modules/' + prev + '/') && r.next.includes('/modules/' + next + '/') && r.footer.startsWith('Module ' + Number(label) + ' of 18') && !errs.length;
+    if (!good) bad++;
+    console.log((good ? 'ok      ' : 'PROBLEM ') + 'order: ' + folder.padEnd(16) + ' ' + r.rail + ' | ' + r.crumb + ' | prev ' + r.prev.split('/modules/')[1] + ' | next ' + r.next.split('/modules/')[1] + (errs.length ? ' | ' + errs : ''));
+    await p.close();
+  }
+  {
+    const p = await ctx.newPage();
+    await p.goto(base + 'index.html');
+    const list = await p.evaluate(() => Array.from(document.querySelectorAll('#chapters .chapter')).map(c => Array.from(c.querySelectorAll('a.mod')).map(a => a.querySelector('.no').textContent + ' ' + a.href.split('/modules/')[1].split('/')[0])));
+    const flat = [].concat(...list);
+    const good = list.length === 6 && list[1].join() === '04 04-threshold,05 05-photoresists,06 06-setup,07 16-safety' && list[2][0] === '08 07-scanning' && list[5].join() === '17 17-glossary,18 18-quiz' &&
+      flat.length === 18 && flat.every((s, i) => s.startsWith(String(i + 1).padStart(2, '0') + ' '));
+    if (!good) bad++;
+    console.log((good ? 'ok      ' : 'PROBLEM ') + 'order: home page course list ' + list.map(c => c.map(s => s.split(' ')[0]).join(',')).join(' | ') + ' (chapter 2: ' + list[1].map(s => s.split(' ')[1]).join(', ') + ')');
+    await p.close();
+  }
+  await ctx.close();
+  console.log(bad ? bad + ' problems' : 'navigation with five parts and the course order: no problems');
   await b.close();
   process.exit(bad ? 1 : 0);
 })();

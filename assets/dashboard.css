@@ -1,0 +1,154 @@
+/* The data page (dashboard/index.html). It stands on assets/style.css and on assets/library.css
+   (the same bar, chips, notes and counts as the library, so the two pages feel like one) and adds
+   the views of the data: tabs, the recipe table, cards, groups of statements, calculators.
+   The script is assets/dashboard.js. */
+
+.dash-hint{font-weight:400;color:var(--mute)}
+.dash-nmark{display:inline-block;padding:0 6px;border:1px dashed color-mix(in srgb,var(--mute) 60%,transparent);border-radius:999px;font:400 11px/1.5 var(--mono);color:var(--mute);white-space:nowrap;vertical-align:1px}
+.dash-how{max-width:82ch;margin:18px 0 14px;font-size:15px;line-height:1.55;color:var(--mute);text-wrap:pretty}
+.dash-browse{margin-top:40px;scroll-margin-top:calc(var(--lib-top) + 6px)}
+
+/* ---------- the tabs: one view at a time ---------- */
+.dash-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1*var(--gutter));padding:4px var(--gutter) 12px}
+.dash-tabs::-webkit-scrollbar{display:none}
+.dash-tabs a{flex:none;display:inline-flex;gap:8px;align-items:baseline;padding:8px 16px;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;font-size:15px;font-weight:500;line-height:1.3;white-space:nowrap}
+.dash-tabs a:hover{border-color:var(--laser);color:var(--ink)}
+.dash-tabs a[aria-current]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.dash-tabs .n{font:400 12.5px var(--mono);opacity:.7}
+
+/* ---------- the bar and the filters (the bar itself is the library's) ---------- */
+.dash-filters{display:none;padding:16px 0 4px;border-bottom:1px solid var(--line)}
+.dash-filters[data-open]{display:block}
+.dash-filters fieldset{margin:0 0 14px;padding:0;border:0}
+.dash-filters legend{padding:0;margin:0 0 8px;font:500 13.5px/1.4 var(--mono);color:var(--mute)}
+.dash-filters .lib-check{margin:0}
+.dash-filters #reset{margin:0 0 14px}
+@media (min-width:980px){
+  .dash-filters,.dash-filters[data-open]{display:block}
+  .dash-bar #filters-toggle{display:none}
+}
+.dash [hidden]{display:none!important}
+
+/* ---------- a value with its quote ---------- */
+/* The value is a button. Its quote is always in the page (a screen reader reads it after the value);
+   for the eye it opens on a click, and while the button has the keyboard focus. */
+.dv{display:inline;min-height:0;padding:1px 3px;margin:-1px -3px;border:0;border-radius:5px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;
+  text-decoration:underline dotted color-mix(in srgb,var(--mute) 70%,transparent);text-underline-offset:4px}
+.dv:hover{background:var(--band);text-decoration-color:var(--laser)}
+.dv:active{transform:none}
+.dv[aria-expanded=true]{background:var(--band)}
+.dvw{position:relative}
+.dvw+.dvw{margin-top:8px}
+.dvw .sub{display:block;font:500 11.5px/1.5 var(--mono);color:var(--mute)}
+.dq{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
+.dv[aria-expanded=true]~.dq,.dv:focus-visible~.dq{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal;display:block;
+  margin:6px 0 4px;padding:6px 10px;border-left:3px solid var(--laser);border-radius:0 8px 8px 0;background:var(--band);font-size:13.5px;line-height:1.5;color:var(--ink);overflow-wrap:anywhere}
+.dq q{font-style:italic}
+.dq .src{display:block;margin-top:2px;font:400 11.5px/1.4 var(--mono);color:var(--mute);font-style:normal}
+
+/* ---------- recipes: a table, cards on a phone ---------- */
+/* The table may use the whole window: it leaves the column of the text on both sides. */
+.dash-table-wrap{overflow-x:auto;margin-inline:calc(50% - 50vw);padding-inline:max(20px,calc(50vw - 780px));scrollbar-width:thin}
+.dash-table{border-collapse:collapse;width:100%;min-width:1060px;font-size:14px;line-height:1.45}
+.dash-table th,.dash-table td{padding:10px 10px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.dash-table thead th{position:sticky;top:0;font:500 12.5px/1.4 var(--mono);color:var(--mute);vertical-align:bottom;background:var(--bg)}
+.dash-table th button{min-height:0;padding:0;border:0;border-radius:4px;background:none;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.dash-table th[scope=row]{width:168px;min-width:150px;font-weight:400}
+.dash-table td{min-width:104px}
+.dash-table td:empty::after,.dash-table td.none::after{content:"–";color:var(--mute)}
+.dash-paper{display:block;font-size:14px;line-height:1.35}
+.dash-paper a{font-weight:600;color:var(--ink);text-decoration-color:color-mix(in srgb,var(--ink) 30%,transparent)}
+.dash-paper a:hover{color:var(--laser)}
+.dash-paper .yr{font:400 12.5px var(--mono);color:var(--mute)}
+.dash-paper .tags{margin:6px 0 0;gap:4px}
+.dash-paper .ttl{display:block;margin-top:4px;font-size:12.5px;line-height:1.35;color:var(--mute)}
+.dash-only{min-height:0;padding:0;text-align:left;border:0;border-radius:4px;background:none;color:var(--accent);font:inherit;font-size:12.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.dash-only:hover{color:var(--laser)}
+.dash-only:active{transform:none}
+.dash-table .dash-nmark,.dash-dims .dash-nmark,.dash-item .dash-nmark{margin-left:6px}
+@media (max-width:760px){
+  .dash-table-wrap{overflow:visible;margin:0;padding:0}
+  .dash-table{min-width:0;display:block}
+  .dash-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .dash-table tbody{display:grid;gap:14px}
+  .dash-table tr{display:block;padding:14px 16px 8px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+  .dash-table th[scope=row]{display:block;width:auto;padding:0 0 10px;border-bottom:1px solid var(--line)}
+  .dash-table td{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:0 10px;max-width:none;padding:7px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+  .dash-table td:last-child{border-bottom:0}
+  .dash-table td::before{content:attr(data-label);font:500 12px/1.6 var(--mono);color:var(--mute)}
+  .dash-table td.none{display:none}
+  .dash-table td>div{grid-column:2}
+  .dash-table td>div+div{margin-top:8px}
+}
+
+/* ---------- structures: cards ---------- */
+.dash-cards{list-style:none;margin:0;padding:0;display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+.dash-card{display:flex;flex-direction:column;gap:8px;padding:18px 18px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-size:14.5px;line-height:1.5}
+.dash-card h3{margin:0;font-size:17.5px;line-height:1.3;text-wrap:pretty}
+.dash-card p{margin:0;text-wrap:pretty}
+.dash-card .k{display:block;margin:4px 0 1px;font:500 12px/1.4 var(--mono);color:var(--mute)}
+.dash-card .purpose{font-size:15px}
+.dash-card .foot{margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}
+.dash-dims{border-collapse:collapse;width:100%;font-size:13.5px;line-height:1.45}
+.dash-dims th,.dash-dims td{padding:4px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);text-align:left;vertical-align:top;font-weight:400}
+.dash-dims th{width:44%;padding-right:10px;color:var(--mute)}
+.dash-dims td .dv{font-family:var(--mono);font-size:13px}
+
+/* ---------- facts and models: groups of statements ---------- */
+.dash-group{border-bottom:1px solid var(--line)}
+.dash-group>summary{display:flex;gap:12px;align-items:baseline;padding:14px 4px;cursor:pointer;font-size:18px;font-weight:620;border-radius:6px;list-style:none}
+.dash-group>summary::-webkit-details-marker{display:none}
+.dash-group>summary::before{content:"";flex:none;align-self:center;width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(-45deg);transition:transform .15s}
+.dash-group[open]>summary::before{transform:rotate(45deg)}
+.dash-group>summary:hover{color:var(--laser)}
+.dash-group>summary .n{font:400 13px var(--mono);color:var(--mute)}
+.dash-group>summary .about{margin-left:auto;font-size:13.5px;font-weight:400;color:var(--mute);text-align:right}
+.dash-group.zero>summary{color:var(--mute);font-weight:500}
+@media (max-width:620px){.dash-group>summary .about{display:none}}
+.dash-items{list-style:none;margin:0 0 18px;padding:0}
+.dash-item{padding:12px 0 10px 16px;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);max-width:86ch;font-size:15.5px;line-height:1.55}
+.dash-item .what{display:block;margin-bottom:2px;font-weight:620}
+.dash-item .by{display:block;margin-top:4px;font-size:13px;line-height:1.5;color:var(--mute)}
+.dash-item .by a{color:var(--mute)}
+.dash-item .by a:hover{color:var(--laser)}
+.dash-models h3{margin:30px 0 4px;font-size:18px}
+.dash-models h3 .n{margin-left:8px;font:400 13px var(--mono);color:var(--mute)}
+.dash-more{margin:4px 0 18px 16px}
+
+/* ---------- calculators ---------- */
+.dash-calcnav{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 8px;padding:0;list-style:none;font-size:15px}
+.calc{margin:26px 0 0;padding:22px 22px 18px;border:1px solid var(--line);border-radius:16px;scroll-margin-top:calc(var(--lib-top) + 10px)}
+.calc h3{margin:0 0 4px;font-size:21px}
+.calc .label{display:inline-block;margin:0 0 12px;padding:3px 10px;border-radius:10px;background:var(--note);color:var(--note-ink);font:400 12px/1.6 var(--mono)}
+.calc .formula{margin:0 0 14px;padding:12px 14px;border-radius:10px;background:var(--band);font:400 13.5px/1.7 var(--mono);overflow-x:auto;white-space:pre-wrap}
+.calc .assume{margin:14px 0 0;max-width:86ch;font-size:14px;line-height:1.55;color:var(--mute);text-wrap:pretty}
+.calc .assume b{color:var(--ink);font-weight:600}
+.calc-grid{display:grid;gap:18px 36px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:860px){.calc-grid{grid-template-columns:minmax(0,300px) minmax(0,1fr)}}
+.calc-in{display:grid;gap:10px;align-content:start}
+.calc-in label{display:grid;grid-template-columns:minmax(0,1fr) 8.2em;gap:10px;align-items:center;font-size:14.5px;line-height:1.35}
+.calc-in label small{display:block;font-size:12px;color:var(--mute)}
+.calc-in input[type=number],.calc-in select{width:100%;font:400 14px var(--mono);padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:38px}
+.calc-in label.wide{grid-template-columns:minmax(0,1fr)}
+.calc-in label.check{grid-template-columns:auto minmax(0,1fr);justify-content:start}
+.calc-in input:focus-visible,.calc-in select:focus-visible{outline:2px solid var(--laser);outline-offset:1px}
+.calc-in input:invalid{border-color:var(--laser)}
+.calc-out{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 18px;align-content:start;font-size:14.5px;line-height:1.4}
+.calc-out dt,.calc-out dd{margin:0;padding:7px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.calc-out dt{color:var(--mute)}
+.calc-out dd{font:500 14.5px/1.4 var(--mono);text-align:right;white-space:nowrap}
+.calc-say{margin:12px 0 0;font-size:14.5px;line-height:1.55;max-width:80ch}
+.calc-say.warn{padding:8px 12px;border-radius:10px;background:var(--note);color:var(--note-ink)}
+.calc-src{margin:12px 0 0;font-size:13.5px;line-height:1.5;color:var(--mute)}
+.calc-src summary{cursor:pointer;border-radius:4px}
+.calc-src dl{margin:8px 0 0}
+.calc-src dt{font:500 12px/1.5 var(--mono);color:var(--ink)}
+.calc-src dd{margin:0 0 8px;overflow-wrap:anywhere}
+.calc .animation{margin:18px 0 6px}
+@media (max-width:480px){.calc{padding:18px 16px 14px;margin-inline:-6px}.calc-out{font-size:14px}.calc-out dd{white-space:normal}}
+.calc-pic{margin:16px 0 0}
+.calc-tiles{display:block;width:100%;max-width:520px;height:auto}
+.calc-tiles .tile{fill:color-mix(in srgb,var(--accent) 26%,transparent);stroke:var(--accent);stroke-width:1}
+.calc-tiles .foot{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-dasharray:5 4}
+.calc-cap{margin:6px 0 0;font-size:13px;color:var(--mute)}
+@media print{.dash-tabs,.dash-filters{display:none}}

@@ -31,6 +31,20 @@ for (const m of fs.readdirSync(root + 'modules').filter(n => !n.startsWith('_'))
     }
     await ctx.close();
   }
+  // the home page's hero while its place in the layout has no size yet (seen once on a first load at 390 px:
+  // a negative ellipse radius in assets/home.js): it must skip the frame, not throw
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 900 } });
+    const page = await ctx.newPage(), errs = [];
+    page.on('pageerror', e => errs.push(String(e)));
+    page.on('console', c => { if (c.type() === 'error') errs.push(c.text()); });
+    await page.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '.hero-stage{width:4px!important;height:4px!important;min-height:0!important;flex:none!important}'; document.head.appendChild(s); }); });
+    await page.goto('file://' + root + 'index.html');
+    await page.waitForTimeout(1200);
+    views++;
+    if (errs.length) { bad++; console.log('PROBLEM', 'index.html with a hero stage of 4 × 4 px', errs); }
+    await ctx.close();
+  }
   console.log(bad ? bad + ' of ' + views + ' page views have problems' : 'all ' + views + ' page views: no script errors, no failed requests, no sideways scroll');
   await browser.close();
   process.exit(bad ? 1 : 0);

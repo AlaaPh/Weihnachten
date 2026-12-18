@@ -1,0 +1,264 @@
+{
+ "id": "W7171776515",
+ "title": "First steps towards machine learning for prediction and pre-correction in direct laser writing",
+ "teaches": "Printed 2.5D height maps differ from their design because of shrinkage, proximity effects and similar processes, and the deviation grows as structures get smaller. The paper trains convolutional networks on measured design-print pairs to predict the print or to output a pre-corrected design, and compares this with iterating a correction formula. It shows what error reduction was reached and where the approach fails (edges, steep flanks, random artefacts).",
+ "setup": {
+  "machine": {
+   "value": "Nanoscribe Photonic Professional GT",
+   "quote": "The thus generated data is interpreted by the associated 3D printer Photonic Professional GT."
+  },
+  "objective": {
+   "value": "63x, NA 1.4 (Zeiss)",
+   "quote": "the complete entrance pupil of a 63x objective with a numerical aperture of 1.4"
+  },
+  "resist": {
+   "value": "IP-S (Nanoscribe)",
+   "quote": "IP-S has been used as photo resin."
+  },
+  "substrate": {
+   "value": "ultrasonically cleaned, silanized glass",
+   "quote": "printing onto ultra-sonic cleaned and subsequently silanized glass substrates"
+  },
+  "scanning": {
+   "value": "galvanometric mirrors laterally, piezo stage axially",
+   "quote": "Galvanometric mirrors have been used for lateral, and a piezo stage has been used for axial positioning"
+  },
+  "speed": {
+   "value": "20 mm/s, constant",
+   "quote": "a constant writing speed of 20 mm/s"
+  },
+  "power": {
+   "value": "45 mW, constant",
+   "quote": "The laser power has been kept constant at 45 mW"
+  },
+  "hatching_slicing": {
+   "value": "slicing 0.1 µm, hatching 0.1 µm along x (DeScribe)",
+   "quote": "slicing distance of 0.1 µm and each plane into lateral lines along the x-axis separated by 0.1 µm – called hatching distance"
+  },
+  "development": {
+   "value": "PGMEA 20 min, isopropanol 5 min",
+   "quote": "first, resting in propylene glycol methyl ether acetate (PGMEA) for 20 minutes, afterwards resting in isopropanol for five minutes"
+  },
+  "post": {
+   "value": "gentle nitrogen drying",
+   "quote": "and finally drying gently with nitrogen."
+  }
+ },
+ "structures": [
+  {
+   "name": "Block",
+   "purpose": "Simplest 2.5D test structure to see bulging and edge drop-off of a print.",
+   "geometry": "A square-based block with flat top on a 50 um by 50 um base; the height is varied between prints.",
+   "dimensions": [
+    {
+     "what": "minimum height in training set",
+     "value": "2 – 17 µm",
+     "quote": "block – corrected block 61 – 48 minimum height (2 – 17) µm"
+    },
+    {
+     "what": "base size and height of training structures",
+     "value": "50 µm by 50 µm, height 1 – 25 µm",
+     "quote": "the size of the structures used to train the network is 50 µm by 50 µm with a height between 1 µm and 25 µm."
+    }
+   ],
+   "how_written": "Height matrix converted to .stl, sliced into planes 0.1 um apart and written as lines 0.1 um apart.",
+   "figure": "Fig. 2, 3, 7, 9"
+  },
+  {
+   "name": "Step structure",
+   "purpose": "Shows how a height step is smeared in the print.",
+   "geometry": "A base block with a single step whose height and x position are varied.",
+   "dimensions": [
+    {
+     "what": "step height range",
+     "value": "0.5 – 4 µm",
+     "quote": "step height (0.5 – 4) µm step position x = (16 – 34) µm"
+    }
+   ],
+   "how_written": "As blocks, from a 2D height matrix.",
+   "figure": "Fig. 9"
+  },
+  {
+   "name": "CINr-type radial chirp",
+   "purpose": "Calibration structure with radially symmetric chirped surface to measure how well fine features are reproduced (ISO 25178-70).",
+   "geometry": "A radially symmetric surface whose height oscillates with a spatial frequency that increases with radius, on a base block.",
+   "dimensions": [
+    {
+     "what": "spatial frequency range in training set",
+     "value": "min 0.005 – 0.06 per µm, max 0.1 – 0.4 per µm",
+     "quote": "minimum frequency (0.005 – 0.06) µm−1 maximum frequency (0.1 – 0.4) µm−1"
+    }
+   ],
+   "how_written": "2.5D height matrix sliced and hatched at 0.1 um.",
+   "figure": "Fig. 3, 8"
+  },
+  {
+   "name": "AIR-type structure",
+   "purpose": "Calibration structure for z-axis linearity of topography instruments, also used as a test case for print deviations.",
+   "geometry": "A 2.5D surface of ISO-type areal calibration pattern; height scaling and minimum height varied.",
+   "dimensions": [
+    {
+     "what": "minimum height and height scaling ranges",
+     "value": "minimum height 2 – 10 µm, height scaling 1 – 5 µm",
+     "quote": "minimum height (2 – 10) µm AIR-type 30 height scaling (1 – 5) µm"
+    }
+   ],
+   "how_written": "Height matrix, 0.1 um slicing and hatching.",
+   "figure": "Fig. 2, 5"
+  },
+  {
+   "name": "University logo (test only)",
+   "purpose": "A structure not in the training data to test generalisation.",
+   "geometry": "A 2.5D relief of a university logo on the 50 um by 50 um base.",
+   "dimensions": [],
+   "how_written": "Height matrix as above.",
+   "figure": "Fig. 2, 3, 5, 6"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "resolution",
+   "statement": "With a high-NA objective (NA about 1.4) feature sizes below 100 nm can be realised, depending on laser power.",
+   "quote": "Depending on the laser power using an objective with high NA (N A ≈ 1.4), feature sizes of less than 100 nm can be realized",
+   "where": "Introduction"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "Deviations between target and print are negligible for centimetre-size structures but become more significant as the print gets smaller.",
+   "quote": "While these deviations are negligible for large structures (e.g. those in the cm-range), they become more significant as the size of the prints decreases.",
+   "where": "Introduction"
+  },
+  {
+   "kind": "definition",
+   "statement": "A 2.5D structure is one that can be written as a single 2D matrix whose entries are the height z(x,y) at each lateral position.",
+   "quote": "the term 2.5D structure refers to those structures that can be represented mathematically by a single 2D matrix",
+   "where": "Introduction"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "A simplified earlier algorithm by some of the authors (Lang et al.) predicts arbitrary 2.5D structures from seven physical parameters.",
+   "quote": "this approach allows the prediction of arbitrary 2.5D structures, based on seven physical parameters.",
+   "where": "Introduction"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "Yang et al. reduced average errors in two-photon lithography by 50 to 80 percent with machine learning for simple structures such as lenses and lines, as reported by this paper.",
+   "quote": "Although the average errors could be reduced by 50 – 80 %",
+   "where": "Introduction"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "Shrinkage and other deforming processes are not complete while the structure is being written, so in-process monitoring cannot give the final dimensions.",
+   "quote": "Moreover, the deforming processes (i.e. shrinkage) are not completed while fabricating.",
+   "where": "Introduction"
+  },
+  {
+   "kind": "dose",
+   "statement": "The exposure dose depends on laser power, pulse duration, repetition rate and scan speed.",
+   "quote": "the exposure dose is determined by laser power, pulse duration, repetition rate and scan speed",
+   "where": "Sec. 2.3"
+  },
+  {
+   "kind": "dose",
+   "statement": "Changing laser power over a range mostly changes only the average height; changing hatching and slicing distance causes strong, non-symmetric changes.",
+   "quote": "changing the laser power in a certain range leads approximately only to a change of the average structure height",
+   "where": "Sec. 2.3"
+  },
+  {
+   "kind": "optics",
+   "statement": "Polarization-induced anisotropy is on the nanometre scale, far below the model accuracy, so circular polarization was used and polarization neglected.",
+   "quote": "However, the effects are shown to be on the scale of nanometers, which is much smaller than the accuracy of the presented model",
+   "where": "Sec. 2.3"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "Repeating the same print and measurement gave deviations up to 300 nm; with a safety margin the achievable accuracy was set to about 500 nm.",
+   "quote": "leading to a deviation of up to 300 nm. Since not every structure can be investigated, the accuracy is estimated with a puffer to be about 500 nm.",
+   "where": "Sec. 2.2"
+  },
+  {
+   "kind": "resolution",
+   "statement": "Images were scaled to 128 x 128 pixels over the 50 um base, giving 0.391 um pixel size; the confocal microscope's lateral resolution was 0.3125 um.",
+   "quote": "this leads to a resolution of 0.391 µm for further treatment.",
+   "where": "Sec. 2.2"
+  },
+  {
+   "kind": "result",
+   "statement": "Without DLW parameters, the block print had rmse 4.14 um against the target before correction and 0.27 um after printing the corrected design.",
+   "quote": "[target, print] 4.14 1.8e-05 3.67 0.27 3.49 0.78",
+   "where": "Table 1"
+  },
+  {
+   "kind": "result",
+   "statement": "Printed corrected block, CINr-type and logo had rmse 0.27, 0.58 and 0.90 um against the target.",
+   "quote": "[target, printed correction] 0.27 -3.1e-05 0.58 0.88 0.90 0.87",
+   "where": "Table 1"
+  },
+  {
+   "kind": "result",
+   "statement": "For the CINr-type structure the correlation with the target rose from 0.27 (uncorrected print) to 0.88 (corrected print) and the rmse fell by about 84 %.",
+   "quote": "the increase of the correlation coefficient from 0.27 between target and uncorrected print to 0.88 between target and corrected print",
+   "where": "Sec. 3"
+  },
+  {
+   "kind": "result",
+   "statement": "For the logo, not in the training data, the direct correction cut rmse from 3.67 um to 0.9 um and raised correlation from 0.78 to 0.87.",
+   "quote": "the correction reduces the initial rmse value from 3.67 µm to 0.9 µm while increasing the correlation from 0.78 to 0.87.",
+   "where": "Sec. 3"
+  },
+  {
+   "kind": "result",
+   "statement": "In iterative correction the measured rmse was lowest at the second iteration while the correlation kept decreasing, because artefacts at edges and steep flanks grow with each iteration.",
+   "quote": "a minimum of the rmse is obtained at the second iteration step, the correlation coefficient undergoes a steady decrease",
+   "where": "Sec. 3"
+  },
+  {
+   "kind": "result",
+   "statement": "Iterative correction gave the best match to the design for AIR and CINr structures, with axial amplification coefficient closest to 1 and the lowest roughness; direct correction gave slightly higher correlation.",
+   "quote": "Only for the correlation coefficient, the DC-approach shows slightly higher values.",
+   "where": "Sec. 3, Table 2"
+  },
+  {
+   "kind": "result",
+   "statement": "Summary: without varied DLW parameters the rmse fell by 74 % to 93 %; with parameters included by 46 % to 85 %.",
+   "quote": "illustrate a reduction of the root mean square error between 74% to 93% in the case without varied DLW parameters.",
+   "where": "Sec. 4"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "The approach was tested on one device and one resin; other laser sources, devices and resins give different feature sizes, roughness and shrinkage.",
+   "quote": "the study is currently restricted to a single device and resin.",
+   "where": "Sec. 4"
+  },
+  {
+   "kind": "dose",
+   "statement": "Training prints varied slicing and hatching distance between 0.05 and 0.7 um and laser power between about 24 and 60 mW.",
+   "quote": "the slicing and hatching distance was varied between (0.05 – 0.7) µm and the laser power was varied between approximately (24 – 60) mW.",
+   "where": "Appendix 5.2"
+  },
+  {
+   "kind": "material",
+   "statement": "Development of IP-S used PGMEA 20 min, isopropanol 5 min, nitrogen drying, following the manufacturer.",
+   "quote": "first, resting in propylene glycol methyl ether acetate (PGMEA) for 20 minutes, afterwards resting in isopropanol for five minutes",
+   "where": "Sec. 2.1"
+  }
+ ],
+ "models": [
+  {
+   "what": "Iterative correction of the design surface",
+   "statement": "M_{k+1} = M_k - alpha * ((M_pred,k - M_design) convolved with g_corr), M_0 = M_design - alpha*((M_pred - M_design) conv g_corr); g_corr is a 2D Gaussian, alpha a correction strength.",
+   "quote": "Therefore the following correction mechanism is used analogous to Lang et al. [13]:"
+  },
+  {
+   "what": "Custom loss function for the network",
+   "statement": "L = 1 - CC + (|mean(Mpred) - mean(Mlab)| + sum_ij |Mpred_ij - Mlab_ij|) / (1.5 * mean(Mlab)), CC the Pearson correlation of prediction and label.",
+   "quote": "we introduce a customized loss function (see Eq. 3) consisting of the"
+  }
+ ],
+ "for_modules": [
+  12,
+  10,
+  8,
+  13
+ ]
+}

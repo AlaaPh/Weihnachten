@@ -1,0 +1,194 @@
+{
+ "id": "W2495124490",
+ "title": "Wiring up pre-characterized single-photon emitters by laser lithography",
+ "teaches": "Shows how one instrument can first find and test single emitters (NV centers in nanodiamonds) buried in a solid resist and then write 3D polymer waveguides aligned to them, using a shared piezo-stage coordinate system. A learner sees why the resist had to be solid and low in fluorescence, how foci of two lasers are aligned with gold beads, and how the asymmetric focus gives waveguides that are taller than wide. It also gives a simple way to estimate waveguide collection efficiency from simulation and from saturation count rates.",
+ "setup": {
+  "machine": {
+   "value": "home-built localization, selection and lithography setup on an inverted microscope body (DMIRB, Leica)",
+   "quote": "The home-built setup for localization, selection, and lithography is based on the body of an inverted microscope (DMIRB, Leica)."
+  },
+  "laser": {
+   "value": "frequency-doubled femtosecond fiber laser, 780 nm center wavelength (T-Light, Menlo Systems), modulated by an acousto-optic modulator; separate 561 nm cw laser for fluorescence",
+   "quote": "we focus a frequency-doubled femtosecond fiber laser at 780 nm center wavelength through the same microscope lens"
+  },
+  "objective": {
+   "value": "100x, NA 1.4, oil immersion (Zeiss)",
+   "quote": "The two laser beams were focused through the same oil-immersion microscope lens (100×, NA = 1.4, Zeiss)."
+  },
+  "configuration": {
+   "value": "oil immersion, focused through the glass substrate",
+   "quote": "substrate via a 100× microscope oil-immersion lens (numerical aperture NA = 1.4, see Methods)"
+  },
+  "resist": {
+   "value": "PETA monomer with 3 wt% Irgacure 819 photoinitiator, mixed with PMMA in acetone at 7:3 volume ratio; solid after acetone evaporates",
+   "quote": "The photoresist contained pentaerythritol triacrylate (PETA) as monomer (Sigma-Aldrich) with 3% weight fraction Irgacure 819 as photoinitiator (BASF)."
+  },
+  "substrate": {
+   "value": "silica glass substrate (LH24.1, Carl Roth)",
+   "quote": "silica glass substrate (LH24.1, Carl Roth) underneath, see Fig. 2."
+  },
+  "scanning": {
+   "value": "3D piezoelectric translation stage (sample scanning)",
+   "quote": "By raster scanning of the sample with respect to the focus (see Fig. 1a) by means of a 3D piezoelectric translation stage, we acquire"
+  },
+  "power": {
+   "value": "quoted powers measured at the entrance pupil of the focusing lens",
+   "quote": "The quoted excitation powers were measured at the entrance pupil of this focusing lens."
+  },
+  "development": {
+   "value": "rinsed with acetone and water",
+   "quote": "After completing the laser writing, the samples were rinsed with acetone and water for development."
+  }
+ },
+ "structures": [
+  {
+   "name": "Crossed-arc waveguide with embedded single-photon emitter",
+   "purpose": "Collects photons from one pre-characterized NV center at the crossing and guides them to the glass substrate, while allowing integrated excitation with low background.",
+   "geometry": "Two circular arcs (tori) of arc radius 5 um cross each other at 180 degrees at their top, with a nanodiamond emitter at the crossing; each of the four arc ends meets the glass substrate with the waveguide axis normal to the substrate. Waveguide cross-section is elliptical because of the asymmetric focus: narrower in the substrate plane than along z.",
+   "dimensions": [
+    {
+     "what": "arc radius R",
+     "value": "5 um",
+     "quote": "Two tori with radius R = 5 μm cross under an angle of 180°."
+    },
+    {
+     "what": "fabricated waveguide radii (parallel and normal to substrate)",
+     "value": "0.2 um in xy, 0.4 um in z",
+     "quote": "radius of the fabricated wave- guides is r|| = 0.2 μm parallel to the (xy) substrate plane and r⊥ = 0.4 μm in the normal (z) direction"
+    }
+   ],
+   "how_written": "Femtosecond writing aligned to emitter positions recorded earlier in the same coordinate system; unexposed resist removed afterwards.",
+   "figure": "Fig. 1e,f; Fig. 3; Fig. 4"
+  },
+  {
+   "name": "Resist cube for background-fluorescence test",
+   "purpose": "Reference body used to measure the fluorescence of the polymerized resist against the glass substrate.",
+   "geometry": "Solid cube of polymerized resist on a silica glass substrate, no nanodiamonds.",
+   "dimensions": [
+    {
+     "what": "cube side length",
+     "value": "5 um",
+     "quote": "A laser written photoresist cube (5 μm side length, without nanodiamonds) on top of a silica glass substrate"
+    }
+   ],
+   "how_written": "Laser written; details not given.",
+   "figure": "Fig. 2"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "material",
+   "statement": "The resist layers around the nanodiamonds are 5 um thick and solid, because nanodiamonds could move in a liquid; the emitters sit in one plane inside the resist volume.",
+   "quote": "Nanodiamonds containing NV centers are spun onto a 5 μm thick layer of a negative-tone photoresist.",
+   "where": "Introduction"
+  },
+  {
+   "kind": "material",
+   "statement": "Most high-end resists for 3D optical laser lithography are liquid, so a dedicated solid negative-tone resist with low background fluorescence was introduced.",
+   "quote": "However, most high-end photoresists for 3D optical laser lithography are liquid20.",
+   "where": "Introduction"
+  },
+  {
+   "kind": "result",
+   "statement": "Fluorescence of the polymerized resist is six times lower than that of the commercial silica glass substrate.",
+   "quote": "six times lower than the background fluorescence of the com-",
+   "where": "Introduction, Fig. 2"
+  },
+  {
+   "kind": "result",
+   "statement": "Background count rate of the resist is 1000 counts/s (dark count rate 670 counts/s), about six times smaller than the glass substrate.",
+   "quote": "The background fluorescence count rate from the photoresist of 1000 counts/s",
+   "where": "Fig. 2 caption"
+  },
+  {
+   "kind": "optics",
+   "statement": "The 561 nm cw excitation used for emitter search did not expose the resist, while 780 nm femtosecond pulses were used to write.",
+   "quote": "we have not found any indication that the photoresist is exposed by",
+   "where": "Results"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "The green and infrared foci are aligned in three dimensions by scanning 100 nm gold beads through them and detecting scattered light; the alignment stays stable for several days.",
+   "quote": "by scanning 100 nm diameter gold beads through the foci and detect-",
+   "where": "Results"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "Fabrication yield of structures each containing a pre-characterized emitter is close to 100%.",
+   "quote": "with a fabrication yield close to 100%.",
+   "where": "Results"
+  },
+  {
+   "kind": "result",
+   "statement": "About 50 emitters can be characterized per hour, of which typically 10 show clear single-photon quality.",
+   "quote": "We can characterize about 50 emitters in one hour, of which typically 10 are of the quality shown in Fig. 1c.",
+   "where": "Results"
+  },
+  {
+   "kind": "result",
+   "statement": "Antibunching with g2(0) = 0.14, below 0.5, evidences single-photon emission.",
+   "quote": "photon anti-bunching with g(2)(0) = 0.14 < 0.5, evidencing single-photon emission.",
+   "where": "Fig. 1c"
+  },
+  {
+   "kind": "optics",
+   "statement": "Simulated best waveguide radii for collection of NV emission (630 to 800 nm) are 200 to 300 nm; too small a radius gives weak coupling, too large becomes multimode.",
+   "quote": "best values are obtained for waveguide radii between 200 nm and 300 nm.",
+   "where": "Fig. 3b"
+  },
+  {
+   "kind": "optics",
+   "statement": "Maximum simulated collection efficiency is about 80%.",
+   "quote": "The maximum collection efficiency is about 80%.",
+   "where": "Fig. 3c"
+  },
+  {
+   "kind": "optics",
+   "statement": "The inherently asymmetric focus makes written waveguides larger along z than in the substrate plane.",
+   "quote": "Due to fabrication limitations and the inherently asymmetric focus20,23, the radius of the fabricated",
+   "where": "Results"
+  },
+  {
+   "kind": "result",
+   "statement": "Using orthogonal waveguide ports for excitation and detection gives g2(0) = 0.21, versus 0.62 with a single waveguide, a three-fold improvement.",
+   "quote": "leading to a deteriorated value of g(2)(0) = 0.62.",
+   "where": "Fig. 4"
+  },
+  {
+   "kind": "result",
+   "statement": "Measured collection efficiency of the crossed-arc structure is roughly 30%, estimated from saturation count rates of about 40,000 versus 250,000 counts/s.",
+   "quote": "we roughly estimate that the collection efficiency is around 30% (see Methods).",
+   "where": "Results"
+  },
+  {
+   "kind": "material",
+   "statement": "Resist recipe: PMMA dissolved in acetone mixed with PETA at 7:3 volume ratio, becoming solid after rapid evaporation of acetone.",
+   "quote": "PETA was mixed with the PMMA solution using a volume ratio of 7:3.",
+   "where": "Methods"
+  },
+  {
+   "kind": "material",
+   "statement": "Nanodiamonds have a nominal size of 0 to 50 nm with median 25 nm.",
+   "quote": "nominally ranged between 0–50 nm, the median was 25 nm.",
+   "where": "Methods"
+  }
+ ],
+ "models": [
+  {
+   "what": "Collection efficiency definition in the finite-element simulation",
+   "statement": "collection efficiency = (light flux leaving the arc waveguide ends toward the glass substrate) / (total flux leaving the simulation volume through the PML)",
+   "quote": "the flux of light leaving the arc waveguides towards the glass substrate was divided by the total flux leaving the overall surface of the"
+  },
+  {
+   "what": "Estimate of collection efficiency from saturation count rates",
+   "statement": "efficiency about equals total saturation count rate of the structure (76,000 counts/s for four ports) divided by the estimated total-solid-angle rate (250,000 counts/s)",
+   "quote": "The collection efficiency was thus about 30%."
+  }
+ ],
+ "for_modules": [
+  14,
+  5,
+  6,
+  9
+ ]
+}

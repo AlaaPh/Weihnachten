@@ -42,7 +42,10 @@ The conventions:
 * **The canvas needs no size.** It is as wide as its box; its height follows from `aspect` or
   `height` (see below). Do not paint a background: the stage shows through.
 * **Every part has a name.** `plot.set(name, ...)` changes it later, from a slider. Give the name
-  yourself (`name: "dose"`); without one it is the label, or `curve1`, `hline2` ...
+  yourself (`name: "dose"`). Without one it is the label, when no other part has that name
+  already; else the kind and its running number among **all** parts of that kind, named ones
+  included, and an area counts as a curve: after a named curve and a named area, the first
+  unnamed curve is `curve3`, not `curve1`. A part you want to change later needs a name of its own.
 * **Every call returns the plot**, so calls can be chained.
 * **Numbers are in the units of the axes**, never in pixels (the two exceptions, `dx` and `dy` of a
   note, say so).
@@ -302,8 +305,12 @@ motion, or while the chart is out of view, the change is shown at once.
 | `plot.remove(name)` | takes a part out |
 | `plot.domain({ x: [lo, hi], y: [lo, hi] }, { animate: true })` | another range for one or both axes; it glides when `animate` is set |
 | `plot.redraw()` | measures all text anew and draws again. Normally never needed: the chart notices by itself when its data, its size or its place on the page changes |
-| `plot.destroy()` | removes the listeners and observers; the canvas stays |
+| `plot.destroy()` | removes the listeners (also the one on the system's reduced-motion setting) and the observers. The canvas stays, with its last picture and its classes, but it is no chart any more: `role`, `aria-roledescription`, `aria-label` and `tabindex` go back to what the canvas had before, so it is no keyboard stop that does nothing |
 | `plot.canvas` | the `<canvas>` element |
+
+`plot._layout()` and `plot._join()` are on every plot too. They are internal (the first is for the
+tests, the second is what `Plot.link` calls) and may change; so may anything else that is not
+listed in this file.
 
 ## Labels and legend
 
@@ -344,8 +351,9 @@ The chart places every label itself.
 
 * **Mouse or pen:** a crosshair follows the pointer. A box beside it reads the value of x and of
   every curve there, the numbers in the monospaced face, with the unit.
-* **Finger:** a tap sets the crosshair, a horizontal drag moves it (a vertical drag still scrolls
-  the page). It stays until the visitor taps somewhere else.
+* **Finger:** a tap sets the crosshair (when the finger is lifted), a horizontal drag moves it. A
+  vertical drag scrolls the page and leaves the chart as it was: no crosshair appears, and
+  `plot.onHover` is not called. The crosshair stays until the visitor taps somewhere else.
 * **Keyboard:** the chart can be focused with Tab. ← and → move the crosshair by a hundredth of the
   plot, with Shift by a tenth; Home and End jump to the ends; Esc takes it away. What it reads is
   also spoken by a screen reader.
@@ -362,8 +370,12 @@ in all of them. Give only the lowest one a title on its x-axis.
 
 ## Colours: what means what
 
-The colours come from the look (`assets/style.css`) through `Anim.color`, so a chart changes with
-the look. Every chart is on the dark stage, in the light theme too. Use a colour for what it means
+The series colours `laser`, `dose`, `polymer`, `ink` and `mute` come from the look
+(`assets/style.css`) through `Anim.color`, so a chart changes with the look; so do the stage of a
+chart that stands alone (`--stage`, `--stage-line`), the halo behind text (`--stage`) and the
+focus ring, which is the site's (`--laser`). **Defined in `plot.js` itself**, because the look has
+no token for them: `white`, `teal` and `sea`, the faint tint of the grid and of the axis, and the
+box of the readout. Every chart is on the dark stage, in the light theme too. Use a colour for what it means
 in the course, so that a reader who has seen one chart can read the next:
 
 | name | colour | what it means in the course |
@@ -390,9 +402,10 @@ More than six curves in one chart repeat the colours; that is the moment to draw
 * The canvas has `role="img"` and an `aria-label`. Write it yourself, as one or two sentences that
   say what the chart shows and what to see in it: the `label` option of `Plot.create`, or
   `plot.describe(text)` later (for instance when a slider changed what the chart shows). Without
-  it the chart says its axes, their ranges and the names of its curves.
+  it the chart says its axes, the ranges it shows (also when they were found from the data; the
+  label is renewed when they change) and the names of its curves.
 * `plot.table(rows)` returns a `<table>` with the same numbers (x and every curve, `rows` rows,
-  9 unless you say otherwise), and keeps it up to date. Put it into a `<details>` under the chart,
+  9 unless you say otherwise; one row is the left end of the x-axis), and keeps it up to date. Put it into a `<details>` under the chart,
   as the demo page does.
 * The keyboard crosshair speaks its readout through a live region.
 
@@ -404,6 +417,7 @@ More than six curves in one chart repeat the colours; that is the moment to draw
 | `Plot.color(name)` | the CSS colour behind a name of the table above, for a line of your own (the key beside a slider) |
 | `Plot.palette` | the names of the series palette, in order |
 | `Plot.link(plots)` | see [Crosshair and readout](#crosshair-and-readout) |
+| `Plot.version` | the version of the helper, a string: `"1.0"` (as `Stage3D.version`) |
 
 ## What a chart does by itself
 

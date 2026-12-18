@@ -1,0 +1,206 @@
+{
+ "id": "W3088184302",
+ "title": "Mechanical stimulation of single cells by reversible host-guest interactions in 3D microscaffolds",
+ "teaches": "The paper prints a composite scaffold of three resists, including a host-guest hydrogel that swells on demand, so that it pulls on four beams and stretches a single cell sitting on them. It shows a practical multi-resist DLW sequence (write, develop, drop-cast the next resist, align, write) with exact laser powers and speeds, and how a finite element model turns beam displacement into force. The biology result is that cells counter a stretch by raising their contraction force.",
+ "setup": {
+  "machine": {
+   "value": "Nanoscribe Photonic Professional GT",
+   "quote": "GT, Nanoscribe GmbH) equipped with a 63×, numerical aperture"
+  },
+  "objective": {
+   "value": "63x, NA 1.4 oil immersion",
+   "quote": "(NA) = 1.4 oil immersion objective was used for the fabrication."
+  },
+  "resist": {
+   "value": "TPETA resist for walls and PETA resist for beams (each with Irgacure 819), plus a host-guest resist of CD-AAm, Ad-AAm, acrylamide and LAP in water/2-propanol",
+   "quote": "on pentaerythritol triacrylate (PETA) and adsorb proteins on the desired"
+  },
+  "speed": {
+   "value": "2 mm/s for walls and beams, 5 mm/s for the hydrogel",
+   "quote": "focal plane and a scanning speed of 5 mm/s."
+  },
+  "power": {
+   "value": "40 mW (walls), 30 mW (beams), 40 mW (hydrogel), at the back focal plane",
+   "quote": "A laser power of 40 mW at the back focal plane and"
+  },
+  "development": {
+   "value": "walls and beams in 1:1 MIBK/2-propanol; hydrogel in 1:1 water/2-propanol, then stored in water",
+   "quote": "1:1 mixture of water and 2-propanol and lastly stored in water."
+  },
+  "post": {
+   "value": "host-guest resist drop-cast, 2 min at 50 C on a hot plate to reduce solvent",
+   "quote": "put on a hot plate for 2 min at 50°C to reduce the"
+  }
+ },
+ "structures": [
+  {
+   "name": "Host-guest hydrogel block",
+   "purpose": "Test body to measure swelling and stiffness of the responsive resist.",
+   "geometry": "Rectangular blocks written as an array and attached to a silanized glass substrate.",
+   "dimensions": [
+    {
+     "what": "block base and height",
+     "value": "25 um by 25 um by 10 um (from text; micro sign lost in extraction)",
+     "quote": "we fabricated an array of hydrogel blocks of 25"
+    }
+   ],
+   "how_written": "3D laser lithography of the host-guest resist, developed in water.",
+   "figure": "Fig. 1B"
+  },
+  {
+   "name": "Stretching microscaffold",
+   "purpose": "Stretches one cell attached to four beams when the central hydrogel swells.",
+   "geometry": "Four walls of protein-repellent TPETA surround a central hydrogel block; four PETA beams on top of the walls form the cell adhesion points. Swelling of the hydrogel pushes the walls outward, bending them and pulling the beams away from the centre. Scaffolds are arranged 3 by 3 on a TPETA layer.",
+   "dimensions": [
+    {
+     "what": "arrangement per writing field",
+     "value": "3 by 3 scaffolds",
+     "quote": "In our design, we arranged 3 by 3 scaffolds together on a pro-"
+    },
+    {
+     "what": "field size",
+     "value": "around 150 um by 150 um, one writing field",
+     "quote": "The resulting size of around 150"
+    },
+    {
+     "what": "scaffolds per sample",
+     "value": "360",
+     "quote": "eight of this fields result in a total number of 360 scaffolds per sam-"
+    }
+   ],
+   "how_written": "Three consecutive writing steps with drop-casting and alignment markers between: TPETA walls, PETA beams, then hydrogel.",
+   "figure": "Fig. 2A, 2F"
+  },
+  {
+   "name": "Asymmetric scaffold",
+   "purpose": "Stretches a cell on one side only.",
+   "geometry": "Same scaffold with three of the four walls made substantially thicker, so only the thin left wall bends.",
+   "dimensions": [],
+   "how_written": "Same three-step process with a changed wall design.",
+   "figure": "Fig. 6A"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "material",
+   "statement": "The host-guest crosslink is an adamantane guest in a cyclodextrin host with association constant above 1e4 per molar, so no covalent crosslinker is needed.",
+   "quote": "an association constant of Ka > 104 M−1 (25).",
+   "where": "Results"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "The hydrogel Young's modulus was 7 kPa with competing guest present and 23 kPa after switching to pure PBS.",
+   "quote": "a Young’s modulus of 7 kPa (open cross-links), which increased to",
+   "where": "Results"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "Hydrogel blocks swelled with a time constant of 28.0 +/- 1.7 s on adding 1-AdCA, a diffusion-driven process that depends on structure size.",
+   "quote": "28.0 ± 1.7 s (mean and SD) for an average of multiple blocks. How-",
+   "where": "Results"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "Scaffold beams moved with time constants of 3.1 +/- 0.5 s for swelling and 4.5 +/- 2.2 s for shrinking.",
+   "quote": "of 3.1 ± 0.5 s for swelling and 4.5 ± 2.2 s for shrinking of the hydro-",
+   "where": "Results"
+  },
+  {
+   "kind": "result",
+   "statement": "Each beam was displaced by about 2.5 um on adding 1-AdCA.",
+   "quote": "swelling of the hydrogel and a positive displacement of about 2.5",
+   "where": "Results"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "Finite element calculations treat the walls as Hooke springs with a linear displacement-force relation of -242 nN per um.",
+   "quote": "a linear relation between the displacement and the resulting force",
+   "where": "Fig. 3B"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "Cells in the scaffolds pulled with an average force of 79 +/- 50 nN (U2OS) and 121 +/- 48 nN (NIH 3T3).",
+   "quote": "contraction force is 79 ± 50 nN for U2OS cells and 121 ± 48 nN",
+   "where": "Results"
+  },
+  {
+   "kind": "result",
+   "statement": "After a stretch, cells raised their contraction force by 74 +/- 41 nN relative to the initial level.",
+   "quote": "are increased by 74 ± 41 nN.",
+   "where": "Results"
+  },
+  {
+   "kind": "result",
+   "statement": "After release, cells lowered their contraction force by 69 +/- 57 nN.",
+   "quote": "their contraction forces by −69 ± 57 nN.",
+   "where": "Results"
+  },
+  {
+   "kind": "result",
+   "statement": "Equibiaxial stretches of 4 to 24 percent (beam displacement 0.5 to 3 um) gave no different force response.",
+   "quote": "sponding to 4 to 24% equibiaxial stretch did not induce different",
+   "where": "Results"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "Cells reached a new steady state about 30 min after the stretch.",
+   "quote": "After around 30 min, the displacement stabilized again",
+   "where": "Results"
+  },
+  {
+   "kind": "dose",
+   "statement": "Laser power at the back focal plane: 40 mW for the TPETA walls at 2 mm/s.",
+   "quote": "A laser power of 40 mW at the back focal plane and",
+   "where": "Methods"
+  },
+  {
+   "kind": "speed",
+   "statement": "TPETA walls were written at 2 mm/s.",
+   "quote": "a scanning speed of 2 mm/s were used for the fabrication.",
+   "where": "Methods"
+  },
+  {
+   "kind": "dose",
+   "statement": "PETA beams were written at 30 mW (back focal plane) and 2 mm/s.",
+   "quote": "30 mW at the back focal plane and a scanning speed of 2 mm/s to",
+   "where": "Methods"
+  },
+  {
+   "kind": "dose",
+   "statement": "The hydrogel was written at 40 mW and 5 mm/s.",
+   "quote": "this fabrication step, we used a laser power of 40 mW at the back",
+   "where": "Methods"
+  },
+  {
+   "kind": "material",
+   "statement": "The hydrogel resist is 2 mol/kg monomers with 3 mole percent of host and guest monomers; inclusion complex about 60 mM.",
+   "quote": "concentration of the inclusion complex to be about 60 mM.",
+   "where": "Methods"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "Moduli used in the simulation: E_hydrogel = 22 kPa stiff and 6.5 kPa soft.",
+   "quote": "the values EHydrogel = 22 kPa in the stiff state and EHydrogel = 6.5 kPa",
+   "where": "Methods"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "Young's modulus of TPETA was 12.7e3 kPa.",
+   "quote": "EPETA = 3 × 106 kPa and TPETA ETPETA = 12.7 × 103",
+   "where": "Methods"
+  }
+ ],
+ "models": [
+  {
+   "what": "Wall bending under cell or hydrogel force",
+   "statement": "Displacement is linearly proportional to force; walls act as Hooke springs, from finite element (COMSOL) linear elastic calculation.",
+   "quote": "walls as Hooke’s springs with a given spring constant and found"
+  }
+ ],
+ "for_modules": [
+  14,
+  5,
+  11,
+  6
+ ]
+}

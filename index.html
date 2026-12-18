@@ -83,6 +83,8 @@ main{padding-top:clamp(40px,6vw,72px);scroll-margin-top:60px}
 .sources li b{font-weight:600;color:var(--ink)}
 .sources li a{font:500 12.5px/1.4 var(--mono);overflow-wrap:anywhere}
 .sources li span{display:block;font-size:13px}
+.sources p.unchecked{margin-top:12px;font-size:13px}
+.sources p.unchecked a{font:500 12px/1.4 var(--mono);overflow-wrap:anywhere}
 @media (min-width:900px){.sources{grid-template-columns:230px minmax(0,1fr)}}
 .lib{display:grid;grid-template-columns:minmax(0,1fr);gap:22px 44px;margin-top:10px;padding:34px 0 32px;border-top:1px solid var(--line);scroll-margin-top:70px}
 .lib h2{margin:0 0 8px;font-size:23px;letter-spacing:-.015em}
@@ -135,7 +137,7 @@ main{padding-top:clamp(40px,6vw,72px);scroll-margin-top:60px}
   <div class="course-head">
     <div>
       <h2>The course</h2>
-      <p>Six chapters, three modules each. Go in order, or jump in anywhere.</p>
+      <p>Six chapters, two to four modules each. Go in order, or jump in anywhere.</p>
     </div>
     <div class="find">
       <input type="search" id="filter" placeholder="Find a module, e.g. voxel" aria-label="Find a module" autocomplete="off">
@@ -162,22 +164,26 @@ main{padding-top:clamp(40px,6vw,72px);scroll-margin-top:60px}
     <div>
       <h2>Where the numbers come from</h2>
       <p>The modules were written by coding agents in a workshop. On 17 December 2026 every text, and every formula behind an animation, was checked against the papers listed here and against the data sheets of the machines; what did not hold was corrected. An expert has not proofread the course yet: <a href="https://github.com/AlaaPh/Weihnachten/issues">corrections are welcome</a>.</p>
+      <p class="unchecked">Named earlier, not checked against a quote, and no number in the course rests on them: C. N. LaFratta, T. Baldacchini, Micromachines 8, 101 (2017), <a href="https://doi.org/10.3390/mi8040101">doi:10.3390/mi8040101</a>; Y. Liu et al., Nanomaterials 8, 498 (2018), <a href="https://doi.org/10.3390/nano8070498">doi:10.3390/nano8070498</a>.</p>
     </div>
     <ol>
       <li>M. Göppert-Mayer, <b>Über Elementarakte mit zwei Quantensprüngen</b>, Ann. Phys. 401, 273 (1931). <a href="https://doi.org/10.1002/andp.19314010303">doi:10.1002/andp.19314010303</a><span>two-photon absorption, predicted</span></li>
       <li>S. Maruo, O. Nakamura, S. Kawata, <b>Three-dimensional microfabrication with two-photon-absorbed photopolymerization</b>, Opt. Lett. 22, 132 (1997). <a href="https://doi.org/10.1364/OL.22.000132">doi:10.1364/OL.22.000132</a><span>the first 3D structures</span></li>
       <li>S. Kawata, H.-B. Sun, T. Tanaka, K. Takada, <b>Finer features for functional microdevices</b>, Nature 412, 697 (2001). <a href="https://doi.org/10.1038/35089130">doi:10.1038/35089130</a><span>features below the diffraction limit</span></li>
       <li>J. Serbin et al., <b>Femtosecond laser-induced two-photon polymerization of inorganic–organic hybrid materials for applications in photonics</b>, Opt. Lett. 28, 301 (2003). <a href="https://doi.org/10.1364/OL.28.000301">doi:10.1364/OL.28.000301</a><span>how the voxel grows with dose (module 3)</span></li>
-      <li>M. Deubel et al., <b>Direct laser writing of three-dimensional photonic-crystal templates for telecommunications</b>, Nat. Mater. 3, 444 (2004). <a href="https://doi.org/10.1038/nmat1155">doi:10.1038/nmat1155</a><span>woodpiles, rod spacings (module 14, the picture above)</span></li>
-      <li>N. Tétreault et al., <b>New route to three-dimensional photonic bandgap materials: silicon double inversion of polymer templates</b>, Adv. Mater. 18, 457 (2006). <a href="https://doi.org/10.1002/adma.200501674">doi:10.1002/adma.200501674</a><span>why a polymer woodpile has no complete band gap (module 14)</span></li>
-      <li>T. Bückmann et al., <b>Tailored 3D mechanical metamaterials made by dip-in direct-laser-writing optical lithography</b>, Adv. Mater. 24, 2710 (2012). <a href="https://doi.org/10.1002/adma.201200584">doi:10.1002/adma.201200584</a><span>dip-in writing, auxetic lattices (modules 9, 14)</span></li>
-      <li>J. Fischer, M. Wegener, <b>Three-dimensional optical laser lithography beyond the diffraction limit</b>, Laser Photonics Rev. 7, 22 (2013). <a href="https://doi.org/10.1002/lpor.201100046">doi:10.1002/lpor.201100046</a><span>feature size, resolution, dose (modules 4, 10, 13)</span></li>
-      <li>J. B. Mueller et al., <b>In-situ local temperature measurement during three-dimensional direct laser writing</b>, Appl. Phys. Lett. 103, 123107 (2013). <a href="https://doi.org/10.1063/1.4821556">doi:10.1063/1.4821556</a><span>heat during writing (module 10)</span></li>
-      <li>E. H. Waller, G. von Freymann, <b>Spatio-temporal proximity characteristics in 3D μ-printing via multi-photon absorption</b>, Polymers 8, 297 (2016). <a href="https://doi.org/10.3390/polym8080297">doi:10.3390/polym8080297</a><span>the proximity effect in time (module 10)</span></li>
-      <li>C. N. LaFratta, T. Baldacchini, Micromachines 8, 101 (2017). <a href="https://doi.org/10.3390/mi8040101">doi:10.3390/mi8040101</a><span>shrinkage (module 12)</span></li>
-      <li>Y. Liu et al., Nanomaterials 8, 498 (2018). <a href="https://doi.org/10.3390/nano8070498">doi:10.3390/nano8070498</a><span>stitching accuracy, shrinkage (modules 12, 15)</span></li>
-      <li>L. Yang et al., <b>On the Schwarzschild effect in 3D two-photon laser lithography</b>, Adv. Opt. Mater. 7, 1901040 (2019). <a href="https://doi.org/10.1002/adom.201901040">doi:10.1002/adom.201901040</a><span>dose = power² × time, and its limits (modules 3, 10)</span></li>
-      <li>A.-I. Bunea et al., Micro 1, 164 (2021). <a href="https://doi.org/10.3390/micro1020013">doi:10.3390/micro1020013</a><span>working distance, development (modules 9, 11)</span></li>
+      <li>M. Deubel et al., <b>Direct laser writing of three-dimensional photonic-crystal templates for telecommunications</b>, Nat. Mater. 3, 444 (2004). <a href="https://doi.org/10.1038/nmat1155">doi:10.1038/nmat1155</a><span>woodpiles, rod spacings (module 15, the picture above)</span></li>
+      <li>N. Tétreault et al., <b>New route to three-dimensional photonic bandgap materials: silicon double inversion of polymer templates</b>, Adv. Mater. 18, 457 (2006). <a href="https://doi.org/10.1002/adma.200501674">doi:10.1002/adma.200501674</a><span>why a polymer woodpile has no complete band gap (module 15)</span></li>
+      <li>T. Bückmann et al., <b>Tailored 3D mechanical metamaterials made by dip-in direct-laser-writing optical lithography</b>, Adv. Mater. 24, 2710 (2012). <a href="https://doi.org/10.1002/adma.201200584">doi:10.1002/adma.201200584</a><span>dip-in writing, auxetic lattices (modules 10, 15)</span></li>
+      <li>J. Fischer, M. Wegener, <b>Three-dimensional optical laser lithography beyond the diffraction limit</b>, Laser Photonics Rev. 7, 22 (2013). <a href="https://doi.org/10.1002/lpor.201100046">doi:10.1002/lpor.201100046</a><span>feature size, resolution, dose (modules 4, 11, 14)</span></li>
+      <li>J. B. Mueller et al., <b>In-situ local temperature measurement during three-dimensional direct laser writing</b>, Appl. Phys. Lett. 103, 123107 (2013). <a href="https://doi.org/10.1063/1.4821556">doi:10.1063/1.4821556</a><span>heat during writing (module 11)</span></li>
+      <li>E. H. Waller, G. von Freymann, <b>Spatio-temporal proximity characteristics in 3D μ-printing via multi-photon absorption</b>, Polymers 8, 297 (2016). <a href="https://doi.org/10.3390/polym8080297">doi:10.3390/polym8080297</a><span>the proximity effect in time (module 11)</span></li>
+      <li>J. Qu, M. Kadic, A. Naber, M. Wegener, <b>Micro-structured two-component 3D metamaterials with negative thermal-expansion coefficient from positive constituents</b>, Sci. Rep. 7, 40643 (2017). <a href="https://doi.org/10.1038/srep40643">doi:10.1038/srep40643</a><span>shrinkage changes with the dose (module 13)</span></li>
+      <li>D. Gräfe et al., <b>Adding chemically selective subtraction to multi-material 3D additive manufacturing</b>, Nat. Commun. 9, 2788 (2018). <a href="https://doi.org/10.1038/s41467-018-05234-0">doi:10.1038/s41467-018-05234-0</a><span>shrinkage of a woodpile (module 13)</span></li>
+      <li>L. Yang et al., <b>On the Schwarzschild effect in 3D two-photon laser lithography</b>, Adv. Opt. Mater. 7, 1901040 (2019). <a href="https://doi.org/10.1002/adom.201901040">doi:10.1002/adom.201901040</a><span>dose = power² × time, and its limits (modules 3, 11)</span></li>
+      <li>A.-I. Bunea et al., Micro 1, 164 (2021). <a href="https://doi.org/10.3390/micro1020013">doi:10.3390/micro1020013</a><span>working distance, development (modules 10, 12)</span></li>
+      <li>T. Frenzel et al., <b>Large characteristic lengths in 3D chiral elastic metamaterials</b>, Commun. Mater. 2, 4 (2021). <a href="https://doi.org/10.1038/s43246-020-00107-w">doi:10.1038/s43246-020-00107-w</a><span>shrinkage of IP-Dip (module 13, the print lab)</span></li>
+      <li>L.-Y. Hsu et al., <b>A facile approach for 4D microprinting of multi-photoresponsive actuators</b>, Adv. Mater. Technol. 8, 2200801 (2022). <a href="https://doi.org/10.1002/admt.202200801">doi:10.1002/admt.202200801</a><span>shrinkage of a liquid-crystal ink (module 13)</span></li>
+      <li>J. Schulz et al., <b>3D micro-printing: an enabling technique for arbitrary potential landscapes for photonic quantum-gases</b>, arXiv:2510.21444 (2025). <a href="https://doi.org/10.48550/arXiv.2510.21444">arXiv:2510.21444</a><span>threshold of IP-Dip, working distance of a 63×/1.4 oil objective (modules 4, 10, the print lab)</span></li>
     </ol>
   </section>
 

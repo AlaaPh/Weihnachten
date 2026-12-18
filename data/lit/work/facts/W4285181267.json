@@ -1,0 +1,269 @@
+{
+ "id": "W4285181267",
+ "title": "Towards in-situ diagnostics of multi-photon 3D laser printing using optical coherence tomography",
+ "teaches": "A Fourier-domain optical coherence tomography (OCT) system can be added to a 3D laser printer to look at the resist and the printed polymer while the sample is still in the resist. The reflection from the polymer-monomer boundary gives the refractive index of the printed material and shows how that boundary changes with time after printing. The OCT signal of the interior depends on slicing distance, because periodic index variations left by slicing backscatter light (Bragg scattering), so OCT can reveal printing imperfections.",
+ "setup": {
+  "objective": {
+   "value": "63x/NA 1.4 for printing cubes; 25x/NA 0.8 also tested",
+   "quote": "an array of cubes with a side length of 30 μm printed with a 63×/NA 1.4 objective lens onto a fused-silica substrate"
+  },
+  "resist": {
+   "value": "Nanoscribe IP-Dip (also IP-S tested)",
+   "quote": "we image a droplet of Nanoscribe IP-Dip photoresist on a planar substrate"
+  },
+  "substrate": {
+   "value": "fused silica",
+   "quote": "printed with a 63×/NA 1.4 objective lens onto a fused-silica substrate"
+  },
+  "speed": {
+   "value": "30 mm/s for the cubes; 2 cm/s for buckyball and benchy",
+   "quote": "a laser-focus speed of 2 cm·s −1"
+  },
+  "power": {
+   "value": "18 to 28 mW for prisms; 20 to 30 mW for cubes",
+   "quote": "printing laser powers (from 18 to 28 mW in steps of 1 mW)"
+  },
+  "hatching_slicing": {
+   "value": "200 nm slicing and hatching distance for the cubes and for buckyball/benchy",
+   "quote": "Both cubes have slicing and hatching distances of 200 nm"
+  },
+  "development": {
+   "value": "acetone or PGMEA washing, then re-immersion in the resist",
+   "quote": "further developed in the indicated solvent (acetone and propylene glycol methyl ether acetate, PGMEA, respectively)"
+  }
+ },
+ "structures": [
+  {
+   "name": "Cube array",
+   "purpose": "Test samples for measuring the refractive index and the time-dependent reflectivity of the polymer-substrate and polymer-monomer interfaces.",
+   "geometry": "Solid cubes with flat faces, standing on a fused-silica substrate and immersed in liquid resist.",
+   "dimensions": [
+    {
+     "what": "side length",
+     "value": "30 μm",
+     "quote": "an array of cubes with a side length of 30 μm printed with a 63×/NA 1.4 objective lens"
+    }
+   ],
+   "how_written": "Written with a 63x/NA 1.4 objective at laser powers chosen between the polymerisation and overexposure thresholds.",
+   "figure": "Fig. 5"
+  },
+  {
+   "name": "Plates on polymer supports",
+   "purpose": "Samples to test whether OCT can measure thickness of printed plates.",
+   "geometry": "Square cuboid plates with a 30 μm square base and varying height, located on polymer supports.",
+   "dimensions": [
+    {
+     "what": "base length",
+     "value": "30 μm",
+     "quote": "A set of plate samples in the form of a square cuboid with a base length of $ 30 $ μm and varying height"
+    },
+    {
+     "what": "thinnest resolved plate",
+     "value": "3.1 μm",
+     "quote": "The minimum resolved plate has a thickness of 3.1 μm"
+    }
+   ],
+   "how_written": null,
+   "figure": "Fig. 9"
+  },
+  {
+   "name": "Half-sphere",
+   "purpose": "Test sample to check the effective numerical aperture of the OCT beam through the specular reflection spot.",
+   "geometry": "Half-sphere (dome) standing on the substrate.",
+   "dimensions": [
+    {
+     "what": "radius",
+     "value": "50 μm",
+     "quote": "we fabricate a 3D test sample in the form of a half-sphere with a radius of 50 μm"
+    }
+   ],
+   "how_written": null,
+   "figure": "Fig. 10"
+  },
+  {
+   "name": "Cross-hatched and uni-directionally hatched cubes",
+   "purpose": "Show how the hatching strategy changes the OCT contrast of vertical sidewalls.",
+   "geometry": "Two identical solid cubes side by side; in one the hatching direction turns by 90 degrees with every slicing layer, in the other it stays constant.",
+   "dimensions": [
+    {
+     "what": "side length",
+     "value": "50 μm",
+     "quote": "we print two identical cubes with side lengths of 50 μm using different printing configurations"
+    },
+    {
+     "what": "slicing and hatching distance",
+     "value": "200 nm",
+     "quote": "Both cubes have slicing and hatching distances of 200 nm"
+    }
+   ],
+   "how_written": "Cross-directional hatching (90 degree change per layer) versus uni-directional hatching.",
+   "figure": "Fig. 11"
+  },
+  {
+   "name": "Prism array",
+   "purpose": "Isolate light scattering (not specular reflection) from the interior of printed material as a function of slicing distance and power.",
+   "geometry": "Array of cross-hatched prisms; slicing distance varies along one direction and laser power along the other; no surface gives specular reflection along the optical axis.",
+   "dimensions": [
+    {
+     "what": "slicing distances",
+     "value": "140 to 300 nm in steps of 10 nm",
+     "quote": "various slicing distances (from 140 to 300 nm in steps of 10 nm)"
+    },
+    {
+     "what": "hatching distance",
+     "value": "200 nm",
+     "quote": "The hatching distance is 200 nm for all structures."
+    }
+   ],
+   "how_written": "Cross-hatching; laser power 18 to 28 mW in 1 mW steps.",
+   "figure": "Fig. 12"
+  },
+  {
+   "name": "Buckyball and benchy boat",
+   "purpose": "Complex 3D test structures to compare SEM images with OCT reconstructions.",
+   "geometry": "A buckyball (truncated icosahedron cage) and a small boat model used as a benchmark in 3D printing.",
+   "dimensions": [],
+   "how_written": "Cross-hatching, hatching/slicing distance 200 nm, focus speed 2 cm/s.",
+   "figure": "Fig. 13"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "optics",
+   "statement": "The OCT light source is a superluminescent diode centred at 845 nm with 135 nm bandwidth, giving a coherence length of 3.1 um in air.",
+   "quote": "nominal full width at half maximum (FWHM) of $ 135 $ nm, and coherence length of $ 3.1 $ μm in air",
+   "where": "Experimental setup"
+  },
+  {
+   "kind": "optics",
+   "statement": "To get a long axial field of view the OCT beam under-fills the objective, reducing the effective NA from 1.4 (printing) to 0.22 (OCT); a high NA would limit the depth imaged in one A-scan through confocal gating.",
+   "quote": "reducing its nominal numerical aperture from $ \\mathrm{NA} = 1.4 $ (used for laser printing) to an effective $ \\mathrm{NA}_\\mathrm{eff} = 0.22 $",
+   "where": "Experimental setup"
+  },
+  {
+   "kind": "resolution",
+   "statement": "With NA_eff 0.22 the OCT depth range reaches up to 1 mm and the lateral resolution is about 1.9 um; the axial OCT resolution does not depend on the objective NA.",
+   "quote": "This choice leads to an OCT axial field of view (OCT imaging depth) of up to $ 1 $ mm.",
+   "where": "Experimental setup"
+  },
+  {
+   "kind": "resolution",
+   "statement": "The axial point-spread function of the OCT is 2.1 um FWHM, increased to 2.7 um by Hann windowing which suppresses side lobes.",
+   "quote": "we use Hann windowing, which increases the axial FWHM to 2.7 μm",
+   "where": "Fig. 2"
+  },
+  {
+   "kind": "resolution",
+   "statement": "The OCT resolves USAF target group 8 element 6, a line spacing of 2.2 um (456.1 lp/mm), consistent with the Abbe limit of 1.9 um.",
+   "quote": "corresponds to a centre-to-centre line spacing of 456.1 lp/mm or 2.2 μm",
+   "where": "Fig. 2d"
+  },
+  {
+   "kind": "speed",
+   "statement": "A volume of 400 x 400 x 2.6 mm (500 x 500 A-scans, 40 us each) takes about 10 s to acquire and 20 s to process, much shorter than printing such a volume, so printing could be interrupted for OCT.",
+   "quote": "500 × 500 A-scans with 40 μs for one A-scan",
+   "where": "Experimental setup"
+  },
+  {
+   "kind": "optics",
+   "statement": "The OCT system has a maximum sensitivity of 105 dB, enough to detect refractive-index differences of about 1e-2 and below.",
+   "quote": "We obtain a sensitivity $ \\mathrm{SNR}_\\mathrm{max} $ of 105 dB",
+   "where": "Planar validation"
+  },
+  {
+   "kind": "material",
+   "statement": "Five-year-old IP-Dip shows many more refractive-index inhomogeneities ('blobs', interpreted as oligomer groups formed by thermal activation) than fresh resist.",
+   "quote": "the aged photoresist shows a surprisingly large density of refractive-index inhomogeneities compared with the fresh photoresist",
+   "where": "Fig. 3"
+  },
+  {
+   "kind": "material",
+   "statement": "In an OCT volume of 320 x 320 x 150 um^3 of old resist, 761 scattering centres of 2.5 to 12.5 um diameter were found.",
+   "quote": "we observe a total of 761 scattering centres with diameters between 2.5 μm and 12.5 μm",
+   "where": "Fig. 4"
+  },
+  {
+   "kind": "optics",
+   "statement": "Simulations show such scatterers disturb the writing focus only at relative intensities of 1e-7 to 1e-8 of the peak, so direct influence on writing is presumably negligible; indirect effects are micro-explosion nuclei, inhomogeneous crosslinking, and blobs left on parts.",
+   "quote": "becomes visible only at intensity levels in the range of 10 −7 to 10 −8 relative to the focus peak intensity",
+   "where": "Fig. 4"
+  },
+  {
+   "kind": "material",
+   "statement": "The refractive index of unexposed IP-Dip is 1.510 and of fused silica 1.4525, both at 845 nm.",
+   "quote": "$ n_\\mathrm{sub} = 1.4525 $ at $ \\lambda = 845 $ nm",
+   "where": "Planar interfaces"
+  },
+  {
+   "kind": "material",
+   "statement": "The polymer refractive index deduced from the reflectivity rises with writing power and saturates near n = 1.545, consistent with earlier ex-situ results on IP-Dip.",
+   "quote": "The observed saturation of the polymer refractive index in the range of $ n = 1.545 $",
+   "where": "Fig. 6"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "The OCT intensity of the polymer-monomer interface changes over time after printing: undeveloped cubes behave irregularly, acetone-developed cubes show exponential-like decay, PGMEA-developed cubes show oscillations that appear earlier at higher power.",
+   "quote": "the acetone-developed structures show an exponential-like decay with a tendency for a decreasing decay constant with an increasing laser power",
+   "where": "Fig. 7"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "Transfer-matrix modelling attributes the time dependence to a graded-index polymer-monomer transition whose width grows (assumed 0.4 to 1 um) as the network swells or monomer diffuses in.",
+   "quote": "we assume that the transition width increases exponentially from 0.4 μm to 1 μm",
+   "where": "Fig. 8"
+  },
+  {
+   "kind": "optics",
+   "statement": "With a 25x/NA 0.8 objective for printing, undeveloped cubes are essentially invisible to OCT, interpreted as a more smeared-out index profile at lower magnification.",
+   "quote": "the undeveloped cubes are essentially not visible in OCT (not depicted) if we use the 25×/NA 0.8 objective lens",
+   "where": "Planar interfaces"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "OCT thickness of printed plates agrees with SEM; the thinnest resolved plate is 3.1 um, close to the 2.7 um point-spread width, and thinner plates bend.",
+   "quote": "The evaluation of thinner plates is problematic because plate bending occurs at lower thicknesses.",
+   "where": "Fig. 9"
+  },
+  {
+   "kind": "result",
+   "statement": "Cross-hatched cubes show OCT contrast on vertical sidewalls, uni-directionally hatched cubes do not, indicating a non-uniform refractive index between slicing layers although the SEM images look alike.",
+   "quote": "cross-hatching results in a non-uniform distribution of the refractive index between the slicing layers",
+   "where": "Fig. 11"
+  },
+  {
+   "kind": "optics",
+   "statement": "The prisms are backscattering best at 280 nm slicing, which equals half the wavelength in the resist (Bragg condition for the 845 nm source); a 20 nm change can drop the signal below threshold. Index modulation amplitude is estimated to be about 1e-3.",
+   "quote": "the period of modulation must be equal to half the wavelength of the light within the photoresist",
+   "where": "Fig. 12"
+  },
+  {
+   "kind": "result",
+   "statement": "Slicing leaves small refractive-index variations in printed volume whose size depends on printing parameters, resist and especially the proximity effect.",
+   "quote": "we estimate the amplitude of the periodic refractive-index modulation to be of the order of $ \\Delta n \\approx 10^{-3} $",
+   "where": "Fig. 12"
+  }
+ ],
+ "models": [
+  {
+   "what": "Refractive index of the polymer from the measured reflectivity at the flat polymer-substrate interface",
+   "statement": "Measured OCT intensity is compared with the Fresnel reflectivity of the interface between substrate (n=1.4525) and polymer; the polymer index is the value that reproduces it, calibrated with the monomer-substrate interface (n=1.510).",
+   "quote": "we can compare the measured OCT intensities to Fresnel’s equation in order to deduce the refractive index of the polymer"
+  },
+  {
+   "what": "Graded-index transition model of the monomer-polymer boundary",
+   "statement": "n(z) goes from n0=1.51 to n1=1.545 over a width w, with smoothing proportional to z^e; reflectivity is computed with the transfer-matrix method and averaged over the source spectrum.",
+   "quote": "a transition width $ w $ and an exponential parameter $ e $ , which smoothes out the transition profile $ n(z) $ proportional to $ \\pm z^e $"
+  },
+  {
+   "what": "Bragg backscattering condition",
+   "statement": "Backscattering from a periodic index modulation is strongest when the period equals half the wavelength inside the resist (280 nm at 845 nm).",
+   "quote": "For Bragg backscattering, the period of modulation must be equal to half the wavelength of the light within the photoresist."
+  }
+ ],
+ "for_modules": [
+  6,
+  8,
+  12,
+  13
+ ]
+}

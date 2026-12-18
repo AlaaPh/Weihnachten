@@ -1,0 +1,81 @@
+{
+ "id": "W2265329769",
+ "title": "On the practicability of pentamode mechanical metamaterials",
+ "teaches": "Pentamode metamaterials are lattices that behave almost like fluids because their bulk modulus is far larger than their shear modulus. The paper uses finite-element calculations, calibrated against polymer double-cone lattices that were printed by dip-in DLW, to show how the thickness of the point-like contacts between cones sets the achievable bulk-to-shear ratio. It shows what the smallest printable contact diameter means for the design of such crystals.",
+ "setup": {
+  "configuration": {
+   "value": "dip-in: the photoresist itself is the immersion fluid on the objective",
+   "quote": "we use the photoresist as the immersion fluid directly on"
+  },
+  "machine": {
+   "value": "dip-in direct laser writing (described in a companion paper); the polymer microstructures were made on a glass substrate",
+   "quote": "microstructures made by dip-in direct laser writing [18]."
+  }
+ },
+ "structures": [
+  {
+   "name": "Pentamode metamaterial (diamond lattice of double cones)",
+   "purpose": "Approximate the ideal pentamode material of Milton and Cherkaev with a stable polymer microstructure so that bulk modulus far exceeds shear modulus.",
+   "geometry": "Diamond-type crystal with lattice constant a. Each element is two truncated cones joined at their thin ends; in the ideal case the elements touch only at point-like tips, in the real structure the touching region has a finite diameter d. The thick end of each cone has diameter D and the full double-cone length is h. Samples were made as cubes of face-centered-cubic unit cells on a glass substrate.",
+   "dimensions": [
+    {
+     "what": "volume filling fraction of one printed sample",
+     "value": "1.5%",
+     "quote": "a volume filling fraction of 1.5% and a total metamaterial"
+    }
+   ],
+   "how_written": "Dip-in DLW with the resist as immersion fluid, cone by cone as stable polymer microstructure on glass; sizes of d, D and h are not legible in the supplied text.",
+   "figure": "Fig. 1, Fig. 3, Fig. 4"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "result",
+   "statement": "Calculations calibrated by printed structures give a figure of merit (bulk modulus divided by shear modulus) that can realistically reach about 1,000.",
+   "quote": "we find that the figure of merit, i.e., the ratio of bulk modulus to shear modulus, can realistically be made as large as about 1,000.",
+   "where": "Abstract"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "In the static limit the absolute size of the lattice constant does not matter for the effective moduli.",
+   "quote": "the absolute size of the lattice constant does not matter in the static limit [15].",
+   "where": "Main text"
+  },
+  {
+   "kind": "optics",
+   "statement": "At finite acoustic frequency the lattice constant must be small compared with the acoustic wavelength for the structure to act as an effective material.",
+   "quote": "for finite acoustic frequencies, the lattice constant needs to be small compared to the corresponding acoustic wavelength to qualify as an effective material.",
+   "where": "Main text"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "Making the contact diameter finite stabilizes the structure but lowers the bulk-to-shear ratio; there is a trade-off.",
+   "quote": "It is clear that increasing the overlap volume will stabilize the structures, yet at the same time",
+   "where": "Main text"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "With an infinitely small connection point the diamond structure would fall apart under the slightest mechanical perturbation.",
+   "quote": "infinitely small connection point the structure in Fig. 1(a)",
+   "where": "Main text"
+  },
+  {
+   "kind": "result",
+   "statement": "The calculated results are nearly identical even for a single unit cell, so the calculation gives bulk metamaterial properties.",
+   "quote": "results are nearly identical even for a single unit cell, i.e.,",
+   "where": "Main text"
+  },
+  {
+   "kind": "material",
+   "statement": "Lowering the constituent Poisson's ratio from 0.4 to 0.1 raised the pentamode ratio by typically 20%; a fictitious diamond constituent changed it by not more than 10%, so constituent properties matter little.",
+   "quote": "ratio typically increases by 20% (not",
+   "where": "Main text"
+  }
+ ],
+ "models": [],
+ "for_modules": [
+  14,
+  9,
+  5
+ ]
+}

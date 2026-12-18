@@ -6,45 +6,37 @@
 <title>Oil immersion, dip-in and air objectives · Direct laser writing</title>
 <link rel="stylesheet" href="../../assets/style.css">
 <style>
-.trio{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
-.trio figure{margin:0}
-.trio figcaption{font-size:12px;color:var(--mute);margin-top:6px}
-@media (max-width:760px){.trio{grid-template-columns:1fr}}
+.choice{display:inline-flex;flex-wrap:wrap;gap:6px}
+.choice button[aria-pressed="true"]{border-color:var(--laser);color:#fff}
+#numbers,#reached,#scale-note{flex-basis:100%}
+#open-lab{font-size:14px;color:#eceef8;text-decoration:none;border-bottom:1px solid #5a63b8;padding-bottom:1px}
+#open-lab:hover{border-color:var(--laser)}
 </style>
 </head>
 <body>
 <header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a><a href="../../board.html">Task board</a></header>
 <main>
   <h1>Oil immersion, dip-in and air objectives</h1>
-  <p class="lead">Three panels, one goal: get the objective close enough to the resist to write a
-  tall, fine structure. Each panel grows the same pillar at the same scale — watch which gets
-  stuck.</p>
+  <p class="lead">Three ways, one goal: get the objective close enough to the resist to write a
+  tall, fine structure. The picture grows the same pillar in each of them, to scale — watch which
+  gets stuck.</p>
 
   <div class="animation">
-    <div class="trio">
-      <figure>
-        <canvas id="oil" style="height:320px"></canvas>
-        <figcaption>Oil immersion: the objective looks through oil and a glass window. Fine, but
-        the pillar stops at the working distance.</figcaption>
-      </figure>
-      <figure>
-        <canvas id="dip" style="height:320px"></canvas>
-        <figcaption>Dip-in (DiLL): the tip dips into the resist itself and rises with the
-        structure — no substrate limit.</figcaption>
-      </figure>
-      <figure>
-        <canvas id="air" style="height:320px"></canvas>
-        <figcaption>Air: nothing between lens and resist. Lower NA, much larger voxel — but quick
-        for big parts.</figcaption>
-      </figure>
-    </div>
+    <canvas id="scene" style="height:min(460px, 118vw)"></canvas>
     <div class="controls">
       <button data-play>Pause</button>
-      <label>Height target <input id="target" type="range" min="20" max="120" value="90" step="10">
+      <span class="choice" id="choice" role="group" aria-label="Configuration">
+        <button type="button" data-config="oil" aria-pressed="true">Oil immersion</button>
+        <button type="button" data-config="dip" aria-pressed="false">Dip-in</button>
+        <button type="button" data-config="air" aria-pressed="false">Air objective</button>
+      </span>
+      <label>Height of the pillar <input id="target" type="range" min="0" max="360" value="270" step="10">
         <span id="target-val">270&nbsp;&micro;m</span></label>
-      <label>Speed <input id="speed" type="range" min="0.5" max="3" value="1" step="0.25">
-        <span id="speed-val">1&times;</span></label>
-      <span id="note">Same height scale in all panels: 1 pixel = 3 µm; widths exaggerated. The light cones are drawn at their real angles: about ±67° at NA&nbsp;1.4, about ±20° inside the resist for an air objective of NA&nbsp;0.5.</span>
+      <span id="reached" role="status"></span>
+      <span id="numbers"></span>
+      <span id="scale-note"></span>
+      <details id="more" style="flex-basis:100%;font-size:13.5px;color:var(--mute)"><summary>What is chosen for the picture</summary><p id="chosen" style="margin:8px 0 0"></p></details>
+      <a id="open-lab" href="../../lab/index.html">Open a 250 µm tall line in the print lab</a>
     </div>
   </div>
 
@@ -60,19 +52,26 @@
     resist does, so the high NA survives and the voxel stays small. The structure grows from
     the glass surface into the resist, but the lens cannot focus further than its
     <i>working distance</i>, about 0.2&nbsp;mm for a 63× objective of NA&nbsp;1.4, so a tall
-    pillar reaches a ceiling, as the left panel shows. In practice the focus gets worse before
+    pillar reaches a ceiling, as the picture shows for oil immersion. In practice the focus gets worse before
     that, because the resist does not bend light exactly like oil and glass.
   </p>
   <p>
     <b>Dip-in writing (DiLL).</b> The objective is lowered until its tip dips straight into the
     liquid resist, which then <i>is</i> the immersion medium. No glass window is needed, so opaque
-    substrates work, and when the structure grows the lens moves up with it.
+    substrates work, and when the structure grows the lens backs away with it. The working
+    distance then no longer limits the height, but other limits remain. The piezo stage of a
+    Photonic Professional GT moves about <span id="piezo">300&nbsp;µm</span> in z; taller parts
+    are written in blocks stacked with the microscope z-drive, with stitching where the blocks
+    meet. The drop of resist must still reach the lens, and the substrate and its holder must
+    leave room for the objective.
   </p>
   <p>
     <b>Air objective.</b> With air in between, the NA stays below 1, often far below: voxels are
     several times wider, much longer still, and lines are coarser. Not a fault: for large parts
-    a big voxel covers more resist per pass and finishes faster. The right panel draws the same
-    pillar with thick strokes.
+    a big voxel covers more resist per pass and finishes faster. The picture shows the narrow
+    cone of such an objective and its long focus. Its lens stays far from the glass, so for the
+    pillars of this picture its working distance is not the limit; but the light crosses from
+    air into glass and resist, and the aberrations this brings grow with the depth of the focus.
   </p>
 
   <h2>Key points</h2>
@@ -80,7 +79,8 @@
     <li>Oil immersion: oil plus a glass window keep the high NA — fine voxels, but the working
       distance limits the height.</li>
     <li>Dip-in (DiLL): the objective dips into the resist itself; no glass needed, opaque
-      substrates work, no substrate height limit.</li>
+      substrates work, and the working distance does not limit the height. The stage travel,
+      the resist supply and the room around the objective still do.</li>
     <li>Air objectives: lower NA, larger voxels — often fastest for big parts.</li>
     <li>Pick by the part: fine and short → oil; tall or on opaque material → dip-in; large and
       quick → air.</li>
@@ -88,262 +88,227 @@
 </main>
 <footer class="site">Task T09 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
 <script src="../../assets/common.js"></script>
+<script src="../../assets/stage3d.js"></script>
+<script src="../../assets/lab/sim.js"></script>
 <script>
-// Three side views, one scale: 1 pixel = 1 micrometre of structure height.
-// Each panel writes a pillar with its own voxel width; the oil one hits the working distance.
-const targetSlider = document.getElementById("target");
-const speedSlider = document.getElementById("speed");
+// Module 10 (folder 09-immersion): three ways to bring the objective to the resist, as one 3D scene that is to scale
+// (assets/ENGINE.md; the start was scene (b) of tools/demo/stage3d.html). Lengths in micrometres.
+//
+// Where the numbers come from:
+//   NA 1.4, n = 1.52, working distance 190 µm of the 63x oil objective: PrintSim.objectives["63x"],
+//     read at run time (data/gwl.json, Bunea et al., Micro 1, 164 (2021); data/facts.json:
+//     "NA = 1.4; WD = 190 µm; Zeiss", doi 10.1002/admt.202200801). The text says "about 0.2 mm".
+//   360 µm: PrintSim.objectives["63x-dill"]. It is the working distance one group gives for the
+//     Plan-Apochromat 63x/1.4 Oil DIC of their system (data/facts.json: Schulz et al., arXiv:2510.21444,
+//     section 2.4). They write with it both dip-in and through the substrate; the passage does not
+//     say that it is the distance from lens to focus in dip-in writing. The picture takes it so: our reading.
+//   The piezo range in z, about 300 µm, with the z-drive and stitching above it: PrintSim.machine.piezoRange
+//     (data/gwl.json, typical values "Height limits", EPFL CMi manual).
+//   170 µm cover slip: data/facts.json ("needs to be very thin (170 μm) due to the small free
+//     working distance of the focusing objective lens").
+//   The picture puts the 190 µm of oil behind the 170 µm of glass: 360 µm from the lens to the
+//     focus, the same as in dip-in use. That reading is ours; no source states it in this way.
+//   The cones: half angle = asin(NA / n), computed here.
+//   The size of a focus: PrintSim.optics(...).voxel(2), the squared intensity at half its peak, an
+//     estimate of the print lab's model: its scalar Debye focus (assets/lab/MODEL.md, section 2.1),
+//     with no polarisation and no aberrations.
+//   CHOSEN FOR THE PICTURE, not read at a source: the air objective's NA of 0.5 and its distance of
+//     2 mm, the shapes of the objectives, the width of the pillar and the size of the drop.
+(async function () {
+  const $ = (id) => document.getElementById(id);
+  const O = PrintSim.objectives, OIL = O["63x"], DILL = O["63x-dill"];
+  const N = OIL.n, NA_HIGH = OIL.na, WD = OIL.workingDistance, REACH = DILL.workingDistance;
+  const SLIP = 170;
+  const PIEZO_Z = PrintSim.machine.piezoRange;                      // µm: the travel of the piezo stage in z (data/gwl.json)
+  const NA_AIR = 0.5, AIR_WD = 2000, PILLAR = 140, BIG = 40;          // chosen for the picture
+  const deg = (x) => (Math.asin(x) * 180) / Math.PI;
+  const HALF_HIGH = deg(NA_HIGH / N), HALF_AIR = deg(NA_AIR), HALF_AIR_IN = deg(NA_AIR / N);
+  const TAN_HIGH = Math.tan(Math.asin(NA_HIGH / N)), TAN_IN = Math.tan(Math.asin(NA_AIR / N)), TAN_AIR = Math.tan(Math.asin(NA_AIR));
+  const FOCUS_HIGH = PrintSim.optics({ na: NA_HIGH, n: N }).voxel(2), FOCUS_AIR = PrintSim.optics({ na: NA_AIR, n: N }).voxel(2);
+  const AIR_LENS = SLIP * TAN_IN + AIR_WD * TAN_AIR;                  // the radius the light fills on the front lens of the air objective
+  const um = (x) => x.toFixed(0) + "\u00a0µm";
+  const size = (f) => (f.width < 1 ? f.width.toFixed(2) : f.width.toFixed(1)) + " × " + (f.length < 1 ? f.length.toFixed(2) : f.length.toFixed(1)) + "\u00a0µm";
 
-const UM_PER_PX = 3;     // the height scale of all three panels: 1 pixel is 3 micrometres
-const WD_UM = 63;        // pixels: the free working distance of a 63x NA 1.4 oil objective, 190 micrometres
-const CYCLE = 13;        // seconds: grow for 9, hold for the rest, then start again
+  const CONFIG = {
+    oil: { title: "Oil immersion", na: NA_HIGH, max: WD, objective: "63x", focus: FOCUS_HIGH,
+      view: { size: [2700, 1300], target: [0, 0, -250] },
+      numbers: "NA " + NA_HIGH + " · cone ±" + HALF_HIGH.toFixed(0) + "° in oil, glass and resist (n = " + N + ") · two-photon focus (the squared intensity at half its peak) about " + size(FOCUS_HIGH) + " (estimate) · tallest pillar " + um(WD),
+      describe: "Oil immersion. The objective looks up through a film of oil and a glass cover slip into a drop of resist. Its light cone opens " + HALF_HIGH.toFixed(0) + " degrees to each side. The pillar grows from the glass upwards and stops " + WD + " micrometres above it, when the front lens touches the cover slip." },
+    dip: { title: "Dip-in", na: NA_HIGH, max: Infinity, objective: "63x-dill", focus: FOCUS_HIGH,
+      view: { size: [2700, 1600], target: [0, 0, -380] },
+      numbers: "NA " + NA_HIGH + " · cone ±" + HALF_HIGH.toFixed(0) + "° in the resist (n = " + N + ") · two-photon focus (the squared intensity at half its peak) about " + size(FOCUS_HIGH) + " (estimate) · " + um(REACH) + " of resist between lens and focus, at every height (our reading of a working distance, see below)",
+      describe: "Dip-in. The objective dips from below into the resist, which hangs from the substrate. The light cone opens " + HALF_HIGH.toFixed(0) + " degrees to each side. The pillar hangs from the substrate and grows downwards; the objective backs away as it grows, so the working distance does not stop it; the travel of the stage, the supply of resist and the room around the objective still limit it." },
+    air: { title: "Air objective", na: NA_AIR, max: Infinity, objective: "63x", focus: FOCUS_AIR,
+      view: { size: [3300, 3200], target: [0, 0, -1100] },
+      numbers: "NA " + NA_AIR + " (chosen for the picture) · cone ±" + HALF_AIR.toFixed(0) + "° in air, ±" + HALF_AIR_IN.toFixed(0) + "° in glass and resist · two-photon focus (the squared intensity at half its peak) about " + size(FOCUS_AIR) + " (estimate): "
+        + (FOCUS_AIR.width / FOCUS_HIGH.width).toFixed(1) + " times wider and " + (FOCUS_AIR.length / FOCUS_HIGH.length).toFixed(0) + " times longer than at NA " + NA_HIGH,
+      describe: "An air objective of numerical aperture " + NA_AIR + ", far below the cover slip. Its light cone opens " + HALF_AIR.toFixed(0) + " degrees to each side in air and only " + HALF_AIR_IN.toFixed(0) + " degrees inside the glass and the resist. The focus is several times wider and much longer than with the oil objective. Within the slider its distance of " + AIR_WD / 1000 + " millimetres, chosen for the picture, does not limit the height of the pillar; the aberrations of focusing from air into glass and resist, which grow with depth, are left out." },
+  };
+  const buttons = Array.from(document.querySelectorAll("#choice button"));
+  const slider = $("target"), targetVal = $("target-val"), reached = $("reached"), numbers = $("numbers"), link = $("open-lab");
+  $("scale-note").textContent = "To scale, with the scale bar. Not to scale: the glowing focus, drawn " + BIG + " times too large, and the brightness of the cone.";
+  $("piezo").textContent = um(PIEZO_Z);
+  $("chosen").textContent = "The cover slip is " + SLIP + " µm thick; the picture puts the " + WD + " µm working distance of the oil objective behind it as oil, so the front lens is "
+    + (SLIP + WD) + " µm from the focus. For dip-in the picture keeps " + REACH + " µm of resist between lens and focus: the working distance one group gives for the 63×/1.4 oil objective of their system (Schulz et al. 2025, arXiv:2510.21444), which they use both dip-in and through the substrate. "
+    + "That these distances are measured from the front lens to the focus, in oil behind glass and in resist, is our reading of the numbers; no source states it, and another objective, substrate or machine can differ. Chosen for the picture, not read at a source: the shapes of the objectives, the pillar's width of "
+    + PILLAR + " µm, the size of the drop, and for the air objective its NA of " + NA_AIR + " and its distance of " + AIR_WD / 1000 + " mm. The sizes of the two foci are those of the squared intensity at half its peak, which is narrower than the focus of the light itself by about √2 (module 14); they are estimates of the print lab's model, which computes the focus that diffraction gives (scalar: it leaves out the polarisation of the light and all aberrations). Left out: the aberrations of a focus that crosses from air into glass and resist.";
 
-function targetUm() { return Number(targetSlider.value); }
-function speed() { return Number(speedSlider.value); }
-
-// how tall the pillar has grown at time t, in micrometres (0..target)
-function growth(t) {
-  const u = ((t * speed()) % CYCLE) / 9;
-  return Math.min(Math.max(u, 0), 1) * targetUm();
-}
-
-function drawObjective(ctx, cx, tipY, up, scaleTip) {
-  // a schematic lens barrel with its narrow tip at (cx, tipY); the body sits behind the tip
-  const dir = up ? 1 : -1;
-  ctx.fillStyle = Anim.color("--mute");
-  ctx.globalAlpha = 0.85;
-  ctx.beginPath();
-  ctx.moveTo(cx - 7 * scaleTip, tipY);
-  ctx.lineTo(cx + 7 * scaleTip, tipY);
-  ctx.lineTo(cx + 20, tipY + dir * 34);
-  ctx.lineTo(cx - 20, tipY + dir * 34);
-  ctx.closePath();
-  ctx.fill();
-  ctx.globalAlpha = 1;
-}
-
-function drawFocus(ctx, x, y) {
-  const glow = ctx.createRadialGradient(x, y, 0, x, y, 13);
-  glow.addColorStop(0, Anim.color("--glow"));
-  glow.addColorStop(1, "rgba(255,122,154,0)");
-  ctx.globalAlpha = 0.6;
-  ctx.fillStyle = glow;
-  ctx.beginPath();
-  ctx.arc(x, y, 13, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = Anim.color("--laser");
-  ctx.beginPath();
-  ctx.arc(x, y, 3, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-// the written pillar: hatch strokes with the given spacing, plus outline
-function drawPillar(ctx, cx, baseY, topY, hw, spacing) {
-  const laser = Anim.color("--laser");
-  ctx.fillStyle = laser;
-  ctx.globalAlpha = 0.22;
-  ctx.fillRect(cx - hw, topY, 2 * hw, baseY - topY);
-  ctx.globalAlpha = 0.8;
-  ctx.strokeStyle = laser;
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  for (let y = baseY - 2; y >= topY; y -= spacing) {
-    ctx.moveTo(cx - hw, y);
-    ctx.lineTo(cx + hw, y - spacing / 2);
+  // the job of the link: one upright line, taller than the working distance of the oil objective.
+  // The header says what the print lab would otherwise have to assume or would warn about: the scan
+  // and exposure modes, and InvertZAxis as the configuration of the link needs it (1 for dip-in, 0
+  // for oil immersion; assets/lab/gwl.js).
+  const scriptOf = (name) => {
+    const dip = name === "dip";
+    return ["% One upright line, 250 µm tall: taller than the working distance of the",
+      dip ? "% oil-immersion objective. This job is set up for the dip-in objective: run it and read the report."
+        : "% oil-immersion objective. Run it, read the report, then choose the dip-in objective and write InvertZAxis 1.",
+      "InvertZAxis " + (dip ? 1 : 0) + "     % " + (dip ? "dip-in" : "oil immersion"),
+      "GalvoScanMode", "ContinuousMode",
+      "LaserPower 40", "ScanSpeed 10000", "0 0 0", "0 0 250", "Write"].join("\n");
+  };
+  // the address that opens a script in the print lab: #script=<base64url of the UTF-8 text>, as assets/lab/lab.js reads it
+  function base64Url(text) {
+    const bytes = new TextEncoder().encode(text); let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   }
-  ctx.stroke();
-  ctx.globalAlpha = 1;
-  ctx.lineWidth = 1;
-}
 
-// The light cone, drawn at its real angle. The numerical aperture is NA = n * sin(half angle):
-// 1.4 in oil, glass or resist (n about 1.5) means about 67 degrees to each side; an air objective
-// of NA 0.5 gives 30 degrees in air and about 20 degrees inside the resist. The rays are drawn
-// from the focus back towards the lens (at lensY), and fade out after `reach` pixels.
-function drawBeam(ctx, fx, fy, lensY, halfDegrees, reach) {
-  const dir = lensY < fy ? -1 : 1;
-  const length = Math.min(Math.abs(lensY - fy), reach);
-  const side = Math.tan(halfDegrees * Math.PI / 180) * length;
-  const fade = ctx.createLinearGradient(0, fy, 0, fy + dir * length);
-  fade.addColorStop(0, "rgba(255,46,95,.55)");
-  fade.addColorStop(1, "rgba(255,46,95,0)");
-  ctx.fillStyle = fade;
-  ctx.globalAlpha = 0.45;
-  ctx.beginPath();
-  ctx.moveTo(fx, fy); ctx.lineTo(fx - side, fy + dir * length); ctx.lineTo(fx + side, fy + dir * length);
-  ctx.fill();
-  ctx.globalAlpha = 1;
-  ctx.strokeStyle = fade;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(fx - side, fy + dir * length); ctx.lineTo(fx, fy); ctx.lineTo(fx + side, fy + dir * length);
-  ctx.stroke();
-  ctx.lineWidth = 1;
-}
+  let config = "oil";
+  const asked = () => Number(slider.value);
+  const heightOf = (name, want) => Math.min(want, CONFIG[name].max);
 
-function label(ctx, text, x, y, strong) {
-  ctx.fillStyle = strong ? Anim.color("--ink") : Anim.color("--mute");
-  ctx.font = (strong ? "600 12px " : "11px ") + "system-ui, sans-serif";
-  ctx.textAlign = "left";
-  ctx.fillText(text, x, y);
-}
+  const stage = await Stage3D.create("scene", { size: CONFIG.oil.view.size, target: CONFIG.oil.view.target, azimuth: 22, elevation: 5, shadowSize: 5200, still: 6,
+    orbit: { minElevation: -30, maxElevation: 60 }, label: CONFIG.oil.describe });
+  const THREE = stage.THREE;
 
-function readout(ctx, w, h, um, held) {
-  ctx.textAlign = "right";
-  ctx.fillStyle = held ? Anim.color("--laser") : Anim.color("--mute");
-  ctx.font = "12px system-ui, sans-serif";
-  ctx.fillText(Math.round(um * UM_PER_PX) + " µm" + (held ? " (held)" : ""), w - 10, h - 12);
-  // vertical 20 um scale bar
-  ctx.strokeStyle = Anim.color("--mute");
-  ctx.beginPath();
-  ctx.moveTo(12, h - 12);
-  ctx.lineTo(12, h - 32);
-  ctx.moveTo(9, h - 12); ctx.lineTo(15, h - 12);
-  ctx.moveTo(9, h - 32); ctx.lineTo(15, h - 32);
-  ctx.stroke();
-  ctx.textAlign = "left";
-  ctx.fillText(20 * UM_PER_PX + " µm", 18, h - 18);
-}
+  // An objective: a metal nose around a flat front lens, turned from its outline (radius, height).
+  // Its front lens is at z = 0 of the mesh; the page moves the mesh.
+  function objective(lens, rim, body, nose) {
+    const outline = [[0, -24], [lens, -24], [lens, 0], [rim, 0], [rim + 90, -70], [body, -nose], [body, -nose - 2600]];
+    const metal = new THREE.LatheGeometry(outline.map((p) => new THREE.Vector2(p[0], p[1])), 96);
+    metal.rotateX(Math.PI / 2);                             // the axis of the lathe onto z
+    const group = new THREE.Group();
+    const shell = stage.mesh(metal, Stage3D.materials.silver({ color: "#cdc7bd", metalness: 0.4, roughness: 0.5, envMapIntensity: 0.55 }));
+    const glass = new THREE.CircleGeometry(lens, 96);
+    glass.translate(0, 0, -4);
+    const front = stage.mesh(glass, Stage3D.materials.glass({ opacity: 0.2 }), { layer: -1e6 });
+    group.add(shell, front);
+    stage.scene.add(group);
+    return group;
+  }
+  // The pillar written so far: from the substrate to the focus (the page scales it along z).
+  function pillar() {
+    const g = new THREE.CylinderGeometry(PILLAR / 2, PILLAR / 2, 1, 48);
+    g.rotateX(Math.PI / 2); g.translate(0, 0, 0.5);
+    return stage.mesh(g, "polymer");
+  }
+  const group = (items) => ({ show(on) { items.forEach((item) => { if (item.isObject3D) item.visible = on; else item.show(on); }); stage.invalidate(); } });
 
-// --- left: oil immersion. Objective below, looking up through oil and glass (inverted setup). ---
-Anim.loop(document.getElementById("oil"), (ctx, t, w, h) => {
-  const cx = w / 2;
-  const baseY = 244;                       // glass/resist interface; 1 px = 1 um of growth
-  const held = growth(t) >= WD_UM;
-  const g = Math.min(growth(t), WD_UM);
-  const topY = baseY - g;
+  const slip = stage.substrate({ shape: "disc", size: 2600, thickness: SLIP, fade: false, grid: 0 });
+  const drop = stage.resist({ shape: "drop", size: 1700, height: 430 });
+  const oil = stage.resist({ shape: "disc", size: 2050, height: WD, at: -SLIP, side: "bottom", look: { color: "#aab4ff", opacity: 0.05 } });
+  const lens63 = objective(950, 1350, 3600, 2500), lens20 = objective(AIR_LENS + 60, 1750, 3700, 2400);
+  const hanging = stage.substrate({ shape: "disc", size: 2600, thickness: 420, side: "bottom", grid: 0 });
+  const bridge = stage.resist({ shape: "disc", size: 2050, height: 2 * REACH + 60, side: "bottom" });
+  const up = pillar(), down = pillar();
+  // the height the oil objective cannot pass: a thin ring in the resist
+  const ceiling = stage.mesh(new THREE.TorusGeometry(330, 3, 8, 96), new THREE.MeshBasicMaterial({ color: Stage3D.look.mute, transparent: true, opacity: 0.8 }));
+  ceiling.position.z = WD;
+  const beamHigh = stage.laser({ na: NA_HIGH, n: N, from: "below", length: REACH, fade: 1, falloff: 0.55, beyond: 150, voxel: [FOCUS_HIGH.width * BIG, FOCUS_HIGH.length * BIG] });
+  const beamAir = stage.laser({ na: NA_AIR, n: N, from: "below", interfaces: [{ z: -SLIP, n: 1 }], length: 2200, fade: 1, falloff: 0.55, beyond: 260,
+    voxel: [FOCUS_AIR.width * BIG, FOCUS_AIR.length * BIG], brightness: 1.5 });
+  const L = {
+    slip: stage.label([1300, 0, -SLIP / 2], "cover slip, " + SLIP + " µm", { leader: [24, -30], minWidth: 520 }),
+    resist: stage.label([-700, 0, 180], "resist", { leader: [-26, -26] }),
+    oil: stage.label([-1025, 0, -SLIP - 90], "immersion oil", { leader: [-30, 26], minWidth: 520 }),
+    lens63: stage.label([1250, 0, -REACH], "objective, NA " + NA_HIGH, { leader: [30, 30] }),
+    coneHigh: stage.label([0, 0, 0], "±" + HALF_HIGH.toFixed(0) + "°", { leader: [-34, 14], mono: true }),
+    ceiling: stage.label([330, 0, WD], "working distance: no higher than " + WD + " µm", { leader: [30, -22], minWidth: 520 }),
+    hanging: stage.label([1300, 0, 160], "substrate (it may be opaque)", { leader: [24, -26], minWidth: 520 }),
+    bridge: stage.label([-1025, 0, -200], "the objective dips into the resist", { leader: [-30, 22], minWidth: 520 }),
+    lens20: stage.label([1700, 0, -2170], "objective, NA " + NA_AIR, { leader: [30, 30] }),
+    coneAir: stage.label([0, 0, 0], "±" + HALF_AIR.toFixed(0) + "° in air", { leader: [-34, 10], mono: true }),
+    coneIn: stage.label([0, 0, 0], "±" + HALF_AIR_IN.toFixed(0) + "° in glass", { leader: [34, -24], mono: true, minWidth: 520 }),
+  };
+  CONFIG.oil.items = group([slip, drop, oil, lens63, up, ceiling, beamHigh, L.slip, L.resist, L.oil, L.lens63, L.coneHigh, L.ceiling]);
+  CONFIG.dip.items = group([hanging, bridge, lens63, down, beamHigh, L.hanging, L.bridge, L.lens63, L.coneHigh]);
+  CONFIG.air.items = group([slip, drop, lens20, up, beamAir, L.slip, L.resist, L.lens20, L.coneAir, L.coneIn]);
 
-  ctx.fillStyle = Anim.color("--resist");  // resist layer above the glass
-  ctx.globalAlpha = 0.22;
-  ctx.fillRect(18, 40, w - 36, baseY - 40);
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = Anim.color("--line");    // glass window
-  ctx.globalAlpha = 0.5;
-  ctx.fillRect(18, baseY, w - 36, 14);
-  ctx.globalAlpha = 1;
-  ctx.strokeStyle = Anim.color("--line");
-  ctx.strokeRect(18, baseY, w - 36, 14);
-  ctx.fillStyle = Anim.color("--accent");  // the oil between objective and glass
-  ctx.globalAlpha = 0.4;
-  ctx.beginPath();
-  ctx.moveTo(cx - 16, baseY + 14);
-  ctx.quadraticCurveTo(cx - 22, baseY + 24, cx - 10, baseY + 28);
-  ctx.lineTo(cx + 10, baseY + 28);
-  ctx.quadraticCurveTo(cx + 22, baseY + 24, cx + 16, baseY + 14);
-  ctx.closePath();
-  ctx.fill();
-  ctx.globalAlpha = 1;
+  const T_CLIMB = 6, T_HOLD = 3.5;                          // seconds: the pillar grows, then stands
+  const smooth = (u) => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); };
 
-  // the working-distance ceiling
-  ctx.setLineDash([4, 4]);
-  ctx.strokeStyle = Anim.color("--laser");
-  ctx.globalAlpha = 0.7;
-  ctx.beginPath();
-  ctx.moveTo(24, baseY - WD_UM);
-  ctx.lineTo(w - 24, baseY - WD_UM);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.globalAlpha = 1;
-  label(ctx, "working distance", 26, baseY - WD_UM - 5);
+  // what the page says in words and numbers: the end of the climb, whatever the picture shows right now
+  function tell() {
+    const c = CONFIG[config], want = asked(), h = heightOf(config, want);
+    targetVal.textContent = um(want);
+    let text;
+    if (config === "oil") text = want > c.max ? "Oil immersion: the pillar stops at " + um(h) + ", the working distance. " + um(want) + " were asked for, but the front lens has reached the cover slip."
+      : "Oil immersion: " + um(h) + " written. " + um(c.max - h) + " are left before the front lens reaches the cover slip.";
+    else if (config === "dip") text = "Dip-in: " + um(h) + " written, hanging from the substrate. The objective backs away as the pillar grows, so the working distance does not limit the height. "
+      + (h > PIEZO_Z ? "But this is beyond the piezo stage's travel of about " + um(PIEZO_Z) + " in z: the microscope z-drive must take over, with stitching where the blocks meet."
+        : "Other limits remain: the piezo stage moves about " + um(PIEZO_Z) + " in z, and the resist and the room around the objective must allow the height.");
+    else text = "Air objective: " + um(h) + " written. Within this slider the lens distance of " + AIR_WD / 1000 + "\u00a0mm, chosen for the picture, does not limit the height. The price is the large focus, and aberrations from focusing from air into glass and resist, which grow with depth (left out of the picture).";
+    reached.textContent = text;
+    reached.dataset.height = h;
+    numbers.textContent = c.numbers;
+    link.href = "../../lab/index.html#script=" + base64Url(scriptOf(config)) + "&objective=" + c.objective + "&resist=ip-dip";
+    link.textContent = "Open a 250 µm tall line in the print lab, with the " + (config === "dip" ? "dip-in" : "oil-immersion") + " objective";
+    stage.describe(c.describe + " The slider asks for " + want + " micrometres; " + h + " are written.");
+  }
+  function choose(name, jump) {
+    config = name;
+    Object.keys(CONFIG).forEach((key) => CONFIG[key].items.show(false));
+    CONFIG[name].items.show(true);
+    buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.config === name)));
+    stage.setView(CONFIG[name].view, jump);
+    tell();
+    stage.setTime(T_CLIMB);                                 // show the result at once; while playing, the climb starts again after the hold
+  }
+  buttons.forEach((b) => b.addEventListener("click", () => choose(b.dataset.config)));
+  slider.addEventListener("input", () => { tell(); stage.setTime(T_CLIMB); });
 
-  drawPillar(ctx, cx, baseY, topY, 3, 4);
-  const fx = cx + Math.sin(t * speed() * 4) * 3;
-  const fy = Math.max(topY, baseY - WD_UM);
-  drawBeam(ctx, fx, fy, h - 6, 67, 30);      // NA 1.4: a very wide cone, from below
-  drawObjective(ctx, cx, baseY + 30, true, 1);
-  drawFocus(ctx, fx, fy);
-
-  label(ctx, "oil immersion", 10, 16, true);
-  label(ctx, "resist", w - 52, 54);
-  label(ctx, "glass", w - 52, baseY + 11);
-  label(ctx, "oil", cx + 24, baseY + 26);
-  readout(ctx, w, h, g, held);
-});
-
-// --- middle: dip-in. The tip dips into the resist and rises with the pillar. ---
-Anim.loop(document.getElementById("dip"), (ctx, t, w, h) => {
-  const cx = w / 2;
-  const baseY = 244;                       // top of the substrate
-  const g = growth(t);                     // no ceiling here
-  const topY = baseY - g;
-  const tipY = topY - 18;                  // the lens hovers just above the growing tip
-
-  ctx.fillStyle = Anim.color("--resist");  // open bath of resist
-  ctx.globalAlpha = 0.22;
-  ctx.fillRect(18, 56, w - 36, baseY - 56);
-  ctx.globalAlpha = 1;
-  ctx.strokeStyle = Anim.color("--resist");
-  ctx.globalAlpha = 0.7;                   // the resist surface
-  ctx.beginPath();
-  ctx.moveTo(18, 56);
-  ctx.lineTo(w - 18, 56);
-  ctx.stroke();
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = Anim.color("--line");    // substrate
-  ctx.globalAlpha = 0.5;
-  ctx.fillRect(18, baseY, w - 36, 14);
-  ctx.globalAlpha = 1;
-  ctx.strokeStyle = Anim.color("--line");
-  ctx.strokeRect(18, baseY, w - 36, 14);
-
-  drawPillar(ctx, cx, baseY, topY, 3, 4);
-  const fx = cx + Math.sin(t * speed() * 4) * 3;
-  drawBeam(ctx, fx, topY, tipY, 67, 30);     // NA 1.4 again: the lens is right above the tip
-  drawObjective(ctx, cx, tipY, false, 1);
-  drawFocus(ctx, fx, topY);
-
-  label(ctx, "dip-in (DiLL)", 10, 16, true);
-  label(ctx, "resist = immersion", 26, 50);
-  label(ctx, "substrate", w - 70, baseY + 11);
-  readout(ctx, w, h, g, false);
-});
-
-// --- right: air. Big voxel, coarse strokes, same target height. ---
-Anim.loop(document.getElementById("air"), (ctx, t, w, h) => {
-  const cx = w / 2;
-  const baseY = 244;
-  const g = growth(t);
-  const topY = baseY - g;
-
-  ctx.fillStyle = Anim.color("--resist");
-  ctx.globalAlpha = 0.22;
-  ctx.fillRect(18, 110, w - 36, baseY - 110);
-  ctx.globalAlpha = 1;
-  ctx.strokeStyle = Anim.color("--resist");
-  ctx.globalAlpha = 0.7;
-  ctx.beginPath();
-  ctx.moveTo(18, 110);
-  ctx.lineTo(w - 18, 110);
-  ctx.stroke();
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = Anim.color("--line");
-  ctx.globalAlpha = 0.5;
-  ctx.fillRect(18, baseY, w - 36, 14);
-  ctx.globalAlpha = 1;
-  ctx.strokeStyle = Anim.color("--line");
-  ctx.strokeRect(18, baseY, w - 36, 14);
-
-  drawPillar(ctx, cx, baseY, topY, 8, 9);  // the wide low-NA voxel
-  const fx = cx + Math.sin(t * speed() * 4) * 8;
-  drawBeam(ctx, fx, topY, 96, 20, 400);      // low NA: a narrow cone and a long, wide voxel
-  drawObjective(ctx, cx, 78, false, 1.6);
-  drawFocus(ctx, fx, topY);
-
-  label(ctx, "air objective", 10, 16, true);
-  label(ctx, "air", 26, 100);
-  label(ctx, "resist", w - 52, 126);
-  label(ctx, "substrate", w - 70, baseY + 11);
-  label(ctx, "large voxel", cx + 14, (topY + baseY) / 2);
-  readout(ctx, w, h, g, false);
-});
-
-targetSlider.addEventListener("input", () => {
-  document.getElementById("target-val").textContent = targetSlider.value * UM_PER_PX + "\u00a0\u00b5m";
-});
-speedSlider.addEventListener("input", () => {
-  document.getElementById("speed-val").textContent = speedSlider.value + "\u00d7";
-});
+  let shown = 0;
+  stage.onFrame((t) => {
+    const c = CONFIG[config], want = asked(), u = smooth((t % (T_CLIMB + T_HOLD)) / T_CLIMB);
+    const h = Math.min(want * u, c.max), stuck = want * u > c.max;
+    shown = h;
+    let note;
+    if (config === "oil") {
+      // the objective follows the focus: the oil film gets thinner until the lens meets the glass
+      lens63.position.z = h - SLIP - WD;
+      oil.setLevel(WD - h);
+      up.scale.z = Math.max(h, 1e-3);
+      beamHigh.focusAt([0, 0, h]);
+      L.lens63.moveTo([1250, 0, h - SLIP - WD]);
+      L.coneHigh.moveTo([-0.45 * (REACH - 60) * TAN_HIGH, 0, h - 0.45 * (REACH - 60)]);
+      note = stuck ? "no higher: the front lens has reached the cover slip" : "focus " + h.toFixed(0) + " µm above the glass";
+    } else if (config === "dip") {
+      // the pillar hangs from the substrate and grows towards the objective, which backs away
+      lens63.position.z = -h - REACH;
+      bridge.setLevel(REACH + h);
+      down.scale.z = -Math.max(h, 1e-3);
+      beamHigh.focusAt([0, 0, -h]);
+      L.lens63.moveTo([1250, 0, -h - REACH]);
+      L.coneHigh.moveTo([-0.45 * (REACH - 60) * TAN_HIGH, 0, -h - 0.45 * (REACH - 60)]);
+      note = "focus " + h.toFixed(0) + " µm below the substrate";
+    } else {
+      // the marginal ray: 19 degrees up to the glass, 30 degrees in air, until it fills the lens
+      const atGlass = (h + SLIP) * TAN_IN, gap = (AIR_LENS - atGlass) / TAN_AIR, z = -SLIP - gap;
+      lens20.position.z = z;
+      up.scale.z = Math.max(h, 1e-3);
+      beamAir.set({ length: h - z }).focusAt([0, 0, h]);
+      L.lens20.moveTo([1700, 0, z]);
+      L.coneAir.moveTo([-(atGlass + 0.5 * gap * TAN_AIR), 0, -SLIP - 0.5 * gap]);
+      L.coneIn.moveTo([(h + SLIP / 2) * TAN_IN, 0, -SLIP / 2]);
+      note = "focus " + h.toFixed(0) + " µm above the glass";
+    }
+    stage.status(c.title.toLowerCase() + " · " + note, "laser");
+  });
+  choose("oil", true);
+  // for the tests of this page
+  window.DLWModule = { stage: stage, choose: (name) => choose(name, true), get config() { return config; }, get shown() { return shown; }, get script() { return scriptOf(config); },
+    data: { naAir: NA_AIR, end: T_CLIMB } };
+})();
 </script>
 </body>
 </html>

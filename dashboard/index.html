@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data · Direct laser writing</title>
+<meta name="description" content="How direct laser writing is really done: machines, objectives, resists, speeds and powers from papers of the von Freymann group (RPTU) and the Wegener group (KIT), each with the sentence it comes from; structure sizes, models, and calculators.">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/library.css">
+<link rel="stylesheet" href="../assets/dashboard.css">
+</head>
+<body>
+<header class="site"><a class="home" href="../index.html">Direct <span>Laser</span> Writing</a></header>
+<main class="library dash">
+  <h1>Data</h1>
+  <p class="lead">How direct laser writing is really done: which machine, objective, resist, speed and power a paper used, how large its structures are, and which formulas describe the process. Every value stands beside the sentence of the paper it was taken from.</p>
+
+  <!-- The numbers in this block are written again from the data by assets/dashboard.js, so they stay true when data/facts.js changes. -->
+  <div class="lib-about">
+    <div>
+      <h2>What is in it</h2>
+      <p><b data-n="papers">52</b> papers from <span data-n="first">2004</span> to <span data-n="last">2026</span>, read in full: <b data-n="rptu">22</b> with the von Freymann group (RPTU) and <b data-n="kit">33</b> with the Wegener group (KIT); <b data-n="both">3</b> of these list authors of both. From them: <b data-n="recipes">45</b> recipes (how a paper wrote its structures), <b data-n="structures">102</b> structures with <b data-n="dimensions">170</b> stated sizes, <b data-n="facts">682</b> statements and <b data-n="models">49</b> equations and models. Five calculators stand beside them; where they need print physics they ask the simulator of this site, so the two always agree.</p>
+    </div>
+    <div>
+      <h2>How far to trust it</h2>
+      <p>An AI reader took the values from the open-access full text. A script then found every one of the <b data-n="quotes">1200</b> quotes word for word in the paper's text. A second AI reader compared every claim with its quote: it rewrote 701 claims so that they say only what the quote says (<b data-n="narrowed">701</b> entries here carry the mark <span class="dash-nmark" aria-hidden="true">narrowed</span>) and dropped 89. The descriptions of a structure's geometry and the paragraph about what a paper teaches carry no quote: they are a reader's description. No person has checked the entries against the papers yet.</p>
+    </div>
+    <div>
+      <h2>What it is not</h2>
+      <p>It is not complete: only 52 of 139 key papers could be read in full, because most publishers refuse automated downloads; several method papers of the von Freymann group are among the missing. Text extraction damaged some symbols: a micro sign can read “m” or “u”, an exponent can lose its caret. Where a value looks wrong, open its quote, then the paper. Found a mistake? Please <a href="https://github.com/AlaaPh/Weihnachten/issues">open an issue in the repository</a>.</p>
+    </div>
+  </div>
+
+  <noscript><p class="lib-note">This page is built by a script, so it needs JavaScript. The same data is in the file <code>data/facts.json</code> of the repository.</p></noscript>
+  <p class="lib-note" id="dash-missing" hidden>The data file <code>data/facts.js</code> did not load, so there is nothing to show. Open the page from a complete copy of the site.</p>
+
+  <section class="dash-browse" id="data" aria-labelledby="data-h">
+    <h2 id="data-h" class="lib-sr">The data</h2>
+    <nav class="dash-tabs" id="tabs" aria-label="Parts of the data"></nav>
+
+    <div class="lib-bar dash-bar" id="bar">
+      <div class="lib-bar-row">
+        <label class="lib-search">
+          <span class="lib-sr">Search the data</span>
+          <input type="search" id="q" placeholder="Search values, quotes, authors, titles" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+        </label>
+        <button type="button" id="filters-toggle" aria-expanded="false" aria-controls="filters">Filters</button>
+      </div>
+      <div class="lib-bar-row lib-bar-status">
+        <p class="lib-count" id="count" role="status" aria-live="polite"></p>
+        <label class="lib-sort" id="sort-box">Sort <select id="sort">
+          <option value="newest">newest first</option>
+          <option value="oldest">oldest first</option>
+        </select></label>
+      </div>
+      <div class="lib-active" id="active" aria-label="Filters in use"></div>
+    </div>
+
+    <div class="dash-filters" id="filters" aria-label="Filters">
+      <fieldset><legend>Group</legend><div class="lib-chips" id="f-group"></div></fieldset>
+      <fieldset id="facet-box"><legend>Words that stand in the recipe <span class="dash-hint">(matched in the values as written; several narrow the list)</span></legend><div class="lib-chips" id="f-facet"></div></fieldset>
+      <fieldset id="dims-box"><legend>Sizes</legend><label class="lib-check"><input type="checkbox" id="f-dims"><span>Only structures with stated sizes (<span id="dims-n">0</span>)</span></label></fieldset>
+      <button type="button" id="reset">Reset all filters</button>
+    </div>
+
+    <div class="dash-view" id="view-recipes" hidden>
+      <p class="dash-how">One row per paper that states how it wrote. A value is a button: press it for the sentence it comes from. <span class="dash-nmark">narrowed</span> marks a value the second reader rewrote to match its quote. An empty cell means the reader found no statement, not that the paper has none.</p>
+      <div class="dash-table-wrap"><table class="dash-table" id="recipes"></table></div>
+    </div>
+    <div class="dash-view" id="view-structures" hidden>
+      <p class="dash-how">What the papers made. Sizes are quoted; the geometry is a reader's description and carries no quote. No figure is copied: the figure named is the one to look at in the paper.</p>
+      <ol class="dash-cards" id="structures"></ol>
+      <div class="lib-end" id="structures-end"></div>
+    </div>
+    <div class="dash-view" id="view-facts" hidden>
+      <p class="dash-how">Statements from the papers, sorted by what they are about. Open a group; press a statement for its quote.</p>
+      <div id="facts"></div>
+    </div>
+    <div class="dash-view" id="view-models" hidden>
+      <p class="dash-how">Equations and models the papers give, in the reader's words, each with its quote. The grouping is this page's, by words in the entry; symbols may have suffered in text extraction, so take a formula from the paper itself.</p>
+      <div id="models"></div>
+    </div>
+    <div class="dash-view" id="view-calc" hidden>
+      <p class="dash-how">Five calculators. Each states its formula, its assumptions and where it comes from. Those marked “teaching model of this site” use <code>PrintSim</code>, the print physics of the site's simulator (<a href="../assets/lab/MODEL.md">its equations and sources</a>): a threshold model with a focus computed by diffraction (scalar) and a resist that keeps a net dose. Its powers and sizes are not those of a real print.</p>
+      <p class="lib-note" id="calc-missing" hidden>The file <code>assets/lab/sim.js</code> did not load, so the calculators that need it are left out.</p>
+      <div id="calcs"></div>
+    </div>
+    <div class="lib-empty" id="empty" hidden></div>
+  </section>
+</main>
+<footer class="site"><span>Data · part of the direct laser writing course</span><span><a href="../index.html#course">Course overview</a><a href="https://github.com/AlaaPh/Weihnachten">Source</a></span></footer>
+
+<script src="../assets/common.js"></script>
+<script src="../data/facts.js"></script>
+<script src="../data/papers.js"></script>
+<script src="../assets/lab/sim.js"></script>
+<script src="../assets/plot.js"></script>
+<script src="../assets/dashboard.js"></script>
+</body>
+</html>

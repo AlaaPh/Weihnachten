@@ -1,0 +1,291 @@
+{
+ "id": "W4404252104",
+ "title": "A multi-photon (7 × 7)-focus 3D laser printer based on a 3D-printed diffractive optical element and a 3D-printed multi-lens array",
+ "teaches": "Printing speed in DLW can be raised by splitting the beam into many foci and by scanning each focus faster, but power then limits the design: required power grows in proportion to the voxel rate. A diffractive element alone fans out ultrashort pulses (angular dispersion), so a low-order DOE is followed by a lens array that widens the spacing without adding dispersion. The paper gives the resulting 49-focus parameters, hatching and slicing values, and two large demonstrations, millions of microparticles and a metamaterial of about a million unit cells.",
+ "setup": {
+  "machine": {
+   "value": "home-built 7 x 7 multi-focus printer (galvanometric mirrors plus piezo and microscope stages)",
+   "quote": "designed and built a new setup for multi-photon multi-"
+  },
+  "laser": {
+   "value": "Ti:Sa, 790 nm, 3.7 W average, 80 MHz, 140 fs sech2 pulses",
+   "quote": "repetition rate 80 MHz, sech2-pulse duration 140 fs) is"
+  },
+  "objective": {
+   "value": "Zeiss Plan-Apochromat 40x, NA 1.4, oil, DIC",
+   "quote": "tube lens (LG5) and the objective lens (Zeiss Plan-Apochromat 40x/NA1.4 Oil DIC)"
+  },
+  "configuration": {
+   "value": "oil-immersion objective (immersion-mode objective)",
+   "quote": "through the immersion microscope objective lens"
+  },
+  "resist": {
+   "value": "IP-DIP NPI (Nanoscribe) with 0.5 wt% BBK photoinitiator (synthesized at KIT)",
+   "quote": "NPI with 0.5 wt% BBK ((2E,6E)-2,6-Bis(4-"
+  },
+  "scanning": {
+   "value": "two galvanometric mirrors for xy beam steering; microscope stage for xy and piezo inertia stage for z sample translation",
+   "quote": "the resulting focus array is imaged onto the writing plane, passing two galvanometric mirrors (GX and GY) for beam steering"
+  },
+  "speed": {
+   "value": "focus scan speed up to 1 m/s",
+   "quote": "fast scanning speeds of up to v = 1 m/s"
+  },
+  "power": {
+   "value": "954 mW in front of the objective entrance pupil, estimated 19.5 mW per focus",
+   "quote": "this basis, we estimate a power of 19.5 mW per focus."
+  },
+  "hatching_slicing": {
+   "value": "carrier particles: slicing 400 nm, hatching 300 nm; metamaterial: slicing 300 nm, hatching 200 nm",
+   "quote": "300 nm and a hatching distance of 200 nm."
+  },
+  "development": {
+   "value": "2 x 10 min PGMEA then 2 x 5 min IPA",
+   "quote": "and 2 × 5 min in IPA (isopropanol). Afterwards, the sample"
+  },
+  "post": {
+   "value": "fume-hood drying; metamaterial supercritically dried in CO2 (Leica EM CPD300)",
+   "quote": "fume hood, it was supercritically dried in CO2 (EM"
+  }
+ },
+ "structures": [
+  {
+   "name": "Chiral-roton metamaterial block",
+   "purpose": "Large bulk mechanical metamaterial sample whose unit cell shows roton-like dispersion, printed to show the throughput of the 49-focus printer.",
+   "geometry": "A rectangular tower of 77 x 77 x 171 identical unit cells on a glass substrate; each unit cell is a chiral lattice made of many overhanging thin rods (the exact unit cell is not drawn in the text).",
+   "dimensions": [
+    {
+     "what": "overall size",
+     "value": "4.62 x 4.62 x 10.26 mm3",
+     "quote": "metamaterial sample with dimensions of 4.62 × 4.62 × 10.26 mm3 containing more than 1.7 × 1012 voxels"
+    },
+    {
+     "what": "number of unit cells",
+     "value": "77 x 77 x 171 = 1,013,859",
+     "quote": "large chiral-roton metamaterial comprising 77 × 77 × 171 = 1,013,859 unit cells"
+    }
+   ],
+   "how_written": "Slicing 300 nm, hatching 200 nm, focus scan speed up to 1 m/s, two days printing; unsupported parts have no time to drift.",
+   "figure": "Figure 7"
+  },
+  {
+   "name": "Carrier microparticles (pharmacone, soccer ball, rolling knot)",
+   "purpose": "Drug-carrier particles for dry-powder inhalation, made in million quantities.",
+   "geometry": "Three particle designs about 50 µm in size: pharmacones, soccer balls and rolling knots; deliberately coarse hatching and slicing give rough surfaces with small grooves. Rolling knots stand on the wafer in a grid with 60 µm centre spacing, printed on a PVA sacrificial layer.",
+   "dimensions": [
+    {
+     "what": "particle size",
+     "value": "about 50 µm",
+     "quote": "To print individual particles of about 50 μm in size in"
+    },
+    {
+     "what": "knot-to-knot centre distance",
+     "value": "60 µm",
+     "quote": "with a knot-to-knot center distance of 60 μm"
+    }
+   ],
+   "how_written": "Slicing 400 nm, hatching 300 nm; 415,373 particles per 2-inch wafer in 8 hours at 1 m/s; 18 wafers, about 7 million particles.",
+   "figure": "Figure 6"
+  },
+  {
+   "name": "Diffractive optical element (7 x 7 beam splitter)",
+   "purpose": "Splits the laser beam into 49 beamlets with low angular dispersion.",
+   "geometry": "Quasi-continuous 16-bit height-profile phase element made of 21 x 21 = 441 unit cells, designed with the Gerchberg-Saxton algorithm and printed on glass with stitching and no visible stitching artifacts; design M = 3.",
+   "dimensions": [
+    {
+     "what": "unit cells",
+     "value": "21 x 21 = 441",
+     "quote": "containing 21 × 21 = 441 individual DOE unit cells"
+    },
+    {
+     "what": "mean deviation from design",
+     "value": "71 nm",
+     "quote": "demonstrating a mean deviation of 71 nm."
+    }
+   ],
+   "how_written": "Nanoscribe Quantum X two-photon grayscale mode, IP-S resist, 25x/NA0.8 objective, slicing 1 µm, hatching 200 nm; three pre-compensation iterations.",
+   "figure": "Figures 3 and 4"
+  },
+  {
+   "name": "7 x 7 multi-lens array",
+   "purpose": "Gives each DOE beamlet its own lens, enlarging the focus spacing without adding dispersion.",
+   "geometry": "A 7 x 7 grid of 49 aspheric mini-lenses, each printed in a single writing field; radius of curvature 4.64 mm with a conic constant.",
+   "dimensions": [
+    {
+     "what": "lens radius of curvature",
+     "value": "4.64 mm",
+     "quote": "radius of curvature R = 4.64 mm and conic constant"
+    },
+    {
+     "what": "mean deviation from design",
+     "value": "142 nm",
+     "quote": "exhibiting a mean deviation of 142 nm."
+    }
+   ],
+   "how_written": "Nanoscribe Quantum X 2GL, slicing 1 µm, hatching 100 nm; two pre-compensation iterations.",
+   "figure": "Figures 3 and 4"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "optics",
+   "statement": "At 800 nm and NA 1.4 the two-photon Sparrow limit is about 200 nm lateral (a quarter of the wavelength).",
+   "quote": "around a quarter of the free-space wavelength, 200 nm, for",
+   "where": "Introduction"
+  },
+  {
+   "kind": "optics",
+   "statement": "The axial two-photon Sparrow limit is about 2.5 times the lateral one, 500 nm.",
+   "quote": "the lateral direction and is about 2.5 times larger, 500 nm,",
+   "where": "Introduction"
+  },
+  {
+   "kind": "speed",
+   "statement": "Raising the focus velocity a hundredfold raises the print rate a hundredfold but needs only about ten times more power, so speed should be maximised before adding foci.",
+   "quote": "hundredfold increase in print rate but only to a tenfold",
+   "where": "Introduction"
+  },
+  {
+   "kind": "dose",
+   "statement": "With energy E per voxel, the power needed in the print zone is P = rE, proportional to the voxel rate r.",
+   "quote": "units of W, P = rE, to be delivered into the print zone is",
+   "where": "Introduction"
+  },
+  {
+   "kind": "optics",
+   "statement": "A 140 fs sech2 pulse has a bandwidth of about 4.7 nm, which makes a DOE spread the beamlets angularly.",
+   "quote": "∆λ ≈ 4.7 nm. This allows for an estimate of the angular",
+   "where": "Low-aberration beam splitting"
+  },
+  {
+   "kind": "optics",
+   "statement": "For 60 µm focus spacing, 200 nm voxels, 4.7 nm bandwidth and 790 nm centre wavelength, a plain DOE would broaden the PSF of neighbouring foci by 177% of the voxel diameter, a 3.13-fold drop in peak intensity.",
+   "quote": "approximate (1.77)2 = 3.13-fold decrease in peak intensity",
+   "where": "Low-aberration beam splitting"
+  },
+  {
+   "kind": "optics",
+   "statement": "A multi-lens array in closest packing focuses only 50% of an incident beam into the focus array.",
+   "quote": "can only focus 50% of the power of an",
+   "where": "Low-aberration beam splitting"
+  },
+  {
+   "kind": "optics",
+   "statement": "Gaussian beamlets at the objective entrance pupil lose power by vignetting; only 86.5% of the intensity is usable.",
+   "quote": "able to use 86.5% of the incident laser intensity",
+   "where": "Low-aberration beam splitting"
+  },
+  {
+   "kind": "optics",
+   "statement": "With DOE design M = 3 and the MLA, the effective M rises to about 300 without more angular dispersion; the remaining PSF broadening is 1.77% of the voxel diameter.",
+   "quote": "MDOE = 3 to Meﬀ ≈ 300 without increasing the angular",
+   "where": "Optical setup"
+  },
+  {
+   "kind": "optics",
+   "statement": "The setup creates a 7 x 7 array of foci with 60 µm nearest-neighbour spacing, with a field of view of about 600 µm diameter.",
+   "quote": "down to a 7 × 7 focus array with a nearest-neighbor",
+   "where": "Optical setup"
+  },
+  {
+   "kind": "material",
+   "statement": "Anti-reflection coatings of 120 nm Al2O3 and 140 nm MgF2 reduced intensity reflection loss from 6.38% uncoated to 3.46% with one side coated.",
+   "quote": "from 6.38% (uncoated) to 3.46% (one side coated) to",
+   "where": "Fabrication of micro-optical components"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "Iterative pre-compensation of printed micro-optics gives a mean surface error of 71 nm for the DOE, which the authors find hard to improve below 50 nm.",
+   "quote": "of the incident wavelength. This precision is hard to further",
+   "where": "Fabrication of micro-optical components"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "Power between the 49 DOE foci varied by less than +/-13%, and the average measured voxel size across the array was 690 nm.",
+   "quote": "calculate an average voxel size of 690 nm across the array.",
+   "where": "Figure 5, Figures S1, S2"
+  },
+  {
+   "kind": "speed",
+   "statement": "The abstract reports a ten-fold higher print speed than before, with 7 x 7 foci instead of 3 x 3 and about 1 m/s focus velocity instead of 0.5 m/s, at the diffraction limit of a 40x NA 1.4 objective.",
+   "quote": "Combined, this advance leads to a ten times increased print speed",
+   "where": "Abstract"
+  },
+  {
+   "kind": "speed",
+   "statement": "The previous 2020 setup reached about 10^7 voxels/s (printed as 107 in the text); the new one about 1.4 x 10^8 voxels/s peak at a 350 nm voxel, or 7.1 x 10^7 with the measured voxel size.",
+   "quote": "printing rates of approximately 107 voxels/s13. By",
+   "where": "Print-speed evaluation"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "Earlier work on the roton metamaterial used a focus speed of 0.145 m/s, about 7 times slower, and had to split the unit cell into more than 50 sub-jobs so overhangs stayed supported.",
+   "quote": "scanning velocity v = 0.145 m/s was employed29, which is",
+   "where": "Multi-photon multi-focus fabrication applications"
+  },
+  {
+   "kind": "speed",
+   "statement": "Fast scanning leaves unsupported parts no time to drift from their position.",
+   "quote": "there is simply no time for any unsupported part to move",
+   "where": "Multi-photon multi-focus fabrication applications"
+  },
+  {
+   "kind": "speed",
+   "statement": "Each of three wafers held about 415,373 particles, printed in 8 hours; 18 wafers in total gave about 7 million particles in 144 hours.",
+   "quote": "Each wafer holds 415,373 carrier particles, which were printed in 8 hours.",
+   "where": "Figure 6"
+  },
+  {
+   "kind": "material",
+   "statement": "Particle colour comes from residual photoinitiator in the polymer; coarse hatching and slicing were chosen to roughen the surface.",
+   "quote": "coarser hatching and slicing parameters than usual to",
+   "where": "Multi-photon multi-focus fabrication applications"
+  },
+  {
+   "kind": "material",
+   "statement": "Particles were printed on a 7 wt% PVA sacrificial layer spun at 67 rps for 60 s and baked at 80 degC for 2 min; warm water dissolves it to release the particles.",
+   "quote": "substrate which was afterwards rotated with 67 rps for 60 s.",
+   "where": "Materials and Methods"
+  },
+  {
+   "kind": "material",
+   "statement": "The photoinitiator BBK was dissolved in IP-DIP NPI by stirring at 35 degC for 12 hours.",
+   "quote": "a temperature of 35°C for 12 hours until the photoinitiator",
+   "where": "Materials and Methods"
+  },
+  {
+   "kind": "material",
+   "statement": "The setup has already sent about 1 W of average femtosecond power through the immersion objective for many hours; much more is expected to damage it.",
+   "quote": "already sent about 1 W of average femtosecond-laser",
+   "where": "Conclusion"
+  }
+ ],
+ "models": [
+  {
+   "what": "Angular dispersion of a DOE",
+   "statement": "sin(alpha) = lambda/g with g the DOE grating period; each wavelength is diffracted at a different angle.",
+   "quote": "where g is the DOE spatial period or grating constant."
+  },
+  {
+   "what": "Power needed for a given voxel rate",
+   "statement": "P = r E; power in W equals print rate r in voxels/s times the energy E per voxel in J.",
+   "quote": "units of W, P = rE, to be delivered into the print zone is"
+  },
+  {
+   "what": "Focus-spacing parameter M and PSF broadening",
+   "statement": "M = d_focus / d_FWHM, about 0.88 D/g, and PSF broadening d_delta / d_FWHM = (delta lambda / lambda) M.",
+   "quote": "new quantity M, which expresses the focus displacement"
+  },
+  {
+   "what": "Mean and peak intensity in each focus",
+   "statement": "Mean intensity = 0.7 P / (pi r^2) with Gaussian focus radius r = lambda/(pi NA); peak intensity = mean intensity /(Rp tp) for repetition rate Rp and pulse duration tp.",
+   "quote": "and, for a repetition rate of Rp = 80 MHz and a pulse"
+  }
+ ],
+ "for_modules": [
+  6,
+  7,
+  15,
+  14
+ ]
+}

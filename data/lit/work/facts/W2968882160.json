@@ -1,0 +1,145 @@
+{
+ "id": "W2968882160",
+ "title": "Coherent remote control of quantum emitters embedded in polymer waveguides",
+ "teaches": "Polymer waveguides can be written by DLW from a photoresist that already contains fluorescent nanodiamonds, so that single crystals end up inside the guide core. Light sent through the waveguide excites the nitrogen-vacancy centres and carries their fluorescence back out, which makes the guide a remote optical and spin sensor. The work shows how the position of an emitter inside a micrometre-scale cross section controls coupling, and that embedding in the resist leaves spin coherence unchanged.",
+ "setup": {
+  "machine": {
+   "value": "Nanoscribe Photonic Professional GT (commercial)",
+   "quote": "scribe Photonic Professional GT26 ). The nanodiamonds"
+  },
+  "resist": {
+   "value": "EpoClad 50 (micro resist technology) with dispersed nanodiamonds (120 nm, Sigma-Aldrich 798088)",
+   "quote": "ceived and have been dispersed within the resist EpoClad"
+  },
+  "configuration": {
+   "value": "resist film is solid; exposed from the substrate side",
+   "quote": "phy from the side of the substrate in order to produce"
+  },
+  "post": {
+   "value": "nanodiamond suspension solvent-exchanged from water to gamma-butyrolactone before mixing with resist",
+   "quote": "water is exchanged by gammabutyrolactone (GBL), the"
+  }
+ },
+ "structures": [
+  {
+   "name": "Waveguide with embedded nanodiamond and 3D couplers",
+   "purpose": "Guide green excitation light to a nanodiamond containing NV centres and guide its fluorescence to a detector.",
+   "geometry": "A planar polymer waveguide with micrometre-scale cross section lying on the substrate, with curved out-of-plane (3D) couplers at both ends that bend upward to the microscope focal plane; one nanodiamond sits in the planar section inside the guide core. Bends are tight (small radius).",
+   "dimensions": [
+    {
+     "what": "minimum bend radius of waveguide",
+     "value": "down to 40 um",
+     "quote": "to 40 µm, insertion losses (i.e. the total loss of the de-"
+    },
+    {
+     "what": "out-of-plane coupler bend radius",
+     "value": "7 um",
+     "quote": "7 µm. This small coupler radius is chosen as a compro-"
+    },
+    {
+     "what": "nanodiamond size",
+     "value": "120 nm on average",
+     "quote": "(120 nm size on average and more than 1200 NV centers"
+    }
+   ],
+   "how_written": "Direct laser writing in the nanodiamond-doped resist; the nanodiamond number per waveguide is random (Poissonian) and waveguides with exactly one are selected.",
+   "figure": "Fig. 1, Fig. 5a"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "optics",
+   "statement": "Waveguides of this type (characterised in an earlier paper by the authors) have loss coefficients below 0.81 dB/mm and total insertion loss of the order of 10 dB.",
+   "quote": "loss coefficients smaller than 0.81 dB/mm. To insert and",
+   "where": "Section III"
+  },
+  {
+   "kind": "statistics",
+   "statement": "The number of nanodiamonds ending up in a given waveguide follows a Poisson distribution, so waveguides with exactly one are picked afterwards.",
+   "quote": "waveguides follows a Poissonian distribution27 . We select",
+   "where": "Section III"
+  },
+  {
+   "kind": "optics",
+   "statement": "Average coupling efficiency of NV fluorescence into all guided modes was found to be 21.6 %.",
+   "quote": "We find an average coupling efficiency of 21.6 % into all guided modes.",
+   "where": "Abstract"
+  },
+  {
+   "kind": "optics",
+   "statement": "Simulation gives a maximum coupling of an emitter into the waveguide mode of about 15 % per propagation direction, strongly dependent on emitter position in the cross section.",
+   "quote": "i.e. the β-factor, is around 15 % for one propagation di-",
+   "where": "Section IV"
+  },
+  {
+   "kind": "optics",
+   "statement": "For comparison, a planar diamond membrane gives only about 8 % collection with a NA 1.3 objective.",
+   "quote": "approximately 8 % of the emitted photons would be col-",
+   "where": "Section IV"
+  },
+  {
+   "kind": "resolution",
+   "statement": "Position uncertainty of the waveguide-coupled sensor is about 1 um across the guide, set by its cross section.",
+   "quote": "netometer is on the order of 1 µm in the waveguide’s",
+   "where": "Section V"
+  },
+  {
+   "kind": "result",
+   "statement": "Best cw magnetic sensitivity was 1.53e-5 T/sqrt(Hz) at 0.316 W microwave power.",
+   "quote": "at a microwave power of 0.316 W applied to the wire loop",
+   "where": "Section V"
+  },
+  {
+   "kind": "result",
+   "statement": "A waveguide-embedded nanodiamond had T2 about 1.4 us, close to the 1.5 us of a bare nanodiamond, so embedding in resist does not degrade coherence.",
+   "quote": "for a waveguide integrated nanodiamond we measure coherence times of T2 ≈ 1.4 µs and T2∗ ≈ 74 ns.",
+   "where": "Section VI"
+  },
+  {
+   "kind": "result",
+   "statement": "Rabi oscillations detected via the waveguide decay with a time of 0.9 us, comparable to bare nanodiamonds.",
+   "quote": "The Rabi oscillations detected show a coherence time of 0.9 µs, which is comparable to coherence times",
+   "where": "Section VI"
+  },
+  {
+   "kind": "material",
+   "statement": "Fluorescence lifetime of NV centres is 33.6 ns versus 5.28 ns for the photoresist, allowing the two signals to be separated in pulsed measurements.",
+   "quote": "nessing the strongly different lifetimes of 33.6 ns (5.28 ns)",
+   "where": "Conclusion"
+  },
+  {
+   "kind": "material",
+   "statement": "ESR contrast through the waveguide is close to that in free space (median ratio 0.978), so resist autofluorescence is negligible at this NV concentration.",
+   "quote": "well centered around unity (median of 0.978). We con-",
+   "where": "Appendix B"
+  },
+  {
+   "kind": "definition",
+   "statement": "Nanodiamond-resist mixing: equal masses of suspension and EpoClad 50 stirred 30 min at 200 rpm.",
+   "quote": "equal mass ratios of the suspension and EpoClad 50",
+   "where": "Appendix A"
+  },
+  {
+   "kind": "definition",
+   "statement": "Spin initialization pulse in the Rabi sequence is a 50 us green laser pulse coupled into the waveguide.",
+   "quote": "of 50 µs duration, coupled to the waveguide. Second, the",
+   "where": "Appendix C"
+  }
+ ],
+ "models": [
+  {
+   "what": "minimum coupling efficiency of fluorescence into the waveguide",
+   "statement": "beta_min = (alpha/gamma) * I_coupler / I_ND, with alpha = 2.85 correcting coupler loss and gamma = 9 correcting the limited NA of the free-space imaging.",
+   "quote": "where Icoupler (IND ) is the fluorescence counts of the"
+  },
+  {
+   "what": "shot-noise-limited cw-ODMR magnetic sensitivity",
+   "statement": "eta_B = P * h * dnu / (g mu_B C sqrt(R)), P about 0.77 for a Lorentzian, dnu the dip FWHM, C the dip depth, R the count rate.",
+   "quote": "the FWHM of the dip, C is the dip depth, and R is the"
+  }
+ ],
+ "for_modules": [
+  14,
+  6
+ ]
+}

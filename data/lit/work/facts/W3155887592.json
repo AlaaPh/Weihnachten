@@ -1,0 +1,186 @@
+{
+ "id": "W3155887592",
+ "title": "Observation of bound states in the continuum embedded in symmetry bandgaps",
+ "teaches": "A 3D photonic-crystal environment of rectangular woodpile layers, written by DLW in IP-Dip, surrounds a homogeneous slab so that bound states in the continuum exist along a line away from normal incidence. The paper is a good example of what a Nanoscribe dip-in print can do at 1 um lattice scale: a woodpile unit cell, grating couplers, millimetre footprint made by stage, piezo and galvo stitching, and development in PGMEA and isopropanol. Learners also see how measured SEM dimensions differ from design by a few percent.",
+ "setup": {
+  "machine": {
+   "value": "Nanoscribe Professional GT",
+   "quote": "using a Nanoscribe Professional GT at a scan speed of 20 mm/s"
+  },
+  "resist": {
+   "value": "IP-Dip",
+   "quote": "Samples are fabricated in the IP-Dip resist"
+  },
+  "configuration": {
+   "value": "dip-in configuration, interface found with Al2O3 coating on substrate",
+   "quote": "coated with approximately 13 nm of Al 2 O 3 to facilitate interface finding in the dip-in configuration."
+  },
+  "substrate": {
+   "value": "Menzel coverslips (borosilicate glass) with about 13 nm Al2O3",
+   "quote": "The structures were printed onto Menzel coverslips (borosilicate glass) coated with approximately 13 nm of Al 2 O 3 to facilitate interface finding in the dip-in configuration."
+  },
+  "scanning": {
+   "value": "galvo scanning with piezo-stitching inside each block and layer; stage stitching between blocks",
+   "quote": "Inside each block and layer, we apply piezo-stitching in combination with galvo scanning for reduced vignetting and more precise positioning."
+  },
+  "speed": {
+   "value": "20 mm/s",
+   "quote": "using a Nanoscribe Professional GT at a scan speed of 20 mm/s"
+  },
+  "power": {
+   "value": "60 percent, about 33 mW on the entrance lens of the objective",
+   "quote": "a laser power of 60% (which corresponds to approximately 33 mW on the entrance lens of the objective)"
+  },
+  "development": {
+   "value": "10 min PGMEA, then 10 min isopropanol",
+   "quote": "the sample is developed for 10 min in PGMEA (propylene glycol monomethyl ether acetate) and 10 min in isopropanol"
+  },
+  "post": {
+   "value": "blow-dried in a nitrogen stream",
+   "quote": "In the last step, the sample is blow-dried in a stream of nitrogen."
+  }
+ },
+ "structures": [
+  {
+   "name": "Slab embedded in a rectangular woodpile with period-doubled gratings",
+   "purpose": "Shows a line of symmetry-protected bound states in the continuum by surrounding a homogeneous slab with a single woodpile layer on each side.",
+   "geometry": "A solid homogeneous slab sits between one woodpile environment above and one below. The woodpile has rods in x and y directions on a square in-plane lattice of period a; layers of rods overlap and are spaced a apart vertically, so the unit cell is a by a by 2a. A period-doubled grating of parallel elements is written on the very top and very bottom for in- and outcoupling. The whole structure is one piece of photoresist on a glass substrate.",
+   "dimensions": [
+    {
+     "what": "lattice constant (design)",
+     "value": "a = 1 um",
+     "quote": "where a = 1 μm is the lattice constant in x and y"
+    },
+    {
+     "what": "rod cross section (design)",
+     "value": "width a/2, height 1.4 a",
+     "quote": "The rods comprising the rectangular woodpile have a cross section with width a /2 and height 1.4 a"
+    },
+    {
+     "what": "woodpile unit cell",
+     "value": "a by a by 2a",
+     "quote": "the rectangular woodpile unit cell has dimensions a by a by 2 a ."
+    },
+    {
+     "what": "grating elements (design)",
+     "value": "width 0.8 a, height 1.4 a above and 4 a below",
+     "quote": "The grating elements have width 0.8 a and heights 1.4 a (above) and 4 a (below)"
+    },
+    {
+     "what": "measured lattice constant, rod widths",
+     "value": "a = 1.01(1) um; rx = 0.50(4) um; ry = 0.56(6) um",
+     "quote": "lattice constant a = 1.01(1) μm; rod width in x , r x = 0.50(4) μm; rod width in y , r y = 0.56(6) μm;"
+    },
+    {
+     "what": "measured grating width",
+     "value": "0.78(3) um",
+     "quote": "and width of the grating r g = 0.78(3) μm"
+    },
+    {
+     "what": "measured slab height and bottom rod heights",
+     "value": "slab 1.01(5) um; bottom rods x 1.45(5) um, y 1.45(2) um",
+     "quote": "slab height h s = 1.01(5) μm, h bottom,rods, x = 1.45(5) μm, and h bottom,rods, y = 1.45(2) μm."
+    },
+    {
+     "what": "measured top grating and top rod heights",
+     "value": "grating 1.44(4) um; rods y 1.33(2) um, x 1.37(2) um",
+     "quote": "The layer heights in z from top to bottom are h top,grating = 1.44(4) μm, h top,rods, y = 1.33(2) μm, h top,rods, x = 1.37(2) μm"
+    },
+    {
+     "what": "lower grating height (varies with substrate tilt)",
+     "value": "between 4.0 and 5.5 um",
+     "quote": "The bottom grating differs in height across the footprint of the structure because of a slight tilt of the substrate during the fabrication and lies between 4.0 and 5.5 μm."
+    },
+    {
+     "what": "footprint",
+     "value": "approximately 1 mm2",
+     "quote": "The complete footprint of the structure is approximately 1 mm 2 ."
+    }
+   ],
+   "how_written": "Layer by layer in blocks: the structure is stitched from 4 x 4 angled blocks (stage stitching); inside each block and layer piezo stitching with galvo scanning is used.",
+   "figure": "Fig. 3A"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "definition",
+   "statement": "Bound states in the continuum (BICs) are states with infinite lifetime although a radiative continuum exists at their frequency.",
+   "quote": "BICs are states with theoretically infinite lifetimes despite the availability of a radiative continuum at the same frequency",
+   "where": "Introduction"
+  },
+  {
+   "kind": "definition",
+   "statement": "A symmetry bandgap is a wave-vector-dependent frequency range along a high-symmetry line in which only some symmetry representations exist in the environment.",
+   "quote": "Here, we define a symmetry bandgap as a wave vector–dependent frequency range along a high-symmetry line (or at a high-symmetry point)",
+   "where": "Introduction"
+  },
+  {
+   "kind": "result",
+   "statement": "Only one unit cell of woodpile environment on each side of the slab is needed to keep the symmetry-protected localization.",
+   "quote": "only a single unit cell of the woodpile environment is required on each side of the slab",
+   "where": "Experimental observation"
+  },
+  {
+   "kind": "optics",
+   "statement": "The truncated environment together with the gratings gives a simulated Q factor above one million.",
+   "quote": "Together, the combined effects of the truncated environment and grating yield a Q factor of the confined resonance in excess of 10 6",
+   "where": "Experimental observation"
+  },
+  {
+   "kind": "optics",
+   "statement": "Breaking the protecting symmetry on purpose lowers the Q factor to about 100.",
+   "quote": "reducing its Q factor to ~10 2 , shown in fig. S6.",
+   "where": "Experimental observation"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "Measured BIC frequencies agree with simulation to an average error of 1.84 percent.",
+   "quote": "find excellent agreement with the frequencies obtained by simulations with an average error between the two of Δω/ω = 1.84%",
+   "where": "Fig. 4B"
+  },
+  {
+   "kind": "material",
+   "statement": "The low-index photoresist has a dielectric constant of 2.34; simulation of the real structure added 0.005 i to account for surface roughness.",
+   "quote": "assume that all the photoresist structures have dielectric ε = 2.34 + 0.005 i , to approximate the effects of surface roughness.",
+   "where": "Numerical methods"
+  },
+  {
+   "kind": "material",
+   "statement": "The printed resist is low-index with epsilon 2.34.",
+   "quote": "two-photon polymerization of a low-index photoresist, ε = 2.34, shown in Fig. 3A",
+   "where": "Experimental observation"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "The authors attribute differences between experiment and simulation to difficulty of measuring exact structure parameters by SEM at the device edge.",
+   "quote": "likely due to the difficulty in determining the exact structure parameters using scanning electron microscopy at the edge of the device.",
+   "where": "Fig. 3E"
+  },
+  {
+   "kind": "speed",
+   "statement": "Scan speed of 20 mm/s at 60 percent laser power (about 33 mW at the objective entrance) was used for the woodpile structure.",
+   "quote": "a laser power of 60% (which corresponds to approximately 33 mW on the entrance lens of the objective)",
+   "where": "Materials and methods"
+  },
+  {
+   "kind": "accuracy",
+   "statement": "Stage, piezo and galvo axes were aligned using the transformation in the NanoWrite software.",
+   "quote": "Alignment of stage, piezo, and galvo axes is ensured, using the transformation implemented in NanoWrite.",
+   "where": "Fabrication"
+  },
+  {
+   "kind": "result",
+   "statement": "A footprint of about 1 mm2 required stitching 4 x 4 angled blocks with stage stitching for larger travel.",
+   "quote": "we stitch the structure out of 4 × 4 angled blocks using stage stitching for larger travel distance.",
+   "where": "Fabrication"
+  }
+ ],
+ "models": [],
+ "for_modules": [
+  15,
+  7,
+  9,
+  11,
+  14
+ ]
+}

@@ -1,0 +1,141 @@
+{
+ "id": "W2990480108",
+ "title": "It's in the Fine Print: Erasable Three‐Dimensional Laser‐Printed Micro‐ and Nanostructures",
+ "teaches": "This minireview explains the basic principle of DLW (two-photon absorption in a focused laser spot, development in solvent) and then surveys photoresists with labile bonds that can be cleaved afterwards by temperature, reducing agents, additives, enzymes, or light. Such resists allow support structures or whole parts to be removed after printing. It lists the cleavage conditions, times and feature sizes reported for each example and the open challenges.",
+ "setup": null,
+ "structures": [
+  {
+   "name": "Multi-material box-ring structure",
+   "purpose": "Show partial spatial control of cleavage: only the cleavable features dissolve.",
+   "geometry": "Box-ring structures combining features written from a cleavable resist and from a commercial non-cleavable resist.",
+   "dimensions": [],
+   "how_written": "Two resists written in separate steps; cleavable features removed in DTT solution at 50 C.",
+   "figure": "Figure 4"
+  },
+  {
+   "name": "Silane-based microstructures (Asian temple)",
+   "purpose": "Demonstrate sequential, chemoselective cleavage of 3D structures made from different silane crosslinkers.",
+   "geometry": "Temple-shaped microstructures; the one made of pure PETA stays intact.",
+   "dimensions": [
+    {
+     "what": "scale bar",
+     "value": "20 um",
+     "quote": "NaHCO 3 , K 2 CO 3 , or KF (scale bar=20 μm)"
+    }
+   ],
+   "how_written": "Photoresist of silane crosslinkers, two-photon photoinitiator and PETA.",
+   "figure": "Figure 5"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "definition",
+   "statement": "DLW polymerizes a liquid resist only near the most intense spot of a focused laser, usually through two-photon absorption.",
+   "quote": "polymerize a liquid resist only in the region close to the most intense spot of a focused laser beam",
+   "where": "Section 2"
+  },
+  {
+   "kind": "optics",
+   "statement": "Two-photon absorption probability grows quadratically with intensity, so absorption and polymerization are confined to the high-flux focal region, called the voxel.",
+   "quote": "but increases quadratically as the intensity increases",
+   "where": "Section 2"
+  },
+  {
+   "kind": "definition",
+   "statement": "The voxel is the three-dimensional region where printing occurs, named by analogy with the pixel.",
+   "quote": "This three‐dimensional localised region where printing occurs is known as a voxel",
+   "where": "Section 2"
+  },
+  {
+   "kind": "resolution",
+   "statement": "The minimum feature size is not limited by wavelength, whereas the resolution (minimum separation of two features) is, by the two-photon Sparrow criterion: for oil immersion about a quarter of the free-space wavelength laterally and at least twice that axially (as stated by the review, citing Fischer and Wegener).",
+   "quote": "it is roughly given by one quarter of the free‐space wavelength of the light in the lateral direction",
+   "where": "Section 2"
+  },
+  {
+   "kind": "optics",
+   "statement": "Better resolution needs short wavelength and high NA, but the wavelength must suit the two-photon absorption spectrum of the initiator; frequency-doubled femtosecond near-infrared fibre lasers are common, and 405 and 532 nm continuous-wave lasers have also been used.",
+   "quote": "although printing has also been demonstrated with much more readily available 405 and 532 nm continuous‐wave lasers",
+   "where": "Section 2"
+  },
+  {
+   "kind": "resolution",
+   "statement": "Feature resolutions down to about 100 nm are possible when the resist sits on a piezoelectric stage moving relative to the focus.",
+   "quote": "feature resolutions down to the submicron range (around 100 nm)",
+   "where": "Section 2"
+  },
+  {
+   "kind": "definition",
+   "statement": "A typical DLW resist is a two-photon initiator plus monomers with several polymerizable end groups; after printing the sample is developed in solvent that removes non-crosslinked material.",
+   "quote": "A typical photoresist used in DLW consists of a two‐photon initiator and monomer(s), having multiple polymerizable end‐groups.",
+   "where": "Section 2, Fig. 1"
+  },
+  {
+   "kind": "material",
+   "statement": "Crosslink density sets mechanical strength; tri- or tetrafunctional crosslinkers such as PETA are often needed for fine details in DLW, whereas macroscopic networks mostly use bifunctional ones.",
+   "quote": "DLW applications often require tri‐ or tetrafunctional crosslinkers (e.g. pentaerythritol triacrylate (PETA)) to fabricate structures with fine details",
+   "where": "Section 3"
+  },
+  {
+   "kind": "material",
+   "statement": "Common DLW resins are epoxy and (meth)acrylate monomers with a two-photon initiator, giving low shrinkage and good mechanical properties but permanent, unalterable shapes.",
+   "quote": "typically produce materials with low shrinkage and favourable mechanical properties",
+   "where": "Section 3"
+  },
+  {
+   "kind": "result",
+   "statement": "Disulfide-forming cleavable resist (Zieger et al.): woodpiles, blocks and lines with lateral resolution down to 300 nm; cleavable features removed with DTT at 50 C within 15 min.",
+   "quote": "lines with a lateral resolution down to 300 nm, were successfully fabricated",
+   "where": "Section 3.4, Table 1"
+  },
+  {
+   "kind": "result",
+   "statement": "Silane-crosslinker resists with PETA (Grafe et al.) reached feature resolution down to 165 nm and cleaved completely in methanol with inorganic salts within 2 h.",
+   "quote": "allowing resolutions down to 165 nm",
+   "where": "Section 3.5, Table 1"
+  },
+  {
+   "kind": "result",
+   "statement": "Diels-Alder based resist (Adzima et al., 2012): unexposed material is removed by heating to 105 C in furfuryl alcohol, triggering retro-Diels-Alder; no feature resolution reported.",
+   "quote": "the sample was subsequently heated to 105 °C in furfuryl alcohol, triggering the retro‐DA reaction",
+   "where": "Section 3.3"
+  },
+  {
+   "kind": "result",
+   "statement": "Photo-labile resist (Batchelor et al.): structures written with a 900 nm laser using Ivocerin, selectively removed by scanning with a 700 nm laser that cleaves an o-nitrobenzyl group.",
+   "quote": "using Ivocerin as the photoinitiator, upon exposure to a 900 nm laser",
+   "where": "Section 3.7"
+  },
+  {
+   "kind": "result",
+   "statement": "Gelatin methacryloyl microswimmers (6 um diameter, Ceylan et al.) cleaved by matrix metalloproteinase-2 in 5 h at 4 mg/mL, and 118 h at physiological concentration; collagenase II cleaved in 3 min at 0.5 mg/mL (cited work).",
+   "quote": "5 h at 4 mg mL −1 enzyme; 118 h at physiological enzyme concentration",
+   "where": "Table 1"
+  },
+  {
+   "kind": "definition",
+   "statement": "Labile bonds in DLW resists must be relatively insensitive to free-radical attack to avoid side reactions during writing.",
+   "quote": "they must be relatively insensitive to free‐radical attack to avoid side reactions during the DLW fabrication process",
+   "where": "Section 3.2"
+  },
+  {
+   "kind": "definition",
+   "statement": "Photo-labile resists need photoinitiator absorption and photo-labile linker absorption not to overlap, so two-photon radical formation does not cleave the bond.",
+   "quote": "the absorption of the photoinitiator and the photo‐labile crosslinker must not overlap",
+   "where": "Section 3.7"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "Hydrogels are mechanically weak, which limits use as cell scaffolds.",
+   "quote": "However, hydrogels tend to be mechanically weak",
+   "where": "Section 3.6"
+  }
+ ],
+ "models": [],
+ "for_modules": [
+  1,
+  2,
+  5,
+  14
+ ]
+}

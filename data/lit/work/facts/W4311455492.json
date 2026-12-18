@@ -1,0 +1,212 @@
+{
+ "id": "W4311455492",
+ "title": "Challenges and Opportunities in 3D Laser Printing Based on (1 + 1)-Photon Absorption",
+ "teaches": "A perspective on three ways to get a squared-intensity response without two-photon absorption: upconversion luminescence, two-step absorption and triplet-triplet annihilation. A learner takes from it why a nonlinear response is needed to confine polymerization, how each mechanism's excitation rate scales with intensity, and how printing rate (voxels per second) and voxel size compare. It also lists four origins of the proximity effect and how STED-like depletion could break the diffraction limit.",
+ "setup": null,
+ "structures": [],
+ "facts": [
+  {
+   "kind": "optics",
+   "statement": "For two-photon absorption to match one-photon cross sections, pulses with intensities around 1 TW/cm2 are typically required.",
+   "quote": "short and intense laser pulses with intensities in the range of 1 TW/cm2 are typically required",
+   "where": "Abstract"
+  },
+  {
+   "kind": "definition",
+   "statement": "A nonlinearity is needed so that exposure dose does not accumulate everywhere in a large 3D object; without it, volumetric printing is impossible.",
+   "quote": "Without any nonlinearity, exposure dose accumulates essentially everywhere for complex large three-dimensional objects",
+   "where": "Introduction"
+  },
+  {
+   "kind": "optics",
+   "statement": "The focus tails along the optical axis are Lorentzian rather than Gaussian asymptotically.",
+   "quote": "the tails asymptotically have a Lorentzian rather than Gaussian shape",
+   "where": "Introduction"
+  },
+  {
+   "kind": "optics",
+   "statement": "In two-photon absorption the excitation rate is proportional to the square of the incident intensity.",
+   "quote": "for which the rate of exciting molecules is proportional to the square of the incident light intensity",
+   "where": "Introduction"
+  },
+  {
+   "kind": "definition",
+   "statement": "'(1+1)-photon absorption' names processes where effectively two photons must be absorbed, but with cw light sources instead of intense ultrashort lasers.",
+   "quote": "Herein, we nickname such processes ‘(1+1)-photon absorption’.",
+   "where": "Introduction"
+  },
+  {
+   "kind": "resolution",
+   "statement": "With upconversion luminescence, the emitted UV photon travels up to the absorption length of the resin, which cannot typically be made much smaller than 10 um, limiting feature size.",
+   "quote": "Typically, this absorption length cannot be made very much smaller than 10 µm.",
+   "where": "Upconversion luminescence"
+  },
+  {
+   "kind": "resolution",
+   "statement": "Coating upconversion nanoparticles with photoinitiator removed the absorption-length limit; a cited work obtained 2 um printed line widths.",
+   "quote": "Ref. 32 has recently obtained 2 µm printed line widths.",
+   "where": "Upconversion luminescence"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "For one-color two-step absorption the local excitation rate scales with the square of intensity.",
+   "quote": "the local excitation rate is proportional to the square of the light intensity at this position",
+   "where": "Two-step absorption"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "For two-color two-step absorption the excitation rate scales with the product of the two intensities.",
+   "quote": "Here, the excitation rate is proportional to the product of the two corresponding light intensities",
+   "where": "Two-step absorption"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "In recent two-step absorption examples the triplet intermediate state lives 100 us or less; long lifetime raises sensitivity but limits printing speed.",
+   "quote": "the lifetime of the triplet (intermediate) state has been shown to be in the range of 100 µs or below",
+   "where": "Two-step absorption"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "The latent merocyanine state of spiropyran photochromic initiators can last longer than 5 s, about five orders of magnitude longer than the 100 us triplet scale.",
+   "quote": "The lifetime of the latent merocyanine state can exceed 5 s",
+   "where": "Two-step absorption"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "Triplet-triplet annihilation steps are bimolecular and diffusion limited, and also scale with the square of the local light intensity.",
+   "quote": "These bimolecular processes are also proportional to the square of the local light intensity.",
+   "where": "Triplet-triplet annihilation"
+  },
+  {
+   "kind": "speed",
+   "statement": "Upconversion and triplet-triplet-annihilation printers print at 1 to 40 voxels/s.",
+   "quote": "print with rates of 1 voxel/s up to 40 voxels/s.",
+   "where": "Benchmarking"
+  },
+  {
+   "kind": "speed",
+   "statement": "Light-sheet printing by two-color two-step absorption reached printing rates from 10^5 to 10^7 voxels/s (printed '105' and '107' in the text, superscripts lost).",
+   "quote": "printing rates in the range from 105 voxels/s to 107 voxels/s have been demonstrated.",
+   "where": "Benchmarking, Fig. 3"
+  },
+  {
+   "kind": "speed",
+   "statement": "Common tabletop filament-extruder printers reach only a few hundred voxels/s.",
+   "quote": "achieve printing rates of merely a few hundred voxels/s.",
+   "where": "Benchmarking"
+  },
+  {
+   "kind": "resolution",
+   "statement": "Upconversion-luminescence printing has demonstrated voxel sizes of about 150 um.",
+   "quote": "The demonstrated voxel sizes achieved using upconversion-luminescence 3D printing are about 150 µm.",
+   "where": "Benchmarking"
+  },
+  {
+   "kind": "resolution",
+   "statement": "Triplet-triplet-annihilation printing has reached voxel sizes down to almost 1 um.",
+   "quote": "the smallest voxel sizes published even range down to almost 1 µm.",
+   "where": "Benchmarking"
+  },
+  {
+   "kind": "resolution",
+   "statement": "One-color two-step absorption at 405 nm gave the smallest voxel sizes and best resolution of any optical 3D printing approach, surpassing earlier two-photon values.",
+   "quote": "one-color two-step absorption at 405 nm wavelength has led to the smallest voxel sizes",
+   "where": "Benchmarking"
+  },
+  {
+   "kind": "speed",
+   "statement": "One-color two-step microprinting at 405 nm used scan speeds of 1 to 3 mm/s and about 300 uW laser power.",
+   "quote": "scan speeds of 1 mm/s to 3 mm/s and laser power values of around 300 µW",
+   "where": "Fig. 4 discussion"
+  },
+  {
+   "kind": "speed",
+   "statement": "A triplet-fusion 'benchy' print took 1 h 50 min with estimated scan speed 2.5 mm/s, focus intensity 4.7e3 W/cm2 and 3.8 mW at 637 nm (work of Ref. 29).",
+   "quote": "the total print duration was 1h 50m, yielding an estimated scan speed of 2.5 mm/s",
+   "where": "Fig. 4n,o"
+  },
+  {
+   "kind": "dose",
+   "statement": "Triplet-fusion 3D printing with a 561 nm laser used focus scan speed 21 mm/s at about 1e5 W/cm2 (the text prints '105').",
+   "quote": "The latter is 3D printed with a focus scan speed of 21 mm/s",
+   "where": "Fig. 4m"
+  },
+  {
+   "kind": "definition",
+   "statement": "The proximity effect is unwanted dose accumulation from multiple exposures elsewhere or exposure of large distant volumes.",
+   "quote": "the unwanted dose accumulation arising from multiple exposures at other locations or from exposing large volumes in remotely distant regions",
+   "where": "Challenges"
+  },
+  {
+   "kind": "optics",
+   "statement": "The effective nonlinear exponent in two-step absorption can be two, but can drop toward one at high intensity (partial saturation of the intermediate level), which worsens the proximity effect.",
+   "quote": "The exponent can also be smaller than two and approach unity from above.",
+   "where": "Challenges"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "Oxygen quenching raises the polymerization threshold power and spatially confines the polymerized volume, improving resolution.",
+   "quote": "oxygen spatially confines the polymerized volume, improving the 3D printing resolution",
+   "where": "Challenges"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "If a diffusing species is involved, the excitation profile is set also by diffusion lengths, enlarging the proximity effect when they exceed the exposed volume.",
+   "quote": "the effective excitation profile is no longer solely determined by the laser focus",
+   "where": "Challenges"
+  },
+  {
+   "kind": "optics",
+   "statement": "Intensities for (1+1)-photon printing are 10^1 to 10^5 W/cm2 versus about 10^12 W/cm2 in two-photon nanoprinting (superscripts lost in the text).",
+   "quote": "These values are already much lower than the peak intensities of order 1012 W/cm2 encountered in two-photon-absorption 3D nanoprinting.",
+   "where": "Challenges"
+  },
+  {
+   "kind": "optics",
+   "statement": "State-of-the-art LEDs emit about 100 W/cm2, not yet enough for some (1+1) approaches.",
+   "quote": "state-of-the-art light-emitting diodes are capable of emitting about 100 W/cm²",
+   "where": "Challenges"
+  },
+  {
+   "kind": "resolution",
+   "statement": "Resolution as minimum distance between features is limited by the second-order Sparrow criterion for a process proportional to squared intensity.",
+   "quote": "the resolution in the sense of minimum distance between adjacent separate features is fundamentally limited by optical diffraction by the second- order Sparrow criterion",
+   "where": "Opportunities"
+  },
+  {
+   "kind": "resolution",
+   "statement": "STED-inspired two-photon printing has reduced the voxel size by about a factor of two in all three directions, about one order of magnitude in volume (work cited by the paper).",
+   "quote": "reduced the voxel size by about a factor of two with respect to the diffraction barrier along all three spatial directions",
+   "where": "Opportunities"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "Triplet-state lifetimes are micro- to milliseconds, enabling depletion at low intensity compared to singlet STED with nanosecond lifetimes.",
+   "quote": "Typical triplet-state lifetimes are on the order of micro- and milliseconds",
+   "where": "Opportunities"
+  }
+ ],
+ "models": [
+  {
+   "what": "Two-photon absorption excitation rate",
+   "statement": "rate ~ I^2",
+   "quote": "for which the rate of exciting molecules is proportional to the square of the incident light intensity"
+  },
+  {
+   "what": "One-color two-step absorption rate",
+   "statement": "rate ~ I^2 (ideal exponent two, can fall toward one when the intermediate level saturates)",
+   "quote": "the local excitation rate is proportional to the square of the light intensity at this position"
+  },
+  {
+   "what": "Two-color two-step absorption rate",
+   "statement": "rate ~ I1 * I2",
+   "quote": "Here, the excitation rate is proportional to the product of the two corresponding light intensities"
+  }
+ ],
+ "for_modules": [
+  2,
+  4,
+  10,
+  13
+ ]
+}

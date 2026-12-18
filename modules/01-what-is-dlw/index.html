@@ -12,13 +12,20 @@
   <h1>What is direct laser writing?</h1>
   <p class="lead">A focused laser moves through a liquid photoresist and leaves a solid 3D structure behind — like a pencil drawing a sculpture out of light, hundreds of times thinner than a human hair.</p>
 
-  <div class="animation">
-    <canvas id="scene" style="height:400px" role="img" aria-label="Cross-section through the sample, to scale: liquid photoresist on a glass cover slip. Laser light arrives from below in a wide cone and comes to a focus in the resist. The focus winds a helix of solid voxels from the glass upwards."></canvas>
+  <div class="animation" id="stage">
     <div class="controls">
-      <button data-play>Pause</button>
-      <label>Development <input id="develop" type="range" min="0" max="100" value="0" step="1"> <span id="develop-val">0&nbsp;%</span></label>
-      <span id="develop-note">Resist still liquid: the structure hides inside it.</span>
+      <span id="summary" role="status">A helix is written into the liquid resist, then developed.</span>
+      <span id="numbers"></span>
+      <span id="result"></span>
+      <a id="open-lab" class="pl-open" href="../../lab/index.html">Open this job in the print lab</a>
     </div>
+    <div class="controls" id="key" style="border-top:0;margin-top:0;padding-top:4px">
+      <span style="white-space:nowrap"><svg id="key-laser" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="display:inline;width:12px;height:12px;vertical-align:-1px;margin-right:6px"><circle cx="6" cy="6" r="5" style="fill:var(--laser)"/></svg>laser light</span>
+      <span style="white-space:nowrap"><svg id="key-resist" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="display:inline;width:12px;height:12px;vertical-align:-1px;margin-right:6px"><circle cx="6" cy="6" r="5" style="fill:var(--resist);fill-opacity:.55"/></svg>liquid photoresist</span>
+      <span style="white-space:nowrap"><svg id="key-latent" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="display:inline;width:12px;height:12px;vertical-align:-1px;margin-right:6px"><circle cx="6" cy="6" r="5" style="fill:var(--resist);fill-opacity:.9"/></svg>exposed, still in the liquid</span>
+      <span style="white-space:nowrap"><svg id="key-polymer" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="display:inline;width:12px;height:12px;vertical-align:-1px;margin-right:6px"><circle cx="6" cy="6" r="5" style="fill:var(--ink)"/></svg>solid polymer</span>
+    </div>
+    <details style="margin:10px 6px 2px;font-size:13.5px;color:var(--mute)"><summary>The GWL script of this job</summary><pre id="gwl" style="margin:8px 0 0;font:12.5px/1.55 var(--mono);color:var(--ink);white-space:pre-wrap"></pre></details>
   </div>
 
   <h2>How it works</h2>
@@ -39,15 +46,15 @@
   <p>
     A computer moves this focus point by point through the resist, in x, y and z, so the
     voxels join into lines, lines into shapes, and shapes into a complete 3D structure. The
-    animation above shows the focus winding a helix inside the liquid resist, in cross-section
-    and to scale. The light comes from the objective below, through immersion oil and the
+    animation above shows the focus winding a helix inside the liquid resist, in 3D and to
+    scale: drag the picture to turn it. The light comes from the objective below, through immersion oil and the
     glass; at a numerical aperture of 1.4 it arrives in a cone that opens about 67° to each
     side, which is what makes the focus so small.
   </p>
   <p>
     Afterwards comes the <b>development</b>: the sample is rinsed with a solvent that washes
     away all the unexposed, still-liquid resist. Only the solid, written structure remains,
-    standing on the glass substrate — drag the “Development” slider above to try it. Typical
+    standing on the glass substrate — press “Developed” above to try it. Typical
     feature sizes are a few hundred nanometres, while whole structures range from micrometres
     to millimetres.
   </p>
@@ -62,155 +69,98 @@
 </main>
 <footer class="site">Task T01 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
 <script src="../../assets/common.js"></script>
+<script src="../../assets/stage3d.js"></script>
+<script src="../../assets/lab/gwl.js"></script>
+<script src="../../assets/lab/sim.js"></script>
+<script src="../../assets/lab/player.js"></script>
 <script>
-// T01: a cross-section through the sample, drawn to scale (see the scale bar).
-// A glass cover slip carries the liquid photoresist. The laser comes from the objective below,
-// through immersion oil and the glass. With a numerical aperture of 1.4 in glass (n = 1.52) the
-// light arrives in a cone of asin(1.4 / 1.52) = 67 degrees to each side. The focus winds a helix
-// from the glass upwards; every spot it exposes hardens into a voxel, about 0.26 µm wide and
-// 0.62 µm tall. The Development slider dissolves the unexposed resist.
-// Only the glass is not to scale: it is 170 µm thick and is cut short in the picture.
-const canvas = document.getElementById("scene");
-const developSlider = document.getElementById("develop");
-const developVal = document.getElementById("develop-val");
-const developNote = document.getElementById("develop-note");
+// Module 1 as a real print job: a helix, one polyline computed with sine and cosine, written
+// by the print player (assets/lab/PLAYER.md) and then developed. The picture is to scale; the
+// light cone has the half angle asin(NA / n) of the objective. The numbers under the picture come
+// from the simulator at run time (PrintSim, assets/lab/MODEL.md): a teaching model, not a real print.
+(function () {
+  const OBJECTIVE = "63x", RESIST = "ip-dip";
+  const SCRIPT = [
+    "% Module 1: a helix, written as one line from the glass upwards",
+    "GalvoScanMode",
+    "ContinuousMode",
+    "PowerScaling 1.0",
+    "LaserPower 46",
+    "ScanSpeed 10000",
+    "var $r = 1.5             % radius, µm",
+    "var $turns = 3",
+    "var $rise = 1.5          % per turn, µm",
+    "var $steps = 144",
+    "var $twoPi = 6.2831853",
+    "var $phi = 0",
+    "var $x = 0",
+    "var $y = 0",
+    "var $z = 0",
+    "var $i = 0",
+    "",
+    "for $i = 0 to $steps",
+    "  set $phi = $twoPi * $turns * $i / $steps",
+    "  set $x = $r * cos($phi)",
+    "  set $y = $r * sin($phi)",
+    "  set $z = 0.1 + $rise * $turns * $i / $steps",
+    "  $x $y $z",
+    "end",
+    "Write",
+  ].join("\n");
+  const box = document.getElementById("stage");
+  const out = { summary: document.getElementById("summary"), numbers: document.getElementById("numbers"), result: document.getElementById("result"),
+    link: document.getElementById("open-lab"), gwl: document.getElementById("gwl") };
+  const round = (v, digits) => Number(v.toFixed(digits));
+  // the address that opens a script in the print lab: #script=<base64url of the UTF-8 text>, as assets/lab/lab.js reads it
+  function toBase64Url(text) {
+    const bytes = new TextEncoder().encode(text); let bin = "";
+    for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
 
-const WRITE_SECONDS = 11;   // time to write the whole helix
-const CYCLE = 15;           // then a short pause before the writing repeats
-const TURNS = 4, RADIUS = 1.5, PITCH = 1.2, Z0 = 0.31;   // the helix, in micrometres
-const VOX_W = 0.26, VOX_H = 0.62;                         // one voxel, in micrometres
-const CONE = Math.asin(1.4 / 1.52);                       // half angle of the light cone
-const STEPS = 420;                                        // voxels along the helix
-const LATENT = [176, 150, 92], HOT = [255, 238, 242], LOW = [112, 120, 232], HIGH = [242, 245, 255];
-const mix = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
-const rgb = (c) => "rgb(" + Math.round(c[0]) + "," + Math.round(c[1]) + "," + Math.round(c[2]) + ")";
-const red = (a) => "rgba(255,46,95," + a + ")";
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  // what the simulator says about the job: the same two calls the player makes
+  const job = PrintSim.plan(GWL.run(SCRIPT).events, { objective: OBJECTIVE, resist: RESIST });
+  const line = job.segments[Math.floor(job.segments.length / 2)], optics = job.optics;
+  out.numbers.textContent = "light cone \u00b1" + Math.round(optics.halfAngle) + "\u00b0 (NA\u00a0" + optics.na + ") \u00b7 path " + round(job.length, 1) + "\u00a0µm, written in " +
+    round(job.writeTime * 1000, 1) + "\u00a0ms \u00b7 line " + Math.round(line.width * 1000) + "\u00a0nm wide, " + Math.round(line.height * 1000) + "\u00a0nm tall";
+  out.gwl.textContent = SCRIPT;
+  out.link.href = "../../lab/index.html#script=" + toBase64Url(SCRIPT) + "&objective=" + OBJECTIVE + "&resist=" + RESIST;
 
-Anim.loop(canvas, (ctx, t, w, h) => {
-  const S = Math.min(h / 9.6, w / 9);                    // pixels per micrometre
-  const cx = w / 2, glassY = h - 2.3 * S;                // the top of the glass
-  const develop = Number(developSlider.value) / 100;
-  const u = Math.min((t % CYCLE) / WRITE_SECONDS, 1);    // how much of the helix is written
-  const laserOn = u < 1 && develop < 0.35;
-  const point = (v) => {                                  // v from 0 (on the glass) to 1 (the top)
-    const angle = v * TURNS * 2 * Math.PI;
-    return { x: cx + RADIUS * S * Math.sin(angle), y: glassY - (Z0 + v * TURNS * PITCH) * S, depth: Math.cos(angle), v };
+  const VIEWS = {
+    writing: "Writing: the focus moves along the helix; where it has been, the resist is exposed. The structure still hides in the liquid.",
+    dose: "Dose: the surface inside which the resist has taken in enough light to harden; in the model it also recovers a little all the time. Inside it the resist hardens.",
+    developed: "Developed: the solvent washes away the liquid resist; only the solid helix stays, standing on the glass.",
   };
-
-  // --- the liquid photoresist: everything above the glass, until it is developed away ---
-  const liquid = 1 - develop;
-  if (liquid > 0.01) {
-    const g = ctx.createLinearGradient(0, 0, 0, glassY);
-    g.addColorStop(0, "rgba(242,201,76," + 0.07 * liquid + ")");
-    g.addColorStop(1, "rgba(242,201,76," + 0.17 * liquid + ")");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, glassY);
+  let player = null;
+  function say() {
+    if (!player) return;
+    out.summary.textContent = VIEWS[player.mode] || VIEWS.writing;
+    const stats = player.developed && player.developed.stats;
+    out.result.textContent = stats ? "after development: " + round(stats.keptVolume, 2) + "\u00a0µm³ of polymer stay on the glass" +
+      (stats.washedVolume > 0 ? ", " + round(stats.washedVolume, 2) + "\u00a0µm³ are washed away" : "") : "";
+    box.dataset.view = player.mode;
   }
-
-  // --- the glass cover slip, cut short: it is far thicker than the picture is tall ---
-  ctx.fillStyle = "rgba(135,146,240,.17)";
-  ctx.fillRect(0, glassY, w, h - glassY);
-  ctx.strokeStyle = "rgba(175,184,255,.55)";
-  ctx.lineWidth = 1.2;
-  ctx.beginPath(); ctx.moveTo(0, glassY); ctx.lineTo(w, glassY); ctx.stroke();
-  ctx.strokeStyle = "rgba(175,184,255,.4)";              // the break: two wavy lines
-  ctx.lineWidth = 1;
-  [1.25, 1.42].forEach((depth) => {
-    ctx.beginPath();
-    for (let x = 0; x <= w; x += 6) {
-      const y = glassY + depth * S + 2.5 * Math.sin(x / 9);
-      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
+  const made = PrintLab.player(box, {
+    script: SCRIPT, objective: OBJECTIVE, resist: RESIST, height: 440, controls: ["play", "time", "views"],
+    caption: "The light comes from the objective below, through immersion oil and the glass. The job clock at the top left runs in real time units: the machine writes this helix in milliseconds, the picture takes seconds.",
   });
-
-  // --- the written helix: one ellipse per voxel, the far side first ---
-  const voxels = [];
-  for (let i = 0; i <= STEPS * u; i++) voxels.push(point(i / STEPS));
-  voxels.sort((a, b) => a.depth - b.depth);
-  const elapsed = u * WRITE_SECONDS;
-  voxels.forEach((p) => {
-    const age = elapsed - p.v * WRITE_SECONDS;            // seconds since this voxel was exposed
-    const inResist = mix(LATENT, HOT, clamp(1 - age / 0.5, 0, 1));
-    const inAir = mix(LOW, HIGH, p.v);
-    const light = 0.7 + 0.3 * (p.depth + 1) / 2;          // the near side is brighter
-    const colour = mix(inResist, inAir, develop).map((c) => c * light);
-    const near = 1 + 0.1 * p.depth;                       // and a little larger
-    ctx.fillStyle = rgb(colour);
-    ctx.beginPath();
-    ctx.ellipse(p.x, p.y, (VOX_W / 2) * S * near, (VOX_H / 2) * S * near, 0, 0, Math.PI * 2);
-    ctx.fill();
-  });
-
-  // --- the laser: a wide cone from below, and the focus, which has the shape of a voxel ---
-  if (laserOn) {
-    const f = point(u), slope = Math.tan(CONE), down = h - f.y + 10;
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    let g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, Math.max(w, h) * 0.7);
-    g.addColorStop(0, red(0.55));
-    g.addColorStop(0.06, red(0.32));
-    g.addColorStop(0.3, red(0.13));
-    g.addColorStop(1, red(0.03));
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(f.x, f.y); ctx.lineTo(f.x - slope * down, f.y + down); ctx.lineTo(f.x + slope * down, f.y + down);
-    ctx.fill();
-    const up = 2.2 * S;                                   // past the focus the light spreads out again
-    g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, up * 2.4);
-    g.addColorStop(0, red(0.26));
-    g.addColorStop(1, red(0));
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(f.x, f.y); ctx.lineTo(f.x - slope * up, f.y - up); ctx.lineTo(f.x + slope * up, f.y - up);
-    ctx.fill();
-    ctx.strokeStyle = "rgba(255,150,175,.4)";             // the outermost rays
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(f.x - slope * down, f.y + down); ctx.lineTo(f.x, f.y); ctx.lineTo(f.x + slope * down, f.y + down);
-    ctx.stroke();
-    ctx.translate(f.x, f.y);
-    ctx.scale(1, VOX_H / VOX_W);
-    const glow = 1.6 * VOX_W * S;
-    g = ctx.createRadialGradient(0, 0, 0, 0, 0, glow);
-    g.addColorStop(0, "rgba(255,255,255,1)");
-    g.addColorStop(0.3, "rgba(255,170,190,.85)");
-    g.addColorStop(0.6, red(0.35));
-    g.addColorStop(1, red(0));
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(0, 0, glow, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-  }
-
-  // --- labels and the scale ---
-  ctx.font = "13px 'Instrument Sans', system-ui, sans-serif";
-  ctx.textBaseline = "middle";
-  ctx.textAlign = "left";
-  ctx.fillStyle = Anim.color("--mute");
-  if (liquid > 0.3) ctx.fillText("liquid photoresist", 14, 20);
-  ctx.fillText("glass cover slip, 170 µm thick (cut short here)", 14, glassY + 0.62 * S);
-  if (laserOn && w > 560) ctx.fillText("laser light from the objective below, through oil and glass: NA 1.4, ±67°", 14, h - 14);
-  if (develop > 0.9) ctx.fillText("the written helix: solid polymer on the glass", 14, 20);
-  ctx.strokeStyle = ctx.fillStyle = Anim.color("--ink");
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(w - 14 - S, 24); ctx.lineTo(w - 14, 24);
-  ctx.moveTo(w - 14 - S, 20); ctx.lineTo(w - 14 - S, 28); ctx.moveTo(w - 14, 20); ctx.lineTo(w - 14, 28);
-  ctx.stroke();
-  ctx.textAlign = "right";
-  ctx.fillText("1 µm", w - 14, 40);
-});
-
-developSlider.addEventListener("input", () => {
-  const d = Number(developSlider.value);
-  developVal.textContent = d + " %";
-  developNote.textContent = d < 25
-    ? "Resist still liquid: the structure hides inside it."
-    : d < 80
-      ? "Developing: the solvent dissolves the unexposed resist…"
-      : "Developed: only the solid structure remains on the glass.";
-});
+  if (box.lastElementChild.classList.contains("pl")) box.prepend(box.lastElementChild);   // the picture first, then the numbers
+  made.then(function (p) {
+    player = p;
+    const canvas = box.querySelector(".pl canvas");
+    if (canvas) canvas.setAttribute("aria-describedby", "summary numbers result");
+    p.on("phase", say); p.on("report", say); p.on("ready", say);
+    say();
+    box.dataset.loads = 1;
+    // the swatches of the key take the colours of the 3D picture
+    const look = window.Stage3D && Stage3D.look;
+    if (look) [["key-latent", look.latent], ["key-polymer", look.polymer]].forEach(function (pair) {
+      const dot = document.querySelector("#" + pair[0] + " circle");
+      if (dot && pair[1]) { dot.style.fill = pair[1]; dot.style.fillOpacity = 1; }
+    });
+  }, function () { /* the player could not start: the numbers and the text still teach */ });
+  window.DLWModule = { get player() { return player; }, script: SCRIPT };
+})();
 </script>
 </body>
 </html>

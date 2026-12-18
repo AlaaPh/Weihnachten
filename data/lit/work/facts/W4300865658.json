@@ -1,0 +1,210 @@
+{
+ "id": "W4300865658",
+ "title": "A Facile Approach for 4D Microprinting of Multi-Photoresponsive Actuators",
+ "teaches": "Liquid-crystal elastomer microactuators are printed first from a dye-free LC ink, and light-absorbing dyes are added afterwards by diffusion from an E7 dispersion followed by UV curing. This avoids dye absorption at the writing wavelength and lets dyes without acrylate groups be used, so actuation can be set to blue, green or red light, or to two wavelengths selectively. The paper also links laser power and scan speed to double-bond conversion, stiffness, shrinkage and the bending of printed grippers.",
+ "setup": {
+  "machine": {
+   "value": "Nanoscribe Photonic Professional GT2, commercial DLW system",
+   "quote": "GT2, Nanoscribe GmbH & Co. KG) in oil immersion configuration"
+  },
+  "laser": {
+   "value": "femtosecond laser, 780 nm",
+   "quote": "with a femtosecond laser (λ = 780 nm) focused by a 63× oil objective"
+  },
+  "objective": {
+   "value": "63x oil objective, NA 1.4, working distance 190 µm (Zeiss)",
+   "quote": "(NA = 1.4; WD = 190 µm; Zeiss) at the interface between the LC ink and"
+  },
+  "configuration": {
+   "value": "oil immersion, focus at the interface between the LC ink and the bottom glass of the cell",
+   "quote": "GT2, Nanoscribe GmbH & Co. KG) in oil immersion configuration"
+  },
+  "resist": {
+   "value": "LC ink: 16.4 wt% acrylic monomer, 32.8 wt% bifunctional acrylate crosslinker, 49.2 wt% unreactive E7 (Synthon); 1.2 wt% phenylbis(2,4,6-trimethylbenzoyl)phosphine oxide photoinitiator, 0.4 wt% butylated hydroxytoluene",
+   "quote": "1(16.4 wt%), 2 (32.8 wt%), and 3 (49.2 wt%). A photoinitiator, phenylbis"
+  },
+  "substrate": {
+   "value": "sandwich glass cell, polyimide-coated for vertical (homeotropic) alignment, 30 µm spacers",
+   "quote": "surfaces were coated with polyimide layers enabling vertical"
+  },
+  "speed": {
+   "value": "5 mm/s for actuators (blocks varied 3 to 9 mm/s)",
+   "quote": "printed with a laser power of 32.5 mW and scanning speed of 5 mm s−1"
+  },
+  "power": {
+   "value": "32.5 mW for actuators; 22.5 to 35 mW range tested (where measured not stated)",
+   "quote": "power from 22.5 to 35 mW and the scanning speed from 3 to"
+  },
+  "development": {
+   "value": "warm 2-propanol, 60 degC, 5 min",
+   "quote": "development in warm 2-propanol (60 °C) for 5 min to remove"
+  },
+  "post": {
+   "value": "dye diffusion from E7 dispersion overnight, then UV cure 380-390 nm, 14.5 mW/cm2, 30 min; nitrogen drying",
+   "quote": "then irradiated with a UV light (380–390 nm, 14.5 mW cm−2) for 30 min."
+  }
+ },
+ "structures": [
+  {
+   "name": "Four-arm LC gripper",
+   "purpose": "Microactuator that bends and opens or closes under light-induced heating, used to compare dyes and printing parameters.",
+   "geometry": "Four arms radiating from a centre, each 65 µm long with a broader edge at the tip; the arms are staircased rather than straight so that more volume fits in the 30 µm cell height. After development and dye incorporation the arms bend up along the director, giving a gripper about 55 to 65 µm high.",
+   "dimensions": [
+    {
+     "what": "arm length",
+     "value": "65 µm",
+     "quote": "65 µm and ends with a broader edge at the arm tip to further"
+    },
+    {
+     "what": "gripper height after development",
+     "value": "about 55-65 µm",
+     "quote": "of a height of ≈55–65 µm (Figure 4B; Figure S9, Supporting"
+    }
+   ],
+   "how_written": "Written in a 30 µm thick cell with homeotropically aligned LC ink; arrays at 27.5 to 35 mW and 5 to 9 mm/s were made.",
+   "figure": "Figure 4"
+  },
+  {
+   "name": "LC test blocks",
+   "purpose": "Flat blocks for Raman, nanoindentation, fluorescence and ToF-SIMS analysis of polymerization, stiffness and dye distribution.",
+   "geometry": "Rectangular blocks 10 µm thick; plan sizes 50 x 50 µm for Raman, 100 x 100 µm for nanoindentation, 75 x 75 µm for confocal fluorescence, 40 x 40 µm for ToF-SIMS.",
+   "dimensions": [
+    {
+     "what": "Raman block",
+     "value": "50 x 50 x 10 µm3",
+     "quote": "we printed simple cubic blocks (50 × 50 × 10 µm3)"
+    },
+    {
+     "what": "fluorescence block",
+     "value": "75 x 75 x 10 µm3",
+     "quote": "(75 × 75 × 10 µm3) indicated the well penetration of the dye"
+    }
+   ],
+   "how_written": "DLW in the LC cell.",
+   "figure": "Figures 2, 3"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "material",
+   "statement": "A dye for light-written LC actuators must absorb strongly at the actuation wavelength yet be transparent at the printing wavelength.",
+   "quote": "desired actuation wavelength but transparent at the",
+   "where": "Introduction"
+  },
+  {
+   "kind": "material",
+   "statement": "The nematic-to-isotropic transition temperature of the LC ink formulation is about 60 degC.",
+   "quote": "which is ≈60 °C for the employed LC formulation",
+   "where": "2.2.1"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "Polymerization degree was followed by the acrylate C=C band at 1635 cm-1 in confocal Raman spectra.",
+   "quote": "double-bond stretching band of the acrylate group at 1635 cm−1",
+   "where": "2.2.1"
+  },
+  {
+   "kind": "dose",
+   "statement": "At a fixed 5 mm/s scan speed, raising laser power to 30 mW raised double-bond conversion from 0.68 to 0.80; speed had less effect at a given power.",
+   "quote": "DOC from 0.68 to 0.80 was observed when the laser power was",
+   "where": "2.2.1, Figure 2B"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "At 27.5 mW the effective Young's modulus stayed within 15.4 to 17.6 MPa for scan speeds of 5 to 9 mm/s.",
+   "quote": "on microblocks only varied within a small range from 15.4",
+   "where": "2.2.1, Figure 2C"
+  },
+  {
+   "kind": "mechanics",
+   "statement": "At 5 mm/s and 30 mW the effective modulus was 35.3 MPa, attributed to higher conversion and denser crosslinking.",
+   "quote": "to 17.6 MPa. In contrast, Eeff = 35.3 MPa was obtained for the",
+   "where": "2.2.1, Figure 2C"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "UV post-curing after re-swelling raised conversion in all samples; 10% for blocks printed at 27.5 mW.",
+   "quote": "For example, a 10% increase in DOC was observed for the samples",
+   "where": "2.2.1, Figure 2B"
+  },
+  {
+   "kind": "material",
+   "statement": "Because the ink is about half unreactive E7 during printing, the structures shrank about 49% after development when the E7 was washed out.",
+   "quote": "severe shrinkage (≈49%) of the 3D",
+   "where": "2.2.1"
+  },
+  {
+   "kind": "material",
+   "statement": "Adding dye directly to the ink was limited to 2.5 wt%; above that crystallization, loss of alignment and micro-explosions during printing occurred.",
+   "quote": "concentration of dyes was limited to 2.5 wt% here. Above these",
+   "where": "2.2.2"
+  },
+  {
+   "kind": "material",
+   "statement": "Both azobenzene dyes absorb at a maximum of 438 nm.",
+   "quote": "exhibited an absorption maximum at 438 nm",
+   "where": "2.1"
+  },
+  {
+   "kind": "material",
+   "statement": "First-generation DASA1 has its absorption maximum at 569 nm.",
+   "quote": "exhibited its maximum absorption at 569 nm",
+   "where": "2.1"
+  },
+  {
+   "kind": "result",
+   "statement": "Heated reference grippers reached maximum expansion at 270 degC and recovered fully on cooling.",
+   "quote": "At 270 °C, the 3D grippers reached their maximum",
+   "where": "2.3.1"
+  },
+  {
+   "kind": "result",
+   "statement": "Arm-to-substrate angle of an Azo1 gripper decreased from 51 to 10 degrees as the LED current rose from 0 to 5 A (1.4 to 2.0 W/cm2 blue).",
+   "quote": "gradually decreases from 51° to 10°",
+   "where": "2.3.1, Figure 5B"
+  },
+  {
+   "kind": "result",
+   "statement": "Lateral tip distance increased by 65% for LC with Azo1 diffused in, versus 27% when Azo1 was put in the ink.",
+   "quote": "an increase of 65% in L was achieved for LC ⊃ Azo1, compared",
+   "where": "2.3.1, Figure 5D"
+  },
+  {
+   "kind": "result",
+   "statement": "DASA1 and DASA2 gave 11% and 22% increase under 520 nm light at 9.6 W/cm2.",
+   "quote": "increases in L of 11% and 22%, respectively, using irradiation at",
+   "where": "2.3.1"
+  },
+  {
+   "kind": "result",
+   "statement": "Red light at 622 nm (3.5 W/cm2) drove actuation of Sudan Blue II structures, with an 18% increase.",
+   "quote": "photoactuation driven by red light (622 nm, 3.5 W cm−2)",
+   "where": "2.3.1"
+  },
+  {
+   "kind": "speed",
+   "statement": "Azo1 actuators responded fastest at 35 ms, Azo2 and the ink-doped reference at 70 ms; DASA2 and SBII 400-500 ms, DASA1 about 1 s.",
+   "quote": "actuators: 35 ms for LC ⊃ Azo1, and 70 ms for LC ⊃ Azo2 and",
+   "where": "2.3.1"
+  },
+  {
+   "kind": "definition",
+   "statement": "Temporal response is defined as the time to reach 50% recovery after the light is switched off.",
+   "quote": "as the time required to reach 50% of recovery after the light switched",
+   "where": "Experimental"
+  },
+  {
+   "kind": "result",
+   "statement": "With only green light on, the Azo1+DASA2 actuator showed half expansion of 84.8%; blue light alone gave full expansion, demonstrating wavelength-selective actuation.",
+   "quote": "with an amplitude of 84.8%, similar to the monofunctional LC",
+   "where": "2.3.2, Figure 6"
+  }
+ ],
+ "models": [],
+ "for_modules": [
+  5,
+  11,
+  12,
+  14
+ ]
+}

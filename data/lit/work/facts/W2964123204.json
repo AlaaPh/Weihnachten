@@ -1,0 +1,57 @@
+{
+"id": "W2964123204",
+"title": "Micro-Structured Two-Component 3D Metamaterials with Negative Thermal-Expansion Coefficient from Positive Constituents",
+"teaches": "Changing the exposure dose in a single photoresist changes how densely the polymer is cross-linked, and with it the thermal expansion and the shrinkage of the written material. Two such dose levels can be used as two materials in one gray-tone lattice. Bi-material beams bend on heating, and the bending turns chiral 3D crosses so that the lattice as a whole contracts although both materials expand. The paper also shows how the thermal expansion of a micro-lattice is measured with optical images and cross-correlation.",
+"setup": {
+"machine": {"value": "Nanoscribe Photonics Professional (commercial)", "quote": "Here, we use a commercial instrument (Photonics Professional, Nanoscribe GmbH)."},
+"objective": {"value": "63x, NA 1.4, Zeiss, dipped into the resist", "quote": "The objective lens (63 ×, 𝑁𝐴 = 1.4, Carl Zeiss) was dipped directly into the photoresist."},
+"configuration": {"value": "dip-in (objective dipped directly into the resist)", "quote": "The objective lens (63 ×, 𝑁𝐴 = 1.4, Carl Zeiss) was dipped directly into the photoresist."},
+"resist": {"value": "IP-Dip (Nanoscribe GmbH), liquid photoresist", "quote": "were written using a liquid photoresist (IP-Dip, Nanoscribe GmbH, Germany) and a commercial three-dimensional laser lithography system"},
+"substrate": {"value": "glass", "quote": "Electron micrographs of selected fabricated samples on glass substrates are shown in Fig. 2."},
+"scanning": {"value": "galvo-scanning mode, small parts stitched with micro-positioning stages", "quote": "Small parts were written in the galvo-scanning mode with a scan speed of 2 cm/s and stitched by using micro-positioning stages."},
+"speed": {"value": "2 cm/s", "quote": "Small parts were written in the galvo-scanning mode with a scan speed of 2 cm/s and stitched by using micro-positioning stages."},
+"power": {"value": "reference power 50 mW at the backfocal aperture, multiplied by a power scaling factor; 65% for the low-expansion component, 37% for the high-expansion component", "quote": "An average power of 50 mW measured at the backfocal aperture of the objective lens with a diameter of 7.3 mm was defined as the reference power."},
+"hatching_slicing": {"value": "line spacing 200 nm in x and y, 500 nm in z", "quote": "The line spacing in the 𝑥- and 𝑦-direction was 200 nm, that in the 𝑧-direction was 500 nm."},
+"development": {"value": "mr-Dev 600 for 60 min, then acetone", "quote": "The exposed samples were developed in mr-Dev 600 for 60 minutes, transferred to acetone, followed by supercritical-point-drying in acetone."},
+"post": {"value": "supercritical-point drying in acetone", "quote": "The exposed samples were developed in mr-Dev 600 for 60 minutes, transferred to acetone, followed by supercritical-point-drying in acetone."}
+},
+"structures": [
+{"name": "Two-component negative-thermal-expansion micro-lattice",
+ "purpose": "Shows an effectively negative thermal length-expansion coefficient built from two polymers that both expand on heating.",
+ "geometry": "Simple-cubic lattice of unit cells. Each cell holds 3D crosses with chiral arms, spaced a/2 apart, joined by straight beams of square cross section. Each beam is bi-material: one part is written with high dose (component A, lower expansion) and one with lower dose (component B, higher expansion). On heating the beams bend, which rotates neighbouring crosses in alternating clockwise and counter-clockwise sense (3D checkerboard), pulling the crossing points inward. After development the beams are slightly pre-bent by different shrinkage of A and B.",
+ "dimensions": [
+  {"what": "lattice constant a, beam width h, length L", "value": "a = 100 um, h = 2.5 um, L = 40 um", "quote": "Geometrical parameters: 𝑎 = 100 μm, ℎ = 2.5 μm, and 𝐿 = 40 μm."},
+  {"what": "distance between 3D crosses", "value": "a/2", "quote": "This unit cell is repeated on a simple-cubic translation lattice with lattice constant 𝑎. The distance between the 3D crosses is 𝑎/2."},
+  {"what": "beam cross section", "value": "quadratic (square), width h", "quote": "All beams have quadratic cross section with width ℎ."},
+  {"what": "number of unit cells in a sample", "value": "4 x 4 x 2 = 32", "quote": "The samples shown in Fig. 2 contain 4 × 4 × 2 = 32 complex three-dimensional unit cells following the blueprint"}
+ ],
+ "how_written": "Gray-tone lithography with a single resist: the two components are written with different laser power scaling factors (65% and 37% of 50 mW), line spacing 200 nm lateral and 500 nm axial, galvo scanning in small parts stitched by stages.",
+ "figure": "Fig. 1a, Fig. 2"},
+{"name": "Single-component control lattice",
+ "purpose": "Control sample with only the first component written, used to show the beams stay straight and the expansion stays positive.",
+ "geometry": "Same blueprint and 4 x 4 x 2 unit cells as the two-component lattice, but all beams written with component A only, so beams are straight.",
+ "dimensions": [
+  {"what": "number of unit cells in a sample", "value": "4 x 4 x 2", "quote": "These follow the blueprint shown in Fig. 1a and contain 4 × 4 × 2 unit cells."}
+ ],
+ "how_written": "Same writing parameters as the first component of the two-component sample.",
+ "figure": "Fig. 2a"}
+],
+"facts": [
+{"kind": "material", "statement": "For the IP-Dip resist, bulk cubes written at a power scaling factor of 60% had a thermal length-expansion coefficient of +5e-5 per K and those at 40% had +9e-5 per K (scan speed 2 cm/s): less dose gives larger expansion.", "quote": "we find a thermal length-expansion coefficient of 𝛼𝐿 = +5 × 10−5 K −1 (𝛼𝐿 = +9 × 10−5 K −1 ).", "where": "Results"},
+{"kind": "dose", "statement": "The authors attribute the dose dependence of thermal expansion to the cross-linking density of the polymer, which depends on exposure dose.", "quote": "We interpret this behavior in that the exposure dose influences the polymer cross- linking density.", "where": "Results"},
+{"kind": "mechanics", "statement": "Different exposure doses give different cross-linking densities and therefore different volume shrinkage during development, which bends the bi-material beams before any heating.", "quote": "The bending originates from the different cross-linking densities resulting from different exposure doses, leading to different levels of volume shrinkage of the constituents during development.", "where": "Results, Fig. 2"},
+{"kind": "result", "statement": "The two-component lattice has an average effective thermal length-expansion coefficient of -5e-5 per K, measured at both 20 K and 10 K temperature rise.", "quote": "we extract an average effective metamaterial thermal length-expansion coefficient of 𝛼𝐿 = −5 × 10−5 K −1 (𝛼𝐿 = −5 × 10−5 K −1 ).", "where": "Results, Fig. 3"},
+{"kind": "result", "statement": "The single-component control lattice expands with a positive coefficient of +4e-5 per K, like the bulk polymer.", "quote": "the single-component control sample depicted in Fig. 3a and b exhibits a positive value of 𝛼𝐿 = +4 × 10−5 K −1 .", "where": "Fig. 3a"},
+{"kind": "accuracy", "statement": "In the two-component sample the expansion coefficient is 25% larger in magnitude along y than along x, which the authors assign to fabrication imperfections.", "quote": "the modulus of the expansion coefficient is 25% larger along the 𝑦-direction as compared to the 𝑥-direction for the two-component sample.", "where": "Results"},
+{"kind": "mechanics", "statement": "The structure of Fig. 1a has an effective Poisson's ratio of -0.41.", "quote": "the structure shown in Fig. 1a has an effective Poisson’s ratio of 𝜈 = −0.41.", "where": "Results"},
+{"kind": "resolution", "statement": "For a 20 K temperature rise the relative length change is about 1e-3, only about one pixel on a 1000-pixel image, so the measurement needs sub-pixel image cross-correlation.", "quote": "for temperature differences on the order of Δ𝑇 = 20 K, we expect relative length changes of the samples on the order of |Δ𝐿/𝐿| = 10−3", "where": "Results"},
+{"kind": "accuracy", "statement": "Regions of interest for the cross-correlation are 33 x 33 pixels and are placed on the lattice points of the micro-lattice.", "quote": "These small regions (33 × 33 pixels) can be positioned onto characteristic points of the sample", "where": "Results"},
+{"kind": "mechanics", "statement": "In the finite-element model constituent A has Young's modulus 4 GPa and B 3 GPa.", "quote": "The constituent materials A (and B) were modeled with a Young’s modulus of 𝐸A = 4 GPa (and 𝐸B = 3 GPa),", "where": "Methods, Sample design"},
+{"kind": "result", "statement": "Calculation shows the effective expansion coefficient of the lattice changes sign when the expansion coefficient of component B is around +5e-5 per K, with A fixed at +4e-5 per K.", "quote": "Note the sign reversal of 𝛼𝐿 around 𝛼𝐿B ≈ +5 × 10−5 K −1.", "where": "Supplementary Fig. 1"},
+{"kind": "definition", "statement": "A thermal length-expansion of 1e-4 to 1e-3 (relative) can already cause misalignment, failure or cracks.", "quote": "A relative thermal length-expansion around 10−4 to 10−3 can lead to severe misalignment, failure, or cracks.", "where": "Introduction"}
+],
+"models": [
+{"what": "Operating principle of the negative thermal-expansion lattice", "statement": "Heating makes bi-material beams expand and bend; bending rotates the chiral 3D crosses in alternating sense; if the rotation shrinkage exceeds the beam expansion the effective expansion coefficient is negative, for less rotation it is zero. With only one material (or B equal A) the lattice has the bulk coefficient of A.", "quote": "Thus, for sufficiently pronounced rotations, the crossing points move towards each other and the effective thermal length-expansion of the micro-lattice becomes negative, i.e., the lattice contracts."}
+],
+"for_modules": [12, 10, 14, 5]
+}

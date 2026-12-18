@@ -6,10 +6,10 @@
 <title>Shrinkage and distortion · Direct laser writing</title>
 <link rel="stylesheet" href="../../assets/style.css">
 <style>
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.pair figure{margin:0}
-.pair figcaption{font-size:12px;color:var(--mute);margin-top:6px}
-@media (max-width:640px){.pair{grid-template-columns:1fr}}
+.animation .readout{display:flex;flex-wrap:wrap;gap:4px 22px;margin:10px 6px 12px;font-size:14px;line-height:1.5;color:var(--mute);max-width:none}
+.animation .readout b{font:500 13.5px var(--mono);color:var(--ink)}
+.animation .fineprint{margin:8px 6px 2px;font-size:13px;line-height:1.5;color:var(--mute);max-width:none}
+.animation .controls label{min-width:0}
 </style>
 </head>
 <body>
@@ -21,33 +21,35 @@
   differently they end up.</p>
 
   <div class="animation">
-    <div class="pair">
-      <figure>
-        <canvas id="free" style="height:320px"></canvas>
-        <figcaption>Free to shrink: the cube stays a cube — just a smaller, similar copy.</figcaption>
-      </figure>
-      <figure>
-        <canvas id="anch" style="height:320px"></canvas>
-        <figcaption>Anchored base: the bottom cannot follow, so the top sinks and the walls bend
-        inward — a trapezoid.</figcaption>
-      </figure>
-    </div>
+    <canvas id="scene" style="height:380px"></canvas>
     <div class="controls">
       <button data-play>Pause</button>
       <label>Shrinkage <input id="shrink" type="range" min="0" max="20" value="12" step="1">
         <span id="shrink-val">12&nbsp;%</span></label>
-      <span id="note">One slider drives both cubes; the dashed box is the design. Weakly exposed
-        parts shrink the most.</span>
+      <label><input id="prescale" type="checkbox"> Pre-scale the design</label>
     </div>
+    <p class="readout" id="readout">
+      <span>Design: a cube of <b id="r-design">–</b></span>
+      <span>Written: <b id="r-written">–</b></span>
+      <span>Free cube when dry: <b id="r-free">–</b> on every side</span>
+      <span>Anchored cube when dry: base <b id="r-base">–</b>, <b id="r-height">–</b> high; top <b id="r-top">–</b> wide <span id="r-top-note">(if the top shrinks fully sideways: chosen for the picture)</span></span>
+      <span id="r-result"></span>
+    </p>
+    <p class="fineprint">Both cubes are to scale; the dashed frame is the design. The left cube lies loose on the glass, the right one is attached to it. The height of both cubes and the size of the free one follow from the shrinkage alone. That the top of the anchored cube shrinks fully sideways, and the curve of its walls, are chosen for the picture and not computed.</p>
   </div>
 
   <h2>How it works</h2>
   <p>
     A written structure is a soft, solvent-swollen gel long before it is a finished solid.
     During development the liquid that did not cross-link is washed out, and during drying the
-    remaining polymer network contracts further. The result is <b>shrinkage</b>: typically 5 to
-    10 percent for common acrylate resists and up to about 20 percent, most of all for weakly
-    exposed parts, where the network is loose.
+    remaining polymer network contracts further. The result is <b>shrinkage</b>. How much depends on the resist, the dose and
+    the shape. Papers collected for this course report, for example, about 10&nbsp;percent in every
+    direction for IP-Dip (Frenzel et al. 2021: 10&nbsp;% along the axis, 9.9&nbsp;% sideways),
+    about 10&nbsp;percent for a woodpile in a silane resist (Gr&auml;fe et al. 2018), and about
+    49&nbsp;percent for a liquid-crystal ink (Hsu et al. 2022). Parts written with different
+    doses shrink by different amounts, because the dose sets how densely the network is
+    cross-linked (Qu et al. 2017). The slider runs
+    from 0 to 20&nbsp;%; these limits and its start value of 12&nbsp;% are chosen for the picture.
   </p>
   <p>
     What shrinkage does depends on how the part is held. A part that is free to move shrinks the
@@ -55,167 +57,175 @@
     are not free — they stand on the substrate, and their base is anchored. The base cannot
     shrink sideways, yet the top still contracts and sinks toward the substrate. The walls are
     caught between the two and bow inward, so the square profile turns into a trapezoid, as the
-    right panel shows.
+    right cube shows.
   </p>
   <p>
-    The good news is that shrinkage is predictable, so it can be designed away. CAD programs can
+    At a fixed resist, dose and geometry, shrinkage can be measured and compensated. It is not
+    one number per resist: it changes with the dose, the shape, how the part is held and how it
+    was developed and dried. So it is calibrated on test parts shaped like the real one, measured
+    more than once, sideways and along the axis separately, and the corrected design is printed
+    and measured again. CAD programs can
     <i>pre-scale</i> a part (draw it larger) or <i>pre-distort</i> it (tilt the walls outward so
-    they stand straight after drying). Raising the dose tightens the network and shrinks less, and
-    support struts hold delicate walls while drying. In the animation: at 12&nbsp;% the anchored
-    top sits 0.6&nbsp;µm too low — pre-scale by the same 12&nbsp;% and it lands back on target.
+    they stand straight after drying). The dose changes how much a part shrinks, so it is chosen and
+    then kept fixed, and support struts hold delicate walls while drying. In the animation: at 12&nbsp;% the anchored
+    top sits 0.6&nbsp;µm too low. Tick &ldquo;Pre-scale the design&rdquo;: the cube is written a
+    little more than 12&nbsp;% larger and its top lands back on target. The base, which cannot
+    shrink, is then too wide; that is what pre-distortion corrects.
   </p>
 
   <h2>Key points</h2>
   <ul class="keypoints">
-    <li>Written polymer shrinks during development and drying: typically 5–10 %, up to about 20 % for weakly exposed parts.</li>
+    <li>Written polymer shrinks during development and drying. How much depends on resist, dose and shape: about 10 % in two papers, far more in one liquid-crystal ink.</li>
     <li>Anchoring distorts: the base cannot shrink, so walls bow inward and profiles become
       trapezoids.</li>
-    <li>Compensate by pre-scaling or pre-distorting the design, raising the dose, or adding
-      supports.</li>
-    <li>The lower the dose, the more a part shrinks. For a given resist and dose the shrinkage repeats well: measure it once and correct the design.</li>
+    <li>Compensate by pre-scaling or pre-distorting the design, or by adding supports.</li>
+    <li>Shrinkage changes with the dose, because the dose sets how densely the network is cross-linked. At a fixed resist, dose and geometry, shrinkage can be measured and compensated: calibrate on shapes like the real part, repeat the measurement, and measure sideways and along the axis separately.</li>
   </ul>
 </main>
 <footer class="site">Task T12 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
 <script src="../../assets/common.js"></script>
+<script src="../../assets/stage3d.js"></script>
 <script>
-// One 5 um cube, two fates. Same shrinkage s(t) in both panels; the only difference is that the
-// right cube cannot move its base. 28 px = 1 um.
-const L = 140;             // the design cube: 5 um at 28 px/um
-const BASE_Y = 256;        // substrate surface in the anchored panel
-const UM = L / 5;          // px per micrometre
-const CYCLE = 12;          // seconds: dry for 8, hold for the rest, restart
+// Two cubes of the same design dry out. The left one lies loose on the glass and shrinks the same
+// way in every direction; the right one is attached to the glass, so its base cannot shrink.
+// A print job cannot show this (the simulator of the print lab does not model shrinkage), so the
+// scene is made by hand on the 3D stage. Lengths in micrometres, to scale.
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const SIDE = 5;                          // the design: a cube of 5 µm (the text of the page)
+  const DRY = 8, CYCLE = 12;               // seconds on screen: drying, then a rest, then again
+  const GAP = 4.5;                         // the cubes stand at x = -GAP and +GAP
+  const LEVELS = 16;                       // rings of the anchored cube's wall
+  const shrinkIn = $("shrink"), preIn = $("prescale");
+  const um = (v) => v.toFixed(2) + " µm";
 
-const shrinkSlider = document.getElementById("shrink");
+  // what the sliders say: s the shrinkage (0 to 0.2), w the side of the cube as written
+  function state() {
+    const s = +shrinkIn.value / 100, pre = preIn.checked, w = pre ? SIDE / (1 - s) : SIDE;
+    return { s: s, pre: pre, written: w, dry: w * (1 - s), low: SIDE - w * (1 - s), wide: w - SIDE };
+  }
+  // The wall of the anchored cube: how much of the sideways shrinkage has arrived at the height
+  // fraction u (0 at the glass, 1 at the top). 0 at the base, 1 at the top, steeper at the bottom,
+  // so the wall bows inward. The shape of this curve is chosen for the picture, and so is hold(1) = 1:
+  // that the top of a cube as wide as it is tall is fully free of the glass.
+  const hold = (u) => 1.4 * u - 0.4 * u * u;
 
-function maxShrink() { return Number(shrinkSlider.value) / 100; }
-
-// how much of the shrinkage is reached at time t (0..1)
-function progress(t) {
-  return Math.min(Math.max(((t % CYCLE) / 8), 0), 1);
-}
-
-// current shrinkage fraction s at time t (0..maxShrink)
-function sAt(t) { return maxShrink() * progress(t); }
-
-function substrate(ctx, w) {
-  ctx.fillStyle = Anim.color("--line");
-  ctx.globalAlpha = 0.5;
-  ctx.fillRect(0, BASE_Y, w, 14);
-  ctx.globalAlpha = 1;
-  ctx.strokeStyle = Anim.color("--line");
-  ctx.strokeRect(-2, BASE_Y, w + 4, 14);
-}
-
-function designBox(ctx, cx, bottomY) {
-  ctx.setLineDash([4, 4]);
-  ctx.strokeStyle = Anim.color("--mute");
-  ctx.globalAlpha = 0.8;
-  ctx.strokeRect(cx - L / 2, bottomY - L, L, L);
-  ctx.setLineDash([]);
-  ctx.globalAlpha = 1;
-}
-
-function cubeFill(ctx) {
-  ctx.fillStyle = Anim.color("--laser");
-  ctx.globalAlpha = 0.3;
-  ctx.fill();
-  ctx.globalAlpha = 1;
-  ctx.strokeStyle = Anim.color("--laser");
-  ctx.lineWidth = 1.6;
-  ctx.stroke();
-  ctx.lineWidth = 1;
-}
-
-function readout(ctx, w, text, stuck) {
-  ctx.textAlign = "right";
-  ctx.fillStyle = Anim.color("--mute");
-  ctx.font = "12px system-ui, sans-serif";
-  ctx.fillText(text, w - 10, 20);
-  if (stuck) ctx.fillText(stuck, w - 10, 36);
-}
-
-function scaleBar(ctx, h) {
-  const bar = UM; // 1 um
-  ctx.strokeStyle = Anim.color("--mute");
-  ctx.beginPath();
-  ctx.moveTo(12, h - 14);
-  ctx.lineTo(12 + bar, h - 14);
-  ctx.moveTo(12, h - 19); ctx.lineTo(12, h - 9);
-  ctx.moveTo(12 + bar, h - 19); ctx.lineTo(12 + bar, h - 9);
-  ctx.stroke();
-  ctx.fillStyle = Anim.color("--mute");
-  ctx.font = "11px system-ui, sans-serif";
-  ctx.textAlign = "left";
-  ctx.fillText("1 µm", 12, h - 24);
-}
-
-function title(ctx, text) {
-  ctx.fillStyle = Anim.color("--ink");
-  ctx.font = "600 12px system-ui, sans-serif";
-  ctx.textAlign = "left";
-  ctx.fillText(text, 10, 16);
-}
-
-// --- left: free cube, shrinks from its centre into a similar smaller cube ---
-Anim.loop(document.getElementById("free"), (ctx, t, w, h) => {
-  const s = sAt(t);
-  const cx = w / 2;
-  const cy = BASE_Y - L / 2;            // centre of the design cube
-
-  designBox(ctx, cx, BASE_Y);
-  const side = L * (1 - s);
-  ctx.beginPath();
-  ctx.rect(cx - side / 2, cy - side / 2, side, side);
-  cubeFill(ctx);
-
-  title(ctx, "free to shrink");
-  readout(ctx, w, (5 * (1 - s)).toFixed(2) + " × " + (5 * (1 - s)).toFixed(2) + " µm",
-    s >= 0.005 ? "uniform, " + Math.round(s * 100) + " % smaller" : null);
-  scaleBar(ctx, h);
-});
-
-// --- right: anchored cube, base fixed; the top sinks and the walls bow inward ---
-Anim.loop(document.getElementById("anch"), (ctx, t, w, h) => {
-  const s = sAt(t);
-  const cx = w / 2;
-  substrate(ctx, w);
-  designBox(ctx, cx, BASE_Y);
-
-  const hh = L * (1 - s);               // the top has sunk
-  const topW = L * (1 - s);             // sideways shrink reaches the top fully
-  const bow = s * L * 0.35;             // walls caught mid-way bow inward
-  const xBL = cx - L / 2, xBR = cx + L / 2;
-  const xTL = cx - topW / 2, xTR = cx + topW / 2;
-  const topY = BASE_Y - hh, midY = BASE_Y - hh / 2;
-
-  ctx.beginPath();
-  ctx.moveTo(xBL, BASE_Y);
-  ctx.quadraticCurveTo(xBL + bow, midY, xTL, topY);   // left wall, bowed in
-  ctx.lineTo(xTR, topY);
-  ctx.quadraticCurveTo(xBR - bow, midY, xBR, BASE_Y); // right wall, bowed in
-  ctx.closePath();
-  cubeFill(ctx);
-
-  // the sinking top edge, with a little arrow showing how far it is below the design
-  if (s > 0.001) {
-    ctx.setLineDash([2, 3]);
-    ctx.strokeStyle = Anim.color("--mute");
-    ctx.beginPath();
-    ctx.moveTo(cx + L / 2 + 8, BASE_Y - L);
-    ctx.lineTo(cx + L / 2 + 8, topY);
-    ctx.stroke();
-    ctx.setLineDash([]);
+  function verdict(st) {
+    if (st.s === 0) return "No shrinkage: both cubes keep the size they were written with.";
+    if (st.pre) return "Written " + um(st.written) + " on a side, both cubes dry to the designed height. The free one is exactly the design; the base of the anchored one cannot shrink and stays " + um(st.wide) + " too wide.";
+    return "The free cube is a smaller copy of the design. The top of the anchored cube sits " + um(st.low) + " too low and its walls lean inward.";
+  }
+  function show(jump) {
+    const st = state();
+    $("shrink-val").textContent = Math.round(st.s * 100) + "\u00a0%";
+    $("r-design").textContent = um(SIDE);
+    $("r-written").textContent = um(st.written);
+    $("r-free").textContent = um(st.dry);
+    $("r-base").textContent = um(st.written);
+    $("r-top").textContent = um(st.dry);
+    $("r-height").textContent = um(st.dry);
+    const result = $("r-result");
+    result.textContent = verdict(st); result.dataset.low = st.low.toFixed(4);
+    if (stage) {
+      stage.describe("Two cubes of the same " + SIDE + " µm design after drying with " + Math.round(st.s * 100) + " % shrinkage" + (st.pre ? ", written larger to make up for it" : "") +
+        ". The loose cube is " + um(st.dry) + " on every side. The cube attached to the glass keeps its base of " + um(st.written) + ", it is " + um(st.dry) + " high, and its walls lean inward to a top drawn " + um(st.dry) + " wide (that width is chosen for the picture). " + verdict(st));
+      // show the dry state at once, then let the drying play again
+      if (jump === true && stage.time % CYCLE < DRY) stage.setTime(stage.time - (stage.time % CYCLE) + DRY);
+      stage.invalidate();
+    }
   }
 
-  title(ctx, "anchored base");
-  readout(ctx, w, "h " + (5 * (1 - s)).toFixed(2) + " µm",
-    "base fixed · top " + (5 * s).toFixed(2) + " µm low");
-  scaleBar(ctx, h);
-});
+  let stage = null, kit = null;
+  function frame(t) {
+    if (!kit) return;
+    const st = state(), k = Math.min(1, (t % CYCLE) / DRY), s = st.s * k, w = st.written;
+    const now = s.toFixed(5) + "/" + w.toFixed(5) + "/" + (k < 1);
+    if (now === frame.last) return false;                  // while the dry cubes rest, nothing is drawn
+    frame.last = now;
+    // the loose cube: a smaller copy, still lying on the glass
+    const side = w * (1 - s);
+    kit.free.scale.set(side, side, side);
+    kit.free.position.set(-GAP, 0, side / 2);
+    // the attached cube: base w, height and top w (1 - s), the walls in between
+    const P = kit.anchored.geometry.attributes.position, h = w * (1 - s);
+    let i = 0;
+    const put = (x, y, z) => { P.setXYZ(i++, GAP + x, y, z); };
+    for (let side4 = 0; side4 < 4; side4++) {
+      const c = [[1, 0], [0, 1], [-1, 0], [0, -1]][side4], d = [-c[1], c[0]];     // outward, and along the wall
+      for (let l = 0; l <= LEVELS; l++) {
+        const u = l / LEVELS, half = w / 2 * (1 - s * hold(u)), z = h * u;
+        put(c[0] * half - d[0] * half, c[1] * half - d[1] * half, z);
+        put(c[0] * half + d[0] * half, c[1] * half + d[1] * half, z);
+      }
+    }
+    const top = w / 2 * (1 - s);
+    put(-top, -top, h); put(top, -top, h); put(top, top, h); put(-top, top, h);
+    P.needsUpdate = true;
+    kit.anchored.geometry.computeVertexNormals();
+    kit.anchored.geometry.computeBoundingSphere();
+    const pc = Math.round(s * 100);
+    stage.status(st.s === 0 ? "no shrinkage" : k < 1 ? "drying: shrunk by " + pc + " %" : "dry: shrunk by " + pc + " %" + (st.pre ? ", written " + um(w) : ""), k < 1 ? "resist" : "accent");
+    kit.lowLabel.set(st.s === 0 ? "attached to the glass" : st.low > 0.005 ? "attached: top " + um(SIDE - h) + " low" : "attached: top on target, base too wide");
+    kit.lowLabel.moveTo([GAP, 0, h]);
+    kit.freeLabel.set(st.s === 0 ? "loose on the glass" : "loose: " + um(side) + " on every side");
+    kit.freeLabel.moveTo([-GAP, 0, side]);
+  }
 
-shrinkSlider.addEventListener("input", () => {
-  document.getElementById("shrink-val").textContent = shrinkSlider.value + "\u00a0%";
-});
+  Stage3D.create("scene", {
+    size: [15, 5.5], target: [0, 0, 2.2], azimuth: 22, elevation: 16, still: DRY, projection: "orthographic",
+    label: "Two cubes of the same design dry out: one loose, one attached to the glass.",
+  }).then(function (made) {
+    stage = made;
+    if (stage.webgl) {
+      const T = stage.THREE, look = Stage3D.look;
+      stage.substrate({ shape: "slab", size: [17, 9], thickness: 1.2, grid: 1 });
+      const free = stage.mesh(new T.BoxGeometry(1, 1, 1), "polymer");
+      // the attached cube: four walls of LEVELS strips and a lid; frame() moves the corners
+      const count = 4 * (LEVELS + 1) * 2 + 4, index = [];
+      for (let side = 0; side < 4; side++) for (let l = 0; l < LEVELS; l++) {
+        const a = side * (LEVELS + 1) * 2 + l * 2;
+        index.push(a, a + 1, a + 3, a, a + 3, a + 2);
+      }
+      const lid = count - 4;
+      index.push(lid, lid + 1, lid + 2, lid, lid + 2, lid + 3);
+      const geometry = new T.BufferGeometry();
+      geometry.setAttribute("position", new T.Float32BufferAttribute(new Float32Array(count * 3), 3));
+      geometry.setIndex(index);
+      const anchored = stage.mesh(geometry, "polymer");
+      anchored.frustumCulled = false;
+      // the design: a dashed frame of 5 µm around each cube
+      const pts = [], h = SIDE / 2, corner = [[-h, -h], [h, -h], [h, h], [-h, h]];
+      [-GAP, GAP].forEach(function (cx) {
+        corner.forEach(function (c, n) {
+          const d = corner[(n + 1) % 4];
+          [0.01, SIDE].forEach(function (z) { pts.push(new T.Vector3(cx + c[0], c[1], z), new T.Vector3(cx + d[0], d[1], z)); });
+          pts.push(new T.Vector3(cx + c[0], c[1], 0.01), new T.Vector3(cx + c[0], c[1], SIDE));
+        });
+      });
+      const frameLines = new T.LineSegments(new T.BufferGeometry().setFromPoints(pts),
+        new T.LineDashedMaterial({ color: new T.Color(look.ink), transparent: true, opacity: 0.7, dashSize: 0.22, gapSize: 0.16, depthWrite: false }));
+      frameLines.computeLineDistances();
+      frameLines.renderOrder = 30;
+      stage.scene.add(frameLines);
+      stage.label([-GAP - h, -h, SIDE], "design: " + SIDE + " µm cube", { leader: [-24, -22], minWidth: 520 });
+      kit = { free: free, anchored: anchored,
+        freeLabel: stage.label([-GAP, 0, SIDE], "loose on the glass", { leader: [20, -34] }),
+        lowLabel: stage.label([GAP, 0, SIDE], "attached to the glass", { leader: [20, -34] }) };
+    }
+    stage.onFrame(frame);
+    // Play pressed while the dry cubes rest (always so under reduced motion, where the picture starts
+    // at its end): start the drying at once, not after the rest. The stage's own listener ran before this one.
+    const playButton = document.querySelector(".animation [data-play]");
+    if (playButton) playButton.addEventListener("click", function () { if (stage.playing && stage.time % CYCLE >= DRY) stage.setTime(0); });
+    show();
+  });
+
+  const moved = function () { show(true); };
+  shrinkIn.addEventListener("input", moved);
+  preIn.addEventListener("change", moved);
+  show();
+})();
 </script>
 </body>
 </html>

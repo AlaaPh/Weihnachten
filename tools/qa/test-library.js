@@ -6,9 +6,27 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = require('path').resolve(__dirname, '..', '..') + '/';
 const URL_ = 'file://' + ROOT + 'library/index.html';
+// The parts the navigation shows: read from PARTS in assets/common.js, so this test follows it.
+const READY = (() => {
+  const src = require('fs').readFileSync(ROOT + 'assets/common.js', 'utf8');
+  const out = [];
+  for (const m of src.matchAll(/\["([^"]+)",\s*"([^"]*)",\s*true\]/g)) out.push({ name: m[1], folder: m[2] });
+  return out;
+})();
+const NAV = cur => READY.map(p => p.name + (p.name === 'Course' ? '*' + cur : '')).join('|');
+const NAV_HREFS = READY.map(p => p.folder ? p.folder + '/index.html' : 'index.html#course').join(' ');
 const SHOTS = path.join(require('os').tmpdir(), 'dlw-library-shots');   // pictures stay out of the repository
 fs.mkdirSync(SHOTS, { recursive: true });
 const P = JSON.parse(fs.readFileSync(ROOT + 'data/papers.json', 'utf8')).papers;
+// The data names a paper's modules by folder number; the page shows course numbers, which are the
+// order of MODULES in assets/common.js (16-safety is module 7). Read that order here.
+const COURSE = (() => {
+  const src = fs.readFileSync(ROOT + 'assets/common.js', 'utf8');
+  const list = src.slice(src.indexOf('const MODULES = ['), src.indexOf('];', src.indexOf('const MODULES = [')));
+  const folders = Array.from(list.matchAll(/^\s*\["(\d\d-[^"]+)"/gm)).map(m => m[1]);
+  return new Map(folders.map((f, i) => [parseInt(f, 10), i + 1]));
+})();
+P.forEach(p => { p.modules = (p.modules || []).map(n => COURSE.get(n) || n); });
 const BY = new Map(P.map(p => [p.id, p]));
 
 let fails = 0, passes = 0;
@@ -18,6 +36,7 @@ function ok(cond, name, extra) {
   console.log('FAIL  ' + name + (extra !== undefined ? '   -> ' + (typeof extra === 'string' ? extra : JSON.stringify(extra)) : ''));
 }
 function eq(a, b, name) { ok(a === b, name, 'got ' + JSON.stringify(a) + ', expected ' + JSON.stringify(b)); }
+ok(COURSE.size === 18 && COURSE.get(16) === 7 && COURSE.get(7) === 8 && COURSE.get(15) === 16 && COURSE.get(6) === 6 && COURSE.get(17) === 17, 'the course order of assets/common.js: Safety is module 7', Array.from(COURSE));
 
 // ---- the expected counts, from the data
 const journal = p => p.type === 'article' || p.type === 'review';
@@ -123,7 +142,7 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
       vw: document.documentElement.clientWidth,
     }));
     ok(frame.nav.join('|').includes('Library*page'), tag + 'Library is the current page in the navigation', frame.nav);
-    ok(frame.nav.length === 2 && frame.nav[0].startsWith('Course'), tag + 'navigation shows only the ready parts', frame.nav);
+    ok(frame.nav.length === READY.length && frame.nav[0].startsWith('Course'), tag + 'navigation shows only the ready parts', frame.nav);
     ok(frame.theme, tag + 'theme switch is there');
     ok(!/Module \d+ of/.test(frame.footer) && /Library/.test(frame.footer), tag + 'footer of a part, not of a module', frame.footer);
     ok(frame.navRight <= frame.vw, tag + 'navigation ends inside the window', frame);
@@ -270,7 +289,7 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
       eq(await shown(page), expected({ module: n }).length, 'module ' + n);
       ok(text.includes('(' + expected({ module: n }).length + ')'), 'module option carries its number: ' + text);
     }
-    ok(moduleOptions.some(o => o[1].startsWith('Module 10: Dose and the proximity effect')), 'module titles come from the course', moduleOptions[10]);
+    ok(moduleOptions.some(o => o[1].startsWith('Module 11: Dose and the proximity effect')) && moduleOptions.some(o => o[1].startsWith('Module 10: Oil immersion')), 'module titles and numbers come from the course order', moduleOptions[10]);
     await page.selectOption('#f-module', '0');
     for (const t of Object.keys(TYPE)) {
       await page.selectOption('#f-type', t);
@@ -356,11 +375,11 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
     await page.fill('#q', 'silver');
     await page.locator('#f-topic label.chip input[value="metals"]').check({ force: true });
     await page.locator('#f-group label.chip input[value="rptu"]').check({ force: true });
-    await page.selectOption('#f-module', '10');
+    await page.selectOption('#f-module', '11');
     await page.waitForTimeout(400);
-    eq(await page.evaluate(() => location.hash), '#topic=metals&group=rptu&q=silver&module=10', 'the address after four choices');
+    eq(await page.evaluate(() => location.hash), '#topic=metals&group=rptu&q=silver&module=11', 'the address after four choices');
     let before = { ids: await ids(page), n: await shown(page) };
-    const exp = expected({ topic: 'metals', group: 'rptu', module: 10 }).filter(p => searchable(p).includes('silver'));
+    const exp = expected({ topic: 'metals', group: 'rptu', module: 11 }).filter(p => searchable(p).includes('silver'));
     eq(before.n, exp.length, 'count of that view');
     await page.reload();
     await page.waitForFunction(() => window.DLW_LIBRARY);
@@ -368,8 +387,8 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
     const controls = await page.evaluate(() => ({ q: document.querySelector('#q').value, module: document.querySelector('#f-module').value,
       topic: (document.querySelector('#f-topic input:checked') || {}).value, group: (document.querySelector('#f-group input:checked') || {}).value,
       chips: Array.from(document.querySelectorAll('#active button')).map(b => b.textContent) }));
-    eq(JSON.stringify([controls.q, controls.module, controls.topic, controls.group]), JSON.stringify(['silver', '10', 'metals', 'rptu']), 'after a reload: the controls show the view');
-    ok(controls.chips.some(c => c.includes('behind module 10: Dose and the proximity effect')), 'the bar names the module', controls.chips);
+    eq(JSON.stringify([controls.q, controls.module, controls.topic, controls.group]), JSON.stringify(['silver', '11', 'metals', 'rptu']), 'after a reload: the controls show the view');
+    ok(controls.chips.some(c => c.includes('behind module 11: Dose and the proximity effect')), 'the bar names the module', controls.chips);
     // a fuller view, with every kind of value
     await page.click('#reset');
     await page.fill('#q', 'von Freymann & Jörg');
@@ -587,7 +606,7 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
   // ---------------------------------------------------------------- 7. the frame on other pages
   {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-    for (const [file, wantNav, wantFooter] of [['index.html', 'Course*page|Library', null], ['modules/03-voxel/index.html', 'Course*true|Library', /^Module 3 of 18/], ['modules/17-glossary/index.html', 'Course*true|Library', /^Module 17 of 18/]]) {
+    for (const [file, wantNav, wantFooter] of [['index.html', NAV('page'), null], ['modules/03-voxel/index.html', NAV('true'), /^Module 3 of 18/], ['modules/17-glossary/index.html', NAV('true'), /^Module 17 of 18/]]) {
       const page = await ctx.newPage();
       const errs = [];
       page.on('pageerror', e => errs.push(String(e)));
@@ -596,7 +615,7 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
       const got = await page.evaluate(() => ({ nav: Array.from(document.querySelectorAll('.site-nav a')).map(a => a.textContent + (a.getAttribute('aria-current') ? '*' + a.getAttribute('aria-current') : '')).join('|'),
         hrefs: Array.from(document.querySelectorAll('.site-nav a')).map(a => a.href.replace(/^.*?\/(?=(index\.html|library\/|lab\/|showcase\/|dashboard\/|modules\/))/, '')), footer: document.querySelector('footer.site').textContent }));
       eq(got.nav, wantNav, file + ': navigation');
-      eq(got.hrefs.join(' '), 'index.html#course library/index.html', file + ': navigation targets');
+      eq(got.hrefs.join(' '), NAV_HREFS, file + ': navigation targets');
       if (wantFooter) ok(wantFooter.test(got.footer), file + ': footer', got.footer);
       else ok(!/Module \d/.test(got.footer), file + ': footer has no module count', got.footer);
       ok(errs.length === 0, file + ': no errors', errs);

@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Development · Direct laser writing</title>
 <link rel="stylesheet" href="../../assets/style.css">
+<style>
+.animation .readout{display:flex;flex-wrap:wrap;gap:4px 22px;margin:10px 6px 12px;font-size:14px;line-height:1.5;color:var(--mute);max-width:none}
+.animation .readout b{font:500 13.5px var(--mono);color:var(--ink)}
+.animation .fineprint{margin:8px 6px 2px;font-size:13px;line-height:1.5;color:var(--mute);max-width:none}
+.animation .lab-link{font-size:14px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--accent);padding-bottom:1px}
+.animation .lab-link:hover{border-color:var(--laser)}
+</style>
 </head>
 <body>
 <header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a><a href="../../board.html">Task board</a></header>
@@ -12,14 +19,20 @@
   <h1>Development: washing away what was not written</h1>
   <p class="lead">Exposure only changes the resist where the laser wrote it. Development is the bath that dissolves everything else, so that the written structure is left standing.</p>
 
-  <div class="animation">
-    <canvas id="scene" style="height:420px"></canvas>
-    <div class="controls">
-      <button data-play>Pause</button>
-      <label>Exposure dose <input id="dose" type="range" min="40" max="180" step="5" value="100"> <span id="dose-val">100 %</span></label>
-      <label>Development time <input id="time" type="range" min="1" max="10" step="1" value="6"> <span id="time-val">6 min</span></label>
-      <span id="note">The sample goes into the developer.</span>
+  <div class="animation" id="job">
+    <div class="controls" id="knobs">
+      <label>Laser power <input id="power" type="range" min="20" max="80" step="1" value="50"> <span id="power-val">50 %</span></label>
+      <label>Height above the glass <input id="lift" type="range" min="0" max="1" step="0.05" value="0.1"> <span id="lift-val">0.10 µm</span></label>
+      <a class="lab-link" id="lab-link" href="../../lab/index.html">Open this job in the print lab</a>
     </div>
+    <p class="readout" id="readout">
+      <span>Dose of one line: <b id="r-ratio">–</b> × the threshold dose</span>
+      <span>One line hardens <b id="r-size">–</b> (width × height)<span id="r-above-wrap">, of which <b id="r-above">–</b> above the glass</span></span>
+      <span id="r-foot"></span>
+      <span id="r-result"></span>
+    </p>
+    <canvas id="chart" style="height:230px"></canvas>
+    <p class="fineprint" id="fineprint">The simulator decides two things only: whether the resist reached the threshold dose, and whether the hardened part holds on to the glass. It has no bath time, no lines that are half dissolved and no capillary forces, so the picture shows none of these. Bath times from two papers of the group: PGMEA and isopropanol for 10 minutes each for IP-Dip (Renner and von Freymann, Sci. Rep. 5, 13129, 2015); 20 minutes in PGMEA and five in isopropanol for IP-S (Enns, Hering-Stratemeier and von Freymann, Light: Advanced Manufacturing, 2026).</p>
   </div>
 
   <h2>How it works</h2>
@@ -28,7 +41,9 @@
     but buried in material the laser never touched. To reveal them it goes
     into a <b>developer</b> — PGMEA or mr-Dev 600 for many negative resists — for minutes.
     The developer dissolves the unexposed resist and leaves the cross-linked lines behind. A rinse
-    in <b>isopropanol</b> then stops the development and washes the developer out.
+    in <b>isopropanol</b> then stops the development and washes the developer out. PGMEA and
+    isopropanol are flammable and irritating: <a href="../16-safety/index.html">module 7</a> says
+    how to handle them.
   </p>
   <p>
     How much survives depends on the dose. Only resist that crossed the polymerisation threshold is
@@ -44,10 +59,14 @@
     the rinsing liquid is exchanged for liquid CO₂, which is then taken past its critical point (31&nbsp;°C, 74&nbsp;bar). Beyond it liquid and gas are no longer two phases, so there is never a meniscus and never a capillary force.
   </p>
   <p>
-    The picture shows the cross-section of one written block. Six lines are in the resist
-    from the start, dashed while buried. The developer flows in and the unexposed resist recedes
-    from the top, so the structure appears as the solvent front passes it. The sliders set the dose
-    and the bath time; the sentence under the picture says what came out.
+    The picture is a print job in the simulator of the print lab. Six lines, 500&nbsp;nm apart,
+    are written into the liquid resist; then the resist drains, and only polymer that holds on to
+    the glass is left. The first slider sets the laser power and with it the dose: below the
+    threshold the lines stay soluble and go with the developer; above it they stay, and they grow
+    wider as the dose rises, so the gaps between them narrow. The second slider lifts the lines
+    off the glass. A line that hardened but touches nothing has no hold, and the developer
+    carries it away as well. The simulator knows no bath time and no capillary forces: for scum
+    and for collapse, the two paragraphs above are all this page can offer.
   </p>
 
   <h2>Key points</h2>
@@ -61,240 +80,164 @@
 </main>
 <footer class="site">Task T11 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
 <script src="../../assets/common.js"></script>
+<script src="../../assets/stage3d.js"></script>
+<script src="../../assets/plot.js"></script>
+<script src="../../assets/lab/gwl.js"></script>
+<script src="../../assets/lab/sim.js"></script>
+<script src="../../assets/lab/player.js"></script>
 <script>
-const canvas = document.getElementById("scene");
-const note = document.getElementById("note");
-const doseIn = document.getElementById("dose");
-const timeIn = document.getElementById("time");
-const doseVal = document.getElementById("dose-val");
-const timeVal = document.getElementById("time-val");
+// Six lines as a real print job: written, then developed. The two sliders rewrite two lines of
+// the GWL script. The 3D picture is the player of the print lab; every number comes from the
+// simulator (PrintSim) at run time. The simulator decides two things only: did the resist reach
+// the threshold dose, and does the hardened part hold on to the glass. It knows no bath time and
+// no capillary forces, so the page does not draw them.
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const OBJECTIVE = "63x", RESIST = "ip-dip", LINES = 6, PITCH = 0.5, SPEED = 10000;   // µm, µm/s: chosen for the picture
+  const box = $("job"), knobs = $("knobs"), powerIn = $("power"), liftIn = $("lift");
+  const model = PrintSim.model({ objective: OBJECTIVE, resist: RESIST });
+  const limits = model.window(SPEED, 0);                       // { threshold, damage } in percent
 
-// The sample, in the numbers the task gives: six lines, 500 nm apart, written 1 µm deep into a
-// 2.6 µm resist, each line 150 nm wide at full dose. Everything is drawn to scale.
-const N = 6;
-const PITCH_NM = 500;
-const WIDTH_NM = 150;
-const LINE_H_NM = 1000;
-const BLOCK_NM = 2600;
-const NM = 0.1;               // pixels per nanometre
-const CYCLE = 15;              // seconds for one sample
-const DEV_MIN = 6;             // minutes of development that just clear the whole thickness
-
-const blockH = BLOCK_NM * NM;
-const lineH = LINE_H_NM * NM;
-const pitch = PITCH_NM * NM;
-
-const dose = () => Number(doseIn.value) / 100;
-const widthNm = () => WIDTH_NM * dose();
-const survives = () => dose() >= 0.55;                 // below this the developer takes the lines too
-const collapses = () => dose() >= 0.55 && dose() < 0.80;  // aspect ratio above about 8 while drying
-const progress = () => Math.min(1, Number(timeIn.value) / DEV_MIN);
-
-function ease(x) {
-  if (x < 0) return 0;
-  if (x > 1) return 1;
-  return x * x * (3 - 2 * x);
-}
-
-function phase(u) {
-  if (u < 2) return { name: "pour", k: u / 2 };
-  if (u < 7.5) return { name: "develop", k: (u - 2) / 5.5 };
-  if (u < 9.5) return { name: "rinse", k: (u - 7.5) / 2 };
-  if (u < 11.5) return { name: "dry", k: (u - 9.5) / 2 };
-  return { name: "done", k: (u - 11.5) / 3.5 };
-}
-
-// The sentence under the picture: what this dose and this bath time leave behind.
-function verdict() {
-  const d = dose(), p = progress();
-  if (d < 0.55) return "under-exposed, so the developer takes the lines with it and nothing is left standing";
-  const faults = [];
-  if (d > 1.55) faults.push("the lines are wider than intended and the gaps between them narrower (over-exposed)");
-  if (p < 1) faults.push("unexposed resist is left between the lines, because the bath was too short (scum)");
-  if (d < 0.80) faults.push("the thin lines bend and stick together while the liquid dries (capillary collapse)");
-  if (!faults.length) return "clean structure: the unexposed resist is gone and the written lines stand free";
-  return faults.join("; ");
-}
-
-function labels() {
-  doseVal.textContent = doseIn.value + " %";
-  timeVal.textContent = timeIn.value + " min";
-  const msg = "Result: " + verdict() + ".";
-  if (note.textContent !== msg) note.textContent = msg;
-}
-[doseIn, timeIn].forEach((slider) => slider.addEventListener("input", labels));
-labels();
-
-Anim.loop(canvas, (ctx, t, w, h) => {
-  const u = t % CYCLE;
-  const ph = phase(u);
-  const laser = Anim.color("--laser"), resist = Anim.color("--resist"),
-        accent = Anim.color("--accent"), mute = Anim.color("--mute"), ink = Anim.color("--ink");
-
-  const baseY = h - 78;                       // the surface of the substrate
-  const topY = baseY - blockH;                // the top of the resist
-  const span = (N - 1) * pitch;
-  const cx = w / 2;
-  const left = Math.max(26, cx - span / 2 - 76);
-  const right = Math.min(w - 26, cx + span / 2 + 76);
-
-  // ---------- how far the developer has eaten into the resist ----------
-  const settled = baseY - (1 - progress()) * blockH;
-  let frontY = topY;
-  if (ph.name === "develop") frontY = topY + (settled - topY) * ease(ph.k);
-  else if (ph.name !== "pour") frontY = settled;
-
-  // ---------- substrate ----------
-  ctx.fillStyle = mute;
-  ctx.globalAlpha = 0.3;
-  ctx.fillRect(left - 30, baseY, right - left + 60, 18);
-  ctx.globalAlpha = 1;
-  ctx.font = "12px system-ui, sans-serif";
-  ctx.fillStyle = mute;
-  ctx.fillText("glass substrate", left - 30, baseY + 34);
-
-  // ---------- the resist that is still there ----------
-  if (frontY < baseY) {
-    ctx.fillStyle = resist;
-    ctx.globalAlpha = 0.5;
-    ctx.fillRect(left, frontY, right - left, baseY - frontY);
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = resist;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(left, frontY);
-    ctx.lineTo(right, frontY);
-    ctx.stroke();
-    ctx.fillStyle = mute;
-    ctx.fillText("unexposed resist", left + 8, frontY + 16);
+  // ---- the job
+  function script() {
+    return [
+      "% six lines: which of them are left after development?",
+      "GalvoScanMode",
+      "ContinuousMode",
+      "PowerScaling 1.0",
+      "LaserPower " + (+powerIn.value),
+      "ScanSpeed " + SPEED,
+      "var $z = " + (+liftIn.value) + "       % height of the lines above the glass surface, in micrometres",
+      "var $y = 0",
+      "var $i = 0",
+      "",
+      "for $i = 0 to " + (LINES - 1),
+      "  set $y = ($i - " + (LINES - 1) / 2 + ") * " + PITCH,
+      "  -2 $y $z",
+      "  2 $y $z",
+      "  Write",
+      "end",
+    ].join("\n");
+  }
+  // the address that opens a script in the print lab: #script=<base64url of the UTF-8 text>, as assets/lab/lab.js reads it
+  function labLink(text) {
+    const bytes = new TextEncoder().encode(text); let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return "../../lab/index.html#script=" + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") +
+      "&objective=" + OBJECTIVE + "&resist=" + RESIST;
   }
 
-  // ---------- the written lines, visible only above the front ----------
-  const lw = Math.max(3, widthNm() * NM);
-  const bend = collapses()
-    ? ease((ph.name === "dry" ? (ph.k - 0.3) / 0.7 : ph.name === "done" ? 1 : 0)) * (pitch - lw) / 2 * 0.95
-    : 0;
-  const fade = survives() ? 1 : (ph.name === "pour" ? 1 : Math.max(0, 1 - ph.k * 1.5));
-
-  function linePath(i) {
-    const x = cx - span / 2 + i * pitch;
-    const shift = (i % 2 === 0 ? 1 : -1) * bend;   // neighbouring lines lean towards each other
-    const top = baseY - lineH;
-    ctx.beginPath();
-    ctx.moveTo(x - lw / 2, baseY);
-    ctx.quadraticCurveTo(x - lw / 2 + shift * 0.3, baseY - lineH * 0.55, x - lw / 2 + shift, top);
-    ctx.lineTo(x + lw / 2 + shift, top);
-    ctx.quadraticCurveTo(x + lw / 2 + shift * 0.3, baseY - lineH * 0.55, x + lw / 2, baseY);
-    ctx.closePath();
+  // ---- the numbers
+  const nm = (v) => Math.round(v * 1000) + " nm";
+  let now = null, result = null, token = 0;
+  function read() {
+    const power = +powerIn.value, lift = +liftIn.value;
+    return { power, lift, ratio: model.lineRatio(power, SPEED, 0), size: model.lineSize(power, SPEED, 0),
+      job: PrintSim.plan(GWL.run(script()).events, { objective: OBJECTIVE, resist: RESIST }) };
+  }
+  function verdict() {
+    if (!now.size) return "Under-exposed: the dose stays below the threshold (" + Math.round(limits.threshold) + " % at this speed). The lines stay soluble and the developer takes all six.";
+    if (!result) return "Working out what the developer leaves …";
+    const st = result.stats;
+    if (st.keptVolume > 0 && !st.washedParts) return "All six lines stand on the glass, each " + nm(now.size.width) + " wide, with " + nm(PITCH - now.size.width) + " of free space between two of them.";
+    if (!st.keptVolume) return "The lines harden, but they do not reach the glass. Nothing holds them, and all " + st.washedParts + " float away with the developer.";
+    return st.washedParts + " loose pieces float away; " + st.keptVolume.toFixed(2) + " µm³ of polymer stay on the glass.";
+  }
+  function develop() {
+    const mine = ++token, job = now.job;
+    result = null;
+    if (!now.size) return;
+    const field = PrintSim.field(job, { box: job.fieldBox, maxCells: 400000, maxSide: 400 });
+    (function step() {
+      if (mine !== token) return;
+      if (!field.addUntil(Infinity, 10).done) { setTimeout(step, 0); return; }
+      result = PrintSim.develop(field);
+      say();
+    })();
+  }
+  function say() {
+    const out = $("r-result");
+    out.textContent = verdict();
+    out.dataset.state = result || !now.size ? "done" : "working";
+    out.dataset.kept = result ? result.stats.keptVolume : now.size ? "" : 0;
+    out.dataset.washed = result ? result.stats.washedParts : now.size ? "" : 0;
+    name();
   }
 
-  if (fade > 0 && frontY > baseY - lineH) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, w, frontY);
-    ctx.clip();
-    ctx.fillStyle = laser;
-    ctx.globalAlpha = 0.92 * fade;
-    for (let i = 0; i < N; i++) {
-      linePath(i);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-    ctx.restore();
+  // ---- the chart: what the dose does to a line
+  const P0 = +powerIn.min, P1 = +powerIn.max;
+  const sizeAt = (key) => (p) => { const s = model.lineSize(p, SPEED, 0); return s ? s[key] * 1000 : NaN; };
+  const plot = Plot.create("#chart", {
+    x: { label: "Laser power", unit: "%", min: P0, max: P1 },
+    y: { label: "Size of one line", unit: "nm", min: 0 },
+  });
+  plot.band(P0, limits.threshold, { name: "soluble", label: "stays soluble", color: "dose", opacity: 0.6 })
+      .curve(sizeAt("height"), { name: "height", label: "height in free resist", color: "teal", x0: limits.threshold })
+      .curve(sizeAt("width"), { name: "width", label: "width", color: "white", x0: limits.threshold })
+      .hline(PITCH * 1000, { name: "pitch", label: "spacing of the lines, " + PITCH * 1000 + " nm" })
+      .vline(limits.threshold, { name: "threshold", label: "threshold" })
+      .marker(+powerIn.value, 0, { name: "here", label: "this job" });
+
+  function show(animate) {
+    now = read();
+    $("power-val").textContent = now.power + " %";
+    $("lift-val").textContent = now.lift.toFixed(2) + " µm";
+    $("r-ratio").textContent = now.ratio.toFixed(2);
+    $("r-size").textContent = now.size ? Math.round(now.size.width * 1000) + " × " + Math.round(now.size.height * 1000) + " nm" : "nothing";
+    const low = now.size ? now.lift - now.size.height / 2 : null;      // the lowest point of a hardened line
+    // the height is that of the line in free resist; where its lower part falls into the glass, no polymer
+    // is there, so the part above the glass (from the glass surface to the top of the line) is given beside it
+    const above = now.size ? Math.max(0, Math.min(now.size.height, now.lift + now.size.height / 2)) : null;
+    $("r-above-wrap").hidden = !now.size || low >= 0;
+    $("r-above").textContent = above == null ? "–" : nm(above);
+    $("r-above").dataset.value = above == null ? "" : above;
+    $("r-foot").textContent = !now.size ? "" : low <= 0 ? "The lines sit on the glass: the focus reaches " + nm(Math.min(-low, now.size.height)) + " below its surface." : "The lines end " + nm(low) + " above the glass.";
+    $("r-foot").dataset.low = low == null ? "" : low;
+    $("lab-link").href = labLink(script());
+    plot.set("here", [now.power, now.size ? now.size.width * 1000 : 0], { animate: animate, label: now.size ? Math.round(now.size.width * 1000) + " nm wide" : "nothing hardens" });
+    develop();
+    say();
+    plot.describe("Width and height of one written line against the laser power at 10 mm/s. Below the threshold of " + Math.round(limits.threshold) +
+      " % nothing hardens. The height is that of a line in free resist. At " + now.power + " %: " + (now.size ? Math.round(now.size.width * 1000) + " nm wide and " + Math.round(now.size.height * 1000) + " nm tall" +
+      (low < 0 ? ", of which " + nm(above) + " above the glass at this height of the focus." : ".") : "nothing hardens."));
   }
 
-  // ---------- the writing, while it is still buried ----------
-  const hint = ph.name === "pour" ? 1 : ph.name === "develop" ? Math.max(0, 1 - ph.k / 0.14) : 0;
-  if (hint > 0) {
-    ctx.save();
-    ctx.strokeStyle = laser;
-    ctx.lineWidth = 1.2;
-    ctx.setLineDash([5, 4]);
-    ctx.globalAlpha = 0.55 * hint;
-    for (let i = 0; i < N; i++) {
-      linePath(i);
-      ctx.stroke();
-    }
-    ctx.setLineDash([]);
-    ctx.globalAlpha = 1;
-    ctx.restore();
-    ctx.fillStyle = mute;
-    ctx.fillText("written lines, still buried", left + 8, baseY - lineH - 14);
+  // ---- the 3D picture: the same job in the player of the print lab
+  let player = null, loaded = script(), timer = 0;
+  function name() {
+    const stage = player && player.stage;
+    if (!stage || !now) return;
+    const text = "Six lines, 500 nm apart, written " + (now.lift > 0 ? now.lift.toFixed(2) + " µm above" : "on") + " the glass at " + now.power +
+      " % laser power, then developed. " + verdict();
+    if (name.last !== text || String(stage.canvas.getAttribute("aria-label") || "").indexOf(text) < 0) { name.last = text; stage.describe(text); }
   }
-
-  // ---------- resist dissolving: specks leaving the front ----------
-  if (ph.name === "develop" && frontY < baseY) {
-    ctx.fillStyle = resist;
-    for (let i = 0; i < 30; i++) {
-      const rise = (u * 26 + i * 17) % 70;
-      const x = left + ((i * 137) % Math.max(1, Math.round(right - left)));
-      const y = frontY - rise;
-      if (y < topY - 6) continue;
-      ctx.globalAlpha = 0.45 * (1 - rise / 70);
-      ctx.beginPath();
-      ctx.arc(x, y, 1.6, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
+  function reload() {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      const text = script();
+      if (!player || text === loaded) return;
+      loaded = text;
+      // after a slider moved: straight to what the developer leaves; Play tells the story again
+      player.load(text, { phase: "developed", autoplay: false });
+    }, 160);
   }
+  PrintLab.player(box, {
+    script: loaded, objective: OBJECTIVE, resist: RESIST, height: 380, controls: ["play", "time", "views"],
+    caption: "Six lines, 4 µm long and 500 nm apart, are written into the liquid resist. Then the resist drains: polymer that holds on to the glass stays, everything else goes.",
+  }).then(function (p) {
+    player = p;
+    p.on("time", name); p.on("ready", name); p.on("phase", name);
+    name(); reload();
+  });
+  // the picture first, then the sliders, then the player's own buttons
+  const root = box.querySelector(".pl"), view = root && root.querySelector(".pl-view");
+  if (root) box.insertBefore(root, box.firstChild);
+  if (view) root.insertBefore(knobs, view.nextSibling);
 
-  // ---------- the liquid ----------
-  let level = null;
-  if (ph.name === "pour") level = (baseY + 28) + ((topY - 34) - (baseY + 28)) * ease(ph.k);
-  else if (ph.name === "develop" || ph.name === "rinse") level = topY - 34;
-  else if (ph.name === "dry") level = (topY - 34) + ((baseY + 28) - (topY - 34)) * ease(ph.k);
-
-  if (level !== null) {
-    const tint = ph.name === "rinse" ? accent : laser;
-    ctx.save();
-    ctx.beginPath();
-    for (let x = 0; x <= w; x += 6) {
-      const wob = Math.sin(x * 0.021 + u * 2.3) * 2 + Math.sin(x * 0.008 - u * 1.4) * 1.4;
-      if (x === 0) ctx.moveTo(0, level + wob); else ctx.lineTo(x, level + wob);
-    }
-    ctx.lineTo(w, h);
-    ctx.lineTo(0, h);
-    ctx.closePath();
-    ctx.globalAlpha = ph.name === "rinse" ? 0.09 : 0.12;
-    ctx.fillStyle = tint;
-    ctx.fill();
-    ctx.globalAlpha = 0.5;
-    ctx.strokeStyle = tint;
-    ctx.lineWidth = 1.3;
-    ctx.stroke();
-    ctx.restore();
-    ctx.fillStyle = mute;
-    ctx.fillText(ph.name === "rinse" ? "isopropanol" : "developer", 12, level - 8);
-  }
-
-  // ---------- which step this is ----------
-  const caption = {
-    pour: "1 · the developer is poured over the sample",
-    develop: "2 · the unexposed resist dissolves",
-    rinse: "3 · rinse in isopropanol stops it",
-    dry: "4 · drying: capillary forces act",
-    done: "5 · the sample is finished",
-  }[ph.name];
-  ctx.fillStyle = ink;
-  ctx.font = "600 13px system-ui, sans-serif";
-  ctx.fillText(caption, 12, 22);
-  ctx.font = "12px system-ui, sans-serif";
-
-  // ---------- scale ----------
-  const bar = 1000 * NM;
-  ctx.strokeStyle = mute;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(w - 140, h - 16);
-  ctx.lineTo(w - 140 + bar, h - 16);
-  ctx.stroke();
-  ctx.fillStyle = mute;
-  ctx.fillText("1 µm", w - 140, h - 24);
-
-  // ---------- the sentence ----------
-  const msg = "Result: " + verdict() + ".";
-  if (note.textContent !== msg) note.textContent = msg;
-});
+  [powerIn, liftIn].forEach(function (input) { input.addEventListener("input", function () { show(true); reload(); }); });
+  show(false);
+})();
 </script>
 </body>
 </html>

@@ -24,7 +24,6 @@
 
   const SANS = "'Instrument Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
   const MONO = "'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace";
-  const STAGE = [10, 13, 27];            // the dark stage behind every chart (--stage in assets/style.css)
 
   // ------------------------------------------------------------------ colours
   // The colours come from the look (assets/style.css) through Anim.color, so a chart changes with
@@ -36,7 +35,10 @@
   //   teal, sea              a further quantity that is none of the above
   //   ink, mute, line, glow  text, quiet text and reference lines, hairlines, the laser's halo
   // Dashed lines are thresholds and limits, whatever their colour.
+  // Not from the look, but defined in this file: white, teal and sea (EXTRA below), the tint of
+  // the grid and of the axis, and the readout box of the crosshair (see PLOT.md).
   const LOOK = {
+    stage: ["--stage", "#0a0d1b"],       // the dark stage behind every chart
     laser: ["--laser", "#ff2e5f"], glow: ["--glow", "#ff7a9a"], resist: ["--resist", "#f2c94c"],
     accent: ["--accent", "#8f97ff"], ink: ["--ink", "#eceef8"], mute: ["--mute", "#9ba2c4"], line: ["--line", "#252b4e"],
   };
@@ -150,8 +152,10 @@
       "canvas.plot{display:block;width:100%;touch-action:pan-y;cursor:crosshair;-webkit-tap-highlight-color:transparent}" +
       // inside a stage (.animation) the stage shows through; a chart that stands alone gets a stage of its own
       ".animation canvas.plot{background:none}" +
-      "canvas.plot.plot-alone{background:radial-gradient(120% 90% at 50% 0%,#171d42 0%,#0a0d1b 62%);border-radius:16px;box-shadow:0 0 0 1px #232a4d}" +
-      "canvas.plot:focus-visible{outline:2px solid #8f97ff;outline-offset:2px;border-radius:12px}" +
+      // (the same stage as .animation in assets/style.css, from the same tokens; the values after the commas are the fallback)
+      "canvas.plot.plot-alone{background:radial-gradient(120% 90% at 50% 0%,#171d42 0%,var(--stage,#0a0d1b) 62%);border-radius:16px;box-shadow:0 0 0 1px var(--stage-line,#232a4d)}" +
+      // the focus ring of the site (:focus-visible in assets/style.css), on the rounded corners of a chart
+      "canvas.plot:focus-visible{outline:2px solid var(--laser,#ff2e5f);outline-offset:2px;border-radius:12px}" +
       ".plot-live{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}" +
       "table.plot-table{border-collapse:collapse;font:400 13px/1.5 " + MONO + ";font-variant-numeric:tabular-nums}" +
       "table.plot-table caption{caption-side:top;text-align:left;font:500 13.5px/1.4 " + SANS + ";padding-bottom:6px}" +
@@ -168,7 +172,7 @@
     const ctx = canvas.getContext("2d");
     const api = {};
 
-    const INK = color("ink"), MUTE = color("mute");
+    const INK = color("ink"), MUTE = color("mute"), STAGE = triple(color("stage"));
     const TEXT = rgba(INK, 0.94), GRID = rgba([150, 160, 235], 0.11), MINOR = rgba([150, 160, 235], 0.05), AXIS = rgba([170, 178, 235], 0.5);
     const HALO = rgba(STAGE, 0.82);
 
@@ -1344,9 +1348,35 @@
     // A mouse or a pen moves the crosshair by hovering. A finger sets it with a tap and moves it
     // with a horizontal drag (a vertical drag scrolls the page: touch-action: pan-y); it stays
     // where the finger left it, until a tap somewhere else on the page takes it away.
-    let byFinger = false;
-    function onMove(e) { if (P && (e.pointerType !== "touch" || e.buttons || e.pressure > 0)) { byFinger = e.pointerType === "touch"; setHover(pointerX(e), false); } }
-    function onDown(e) { if (P) { byFinger = e.pointerType === "touch"; setHover(pointerX(e), false); } }
+    // A finger that goes down may be on its way down the page: the browser then takes the gesture
+    // over to scroll and says so with pointercancel. So a finger sets the crosshair only when it
+    // is lifted again (a tap) or once it has travelled sideways, and a cancelled gesture puts
+    // back what was there before.
+    let byFinger = false, finger = null;
+    function onMove(e) {
+      if (!P) return;
+      if (e.pointerType !== "touch") { byFinger = false; setHover(pointerX(e), false); return; }
+      if (!finger || finger.id !== e.pointerId) return;
+      const dx = Math.abs(e.clientX - finger.x), dy = Math.abs(e.clientY - finger.y);
+      if (!finger.live && dx > 10 && dx > dy) finger.live = true;
+      if (finger.live) { byFinger = true; setHover(pointerX(e), false); }
+    }
+    function onDown(e) {
+      if (!P) return;
+      if (e.pointerType === "touch") finger = { id: e.pointerId, x: e.clientX, y: e.clientY, live: false, held: hover, heldByFinger: byFinger };
+      else { byFinger = false; setHover(pointerX(e), false); }
+    }
+    function onUp(e) {
+      if (!finger || finger.id !== e.pointerId) return;
+      finger = null;
+      if (P) { byFinger = true; setHover(pointerX(e), false); }
+    }
+    function onCancel(e) {
+      if (!finger || finger.id !== e.pointerId) return;
+      const was = finger;
+      finger = null;
+      if (was.live) { byFinger = was.heldByFinger; setHover(was.held, false); }   // the page scrolled: as it was before
+    }
     function onLeave(e) { if (e.pointerType !== "touch") setHover(null, false); }
     function onOutside(e) {
       if (hover === null || !byFinger || e.target === canvas) return;
@@ -1392,6 +1422,7 @@
       paint(now);
       lastNow = now;
       drawn = true; stale = false;
+      if (!described) relabel(summaryText());            // the ranges may have been found only now
     }
     function frame(now) {
       raf = 0;
@@ -1404,21 +1435,34 @@
     function invalidate() { if (!raf && !destroyed) raf = requestAnimationFrame(frame); }
     function changed(structure) {
       stale = true;
-      if (structure && !described) canvas.setAttribute("aria-label", summary());
+      if (structure && !described) relabel(summary());
       if (tables.length) { clearTimeout(tableTimer); tableTimer = setTimeout(fillTables, 120); }
       invalidate();
     }
 
     // ---------------------------------------------------------------- for readers who do not see the picture
+    // The automatic aria-label. The ranges are those the chart shows: found from the data where
+    // the page gave none, in the right order, and above zero on a logarithmic axis. summary() works
+    // them out without touching the chart (the next picture finds its ranges itself, and glides to
+    // them); a picture that was just drawn knows them already and calls summaryText() directly.
     function summary() {
-      const range = (a) => (a.label || "value") + " from " + short(a.min == null ? a.lo : a.min) + " to " + short(a.max == null ? a.hi : a.max) + (a.unit ? " " + a.unit : "");
+      const kept = [X.min, X.max, Y.min, Y.max];
+      autoRange();
+      const text = summaryText();
+      X.min = kept[0]; X.max = kept[1]; Y.min = kept[2]; Y.max = kept[3];
+      return text;
+    }
+    let labelled = null;
+    function relabel(text) { if (text !== labelled) { labelled = text; canvas.setAttribute("aria-label", text); } }
+    function summaryText() {
+      const range = (a) => (a.label || "value") + " from " + short(a.min) + " to " + short(a.max) + (a.unit ? " " + a.unit : "");
       const names = (kind) => items.filter(function (it) { return it.kind === kind && it.opts.label; }).map(function (it) { return it.opts.label; });
       const curves = names("curve"), lines = names("hline").concat(names("vline"));
       return plain("Chart. Horizontal axis: " + range(X) + (X.log ? ", logarithmic" : "") + ". Vertical axis: " + range(Y) + (Y.log ? ", logarithmic" : "") + "." +
         (curves.length ? " Curves: " + curves.join(", ") + "." : "") + (lines.length ? " Reference lines: " + lines.join(", ") + "." : "") +
         " Arrow keys move a crosshair that reads the values.");
     }
-    api.describe = function (text) { described = true; canvas.setAttribute("aria-label", text); return api; };
+    api.describe = function (text) { described = true; labelled = null; canvas.setAttribute("aria-label", text); return api; };
     // The same numbers as a table: plot.table(9) returns a <table> with 9 rows, kept up to date.
     api.table = function (rows) {
       const el = document.createElement("table");
@@ -1439,7 +1483,7 @@
         curves.forEach(function (it) { head.append(cell("th", it.opts.label + unit(it.opts.unit == null ? Y.unit : it.opts.unit))); });
         const body = t.el.createTBody(), a = X.log ? Math.log10(X.min) : X.min, b = X.log ? Math.log10(X.max) : X.max;
         for (let i = 0; i < t.rows; i++) {
-          const u = a + (b - a) * i / (t.rows - 1), x = X.log ? Math.pow(10, u) : u, row = body.insertRow();
+          const u = a + (b - a) * i / Math.max(1, t.rows - 1), x = X.log ? Math.pow(10, u) : u, row = body.insertRow();
           row.append(cell("td", X.format ? String(X.format(x)) : short(x)));
           curves.forEach(function (it) { const v = valueOf(it, x); row.append(cell("td", it.opts.format ? String(it.opts.format(v)) : valueText(Y, v))); });
         }
@@ -1458,10 +1502,15 @@
       if (watcher) watcher.disconnect();
       window.removeEventListener("resize", invalidate);
       document.removeEventListener("pointerdown", onOutside, true);
-      ["pointermove", "pointerdown", "pointerleave", "keydown", "blur"].forEach(function (type, i) {
-        canvas.removeEventListener(type, [onMove, onDown, onLeave, onKey, onBlur][i]);
+      ["pointermove", "pointerdown", "pointerup", "pointercancel", "pointerleave", "keydown", "blur"].forEach(function (type, i) {
+        canvas.removeEventListener(type, [onMove, onDown, onUp, onCancel, onLeave, onKey, onBlur][i]);
       });
+      if (motion.removeEventListener) motion.removeEventListener("change", onMotion);
       live.remove();
+      // the canvas is no chart any more: what made it one for a keyboard and a screen reader goes
+      // (the classes and the last picture stay)
+      Object.keys(found).forEach(function (name) { if (found[name] === null) canvas.removeAttribute(name); else canvas.setAttribute(name, found[name]); });
+      return api;
     };
     api.canvas = canvas;
     // For tests: where the labels sit in the last picture, and the rectangle of the plot.
@@ -1475,10 +1524,12 @@
     addStyle();
     canvas.classList.add("plot");
     if (alone) canvas.classList.add("plot-alone");
+    const found = {};                                     // what the canvas had before it became a chart, for destroy()
+    ["role", "aria-roledescription", "aria-label", "tabindex"].forEach(function (name) { found[name] = canvas.getAttribute(name); });
     canvas.setAttribute("role", "img");
     canvas.setAttribute("aria-roledescription", "chart");
     if (!canvas.hasAttribute("tabindex")) canvas.tabIndex = 0;
-    if (o.label) api.describe(o.label); else canvas.setAttribute("aria-label", summary());
+    if (o.label) api.describe(o.label); else relabel(summary());
     const live = document.createElement("div");           // what the keyboard crosshair reads, for screen readers
     live.className = "plot-live";
     live.setAttribute("aria-live", "polite");
@@ -1486,10 +1537,13 @@
 
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     still = motion.matches;
-    if (motion.addEventListener) motion.addEventListener("change", function () { still = motion.matches; });
+    const onMotion = function () { still = motion.matches; };
+    if (motion.addEventListener) motion.addEventListener("change", onMotion);
 
     canvas.addEventListener("pointermove", onMove);
     canvas.addEventListener("pointerdown", onDown);
+    canvas.addEventListener("pointerup", onUp);
+    canvas.addEventListener("pointercancel", onCancel);
     canvas.addEventListener("pointerleave", onLeave);
     document.addEventListener("pointerdown", onOutside, true);
     canvas.addEventListener("keydown", onKey);
@@ -1522,5 +1576,5 @@
     plots.forEach(function (p) { p._join(group); });
   }
 
-  window.Plot = { create: create, link: link, color: color, above: above, palette: SERIES.slice(), version: 1 };
+  window.Plot = { create: create, link: link, color: color, above: above, palette: SERIES.slice(), version: "1.0" };
 })();

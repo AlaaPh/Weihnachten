@@ -1,0 +1,88 @@
+{
+ "id": "W2917736247",
+ "title": "3D Scaffolds to Study Basic Cell Biology",
+ "teaches": "This news review shows how direct laser written scaffolds are used to answer cell biology questions: geometry, pore size and stiffness change how cells grow, migrate and invade. Scaffolds with thin elastic beams act as force sensors, and multi-component scaffolds carry proteins only at chosen spots. It places DLW as a two-photon process whose small voxel allows scaffolds at the single-cell scale.",
+ "setup": null,
+ "structures": [
+  {
+   "name": "Wheel-like scaffold with thin elastic beams",
+   "purpose": "Measure traction forces of beating cardiomyocytes from beam deflection.",
+   "geometry": "Wheel-like structure with thin deformable elastic beams on which cells attach; beam deflection during contraction is read out and converted with the measured spring constant.",
+   "dimensions": [],
+   "how_written": "Direct laser writing; spring constant of beams measured with atomic force microscopy.",
+   "figure": "Fig. 3A"
+  },
+  {
+   "name": "Hexagonal elastic scaffold with bendable post",
+   "purpose": "Mechanically stimulate a single fibroblast at one defined adhesion site.",
+   "geometry": "Elastic hexagonal 3D scaffold in which an individual post can be bent to stretch the cell periodically or statically.",
+   "dimensions": [],
+   "how_written": "Direct laser writing.",
+   "figure": "Fig. 3B"
+  },
+  {
+   "name": "Porous cage-like structure on membrane",
+   "purpose": "Study cell invasion through pores of defined size.",
+   "geometry": "Scaffolds written onto porous membranes; cage with tunable porosity; also grids on porous surfaces for migration in a chemotactic gradient.",
+   "dimensions": [],
+   "how_written": "Written onto porous membranes.",
+   "figure": "Fig. 1B"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "definition",
+   "statement": "DLW is a lithography technique based on two-photon absorption.",
+   "quote": "DLW is a lithography technique, which is based on two-photon",
+   "where": "Section 2"
+  },
+  {
+   "kind": "resolution",
+   "statement": "Because polymerization needs sufficient photon density only in the focal plane, the voxel is additionally confined along the axis compared with one-photon techniques.",
+   "quote": "the voxel is additionally confined in the axial direction com-",
+   "where": "Section 2"
+  },
+  {
+   "kind": "result",
+   "statement": "Relative movement of focus and sample in x, y, z lets arbitrary 3D scaffolds be written in the micrometre range.",
+   "quote": "it is possible to write arbitrary 3D scaffolds in the micrometer",
+   "where": "Section 2, Fig. 1A"
+  },
+  {
+   "kind": "result",
+   "statement": "Hohmann and von Freymann found osteoblast-like cell proliferation up to 170% higher on square grids than on hexagonal structures or unstructured substrates.",
+   "quote": "enhanced the proliferation up to 170% with respect to hexag-",
+   "where": "Section 2"
+  },
+  {
+   "kind": "result",
+   "statement": "In the authors' wheel-like scaffolds, fibroblasts but not epithelial cells almost doubled their cell volume in 3D.",
+   "quote": "epithelial cells, almost doubled their cellular volume when cul-",
+   "where": "Section 2"
+  },
+  {
+   "kind": "result",
+   "statement": "Tayalia and co-workers reported 3D woodpile scaffolds raised migratory speed of mesenchymal tumor cells versus 2D substrates.",
+   "quote": "increased the migratory speed of mesenchymal tumor cells in",
+   "where": "Section 2"
+  },
+  {
+   "kind": "result",
+   "statement": "Lemma et al. found cells were more likely to cross scaffold facets of lower Young's modulus than stiffer ones.",
+   "quote": "cells were more likely to cross scaffold facets with lower",
+   "where": "Section 2"
+  },
+  {
+   "kind": "material",
+   "statement": "DLW scaffolds can have two-component protein-repellent and protein-binding materials, giving spatially defined adhesion spots that control 3D cell shape.",
+   "quote": "ponent scaffolds with protein-repellent and protein-binding",
+   "where": "Section 2"
+  }
+ ],
+ "models": [],
+ "for_modules": [
+  14,
+  1,
+  3
+ ]
+}

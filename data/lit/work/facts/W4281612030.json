@@ -1,0 +1,59 @@
+{
+"id": "W4281612030",
+"title": "Fiber-tip endoscope for optical and microwave control",
+"teaches": "A flat, thin metal antenna can be written by DLW directly on the polished end face of an optical fibre using a silver-salt resist, then thickened by electroplating so it conducts well. Because the antenna sits right next to the fibre core, microwaves and light reach a sample together while fluorescence returns through the same fibre. The paper shows the full process chain (polish, write in a slicing and hatching scheme, rinse, galvanise) and how the written structure matters for the electrical function.",
+"setup": {
+ "machine": {"value": "Nanoscribe Photonic Professional GT (PPGT), commercial", "quote": "a commercial Nanoscribe system (Photonic Professional GT,"},
+ "laser": {"value": "femtosecond, 780 nm, two-photon reduction of silver", "quote": "PPGT) which uses a femtosecond 780 nm laser for two-photon"},
+ "objective": {"value": "20x, NA 0.5, air objective", "quote": "reduction. Using an air objective (20x 0.5NA, Nanoscribe),"},
+ "configuration": {"value": "fibre facet held face-down about 100 to 150 um above a glass substrate carrying the silver resist", "quote": "writing process in a small distance around 100 µm to 150 µm"},
+ "resist": {"value": "2D silver resist: silver perchlorate, water, trisodium citrate", "quote": "we employ a 2D silver resist consisting of silver-perchlorate,"},
+ "substrate": {"value": "polished multimode fibre facet (125 um cladding, 50 um core) in an epoxy ferrule with two silver wires", "quote": "50 µm core diameter (Thorlabs FG050LGA) without signifi-"},
+ "scanning": {"value": "Nanoscribe stage-based writing; calibrated PPGT stage used as scale reference", "quote": "For a scale reference the calibrated stage of the PPGT is utilized."},
+ "speed": {"value": "200 um/s", "quote": "of 200 µm/s. The two additional slices improve the struc-"},
+ "hatching_slicing": {"value": "three slices, 1.5 um slicing distance, 0.3 um hatching step", "quote": "of 1.5 µm and hatched in 0.3 µm steps with a writing speed"},
+ "development": {"value": "rinse with water, blow-dry with compressed air", "quote": "rinsing water over the sensor head and blow-drying with com-"},
+ "post": {"value": "galvanisation in silver electrolyte, 0.8 V, 6 min, to raise conductivity", "quote": "and the structure is kept in the solution for 6 minutes in total"}
+},
+"structures": [
+ {"name": "Omega-shaped silver antenna on fibre facet", "purpose": "Radiate microwave magnetic near field at the fibre core to drive NV spin transitions while light passes through the fibre.",
+  "geometry": "A flat ring (circle with a gap at the bottom) centred on the fibre core, connected by two tapered strips to the two silver wires running along the fibre; the strips overlap the wires. Thin (about 1 um as written, thickened to about 5 um by galvanisation).",
+  "dimensions": [
+   {"what": "ring outer diameter", "value": "120 um (inner 100 um)", "quote": "The red circle has an inner diameter of 100 µm and an outer diameter of Dcircle = 120 µm"},
+   {"what": "gap distance", "value": "30 um", "quote": "with a gap distance at the bottom of Lgap = 30 µm and is centered around the fiber"},
+   {"what": "taper lengths", "value": "469 um (left), 393 um (right)", "quote": "The values of the relevant sizes are Ltaper,L = 469 µm, Ltaper,R = 393 µm"},
+   {"what": "thickness as written", "value": "below 1 um", "quote": "the order of below 1 µm, because the 2D resist cannot provide"},
+   {"what": "thickness after galvanisation", "value": "about 5 um", "quote": "of about z ≈ 5 µm is determined."}
+  ],
+  "how_written": "Three slices (slicing 1.5 um) hatched at 0.3 um, writing speed 200 um/s; the extra slices improve density where silver deposited poorly.",
+  "figure": "Fig. 2b, 2d, 2f"},
+ {"name": "Fibre-tip endoscope head", "purpose": "Carry the antenna and the optical fibre in one robust probe.",
+  "geometry": "A cylindrical epoxy ferrule holding a central multimode fibre and two parallel silver wires; the facet is polished flat before writing.",
+  "dimensions": [
+   {"what": "ferrule diameter", "value": "2.5 mm", "quote": "prototype has a size of d = 2.5 mm in order to use commer-"},
+   {"what": "fibre length", "value": "1.4 m", "quote": "The length of the prototype’s fiber is l = 1.4 m and the unpro-"}
+  ],
+  "how_written": "Moulded in a PTFE mould, polished, then DLW of the antenna on the facet.",
+  "figure": "Fig. 1, Fig. 2a"}
+],
+"facts": [
+ {"kind": "material", "statement": "After galvanisation the antenna had a resistance of 0.51 ohm, whereas the as-written structure had kilo-ohm to mega-ohm resistance because the silver layer is thin and cracked.", "quote": "ohmic resistance of R = 0.51 Ω measured through both silver", "where": "Section II"},
+ {"kind": "material", "statement": "A 2.5D silver resist was tried but failed to give good structures because of overheating, so a 2D resist is used and structures stay thin.", "quote": "higher structures, and a 2.5D resist failed in producing suffi-", "where": "Section II"},
+ {"kind": "dose", "statement": "Galvanisation was done at 0.8 V in a commercial silver electrolyte with surfactant.", "quote": "surface. The voltage in the galvanic solution is set to 0.8 V", "where": "Section II"},
+ {"kind": "result", "statement": "Antenna S11 reaches -22 dB with a 3 dB bandwidth of 6.9 MHz at a resonance of 2.846 GHz.", "quote": "6.9 MHz around a resonance frequency of ν1,res = 2.846 GHz", "where": "Section III"},
+ {"kind": "mechanics", "statement": "Silver wires were cut to a multiple of the wavelength at 2.87 GHz, which is about 104.46 mm.", "quote": "responds to λres ≈ 104.46 mm. Subsequently, the wires are", "where": "Section II"},
+ {"kind": "result", "statement": "Through the fibre alone the device reached a magnetic sensitivity of 17.8 nT/sqrt(Hz).", "quote": "case. We demonstrate a magnetic sensitivity of our device of 17.8 nT/ Hz when measuring the ODMR exclusively", "where": "Abstract"},
+ {"kind": "optics", "statement": "Collected photon count rate was 70.3 times higher with the confocal microscope than with the fibre endoscope.", "quote": "count-rate which is 70.3 times higher when using the confo-", "where": "Section V.A"},
+ {"kind": "optics", "statement": "The numerical aperture of the endoscope fibre is 0.22 versus 0.50 for the microscope objective, which explains an expected 5:1 collection ratio.", "quote": "apertures (NAMicroscopeobjective = 0.50; NAEndoscope = 0.22).", "where": "Section V.A"},
+ {"kind": "result", "statement": "Without the DLW structure joining the wires the endoscope gave almost no ODMR signal, so the written structure carries the microwave current that drives the spins.", "quote": "We observe almost no ODMR signal from such a device", "where": "Section V.A"},
+ {"kind": "result", "statement": "Rabi frequency falls roughly exponentially with distance from the antenna at small distances, so the tip can serve as a distance sensor.", "quote": "creasing distance following phenomenologically an exponen-", "where": "Section V.B"},
+ {"kind": "result", "statement": "Compared to a conventional microscope setup the integrated antenna is smaller by two orders of magnitude.", "quote": "integrated fiber-tip antenna is reduced by two orders of magni-", "where": "Section VI"},
+ {"kind": "material", "statement": "Test sample: 15 um microdiamonds with 3.5 ppm NV doping.", "quote": "of cNV = 3.5 ppm from Adamas Nanotechnologies. The NV", "where": "Section IV"},
+ {"kind": "optics", "statement": "Excitation laser wavelength was 517 nm.", "quote": "520, LABS electronics) with a wavelength of λ = 517 nm,", "where": "Section IV"}
+],
+"models": [
+ {"what": "NV magnetic field sensitivity of one resonance", "statement": "eta_i = P_L * (1/(g_s mu_B)) * w_i / (C_i sqrt(R)), with P_L = 4/(3 sqrt 3), w width, C contrast, R photon count rate.", "quote": "where PL = 3√4 3 is a factor for the maximum slope of a"},
+ {"what": "Rabi oscillation fit", "statement": "f(t) = y0 + A cos(2 pi Omega t + phi0) exp(-t/tau), with Omega the Rabi frequency, proportional to the microwave field B_MW.", "quote": "of each data-set, where y0 is the offset, Ω is the Rabi fre-"}
+],
+"for_modules": [14, 5, 8, 11]
+}

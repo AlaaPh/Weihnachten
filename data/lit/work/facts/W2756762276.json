@@ -1,0 +1,192 @@
+{
+ "id": "W2756762276",
+ "title": "Direct laser written polymer waveguides with out of plane couplers for optical chips",
+ "teaches": "Air-clad polymer waveguides with a cross section of about 1 um can be written on a glass coverslip by two-photon DLW in a negative resist, and their loss can be separated into coupling loss, bend loss and loss per length by writing test families. A quarter-ring 3D coupler lets light enter and leave through the substrate so that all ports are seen with one objective. The paper also shows how device geometry (splitter length) sets loss and balance, and that the resist's own fluorescence matters when quantum emitters are to be added.",
+ "setup": {
+  "machine": {
+   "value": "Photonic Professional GT, Nanoscribe (commercial)",
+   "quote": "For direct laser writing, a commercial system (Photonic"
+  },
+  "laser": {
+   "value": "780 nm centre wavelength, 100-200 fs pulses, 80 MHz",
+   "quote": "a center wavelength of 780 nm,"
+  },
+  "objective": {
+   "value": "63x, NA 1.4, oil immersion",
+   "quote": "oil objective (63x, NA = 1.4)."
+  },
+  "resist": {
+   "value": "EpoClad 50, negative tone (Microresist)",
+   "quote": "For fabrication, we use the negative tone photore-"
+  },
+  "substrate": {
+   "value": "silica coverslips, 170 um thick (Menzel Glaeser)",
+   "quote": "The substrates are silica coverslips (Menzel Glaeser,"
+  },
+  "speed": {
+   "value": "50 um/s",
+   "quote": "We typically write with speeds of"
+  },
+  "power": {
+   "value": "6 mW to 8.6 mW in front of the objective",
+   "quote": "50 µm s−1 and laser powers between 6 mW and 8.6 mW"
+  },
+  "development": {
+   "value": "mr-Dev 600, isopropanol rinse, nitrogen dry",
+   "quote": "developed in mr-Dev 600 (Microresist), rinsed with iso-"
+  },
+  "post": {
+   "value": "resist baked 10 h at 120 C after dropcasting; post exposure bake overnight at room temperature",
+   "quote": "photoresist is dropcast onto the coverslips, baked for 10 h"
+  }
+ },
+ "structures": [
+  {
+   "name": "Stadium waveguide",
+   "purpose": "Test waveguide whose length and bend radius are varied to measure insertion loss.",
+   "geometry": "Racetrack: straight sections of lengths L1 and L2 joined by four quarter rings of bend radius R, lying flat on the glass; each waveguide has about 1 um x 1 um near-rectangular cross section and a coupler at each end.",
+   "dimensions": [
+    {
+     "what": "quarter-ring radius R",
+     "value": "70 um",
+     "quote": "quarter rings, having radius R = 70 µm."
+    },
+    {
+     "what": "straight length L2",
+     "value": "50 to 150 um",
+     "quote": "and L2 between L2 = 50 µm and L2 = 150 µm,"
+    }
+   ],
+   "how_written": "Each waveguide is composed of four parallel trajectories.",
+   "figure": "Fig. 2"
+  },
+  {
+   "name": "Out-of-plane quarter-ring coupler",
+   "purpose": "Turns the guided light from along the substrate to perpendicular so ports are addressed and imaged through the glass with one objective.",
+   "geometry": "A quarter ring standing on the substrate that lowers onto the substrate following a cos2 function and connects to the waveguide; its end sits on a shallow rectangular pad, oriented parallel or perpendicular to the waveguide.",
+   "dimensions": [
+    {
+     "what": "coupler radius r",
+     "value": "5 um",
+     "quote": "quarter ring with radius r = 5 µm, standing on the"
+    },
+    {
+     "what": "transition length",
+     "value": "20 um",
+     "quote": "incoupler is as small as 5 µm and the transition part has a"
+    },
+    {
+     "what": "total height",
+     "value": "6 um",
+     "quote": "coupling structures have a total height of 6 µm and a"
+    }
+   ],
+   "how_written": "Free-standing quarter ring joined to the planar waveguide.",
+   "figure": "Fig. 2(b)-(d)"
+  },
+  {
+   "name": "Y-beam splitter",
+   "purpose": "Simplest element for building waveguide networks; splitting ratio set by splitter length.",
+   "geometry": "A waveguide splitting into two that separate to a final distance d over a length LBS; the splitting angle theta is changed by changing LBS.",
+   "dimensions": [
+    {
+     "what": "final output separation d",
+     "value": "10 um",
+     "quote": "splitted waveguides separate to the final distance"
+    },
+    {
+     "what": "splitting angles",
+     "value": "33.9, 18.1, 8.8, 4.5 degrees",
+     "quote": "θ = 33.9◦ , 18.1◦ , 8.8◦ , 4.5◦ ."
+    }
+   ],
+   "how_written": "Five copies of the set were written and measured.",
+   "figure": "Fig. 9"
+  }
+ ],
+ "facts": [
+  {
+   "kind": "result",
+   "statement": "The stadium waveguides reached lengths up to 3.8 mm with bend radii down to 20 um and total insertion loss as low as 9.1 dB.",
+   "quote": "lengths up to 3.8 mm, bend radii R (see Fig. 2) down",
+   "where": "Sec. II A"
+  },
+  {
+   "kind": "result",
+   "statement": "The 3D couplers have a combined coupling efficiency of at least 12 percent.",
+   "quote": "length of 25 µm, having a total coupling efficiency of at",
+   "where": "Sec. II A"
+  },
+  {
+   "kind": "result",
+   "statement": "Writing field is limited to 300 um x 300 um by the piezo stage range of the Nanoscribe.",
+   "quote": "dimensions below 300 µm × 300 µm, the range accessible",
+   "where": "Sec. III B"
+  },
+  {
+   "kind": "result",
+   "statement": "Loss per unit length is bounded above by 0.68 dB/mm at R = 40 um and 0.81 dB/mm at R = 50 um; no length dependence was resolved.",
+   "quote": "per unit length is smaller than 0.68 dB mm−1 for a bend",
+   "where": "Sec. III B, Table I"
+  },
+  {
+   "kind": "result",
+   "statement": "Average insertion loss was 11.93 dB at R = 40 um and 11.90 dB at R = 50 um.",
+   "quote": "Average insertion loss (11.93 ± 0.33) dB (11.90 ± 0.39) dB",
+   "where": "Table I"
+  },
+  {
+   "kind": "result",
+   "statement": "Parallel pad couplers gave 9.57 dB combined in- and outcoupling loss and 1.67 dB per round trip; perpendicular pads gave 10.43 dB and 2.55 dB per round trip.",
+   "quote": "outcoupling loss of 9.57 dB and a loss per round trip of",
+   "where": "Sec. III B, Fig. 6"
+  },
+  {
+   "kind": "result",
+   "statement": "Bend loss falls by about 2 dB as the radius grows to 40 um and then stays flat up to 80 um; above 80 um it rises again, possibly from stress or poor adhesion.",
+   "quote": "dius up to R = 40 µm by approximately 2 dB and shows",
+   "where": "Fig. 7"
+  },
+  {
+   "kind": "result",
+   "statement": "The dominant loss is imperfect mode matching between waveguide sections.",
+   "quote": "inant source of losses originates from imperfect mode",
+   "where": "Sec. III B"
+  },
+  {
+   "kind": "material",
+   "statement": "EpoClad 50 fluoresces only 60 percent above the glass substrate level under 532 nm excitation, comparable to NV-centre emission per emitter.",
+   "quote": "cence signal, we find a resist fluorescence which is only",
+   "where": "Sec. IV, Fig. 8"
+  },
+  {
+   "kind": "result",
+   "statement": "Y-splitter insertion loss is about 12 dB and the splitting ratio is adjustable via splitter length; longer splitters are less lossy and more balanced.",
+   "quote": "Y-beam splitters with an insertion loss of 12 dB and an",
+   "where": "Conclusions, Fig. 9"
+  },
+  {
+   "kind": "definition",
+   "statement": "Insertion loss is the ratio of transmitted to injected power; transmitted power is max minus min of each scan field to remove background.",
+   "quote": "the ratio of transmitted and injected power.",
+   "where": "Sec. III A"
+  }
+ ],
+ "models": [
+  {
+   "what": "Linear damping fit of insertion loss versus waveguide length",
+   "statement": "D = C + B*L, D insertion loss in dB, C coupling loss, B damping per mm, L length.",
+   "quote": "Fit function used: D = C + B · L with D the insertion loss, L the"
+  },
+  {
+   "what": "Splitter imbalance",
+   "statement": "I = (C1 - C2)/(C1 + C2) with C1, C2 the integrated intensities at the two outputs.",
+   "quote": "where C1 , C2 are the integrated intensities in the white"
+  }
+ ],
+ "for_modules": [
+  14,
+  6,
+  9
+ ]
+}

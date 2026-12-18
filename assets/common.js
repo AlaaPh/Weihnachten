@@ -21,22 +21,25 @@
   // name in the navigation, folder (the page is <folder>/index.html), ready?
   const PARTS = [
     ["Course", "", true], // the home page and the modules
-    ["Print lab", "lab", false],
-    ["Showcase", "showcase", false],
-    ["Data", "dashboard", false],
+    ["Print lab", "lab", true],
+    ["Showcase", "showcase", true],
+    ["Data", "dashboard", true],
     ["Library", "library", true],
   ];
 
   // ---------------------------------------------------------------- the course
   const CHAPTERS = [
     ["The idea", "Why light can harden a single point inside a liquid."],
-    ["Resist and machine", "How the resist answers to light, and the setup that delivers it."],
+    ["Resist and machine", "How the resist answers to light, the setup that delivers it, and how to work with both safely."],
     ["Planning the write", "Moving the focus, turning a model into lines, choosing the objective."],
     ["From exposure to structure", "The right dose, washing the structure free, and what drying does to it."],
     ["Limits and scale", "How small it goes, what people build, and how to go large."],
-    ["Lab and review", "Work safely, look a term up, then test yourself."],
+    ["Review", "Look a term up, then test yourself."],
   ];
-  // folder, short title, chapter (counted from 0), one line for the course overview
+  // folder, short title, chapter (counted from 0), one line for the course overview.
+  // The order of this list is the order of the course and gives every module its number; the
+  // folders keep their names (stable addresses), so a folder's number need not be its module's
+  // number (16-safety is module 7).
   const MODULES = [
     ["01-what-is-dlw", "What is direct laser writing?", 0, "An overview of how a laser draws in three dimensions, smaller than a micrometre."],
     ["02-two-photon-absorption", "Two-photon absorption", 0, "Why the resist hardens only in the focus: the square of the intensity."],
@@ -44,16 +47,16 @@
     ["04-threshold", "The polymerization threshold", 1, "Where the intensity peak cuts the threshold decides how fine the line becomes."],
     ["05-photoresists", "Photoresists: negative and positive", 1, "Watch negative and positive resists change under exposure and development."],
     ["06-setup", "The DLW setup", 1, "Follow the beam from the laser to the sample through a real setup."],
+    ["16-safety", "Safety in the DLW lab", 1, "What a DLW lab asks of you: invisible light, chemicals, and careful habits."],
     ["07-scanning", "Galvo or piezo: moving the focus", 2, "Moving mirrors or a moving sample: two ways to steer the focus."],
     ["08-slicing-hatching", "Slicing and hatching", 2, "How a 3D model becomes laser lines: layer by layer, line by line."],
     ["09-immersion", "Oil immersion, dip-in and air objectives", 2, "Three ways to bring the objective to the resist, and why oil helps."],
-    ["10-proximity-dose", "Dose and the proximity effect", 3, "How neighbouring exposures add up and harden more than you intended."],
+    ["10-proximity-dose", "Dose and the proximity effect", 3, "How neighbouring exposures interact, and what the simulator leaves out."],
     ["11-development", "Development", 3, "Watch the unwritten resist wash away and the structure stand."],
     ["12-shrinkage", "Shrinkage and distortion", 3, "Why written structures shrink and distort while developing and drying."],
     ["13-resolution", "Resolution: how small can DLW go?", 4, "Play with wavelength and numerical aperture, then go below the focus size."],
     ["14-structures", "What people build with DLW", 4, "Woodpile crystals, micro-lenses, metamaterials and cell scaffolds, slowly turning."],
     ["15-stitching", "Stitching", 4, "How structures bigger than the writing field are written block by block."],
-    ["16-safety", "Safety in the DLW lab", 5, "What a DLW lab asks of you: invisible light, chemicals, and careful habits."],
     ["17-glossary", "Glossary", 5, "Every term from all modules, briefly explained, with a filter box."],
     ["18-quiz", "Quiz: test yourself", 5, "Twelve questions, each with its explanation."],
   ];

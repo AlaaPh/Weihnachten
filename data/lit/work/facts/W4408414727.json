@@ -1,0 +1,100 @@
+{
+ "id": "W4408414727",
+ "title": "Multiphoton 3D lithography",
+ "teaches": "A primer on multiphoton 3D lithography as a mesoscale additive technique that uses ultrafast lasers and non-linear absorption to crosslink material in a confined volume. The available text holds the abstract, a glossary and reference annotations only, so it supplies definitions (threshold behaviour, negative and positive tone, true 3D printing) and scope numbers rather than process data. A learner takes the vocabulary and the range of materials and sizes the technique covers.",
+ "setup": null,
+ "structures": [],
+ "facts": [
+  {
+   "kind": "definition",
+   "statement": "Multiphoton 3D lithography is a mesoscale additive manufacturing technique using confined non-linear light-matter interaction; products range from nanometres to centimetres.",
+   "quote": "product dimensions range from nanometres to centimetres",
+   "where": "Abstract"
+  },
+  {
+   "kind": "resolution",
+   "statement": "The review states that the technique can write free-form geometries with features down to 100 nm and objects up to millimetre scale.",
+   "quote": "reaching 100 nm feature size and millimetre-scale object dimensions",
+   "where": "Abstract"
+  },
+  {
+   "kind": "material",
+   "statement": "Materials range from organic natural resins to fully inorganic amorphous and crystalline ceramics.",
+   "quote": "ranging from pure organic natural resins to fully inorganic amorphous and crystalline ceramics",
+   "where": "Abstract"
+  },
+  {
+   "kind": "dose",
+   "statement": "Because the depth of photomodification depends on dose (degree of conversion), greyscale 3D and 4D patterning are possible.",
+   "quote": "the dose dependence of the photomodification depth (degree of conversion) allows for 3D greyscale and 4D patterning",
+   "where": "Abstract"
+  },
+  {
+   "kind": "definition",
+   "statement": "Threshold behaviour: enough crosslinking is needed for features to survive development and stand freely.",
+   "quote": "a sufficient amount of cross-linking is needed to form rigid features that can survive the wet chemical development process",
+   "where": "Glossary"
+  },
+  {
+   "kind": "kinetics",
+   "statement": "Chemical non-linearity: the polymerization rate is negligible at low exposure and rises quickly once a specific intensity or dose threshold is exceeded.",
+   "quote": "the polymerization reaction rate can be negligible at low exposures and rapidly increase after exceeding a specific threshold of intensity or dose",
+   "where": "Glossary"
+  },
+  {
+   "kind": "definition",
+   "statement": "Negative tone materials become insoluble in the developer after exposure.",
+   "quote": "Materials that become insoluble in a developer solution after exposure to light.",
+   "where": "Glossary"
+  },
+  {
+   "kind": "definition",
+   "statement": "Positive tone materials become soluble in the developer after exposure.",
+   "quote": "Materials that become soluble in a developer solution after exposure to light.",
+   "where": "Glossary"
+  },
+  {
+   "kind": "definition",
+   "statement": "True 3D printing writes geometry in 3D space and is not restricted to building layer by layer.",
+   "quote": "A 3D printing modality enabling not only realization of 3D geometries but also the writing process of them in a 3D space, not restricted to layer-by-layer building.",
+   "where": "Glossary"
+  },
+  {
+   "kind": "definition",
+   "statement": "A photoinitiator absorbs light and produces reactive species such as radicals or cations that start polymerization.",
+   "quote": "produce reactive species, such as free radicals or cations, which initiate polymerization or other chemical reactions in a photosensitive material",
+   "where": "Glossary"
+  },
+  {
+   "kind": "definition",
+   "statement": "Photocrosslinking forms covalent bonds between polymer chains, giving a 3D network that is solid and insoluble in organic solvents.",
+   "quote": "resulting in a 3D network that enhances the mechanical strength and stability of the material, making it solid and insoluble in organic solvents.",
+   "where": "Glossary"
+  },
+  {
+   "kind": "result",
+   "statement": "The authors credit Maruo, Nakamura and Kawata (1997) with the first description of multiphoton 3D lithography as far as they know.",
+   "quote": "To our knowledge, this work is the first description of MP3DL.",
+   "where": "Reference annotation"
+  },
+  {
+   "kind": "result",
+   "statement": "The review credits Bueckmann et al. (2012) with introducing the dip-in approach.",
+   "quote": "This article introduces the dip-in approach.",
+   "where": "Reference annotation"
+  },
+  {
+   "kind": "result",
+   "statement": "The review notes that Hahn et al. showed high-throughput parallel printing with a static diffractive optical element.",
+   "quote": "This work presents high-throughput parallelized MP3DL using a static diffractive optical element.",
+   "where": "Reference annotation"
+  }
+ ],
+ "models": [],
+ "for_modules": [
+  1,
+  14,
+  4,
+  5
+ ]
+}
