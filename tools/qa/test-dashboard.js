@@ -365,6 +365,23 @@ const hashOf = o => '#' + Object.entries(o).map(([k, v]) => k + '=' + encodeURIC
       ok(Math.abs(parseFloat(got['r-sparrow'].text) - c['r-wl'] / (2 * Math.sqrt(2) * c['r-na'])) <= 0.5, name + 'the text', got['r-sparrow'].text);
       await page.done();
     }
+    // the assumptions of calculators 2 and 3 describe the simulator's memory "fade" (owner's decision of 2026-12-18) with its
+    // own numbers: the memory time of every resist preset, called a chosen teaching value, and the recipe's merge distance
+    { const page = await open(hashOf({ view: 'calc' }), { wait: 500 });
+      const t = await page.evaluate(() => ({ res: document.querySelector('#calc-resolution p.assume').textContent, dose: document.querySelector('#calc-dose p.assume').textContent }));
+      ok(Sim.model({ resist: ress[0] }).memory === 'fade', 'the simulator\'s default memory is "fade", as calculators 2 and 3 say');
+      for (const [name, text] of [['resolution', t.res], ['dose', t.dose]]) {
+        ok(!/forgets|floor time|µs for/.test(text), name + ': the assumptions no longer say that the resist forgets within the floor time', text.slice(0, 200));
+        for (const k of ress) ok(text.includes(Math.round(Sim.model({ resist: k }).memoryTime * 1000) + ' ms for ' + Sim.resists[k].name), name + ': the assumptions give the memory time of ' + k + ' from the simulator', text.slice(0, 200));
+        ok(/a teaching value chosen inside the "several hundreds of milliseconds"/.test(text) && /Waller and G\. von Freymann \(2016\)/.test(text), name + ': the memory time is called a chosen teaching value, with its source', text.slice(0, 300));
+      }
+      ok(/within a few milliseconds/.test(t.dose) && /several micrometres \(diffusion\)/.test(t.dose), 'dose: the assumptions name the rise and the reach that the model leaves out');
+      const r = Sim.resists[ress[0]], m = Sim.model({ resist: ress[0] }), rec = r.recipe;
+      const want = [m.mergeSpacing(rec.power, rec.speed), m.lineSize(rec.power, rec.speed).width, m.optics.mergeSpacing(m.lineRatio(rec.power, rec.speed))].map(v => Math.round(v * 1000) + ' nm');
+      ok(want.every(w => t.res.includes(w)) && /merge while there is still room between them/.test(t.res), 'resolution: the recipe\'s merge distance on the net dose, one line and the summed dose come from the simulator', [want, t.res.slice(-500)]);
+      { const f = Sim.model({}).optics.fwhm.squared, ax = (f.axial / f.lateral).toFixed(1);
+        ok(t.res.includes('module 14 gives about ' + ax + ' times more'), 'resolution: the axial factor is the simulator\'s, as module 14 shows it (' + ax + ')', t.res.slice(0, 600)); }
+      await page.done(); }
     // (3) dose and threshold
     const r0 = Sim.resists[ress[0]], r1 = Sim.resists[ress[ress.length - 1]];
     const doseCases = [

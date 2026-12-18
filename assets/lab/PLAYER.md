@@ -171,10 +171,12 @@ The lab page calls `PrintLab.readLink()` to find the job it was opened with.
   power and a ring marks the surface.
 * **Dose**: the surface inside which the net dose so far reached what hardens the resist
   (`PrintSim.field`, filled in slices of a few milliseconds so that the page stays smooth). The
-  field holds the highest net dose each point reached (`MODEL.md`, section 5.3): with the memory
-  `"recover"` the resist forgets the light of a line within tens of microseconds (58 µs for IP-Dip
-  with the 63×), so a neighbouring line
-  written later adds nothing to it; with `"keep"` the doses of all exposures add up. Around it
+  field holds the highest net dose each point reached (`MODEL.md`, section 5.3). With the memory
+  `"fade"` (the default) the net dose of a line fades between exposures with a memory time of
+  300 ms (a teaching value), so a neighbouring line written a few milliseconds later adds almost
+  all of its net dose to it, one written a second later hardly any; with `"recover"` the resist
+  forgets the light of a line within tens of microseconds (58 µs for IP-Dip with the 63×), so a
+  neighbouring line adds nothing; with `"keep"` the net doses of all exposures add up. Around it
   lies a clear shell on which the net dose is half of what hardens: the resist got light there,
   but not enough to harden. Resist that an over-exposed pass hardened is dark with
   glowing specks, here and in the Developed view.

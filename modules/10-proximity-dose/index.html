@@ -22,19 +22,22 @@
 
   <div class="animation" id="job">
     <div class="controls" id="knobs">
-      <label>Line spacing <input id="pitch" type="range" min="100" max="400" step="10" value="300"> <span id="pitch-val">300 nm</span></label>
+      <label>Line spacing <input id="pitch" type="range" min="100" max="400" step="10" value="180"> <span id="pitch-val">180 nm</span></label>
       <label>Laser power <input id="power" type="range" min="20" max="80" step="1" value="40"> <span id="power-val">40 %</span></label>
       <label>Writing speed <input id="speed" type="range" min="2500" max="40000" step="2500" value="10000"> <span id="speed-val">10 mm/s</span></label>
+      <label>Pause between lines <input id="pause" type="range" min="0" max="8" step="1" value="0"> <span id="pause-val">none</span></label>
       <a class="lab-link" id="lab-link" href="../../lab/index.html">Open this job in the print lab</a>
     </div>
     <p class="readout" id="readout">
       <span>Power² ÷ speed: <b id="r-pv">1.00</b> × the start value</span>
       <span>One line alone: <b id="r-ratio">–</b> × the dose it needs, <b id="r-width">–</b></span>
-      <span>Halfway between two lines, at the glass: the light adds up to <b id="r-mid">–</b> × the dose one line needs; the resist keeps a net dose of <b id="r-net">–</b> (1 hardens)</span>
+      <span>One line to the next: <b id="r-apart">–</b>; then <b id="r-left">–</b> of the first line's net dose is left</span>
+      <span>Halfway between two lines, at the glass: the light adds up to <b id="r-mid">–</b> × the dose one line needs; between them the resist keeps a net dose of at least <b id="r-net">–</b> (1 hardens)</span>
       <span id="r-result"></span>
     </p>
     <canvas id="chart" style="height:250px"></canvas>
-    <p class="fineprint" id="fineprint">The chart is a cut across the seven lines at the height of the glass surface, computed by the simulator of the print lab. The curves are the light, as dose in units of the dose one line needs; the shaded bands are what hardens in the simulator, from the net dose its resist keeps. That resist forgets at a rate chosen for the model, and nothing in it diffuses. For a slow exposure it also lets the dose a line needs grow, so its number does not follow power² ÷ speed exactly.</p>
+    <canvas id="chart-time" style="height:210px"></canvas>
+    <p class="fineprint" id="fineprint">Both charts are computed by the simulator of the print lab. The upper chart is a cut across the seven lines at the height of the glass surface. Its curves are the light, as dose in units of the dose one line needs, and the net dose the resist keeps; the shaded bands are what hardens. The lower chart shows the lowest net dose between the two middle lines for every time between two lines, from a microsecond to three seconds, at this spacing, power and speed. The simulator's resist loses dose at a steady rate while light reaches it, and between exposures its net dose fades with a memory time chosen for the model; nothing in it diffuses. For a slow exposure it also lets the dose a line needs grow, so its number does not follow power² ÷ speed exactly.</p>
   </div>
 
   <h2>How it works</h2>
@@ -62,27 +65,34 @@
     the cause: in normal writing the focus warms the resist by only a few kelvin.
   </p>
   <p>
-    The simulator behind this page has only a simple memory. Its resist forgets at a steady rate:
-    while a spot holds some dose, fresh inhibitor flowing in takes it away at the rate set by the
-    floor power of module 3, a value chosen for the model, not measured. At that rate a spot forgets a dose that did not
-    harden it within about <span id="t-forget">58&nbsp;µs</span>, and the seven lines here are
-    written <span id="t-apart">2.8&nbsp;ms</span> apart. So in the simulator the doses of separate
-    lines never add up: a spot hardens only where one line alone hardens it, and lines join only
-    where they overlap, when they are closer than one line is wide (<span id="t-wide">122&nbsp;nm</span>
-    at these settings). Nothing in the simulator spreads in space either: radicals and quenchers do
-    not diffuse from one line to the next, so it shows neither the widening Waller and von Freymann
-    measured nor any other proximity effect between lines written milliseconds apart. For a real
-    resist you cannot take the dose of a dense pattern from the simulator: you set it for the
-    pattern as a whole, with a test print, because where the resist adds up the light of
-    neighbouring lines the same dose hardens a dense pattern more than a single line.
+    The simulator behind this page has a simple memory. While light reaches a spot, the resist
+    loses dose at a steady rate set by the floor power of module 3, a value chosen for the model:
+    that is why a line keeps less net dose than the light it brought. Between exposures the net dose
+    a spot keeps fades away with a memory time of <span id="t-mem">300&nbsp;ms</span>: after that
+    time <span id="t-mem-left">37&nbsp;%</span> of it is left. The memory time is a teaching value, chosen for the
+    model, inside the &ldquo;several hundreds of milliseconds&rdquo; that Waller and von Freymann
+    measured; another value of a few hundred milliseconds would fit as well. The seven lines here are
+    written <span id="t-apart">2.8&nbsp;ms</span> apart, so the resist still remembers almost all
+    of one line when the next one comes, and the net doses of neighbouring lines add up. At these
+    settings lines run together into one block up to a spacing of <span id="t-merge">200&nbsp;nm</span>,
+    <span id="t-alone">although one line alone is only <span id="t-wide">122&nbsp;nm</span> wide</span>. Two things of the
+    measurement are not in the model. The widening they measured rises to its largest value over a
+    few milliseconds; in the simulator the memory is largest right after a line and only fades. And
+    it reaches several micrometres, because radicals and quenchers diffuse; in the simulator nothing
+    moves, so a line adds to its neighbour only where its own light falls. For a real resist you
+    cannot take the dose of a dense pattern from the simulator: you set it for the pattern as a
+    whole, with a test print, because the same dose hardens a dense pattern more than a single line.
   </p>
   <p>
-    In the animation the focus writes seven lines one after another, and the chart adds the light
-    of each finished line to the dose profile below. Bring the lines closer and the light between
-    them climbs above the dose one line needs; in the simulator the gap still stays soft, because
-    the resist has forgotten one line before the next one comes. Only lines that overlap run
-    together into one solid block: bring them closer than one line is wide, or raise the power so
-    that every line grows wider.
+    In the animation the focus writes seven lines one after another, and the upper chart adds the
+    light of each finished line to the dose profile below. Bring the lines closer and the net dose
+    between them climbs; where two neighbours together reach 1, the gap hardens and the lines run
+    together. Then pause between the lines. The lower chart shows what the pause does: up to a few
+    milliseconds the resist forgets almost nothing; around the memory time the added dose fades; after
+    <span id="t-long">2&nbsp;s</span> only <span id="t-long-left">0.1&nbsp;%</span> of the first
+    line is left, and the lines stay apart where each line alone leaves a gap. The curve starts at a
+    microsecond, but this job cannot write two lines closer in time than
+    <span id="t-fastest">2.8&nbsp;ms</span>: after every line the mirrors jump and settle.
   </p>
 
   <h2>Key points</h2>
@@ -91,7 +101,7 @@
     <li>A line's light spills sideways, so the doses of neighbouring lines overlap and add.</li>
     <li>Proximity effect: where the resist still remembers a neighbour's dose, dense patterns harden earlier and wider than isolated lines.</li>
     <li>In radical-initiated resists a line written a few milliseconds after its neighbour widens most, one written several hundred milliseconds later hardly at all (Waller and von Freymann 2016). Heat plays no part in normal writing.</li>
-    <li>The simulator's resist forgets within about <span id="k-forget">58&nbsp;µs</span>, at a rate chosen for the model, and nothing in it diffuses: lines written milliseconds apart never add up in it, and they join only where they overlap.</li>
+    <li>In the simulator the net dose fades with a memory time of <span id="k-mem">300&nbsp;ms</span>, a teaching value chosen inside that measured range: lines written milliseconds apart add up, lines seconds apart hardly. The rise over milliseconds and the spread over micrometres by diffusion are not in the model.</li>
     <li>In a real resist the light of close lines can add up, so the dose of a dense pattern has to be found with a test print.</li>
   </ul>
 </main>
@@ -104,19 +114,23 @@
 <script src="../../assets/lab/player.js"></script>
 <script>
 // Seven lines side by side, as a real print job: a short GWL script that the sliders rewrite. The
-// 3D picture is the player of the print lab; the chart is a cut across the lines. Every number
-// comes from the simulator (PrintSim) at run time; nothing here is a measured value.
+// 3D picture is the player of the print lab; the upper chart is a cut across the lines, the lower
+// one shows how the time between two lines changes what hardens. Every number comes from the
+// simulator (PrintSim) at run time; nothing here is a measured value.
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
   const OBJECTIVE = "63x", RESIST = "ip-dip", LINES = 7, HALF = 1600;   // HALF: half the width of the chart, nm
   const START = { power: 40, speed: 10000 };                           // the starting recipe of the resist preset
+  const PAUSES = [0, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1, 2];        // s: the positions of the pause slider (a Wait in the script)
+  const T0 = 1e-6, T1 = 3;                                             // s: the time axis of the lower chart, a microsecond to three seconds
   const box = $("job"), knobs = $("knobs");
-  const pitchIn = $("pitch"), powerIn = $("power"), speedIn = $("speed");
+  const pitchIn = $("pitch"), powerIn = $("power"), speedIn = $("speed"), pauseIn = $("pause");
+  const pauseOf = () => PAUSES[+pauseIn.value];
 
   // ---- the job
   function script() {
-    return [
+    const pause = pauseOf(), lines = [
       "% seven lines side by side: do their doses add up?",
       "GalvoScanMode",
       "ContinuousMode",
@@ -128,12 +142,15 @@
       "var $i = 0",
       "",
       "for $i = 0 to " + (LINES - 1),
+    ];
+    if (pause > 0) lines.push("  if $i > 0", "    Wait " + pause + "     % a pause before every line but the first, in seconds", "  end");
+    return lines.concat([
       "  set $y = ($i - " + (LINES - 1) / 2 + ") * $pitch",
       "  -2 $y 0",
       "  2 $y 0",
       "  Write",
       "end",
-    ].join("\n");
+    ]).join("\n");
   }
   // the address that opens a script in the print lab: #script=<base64url of the UTF-8 text>, as assets/lab/lab.js reads it
   function labLink(text) {
@@ -144,11 +161,12 @@
   }
 
   // ---- the numbers, from the model of the print lab
-  // Two things are shown side by side. The light: the dose of every line, in units of the dose one
-  // line needs (its ratio), and the sum of the seven, which is what the resist would get if it kept
-  // everything. And what hardens: the net dose the resist of the simulator keeps (assets/lab/MODEL.md,
-  // section 5.3), read from a thin field of the real job across the middle of the lines. That resist
-  // forgets at the floor rate, a teaching value, so lines written milliseconds apart do not add up.
+  // The light: the dose of every line, in units of the dose one line needs (its ratio), and the sum of
+  // the seven, which is what the resist would get if it kept everything and lost nothing. What hardens:
+  // the net dose the resist of the simulator keeps (assets/lab/MODEL.md, section 5.3), read from a thin
+  // field of the real job across the middle of the lines. That resist loses dose at the floor rate while
+  // light reaches it, and between exposures its net dose fades with the memory time of the resist (memory
+  // "fade", a teaching value), so lines written milliseconds apart add up and lines seconds apart hardly.
   const model = PrintSim.model({ objective: OBJECTIVE, resist: RESIST });
   const ZTOP = 0.8, CELLS = [2, 2 * HALF / 5 + 1, 33];                  // µm, and samples: a slab 0.1 µm thick, 5 nm across, 25 nm in height
   const BOX = [[-0.05, -HALF / 1000, 0], [0.05, HALF / 1000, ZTOP]];
@@ -163,6 +181,8 @@
     }
     return jobs[text];
   }
+  // the time from one line to the next at any spot (all lines run the same way): from the job clock
+  const apartOf = (job) => (job.segments.length > 1 ? job.segments[1].t0 - job.segments[0].t0 : 0);
   // the net dose on the cut at the glass, y in nm, from a field
   const cutOf = (field) => (y) => field.sample(0, y / 1000, 0);
   // hardened regions in the slab (any height): connected samples of 1 or more in one row of x
@@ -184,89 +204,190 @@
     }
     return count;
   }
+  // The lower chart: the seven lines written one after the other, gap seconds apart, at the glass. At every
+  // point each line adds its own net dose (optics.lineNetAt), and before it what was there fades
+  // (model.memoryAfter); a point hardens when the highest value it reaches is 1. The lowest such value between
+  // the two middle lines is what decides whether they stay apart. This is the rule of the field, worked out
+  // for this one pattern; the readout beside it comes from the field itself.
+  function lowestFor(power, speed, pitch) {
+    const ratio = model.lineRatio(power, speed, 0), q = model.lineQ(speed, 0), N = Math.ceil(2 * pitch), nets = [];   // a sample every 0.5 nm
+    for (let j = 0; j <= N; j++) {
+      const y = pitch * j / N / 1000, row = [];
+      for (let i = 0; i < LINES; i++) row.push(model.optics.lineNetAt(ratio, q, y - (i - (LINES - 1) / 2) * pitch / 1000, 0));
+      nets.push(row);
+    }
+    return function (gap) {
+      let low = Infinity;
+      for (let j = 0; j <= N; j++) {
+        let x = 0, peak = 0;
+        for (let i = 0; i < LINES; i++) { x = model.memoryAfter(x, gap) + nets[j][i]; if (x > peak) peak = x; }
+        if (peak < low) low = peak;
+      }
+      return low;
+    };
+  }
+  // the largest spacing at which neighbouring lines, gap seconds apart, still run together (between 50 and 1000 nm)
+  function mergeFor(power, speed, gap) {
+    const joined = (pitch) => lowestFor(power, speed, pitch)(gap) >= 1;
+    let lo = 50, hi = 1000;
+    if (!joined(lo)) return null;
+    if (joined(hi)) return hi;
+    for (let it = 0; it < 24; it++) { const mid = (lo + hi) / 2; if (joined(mid)) lo = mid; else hi = mid; }
+    return (lo + hi) / 2;
+  }
+  // the shortest time between two lines this job allows: the same job without a pause
+  const fastest = {};
+  function fastestFor(pitch, power, speed) {
+    const key = pitch + "/" + power + "/" + speed;
+    if (fastest[key] == null) {
+      const text = script().replace(/\n  if \$i > 0\n    Wait [^\n]*\n  end/, "");
+      fastest[key] = apartOf(PrintSim.plan(GWL.run(text).events, { objective: OBJECTIVE, resist: RESIST }));
+    }
+    return fastest[key];
+  }
   function state() {
-    const power = +powerIn.value, speed = +speedIn.value, pitch = +pitchIn.value;       // %, µm/s, nm
+    const power = +powerIn.value, speed = +speedIn.value, pitch = +pitchIn.value, pause = pauseOf();   // %, µm/s, nm, s
     const ratio = model.lineRatio(power, speed, 0);                                      // dose of one line ÷ the dose it needs
     const size = model.lineSize(power, speed, 0);                                        // { width, height } in µm, or null
     const one = (x, i) => model.optics.lineDoseAt(ratio, x / 1000 - (i - (LINES - 1) / 2) * pitch / 1000, 0);
     const sum = (n) => (x) => { let d = 0; for (let i = 0; i < n; i++) d += one(x, i); return d; };
     const alone = (x) => { let d = 0; for (let i = 0; i < LINES; i++) d = Math.max(d, one(x, i)); return d; };
     const all = sum(LINES);
-    const run = planned(script()), segs = run.job.segments;
+    const run = planned(script());
     const net = cutOf(run.field);
     const pieces = Plot.above(net, 1, -HALF, HALF, 3200);                               // on the cut at the glass
     const blocks = regions(run.field);                                                   // over all heights
     const above = Math.max(0, pieces.length - blocks);                                   // gaps open at the glass and closed above it
-    const apart = segs.length > 1 ? segs[1].t0 - segs[0].t0 : 0;                         // s: from one line to the next at any spot
-    return { power, speed, pitch, ratio, size, sum, alone, all, mid: all(pitch / 2), net, netMid: net(pitch / 2), pieces, above, blocks, run, apart };
+    const apart = apartOf(run.job);                                                      // s: from one line to the next at any spot
+    let low = Infinity;                                                                  // the lowest net dose between the two middle lines, from the field
+    for (let y = 0; y <= pitch; y += 1) low = Math.min(low, net(y));
+    const lowest = lowestFor(power, speed, pitch), curve = [];
+    for (let i = 0; i <= 150; i++) { const t = T0 * Math.pow(T1 / T0, i / 150); curve.push([t * 1000, lowest(t)]); }   // ms, and the lowest net dose
+    const wide = pieces.length === LINES ? pieces[Math.floor(LINES / 2)] : null;        // the middle line, when the seven are apart
+    return { power, speed, pitch, pause, ratio, size, sum, alone, all, mid: all(pitch / 2), net, low, pieces, above, blocks, run, apart,
+      left: model.memoryAfter(1, apart), lowest, curve, merge: mergeFor(power, speed, apart), fastest: fastestFor(pitch, power, speed),
+      middle: wide ? wide[1] - wide[0] : null };
   }
-  // what hardens after the first n lines: the field of the job up to the end of line n
-  function bandAfter(s, n) {
-    if (n >= LINES) return s.pieces;
-    if (n <= 0) return [];
+  // what hardens after the first n lines, and the net dose then: the field of the job up to the end of line n
+  function after(s, n) {
+    if (n >= LINES) return { bands: s.pieces, net: s.net };
+    if (n <= 0) return { bands: [], net: () => 0 };
     const field = PrintSim.field(s.run.job, { box: BOX, cells: CELLS });
     field.addUntil(s.run.job.segments[n - 1].t1, Infinity);
-    return Plot.above(cutOf(field), 1, -HALF, HALF, 1600);
+    const net = cutOf(field);
+    return { bands: Plot.above(net, 1, -HALF, HALF, 1600), net };
   }
   const nm = (v) => Math.round(v) + " nm";
-  const fix = (v) => (v >= 10 ? v.toFixed(1) : v.toFixed(2));
-  const micro = (seconds) => { const v = seconds * 1e6; return (v >= 10 ? Math.round(v) : v.toFixed(1)) + "\u00a0µs"; };
-  const forget = micro(model.floorTime);
+  // two decimals; a value just below 1 shows 0.99, never 1.00, because 1 is what hardens
+  const fix = (v) => (v >= 10 ? v.toFixed(1) : v < 1 && v.toFixed(2) === "1.00" ? "0.99" : v.toFixed(2));
+  const pct = (v) => (v >= 0.995 ? Math.round(v * 100) : v >= 0.1 ? Math.round(v * 100) : v >= 0.001 ? (v * 100).toFixed(1) : (v * 100).toFixed(2)) + "\u00a0%";
+  const clock = (t) => (t >= 1 ? (+t.toFixed(2)).toString() + "\u00a0s" : t >= 0.1 ? Math.round(t * 1000) + "\u00a0ms" : t >= 0.001 ? (t * 1000).toFixed(1) + "\u00a0ms" : Math.round(t * 1e6) + "\u00a0µs");
+  const pauseText = (p) => (p === 0 ? "none" : p >= 1 ? p + " s" : p >= 0.1 ? p + " s" : Math.round(p * 1000) + " ms");
   function verdict(s) {
     const n = s.pieces.length, wide = n ? s.pieces[Math.floor(n / 2)] : null;
-    const light = s.mid >= 1 ? " Halfway between two lines their light adds up to " + fix(s.mid) + " times the dose one line needs, yet nothing hardens there: the resist of the simulator has forgotten one line before the next one comes." : "";
+    const when = "written " + clock(s.apart) + " apart, " + pct(s.left) + " of one line's net dose is still there when the next one comes";
     if (!n) return "Nothing hardens: " + (s.size ? "the net dose stays below what the resist needs everywhere." :
-      "one line alone stays below the threshold, and in the simulator the doses of separate lines do not add up, however close they are." + light.replace(", yet nothing hardens there", ""));
+      "one line alone stays below the threshold, and the net doses of its neighbours do not lift it over" + (s.low > 0 ? " (" + when + ")." : "."));
     // open on the cut at the glass, closed above it
     if (n > 1 && s.above) return "Separate at the glass, joined above it" + (s.blocks === 1 ? " into one block" : "") + ". On the glass there are " + n + " pieces" +
       (wide ? "; the middle one is " + nm(wide[1] - wide[0]) + " wide." : ".");
-    if (n === 1) return "One solid block, " + ((wide[1] - wide[0]) / 1000).toFixed(2) + " µm wide: the lines overlap, because they are closer than one line is wide" +
-      (s.size ? " (" + nm(s.size.width * 1000) + ")." : ".");
-    if (n === LINES) return "Seven separate lines. The middle one is " + nm(wide[1] - wide[0]) + " wide" + (s.size ? ", like one line alone (" + nm(s.size.width * 1000) + ")." : ".") + light;
-    return n + " separate pieces: where lines overlap they run together.";
+    if (n === 1) {
+      const block = "One solid block, " + ((wide[1] - wide[0]) / 1000).toFixed(2) + " µm wide: ";
+      if (!s.size) return block + "each line alone stays below the threshold, but " + when + ", so their net doses add up and harden together.";
+      if (s.pitch < s.size.width * 1000) return block + "the lines overlap, because they are closer than one line is wide (" + nm(s.size.width * 1000) + ").";
+      return block + "each line alone is " + nm(s.size.width * 1000) + " wide and would leave a gap of " + nm(s.pitch - s.size.width * 1000) +
+        ", but " + when + ". So their net doses add up, and the gap hardens too.";
+    }
+    if (n === LINES) {
+      let text = "Seven separate lines. The middle one is " + nm(wide[1] - wide[0]) + " wide";
+      if (s.size) text += Math.round(wide[1] - wide[0]) > Math.round(s.size.width * 1000) + 2
+        ? ", wider than one line alone (" + nm(s.size.width * 1000) + "): the net doses of its neighbours add to its own."
+        : ", like one line alone (" + nm(s.size.width * 1000) + ").";
+      else text += ".";
+      if (s.mid >= 1) text += " Halfway between two lines their light adds up to " + fix(s.mid) + " times the dose one line needs, yet the gap stays soft: " +
+        (s.left > 0.9 ? "while light reaches the resist it loses dose at the floor rate, so the net doses of two lines add up to only " + fix(s.low) + " between them."
+          : "by the time the next line comes only " + pct(s.left) + " of the first line's net dose is left, and between them the resist keeps only " + fix(s.low) + ".");
+      else if (s.low > 0 && s.left < 0.9) text += " Between two lines the resist keeps " + fix(s.low) + " at least: by the time the next line comes only " + pct(s.left) + " of the first line's net dose is left.";
+      return text;
+    }
+    return n + " separate pieces: where the net doses of neighbouring lines reach 1 they run together.";
   }
 
-  // ---- the chart
+  // ---- the charts
   const plot = Plot.create("#chart", {
     x: { label: "Distance across the lines", short: "Across the lines", unit: "nm", min: -HALF, max: HALF },
     y: { label: "Dose, in units of the dose one line needs", short: "Dose ÷ need", min: 0, max: 2 },
   });
-  let s = state(), top = 2;
+  let s = state(), top = 2, topTime = 2;
   plot.band([], { name: "hardened", label: "hardens in the simulator", color: "white" })
       .curve(s.alone, { name: "alone", label: "light of each line alone", short: "alone", color: "polymer", width: 1.5, glow: false })
       .curve(s.all, { name: "sum", label: "light of all lines added", short: "sum", color: "dose", fill: true })
+      .curve(s.net, { name: "net", label: "net dose the resist keeps", short: "net", color: "teal", width: 1.5 })
       .hline(1, { name: "threshold", label: "threshold" })
       .marker(s.pitch / 2, s.mid, { name: "mid", label: "between two lines" });
+  // the time axis in milliseconds: 0.001 ms (a microsecond) to 3000 ms
+  const timePlot = Plot.create("#chart-time", {
+    x: { label: "Time from one line to the next", short: "Time between lines", unit: "ms", min: T0 * 1000, max: T1 * 1000, log: true },
+    y: { label: "Lowest net dose between two lines", short: "Lowest net dose", min: 0, max: 2 },
+  });
+  timePlot.band(T0 * 1000, s.fastest * 1000, { name: "fast", label: "faster than this job", short: "", color: "mute" })
+      .curve(s.curve, { name: "lowest", label: "lowest net dose between the two middle lines", short: "lowest net dose", color: "teal" })
+      .hline(1, { name: "threshold", label: "hardens" })
+      .vline(model.memoryTime * 1000, { name: "memory", label: "memory time (chosen)", short: "memory time" })
+      .marker(s.apart * 1000, s.lowest(s.apart), { name: "job", label: "this job" });
 
   function show(animate) {
     s = state();
     $("pitch-val").textContent = s.pitch + " nm";
     $("power-val").textContent = s.power + " %";
     $("speed-val").textContent = s.speed / 1000 + " mm/s";
+    $("pause-val").textContent = pauseText(s.pause);
     $("r-pv").textContent = fix((s.power * s.power / s.speed) / (START.power * START.power / START.speed));
     $("r-ratio").textContent = fix(s.ratio);
     $("r-width").textContent = s.size ? nm(s.size.width * 1000) + " wide" : "too little to harden";
+    $("r-apart").textContent = clock(s.apart);
+    $("r-left").textContent = pct(s.left);
     $("r-mid").textContent = fix(s.mid);
-    $("r-net").textContent = fix(s.netMid);
-    $("t-forget").textContent = forget;
-    $("k-forget").textContent = forget;
-    $("t-apart").textContent = (s.apart * 1000).toFixed(1) + "\u00a0ms";
-    $("t-wide").textContent = s.size ? nm(s.size.width * 1000) : "no line hardens";
+    $("r-net").textContent = fix(s.low);
+    // the text: the memory time and what is left after it, the time between the lines, the merge spacing, a long pause
+    const mem = clock(model.memoryTime);
+    $("t-mem").textContent = mem; $("k-mem").textContent = mem;
+    $("t-mem-left").textContent = pct(model.memoryAfter(1, model.memoryTime));
+    $("t-apart").textContent = clock(s.apart);
+    // lines too weak to harden alone: the spacing is where the middle lines join; the outer lines have fewer neighbours and join only closer
+    $("t-merge").textContent = s.merge == null ? "none: lines this weak do not harden even 50\u00a0nm apart" : nm(s.merge) + (s.size ? "" : " for the middle lines (the outer ones have fewer neighbours)");
+    $("t-merge").dataset.value = s.merge == null ? "" : s.merge;
+    if (s.size) { $("t-alone").innerHTML = 'although one line alone is only <span id="t-wide"></span> wide'; $("t-wide").textContent = nm(s.size.width * 1000); }
+    else $("t-alone").textContent = "although one line alone hardens nothing at all";
+    $("t-long").textContent = clock(PAUSES[PAUSES.length - 1]);
+    $("t-long-left").textContent = pct(model.memoryAfter(1, PAUSES[PAUSES.length - 1]));
+    $("t-fastest").textContent = clock(s.fastest);
     const text = verdict(s), result = $("r-result");
     result.textContent = text; result.dataset.pieces = s.pieces.length;     // pieces on the cut at the glass
     result.dataset.blocks = s.blocks; result.dataset.joinedAbove = s.above;  // pieces over all heights; gaps closed only above the glass
-    result.dataset.net = s.netMid;                                           // the net dose halfway between two lines, from the field
+    result.dataset.net = s.low;                                              // the lowest net dose between the two middle lines, from the field
+    result.dataset.apart = s.apart; result.dataset.curve = s.lowest(s.apart); // the time between two lines (job clock), and the lower chart there
     $("lab-link").href = labLink(script());
 
-    const part = s.sum(shown), peak = Math.max(s.ratio, s.all(0), s.mid);
+    const part = after(s, shown), light = s.sum(shown), peak = Math.max(s.ratio, s.all(0), s.mid, s.net(0), s.net(s.pitch / 2));
     const want = Math.max(2, Math.ceil(peak * 1.15));
     if (want !== top) { top = want; plot.domain({ y: [0, top] }, { animate: animate }); }
     plot.set("alone", s.alone, { animate: animate })
-        .set("sum", part, { animate: animate })
-        .set("hardened", bandAfter(s, shown), { animate: animate })
-        .set("mid", [s.pitch / 2, part(s.pitch / 2)], { animate: animate, hidden: shown < 5 });
-    plot.describe("The light across seven lines " + s.pitch + " nm apart, as dose in units of the dose one line needs, and the bands that harden in the simulator. One line alone reaches " +
-      fix(s.ratio) + "; halfway between two lines the light of all lines adds up to " + fix(s.mid) + ", and the resist keeps a net dose of " + fix(s.netMid) + " there. " + text);
+        .set("sum", light, { animate: animate })
+        .set("net", part.net, { animate: animate })
+        .set("hardened", part.bands, { animate: animate })
+        .set("mid", [s.pitch / 2, light(s.pitch / 2)], { animate: animate, hidden: shown < 5 });
+    plot.describe("The light across seven lines " + s.pitch + " nm apart, as dose in units of the dose one line needs, the net dose the resist keeps, and the bands that harden in the simulator. One line alone reaches " +
+      fix(s.ratio) + "; halfway between two lines the light of all lines adds up to " + fix(s.mid) + ", and between them the resist keeps a net dose of at least " + fix(s.low) + ". " + text);
+    const tall = Math.max(2, Math.ceil(s.lowest(T0) * 1.15));
+    if (tall !== topTime) { topTime = tall; timePlot.domain({ y: [0, topTime] }, { animate: animate }); }
+    timePlot.set("lowest", s.curve, { animate: animate })
+        .set("fast", [T0 * 1000, s.fastest * 1000], { animate: animate })
+        .set("job", [s.apart * 1000, s.lowest(s.apart)], { animate: animate, label: "this job, " + clock(s.apart) });
+    timePlot.describe("The lowest net dose between two of the seven lines, " + s.pitch + " nm apart at " + s.power + " % and " + s.speed / 1000 +
+      " mm/s, against the time from one line to the next, from a microsecond to three seconds: " + fix(s.lowest(T0)) + " at a microsecond, " +
+      fix(s.lowest(model.memoryTime)) + " at the memory time of " + mem + ", " + fix(s.lowest(T1)) + " at three seconds. 1 hardens. This job writes its lines " +
+      clock(s.apart) + " apart: " + fix(s.lowest(s.apart)) + ". It cannot write them closer in time than " + clock(s.fastest) + ".");
     name();
   }
 
@@ -276,7 +397,7 @@
     const stage = player && player.stage;
     if (!stage) return;
     const text = "Seven lines written side by side on glass, " + s.pitch + " nm apart, at " + s.power + " % laser power and " +
-      s.speed / 1000 + " mm/s. " + verdict(s);
+      s.speed / 1000 + " mm/s" + (s.pause > 0 ? ", with a pause of " + pauseText(s.pause) + " before every line but the first" : "") + ". " + verdict(s);
     if (name.last !== text || String(stage.canvas.getAttribute("aria-label") || "").indexOf(text) < 0) { name.last = text; stage.describe(text); }
   }
   function onTime(e) {
@@ -308,7 +429,7 @@
   if (root) box.insertBefore(root, box.firstChild);
   if (view) root.insertBefore(knobs, view.nextSibling);
 
-  [pitchIn, powerIn, speedIn].forEach(function (input) {
+  [pitchIn, powerIn, speedIn, pauseIn].forEach(function (input) {
     input.addEventListener("input", function () { shown = LINES; show(true); reload(); });
   });
   show(false);

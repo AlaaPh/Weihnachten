@@ -448,6 +448,20 @@
 
   // ---------------------------------------------------------------- calculators
   const MODEL_DOC = "assets/lab/MODEL.md";
+  // The memory of the simulator's resists (memory "fade", the default; MODEL.md, section 5.3), read from the simulator.
+  function memoryWords() {
+    return RES.map(function (k) { return fix(SIM.model({ resist: k }).memoryTime * 1000, 0) + " ms for " + SIM.resists[k].name; }).join(", ") +
+      ", a teaching value chosen inside the \"several hundreds of milliseconds\" over which E. H. Waller and G. von Freymann (2016) saw a line widen when its neighbour had been written shortly before, in other resists";
+  }
+  // The starting recipe of the first resist: where two of its lines, written one settling time apart, merge on the net dose,
+  // against one line and the summed dose (the merge is tested at the point halfway, which holds for such short pauses).
+  function recipeMerge() {
+    const r = SIM.resists[RES[0]], rec = r.recipe;
+    if (!rec) return "";
+    const m = SIM.model({ resist: RES[0] }), one = m.lineSize(rec.power, rec.speed), net = m.mergeSpacing(rec.power, rec.speed), sum = m.optics.mergeSpacing(m.lineRatio(rec.power, rec.speed));
+    return " (for the starting recipe of " + r.name + ", " + fix(rec.power, 0) + " % at " + fix(rec.speed, 0) + " µm/s, written " + fix(SIM.machine.galvoSettlingMs, 0) + " ms apart: " +
+      fix(net * 1000, 0) + " nm, against " + fix(one.width * 1000, 0) + " nm for one line and " + fix(sum * 1000, 0) + " nm on the summed dose)";
+  }
   const fmtLen = function (um) { // a length given in micrometres
     if (!isFinite(um)) return "–";
     const a = Math.abs(um);
@@ -537,6 +551,8 @@
       };
     },
   });
+  // the length of the squared focus over its width, as module 14 computes it (63×, IP-Dip: the simulator's diffraction focus)
+  const AXIAL = SIM ? (function () { const f = SIM.model({}).optics.fwhm.squared; return (f.axial / f.lateral).toFixed(1); })() : "2.7";
   CALCS.push({
     id: "resolution", title: "2. Resolution: how close two lines can be",
     label: "formula of course module 14 · Fischer and Wegener, Laser Photonics Rev. 7, 22 (2013), as listed on the home page",
@@ -546,8 +562,8 @@
       { id: "r-wl", label: "Wavelength λ", unit: "nm", min: 200, max: 2000, step: 1 },
       { id: "r-na", label: "Numerical aperture NA", min: 0.1, max: 1.6, step: 0.01 },
     ].concat(SIM ? [{ id: "r-rho", label: "Simulator only: dose ÷ threshold of each line, ρ", min: 0.51, max: 20, step: 0.01 }] : []),
-    assume: "<b>Assumptions.</b> Resolution is the smallest distance at which two lines stay separate; it is not the width of one line, which can be far smaller near the threshold (feature size). The formula assumes that the resist adds the light of both exposures, so that this distance stays limited by diffraction. Along the optical axis the distance is larger: module 14 gives about 2.5 times more at 780 nm and NA 1.4, and this page has no formula for other values. " +
-      (SIM ? "The simulator's rows are a different thing. The first is where the summed dose of two equal lines of dose ρ reaches the threshold halfway between them, in its diffraction focus (checked for the reference objective up to ρ = 20): what a resist that adds the light of both lines would do. The second is the width of one such line. With its default memory the simulator's resist forgets one line before the next is written (lines are milliseconds apart), so there two lines stay separate whenever they do not touch, down to about that width. That is a teaching rule, not a measurement (MODEL.md, sections 5.3 and 6)." : ""),
+    assume: "<b>Assumptions.</b> Resolution is the smallest distance at which two lines stay separate; it is not the width of one line, which can be far smaller near the threshold (feature size). The formula assumes that the resist adds the light of both exposures, so that this distance stays limited by diffraction. Along the optical axis the distance is larger: module 14 gives about " + AXIAL + " times more at 780 nm and NA 1.4, and this page has no formula for other values. " +
+      (SIM ? "The simulator's rows are a different thing. The first is where the summed dose of two equal lines of dose ρ reaches the threshold halfway between them, in its diffraction focus (checked for the reference objective up to ρ = 20): what a resist that adds the light of both lines would do. The second is the width of one such line. The simulator's resist keeps a net dose that fades between exposures with a chosen memory time (" + memoryWords() + "). So two lines written milliseconds apart add almost all of their net doses and merge while there is still room between them, though closer than on the summed dose" + recipeMerge() + "; two lines written seconds apart add almost nothing and stay separate down to about the width of one line. That is a teaching rule, not a measurement (" + MODEL_DOC + ", sections 5.3 and 6)." : ""),
     compute: function (v) {
       const wl = +v["r-wl"], na = +v["r-na"];
       const out = [
@@ -592,7 +608,7 @@
       { id: "d-power", label: "Laser power", unit: "% of the reference power", min: 0.1, max: 200, step: 0.1 },
       { id: "d-speed", label: "Scan speed", unit: "µm/s", min: 1, max: 10000000, step: 1 },
     ],
-    assume: "<b>Assumptions.</b> The two-photon dose of a pass is power² × its exposure time, and the resist hardens where the dose reaches what it needs. In the simulator the dose a pass needs grows with its exposure time (while a slow line is written, fresh inhibitor flows in), which gives the floor power. More exactly, the simulator's resist keeps a net dose: light raises it, and the inflowing inhibitor lowers it at the rate the floor power sets. For one line on its own this gives exactly the threshold of this calculator, and the line width and height shown are those of one line on its own. Two exposures add only if the second follows the first within about the floor time (" + RES.map(function (k) { return fix(SIM.model({ resist: k }).floorTime * 1e6, 0) + " µs for " + SIM.resists[k].name; }).join(", ") + "); separate lines, written milliseconds apart, do not. How fast a real resist forgets is not known to this site: the floor time is a consequence of teaching values (" + MODEL_DOC + ", section 5.3). The threshold, floor and damage powers of the presets are teaching values, not measurements; the origin of each is listed under the results, as the simulator states it. The damage limit is a teaching rule: a limit on the power of a single pass. <b>Where P² / v stops holding:</b> in real resists the rule holds over a limited range only (the Schwarzschild effect: L. Yang et al., Adv. Opt. Mater. 7, 1901040 (2019)). The simulator's law for this is simple and has a teaching value in it, so it adds a note when a speed is more than ten times away from the reference speed; so does this page. Compare the two last rows of the results: where they differ, P² / v no longer describes the model either.",
+    assume: "<b>Assumptions.</b> The two-photon dose of a pass is power² × its exposure time, and the resist hardens where the dose reaches what it needs. In the simulator the dose a pass needs grows with its exposure time (while a slow line is written, fresh inhibitor flows in), which gives the floor power. More exactly, the simulator's resist keeps a net dose: light raises it, and the inflowing inhibitor lowers it at the rate the floor power sets. For one line on its own this gives exactly the threshold of this calculator, and the line width and height shown are those of one line on its own. Between exposures the net dose fades with the memory time of the resist (" + memoryWords() + "), so lines written milliseconds apart add almost all of their net doses, lines written a second apart only a few percent. Left out: the rise of the real effect within a few milliseconds, and its reach of several micrometres (diffusion) (" + MODEL_DOC + ", section 5.3). The threshold, floor and damage powers of the presets are teaching values, not measurements; the origin of each is listed under the results, as the simulator states it. The damage limit is a teaching rule: a limit on the power of a single pass. <b>Where P² / v stops holding:</b> in real resists the rule holds over a limited range only (the Schwarzschild effect: L. Yang et al., Adv. Opt. Mater. 7, 1901040 (2019)). The simulator's law for this is simple and has a teaching value in it, so it adds a note when a speed is more than ten times away from the reference speed; so does this page. Compare the two last rows of the results: where they differ, P² / v no longer describes the model either.",
     compute: function (v) {
       const m = SIM.model({ objective: v["d-obj"], resist: v["d-res"] });
       const P = +v["d-power"], sp = +v["d-speed"], w = m.window(sp), w2 = m.window(2 * sp), ratio = m.lineRatio(P, sp), size = ratio > 1 ? m.lineSize(P, sp) : null;

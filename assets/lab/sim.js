@@ -305,8 +305,26 @@
         envRow[i] = tail;
       }
     }
+    // The same on the axis (r = 0): the largest P anywhere at that height, without filling the row. Exactly
+    // envRow[0]: a Catmull-Rom value is at most 1.125 times the larger of its two middle nodes (the outer
+    // weights are negative, P is not), and those nodes are at most the outer envelope T.Pout of their
+    // rows, which only falls outwards; so the search stops where that bound drops below the best value.
+    // lineSize asks for it at every height step of the height of a line (the review of 1.2: 0.06 ms a size).
+    function axialEnvelope(zh) {
+      var y = zh / h, j = y | 0;
+      if (j > N - 3) return 0;
+      var fy = y - j, jm = j ? j - 1 : 1, r0 = jm * N, r1 = j * N, r2 = r1 + N, r3 = r2 + N, E = T.Pout;
+      var best = Math.max(E[r1 + N - 2], E[r2 + N - 2]);
+      for (var i = 0; i <= N - 3; i++) {
+        if (1.125 * (E[r1 + i] > E[r2 + i] ? E[r1 + i] : E[r2 + i]) <= best) break;
+        var v = catmull(TP[r0 + i], TP[r1 + i], TP[r2 + i], TP[r3 + i], fy);
+        if (v > best) best = v;
+      }
+      return best;
+    }
     function pointEnvelope(r, z) {
       var zh = (z < 0 ? -z : z) * kz;
+      if (r === 0 && zh !== envZ) return axialEnvelope(zh);
       if (zh !== envZ) fillEnv(zh);
       var x = (r < 0 ? -r : r) * ks / h, i = x | 0;
       if (i >= N - 1) return 0;
@@ -445,6 +463,7 @@
       note: "The resist for the finest structures, made for the 63× objective. Its index matches oil and glass.",
       n: 1.52, objective: "63x",
       thresholdPercent: 35, referenceSpeed: 10000, floorPercent: 18,
+      memoryMs: 300,            // TEACHING VALUE, chosen: the time in which the net dose fades between exposures (MODEL.md, section 5.3)
       damagePercent: 85, damageExponent: 0,
       shrink: 0.07,
       recipe: { power: 40, speed: 10000, slicing: 0.3, hatching: 0.2 },
@@ -453,6 +472,7 @@
         thresholdPercent: "teaching value: the threshold of the gauge in course module 4 (35 %), placed at the scan speed of the EPFL starting recipe",
         referenceSpeed: "data/gwl.json: starting values for 63x with IP-Dip are LaserPower 40, ScanSpeed 10000 (EPFL CMi, Cornell CNF)",
         floorPercent: "teaching value between two real values: a job hardens a marker voxel in IP-Dip at LaserPower 20 in 250 ms, so the floor is below 20 %; one group measured a threshold of 13.6 mW (20 % of 68 mW; 27 % of 50 mW) at 100 µm/s, where the model now gives 9.1 mW (both in data/gwl.json)",
+        memoryMs: "teaching value, chosen: 300 ms lies inside the 'several hundreds of milliseconds' of one measurement. Waller and von Freymann, Polymers 8, 297 (2016), data/facts.json, measured how a line written earlier widens a line written next to it later: 'we notice a quick rise to a maximum value within a few milliseconds (Figure 2b) and a slow decay within several hundreds of milliseconds' (their set-up; their resists include IP-L and IP-G, not IP-Dip or IP-S). The rise within a few milliseconds and the spread over micrometres (diffusion) are left out of the model. No measured memory time of IP-Dip is in this repository",
         damagePercent: "teaching value: the damage limit of the gauge in course module 4 (85 %); published jobs print at up to 75 % at this speed (data/gwl.json)",
         damageExponent: "0: a teaching rule, the damage power does not depend on speed or exposure time. No data in this repository supports a dependence",
         shrink: "teaching value, a little below the about 10 % that course module 13 reports for IP-Dip from the papers collected for the course (Frenzel et al. 2021); display only",
@@ -464,6 +484,7 @@
       note: "The resist for larger, smooth parts, made for the 25× objective.",
       n: 1.48, objective: "25x",
       thresholdPercent: 50, referenceSpeed: 50000, floorPercent: 26,
+      memoryMs: 300,            // TEACHING VALUE, chosen, the same as for IP-Dip (MODEL.md, section 5.3)
       damagePercent: 120, damageExponent: 0,
       shrink: 0.07,
       recipe: { power: 70, speed: 50000, slicing: 1, hatching: 0.5 },
@@ -472,6 +493,7 @@
         thresholdPercent: "teaching value, chosen so that the EPFL starting recipe (LaserPower 70 at ScanSpeed 50000) gives a line with twice the threshold dose",
         referenceSpeed: "data/gwl.json: starting values for 25x with IP-S are LaserPower 70, ScanSpeed 50000 (EPFL CMi, Cornell CNF)",
         floorPercent: "teaching value: the same share of the threshold power as for IP-Dip (about half). The only real value that bounds it: a job hardens a marker voxel in IP-S at LaserPower 40 in 500 ms (data/gwl.json), so the floor is below 40 %",
+        memoryMs: "teaching value, chosen: the same 300 ms as for IP-Dip, inside the 'several hundreds of milliseconds' of one measurement. Waller and von Freymann, Polymers 8, 297 (2016), data/facts.json, measured how a line written earlier widens a line written next to it later: 'we notice a quick rise to a maximum value within a few milliseconds (Figure 2b) and a slow decay within several hundreds of milliseconds' (their set-up; their resists include IP-L and IP-G, not IP-Dip or IP-S). The rise within a few milliseconds and the spread over micrometres (diffusion) are left out of the model. No measured memory time of IP-S is in this repository",
         damagePercent: "teaching value, set above 100 % because a published job prints IP-S at 100 % and 60000 µm/s (data/gwl.json, Christ et al. 2025)",
         damageExponent: "0: a teaching rule, the damage power does not depend on speed or exposure time. No data in this repository supports a dependence",
         shrink: "teaching value, the same as for IP-Dip; course module 13 reports about 10 % for IP-Dip; shrinkage changes with the dose; display only",
@@ -590,13 +612,17 @@
 
   /**
    * The constants of one combination of objective, resist and machine.
-   * opts = { objective, resist, referencePowerMw, wavelength, n, memory }
-   * memory: "recover" (the default: between exposures the net dose falls at the floor rate) or
-   * "keep" (the net dose of every pass is kept for ever); MODEL.md, section 5.3.
+   * opts = { objective, resist, referencePowerMw, wavelength, n, memory, memoryMs }
+   * memory: what happens to the net dose between exposures (MODEL.md, section 5.3):
+   *   "fade" (the default): it fades exponentially with the memory time of the resist
+   *     (resist.memoryMs, 300 ms, a teaching value; memoryMs overrides it);
+   *   "recover": it falls at the floor rate (the resist forgets a pass within about 58 µs);
+   *   "keep": the net dose of every pass is kept for ever.
+   * While a point is exposed the net dose follows the same rule in all three.
    */
   function model(o) {
     o = o || {};
-    var memory = o.memory === "keep" ? "keep" : "recover";
+    var memory = o.memory === "keep" || o.memory === "recover" ? o.memory : "fade";
     var obj = pick(objectives, o.objective, "63x"), res = pick(resists, o.resist, "ip-dip");
     var refMw = pos(o.referencePowerMw, machine.referencePowerMw);
     var wl = pos(o.wavelength, machine.wavelength);
@@ -632,6 +658,10 @@
     /** the power in mW at which a pass of the exposure time tau just hardens */
     function thresholdMw(tau) { return tau > 0 ? Math.sqrt((burn + floorRate * tau) / (k * tau)) : Infinity; }
     var floorTime = floorRate > 0 ? burn / floorRate : Infinity;
+    // the memory time (s): with memory "fade" the net dose falls by the factor e^(-gap / memoryTime)
+    // between exposures. A teaching value of the resist (resist.memoryMs and its source); none: Infinity
+    // (an explicit memoryMs: Infinity is accepted and gives "keep"'s numbers; 0, a negative value or no number: the resist's)
+    var memoryTime = (o.memoryMs === Infinity ? Infinity : pos(o.memoryMs, res.memoryMs === Infinity ? Infinity : pos(res.memoryMs, Infinity))) / 1000;
     /** exposure time of a line over the floor time (0 without a floor) */
     function qOf(tau) { return floorRate > 0 ? tau / floorTime : 0; }
     return {
@@ -641,8 +671,16 @@
       // reciprocity failure: needed dose = burnDose + floorRate x tau; nothing hardens below floorMw
       burnDose: burn, floorRate: floorRate, floorMw: floorMw, floorPercent: floorMw / refMw * 100, intensityK: k,
       // the exposure time beyond which exposing longer changes little: there the two parts are equal.
-      // It is also the time in which the resist forgets one burn dose (section 5.3).
+      // With memory "recover" it is also the time in which the resist forgets one burn dose (section 5.3).
       floorTime: floorTime, memory: memory,
+      // with memory "fade": the time in which the net dose falls to 1 / e between exposures (s; section 5.3)
+      memoryTime: memoryTime,
+      /** the net dose x (in burn doses) that is left after a pause of gap seconds without light (section 5.3) */
+      memoryAfter: function (x, gap) {
+        if (!(gap > 0) || !(x > 0) || memory === "keep" || !(floorRate > 0)) return x > 0 ? x : 0;
+        if (memory === "fade") return x * Math.exp(-gap / memoryTime);
+        return Math.max(0, x - gap / floorTime);
+      },
       damageMwAtRef: dmgMw, damageExponent: dmgExp, slopeTable: table,
       ratioAt: ratioAt, thresholdMw: thresholdMw,
       /** dose ratio of a long line written at power (percent) and speed (µm/s), climbing at slopeDeg */
@@ -670,19 +708,38 @@
       /** the hardened cross-section of one isolated level line: the contour of its net dose (section 5.3) */
       lineSize: function (percent, speed, slopeDeg) { return op.lineSize(this.lineRatio(percent, speed, slopeDeg), this.lineQ(speed, slopeDeg)); },
       /**
-       * Two equal parallel level lines in one plane, written one after the other (at least the galvo
-       * settling time apart): the largest spacing at which they still harden into one. With memory
-       * "recover" the first line's net dose is forgotten before the second comes, so they join only
-       * where they touch (the width of one line); with "keep" their net doses add (section 6).
+       * Two equal parallel level lines in one plane, written one after the other, the windows of the
+       * two lines at a point between them gap seconds apart (default: the galvo settling time of the
+       * machine, the shortest pause between two lines): the largest spacing at which they still harden
+       * into one. At a point between them the first line alone gives the net dose n1, the second n2;
+       * when the second comes, memoryAfter(n1, gap) is left of the first, so the point reaches
+       * max(n1, memoryAfter(n1, gap) + n2). They join where that is 1 or more at every point between
+       * the two line centres (with "fade" and a long pause the weakest point lies nearer the first,
+       * more faded line, not halfway; module 11 tests the same way). "fade": n1 e^(-gap / memoryTime) is left; "keep": n1;
+       * "recover": n1 - gap / floorTime, nothing after 2 ms, so they join only where they touch (the
+       * width of one line). Lines too weak to harden alone (no width) count as one when what hardens
+       * between them is one unbroken piece. Section 6.
        */
-      mergeSpacing: function (percent, speed) {
-        var r = this.lineRatio(percent, speed), q = this.lineQ(speed);
-        if (memory !== "keep") { var one = op.lineSize(r, q); return one ? one.width : 0; }
-        if (!(2 * (r * (1 + q) - q) >= 1)) return 0;
-        var lo = 0, hi = 0.005, end = op.tableExtent.r;
-        while (2 * op.lineNetAt(r, q, hi, 0) >= 1) { lo = hi; hi += 0.005; if (hi > end) return 2 * end; }
-        for (var it = 0; it < 48; it++) { var mid = (lo + hi) / 2; if (2 * op.lineNetAt(r, q, mid, 0) >= 1) lo = mid; else hi = mid; }
-        return lo + hi;
+      mergeSpacing: function (percent, speed, gap) {
+        var r = this.lineRatio(percent, speed), q = this.lineQ(speed), self = this;
+        var g = gap === undefined ? machine.galvoSettlingMs / 1000 : gap, one = op.lineSize(r, q), w = one ? one.width : 0;
+        // one piece: the points between the line centres (d apart; a sample every 0.25 nm, at least 64) that
+        // harden form one unbroken stretch. Lines that harden alone: every point between them hardens.
+        // Lines too weak to harden alone: something hardens, in one stretch (outside the centres both fall off)
+        function joined(d) {
+          var N = Math.max(64, Math.ceil(d / 0.00025)), state = 0;   // 0 none yet, 1 in a stretch, 2 after it
+          for (var j = 0; j <= N; j++) {
+            var y = d * j / N, n1 = op.lineNetAt(r, q, y, 0), n2 = op.lineNetAt(r, q, d - y, 0);
+            var hard = n1 >= 1 || self.memoryAfter(n1, g) + n2 >= 1;
+            if (hard) { if (state === 2) return false; state = 1; } else if (state === 1) state = 2;
+          }
+          return state > 0;
+        }
+        if (!joined(w + 2e-9)) return w;                      // they join only where they touch
+        var lo = w, hi = lo + 0.01, end = 2 * op.tableExtent.r;
+        while (joined(hi)) { lo = hi; hi += 0.01; if (hi > end) return end; }
+        for (var it = 0; it < 40; it++) { var mid = (lo + hi) / 2; if (joined(mid)) lo = mid; else hi = mid; }
+        return (lo + hi) / 2;
       },
       damageMw: damageMw, slope: g
     };
@@ -725,7 +782,12 @@
     var w0 = op.gauss.w0, zR = op.gauss.zR;
     var refMw = M.referencePowerMw, tau0 = M.tau0, table = M.slopeTable;
     var kI = M.intensityK, burn = M.burnDose, floorRate = M.floorRate, floorPc = M.floorPercent, floorTime = M.floorTime;
-    var keep = M.memory === "keep", fb = floorRate > 0 ? 1 / floorTime : 0;   // burn doses forgotten per second
+    // fb: burn doses taken away per second by the inflow of inhibitor (the floor rate). Between exposures,
+    // memory "fade" lets the net dose fall by e^(-gap / memoryTime), "recover" at the floor rate, "keep" not at all.
+    // Without a floor nothing is forgotten in any memory: the net dose is then the dose.
+    var fb = floorRate > 0 ? 1 / floorTime : 0, memTime = M.memoryTime;
+    // (a resist without a memory time keeps its net dose for ever under "fade": that is "keep")
+    var keep = M.memory === "keep" || !(fb > 0) || (M.memory === "fade" && !isFinite(memTime)), fade = !keep && M.memory === "fade";
     // Most lines of a job have the same dose; on a curve the ratio of one helix differs only by
     // rounding (1e-16), so lines are matched to 12 significant digits and the first one's size is
     // used for all of them (the sizes then differ by less than 1e-12 µm).
@@ -796,7 +858,11 @@
         if (keep) { if (gain > 0) x += gain; }
         else {
           var ta = st > tl ? st : tl;
-          if (ta > tl && tl > -Infinity && fb > 0) { x -= fb * (ta - tl); if (x < 0) x = 0; }
+          if (fade && gain <= 0) continue;                // light at or below the floor rate: darkness for "fade"
+          if (ta > tl && tl > -Infinity && x > 0) {
+            if (fade) x *= Math.exp(-(ta - tl) / memTime);
+            else { x -= fb * (ta - tl); if (x < 0) x = 0; }
+          }
           x += gain; if (x < 0) x = 0;
           tl = ta + dt;
         }
@@ -987,12 +1053,12 @@
     // A rough number: it only tells a dense pattern from a sparse one.
     var jobVolume = (x1 - x0 + 4 * w0) * (y1 - y0 + 4 * w0) * (z1 - Math.max(z0 - 4 * zR, Math.min(z0, 0)) + 4 * zR);
     var meanDose = doseVolume * op.pointVolume / op.lEff / jobVolume;
-    // The same for the net dose (the light above the floor, section 5.3). Only with memory "keep" do the
-    // net doses of separate lines add; with "recover" the resist forgets them between lines, so a dense
-    // pattern does not help a weak line and the hint is not given.
+    // The same for the net dose (the light above the floor, section 5.3). With memory "fade" (over a
+    // fraction of a second) and "keep" the net doses of neighbouring lines add; with "recover" the resist
+    // forgets them between lines, so a dense pattern does not help a weak line and the hint is not given.
     var meanNet = netVolume * op.pointVolume / op.lEff / jobVolume;
-    var dense = keep && meanNet > 0.1;
-    var forget = fmt(floorTime * 1e6, 0) + " µs";
+    var adds = keep || fade, dense = adds && meanNet > 0.1;
+    var forget = fmt(floorTime * 1e6, 0) + " µs", fades = fade ? fmtTime(memTime) : "";
 
     /* ---- findings: what a tutor would point at, most serious first ---- */
     function find(level, tally, message, hint) {
@@ -1021,7 +1087,7 @@
       find(all && !dense ? "error" : "warning", under,
         (all ? "Every exposure is" : plural(under.n, "exposure") + " of " + nExp + (under.n === 1 ? " is" : " are")) + " below the threshold" + where(under) + ": the first gets " +
         fmt(uf.ratio) + " × the threshold dose. On its own such a line stays liquid and will wash away in the developer" +
-        (keep ? (dense ? "; it hardens only where neighbours add enough net dose (here the lines are close: the developed view shows whether they harden together)." :
+        (adds ? (dense ? "; it hardens only where neighbours add enough net dose (here the lines are close: the developed view shows whether they harden together)." :
           all ? "." : "; it hardens only where neighbours add enough net dose.") :
           ". Separate lines do not add up here: the resist forgets the light of a pass within about " + forget + " (MODEL.md, section 5.3)."), need);
     }
@@ -1043,6 +1109,8 @@
         (keep ? "" : ", all within " + (span < 1e-3 ? fmt(span * 1e6, 0) + " µs" : fmtTime(span))) + ". Each alone gets too little dose (the first " +
         fmt(worst.first) + " × the threshold dose), but together they reach " + fmt(worst.peak) + " × the net dose needed and harden there: " +
         (keep ? "in this model the resist keeps the net dose of every pass (the part of its light above the floor) and never forgets it (memory \"keep\", MODEL.md, section 5.3)." :
+          fade ? "the resist keeps the net dose of every pass (the part of its light above the floor), and between exposures it fades with a memory time of " + fades +
+            " (a teaching value, chosen inside the several hundred milliseconds of one measurement), so exposures that follow each other within a fraction of a second add up (MODEL.md, section 5.3)." :
           "the resist keeps a net dose and forgets it at the floor rate (all of the dose needed to harden in about " + forget + "), so exposures that follow each other that closely add up (MODEL.md, section 5.3)."),
         "To harden a spot, give it one exposure above the threshold rather than counting on repeated weak passes.");
     }
@@ -1082,7 +1150,7 @@
       // not in the contract, but useful to the player and the page:
       writeTime: writeTime,
       counts: { ok: nOk, under: nUnder, over: nOver },
-      meanDose: nExp ? meanDose : 0, meanNet: nExp ? meanNet : 0, memory: M.memory,
+      meanDose: nExp ? meanDose : 0, meanNet: nExp ? meanNet : 0, memory: M.memory, memoryTime: M.memoryTime,
       ratios: { min: nExp ? minRatio : 0, max: maxRatio },
       lowest: nOk + nOver > 0 ? lowest : null,
       fieldBox: [[x0 - mx, y0 - mx, bz0], [x1 + mx, y1 + mx, Math.max(z1 + mz, bz0 + 2 * mz)]],
@@ -1151,7 +1219,7 @@
    * The net dose on a grid (MODEL.md, sections 5.3 and 8): at every sample the highest net dose it has
    * reached so far, over the dose needed to harden (the burn dose); 1 or more means hardened.
    * opts = { box, cells: [nx, ny, nz] } or { box, maxCells }; also cut (0.01), substrateZ (0, or null),
-   * zStretch (1.5), memory ("recover" | "keep"; default that of the job's model).
+   * zStretch (1.5), memory ("fade" | "recover" | "keep"; default that of the job's model).
    * data[i + nx * (j + ny * k)] is the value at x = box[0][0] + i * cell[0], y = ..., z = ...:
    * the first and the last sample lie on the box, exactly what Stage3D.isosurface expects.
    */
@@ -1159,10 +1227,13 @@
     o = o || {};
     var M = job.model || model({ objective: job.objective, resist: job.resist });
     var op = M.optics, tau0 = M.tau0;
-    var memory = o.memory === "keep" || o.memory === "recover" ? o.memory : M.memory === "keep" ? "keep" : "recover", keep = memory === "keep";
-    // fb: burn doses forgotten per second (the floor rate); rateK: the centre rate of a focus of power
-    // P is rateK P² burn doses per second (section 5.3)
-    var fb = M.floorRate > 0 ? 1 / M.floorTime : 0, rateK = M.dotK;
+    var memory = o.memory === "fade" || o.memory === "keep" || o.memory === "recover" ? o.memory : M.memory === "keep" || M.memory === "recover" ? M.memory : "fade";
+    // fb: burn doses taken away per second by the inflow of inhibitor (the floor rate); rateK: the centre
+    // rate of a focus of power P is rateK P² burn doses per second (section 5.3). Between exposures the
+    // net dose fades by e^(-gap / memoryTime) ("fade"), falls at the floor rate ("recover") or stays
+    // ("keep"). Without a floor nothing is forgotten: the net dose is the dose.
+    var fb = M.floorRate > 0 ? 1 / M.floorTime : 0, rateK = M.dotK, memTime = M.memoryTime;
+    var keep = memory === "keep" || !(fb > 0) || (memory === "fade" && !isFinite(memTime)), fade = !keep && memory === "fade", invMem = fade ? 1 / memTime : 0;
     // w0 and zR of the Gaussian approximation serve only as length scales for the steps below
     var w0 = op.gauss.w0, zR = op.gauss.zR;
     var src = o.box || job.fieldBox || job.bounds;
@@ -1175,7 +1246,7 @@
     // The state of the resist at every sample (section 5.3): X the net dose now (burn doses; double
     // precision, so that a pass added in hundreds of slices sums to what it gives at once), tLast the
     // job time (s) X refers to, lastOp the exposure that touched it last (number + 1). With memory
-    // "keep" nothing is forgotten and the peak is the net dose itself: X alone is enough.
+    // "keep" (or without a floor) nothing is forgotten and the peak is the net dose itself: X alone is enough.
     var X = new Float64Array(nCells), tLast = keep ? null : new Float64Array(nCells), lastOp = keep ? null : new Int32Array(nCells);
     if (!keep) tLast.fill(-Infinity);
     // For rows of resting exposures (climbing and short lines) the highest rate of the line at a sample
@@ -1205,20 +1276,26 @@
     // One window of light at the sample c: the dose dD (burn doses) arrives at the constant rate a
     // (burn doses per second), so it lasts dD / a, from the time start on. tc: within one run, a window
     // that begins less than tc after the last one at this sample follows on without a pause (the
-    // corner rule of section 5.3). The net dose falls at the floor rate before the window, and changes
-    // at the rate a - floor rate during it, never below 0.
+    // corner rule of section 5.3). Before the window the net dose fades (e^(-gap / memoryTime), "fade") or
+    // falls at the floor rate ("recover"); during it it changes at the rate a - floor rate, never below 0.
     function hit(c, dD, a, start, tc) {
       var dt = dD / a, x;
       if (keep) { x = dD - fb * dt; if (x > 0) { X[c] += x; data[c] = X[c]; } return; }
       x = X[c];
-      if (a <= fb && x === 0) return;                      // nothing there, and this light cannot add any
+      // light at or below the floor rate adds nothing. With "recover" it slows the forgetting (the net dose
+      // falls at the floor rate minus the light); with "fade" such a window counts as darkness, so weak light
+      // never takes a net dose away faster than darkness does (section 5.3)
+      if (a <= fb && (fade || x === 0)) return;
       var tl = tLast[c], ta;
       if (lastOp[c] === opId) ta = tl;                     // the same exposure: its parts follow on
       else {
         ta = start > tl ? start : tl;                      // windows of one sample never overlap
         if (tl > opRun && ta - tl < tc) ta = tl;
       }
-      if (ta > tl && fb > 0) { x -= fb * (ta - tl); if (x < 0) x = 0; }
+      if (ta > tl && x > 0) {
+        if (fade) x *= Math.exp((tl - ta) * invMem);
+        else { x -= fb * (ta - tl); if (x < 0) x = 0; }
+      }
       x += dD - fb * dt;
       if (x < 0) x = 0;
       X[c] = x; tLast[c] = ta + dt; lastOp[c] = opId;
@@ -1229,8 +1306,16 @@
     // The tables of the focus (section 2) and rows of them at one height: rowL, rowP hold Lt and P at
     // r^ = (i - 1) h (index 0 mirrors index 2), rowE the outer envelope of P (the largest P at that
     // distance or further out), rowW 2 / w_x for the ends of a line (below).
+    // The rows at one height and level are the same for every pass that asks for them (the layers of
+    // the lines of one plane, the steps of posts at the same heights), so they are remembered in
+    // ROW_SLOTS slots, found by a hash of the exact key (height, level, kind); a slot that is asked for
+    // another key is filled again. The rows are a pure function of the key: remembering them changes no
+    // number. Kinds: ROW_LINE (stampLine: L, P, E and W), ROW_STEP (a step of a line in stampDot: P,
+    // and L only to find how far out the line reaches), ROW_POINT (a point exposure: P).
     var tab = op._tab, T = tab.T, TN = T.N, th = T.h, ks = tab.ks, kz = tab.kz, lEff = op.lEff;
-    var rowL = new Float64Array(TN + 8), rowP = new Float64Array(TN + 8), rowE = new Float64Array(TN + 8), rowW = new Float64Array(TN + 8);
+    var ROW_LINE = 0, ROW_STEP = 1, ROW_POINT = 2, ROW_SLOTS = 1024, rowSlots = new Array(ROW_SLOTS);
+    var hashF = new Float64Array(2), hashI = new Int32Array(hashF.buffer);
+    var rowL, rowP, rowE, rowW, rowSet = null;
     // the radial outer envelope of P at the scaled place (r^, z^): bilinear in the table of envelopes
     function envAt(rh, zh) {
       var x = rh / th, y = zh / th, i = x | 0, j = y | 0;
@@ -1239,12 +1324,30 @@
       return (E[b] + (E[b + 1] - E[b]) * fx) * (1 - fy) + (E[b + TN] + (E[b + TN + 1] - E[b + TN]) * fx) * fy;
     }
     var wMax = 2 * (op.tableExtent.r + op.tableExtent.z);
-    // Fill the rows at the scaled height zh out to where level is reached (line: Lt, point: P).
-    // Returns the last grid index i (r^ = i h) at which it is reached, or -1 if nowhere.
-    function rowsAt(zh, level, point) {
+    // The rows at the scaled height zh out to where level is reached (ROW_LINE and ROW_STEP: Lt,
+    // ROW_POINT: P), from the slot of their key or filled now. Sets rowL ... rowW and rowSet (rowSet.wTop:
+    // the widest w_x of the rows once stampLine has worked it out, else -1). Returns the last grid index
+    // i (r^ = i h) at which level is reached, or -1 if nowhere.
+    function rowsAt(zh, level, kind) {
+      hashF[0] = zh; hashF[1] = level;
+      var h = (Math.imul(hashI[0] ^ hashI[1], 0x9E3779B1) ^ Math.imul(hashI[2] ^ hashI[3], 0x85EBCA6B) ^ Math.imul(kind + 1, 0x27D4EB2D)) >>> 0;
+      h = (h ^ (h >>> 15)) & (ROW_SLOTS - 1);
+      var set = rowSlots[h];
+      if (!set) set = rowSlots[h] = { L: new Float64Array(TN + 8), P: new Float64Array(TN + 8), E: null, W: null, zh: NaN, level: NaN, kind: -1, last: -1, wTop: -1 };
+      if (set.zh !== zh || set.level !== level || set.kind !== kind) {
+        if (kind === ROW_LINE && !set.E) { set.E = new Float64Array(TN + 8); set.W = new Float64Array(TN + 8); }
+        set.zh = zh; set.level = level; set.kind = kind; set.wTop = -1;
+        rowL = set.L; rowP = set.P; rowE = set.E; rowW = set.W;
+        set.last = fillRows(zh, level, kind);
+      }
+      rowSet = set; rowL = set.L; rowP = set.P; rowE = set.E; rowW = set.W;
+      return set.last;
+    }
+    function fillRows(zh, level, kind) {
       var y = zh / th, j = y | 0;
       if (j > TN - 3) return -1;
       var fy = y - j, jm = j ? j - 1 : 1, r0 = jm * TN, r1 = j * TN, r2 = r1 + TN, r3 = r2 + TN;
+      var point = kind === ROW_POINT, full = kind === ROW_LINE;
       // a bound from the outer envelopes of the four table rows (Catmull-Rom can overshoot by 12.5 %)
       var env = point ? T.Pout : T.Lout, lim = 0.85 * level, iMax = -1;
       for (var rr = 0; rr < 4; rr++) {
@@ -1255,18 +1358,24 @@
         if (lo > iMax) iMax = lo;
       }
       if (iMax < 0) return -1;
-      var top = Math.min(iMax + 4, TN - 3), i;
+      var top = Math.min(iMax + 4, TN - 3), i, v;
       for (i = 0; i <= top; i++) {
-        rowL[i + 1] = catmull(T.L[r0 + i], T.L[r1 + i], T.L[r2 + i], T.L[r3 + i], fy);
-        rowP[i + 1] = catmull(T.P[r0 + i], T.P[r1 + i], T.P[r2 + i], T.P[r3 + i], fy);
-        if (rowL[i + 1] < 0) rowL[i + 1] = 0;
-        if (rowP[i + 1] < 0) rowP[i + 1] = 0;
+        v = catmull(T.P[r0 + i], T.P[r1 + i], T.P[r2 + i], T.P[r3 + i], fy);
+        rowP[i + 1] = v < 0 ? 0 : v;
       }
-      for (i = top + 1; i <= iMax + 6 && i + 1 < rowL.length; i++) { rowL[i + 1] = 0; rowP[i + 1] = 0; }
-      rowL[0] = rowL[2]; rowP[0] = rowP[2];
-      var src = point ? rowP : rowL, last = -1;
-      for (i = Math.min(iMax, top); i >= 0; i--) if (src[i + 1] >= level) { last = i; break; }
-      if (last < 0) return -1;
+      if (full) for (i = 0; i <= top; i++) {
+        v = catmull(T.L[r0 + i], T.L[r1 + i], T.L[r2 + i], T.L[r3 + i], fy);
+        rowL[i + 1] = v < 0 ? 0 : v;
+      }
+      for (i = top + 1; i <= iMax + 6 && i + 1 < rowP.length; i++) { rowP[i + 1] = 0; if (full) rowL[i + 1] = 0; }
+      rowP[0] = rowP[2]; if (full) rowL[0] = rowL[2];
+      var last = -1;
+      for (i = Math.min(iMax, top); i >= 0; i--) {
+        // a step of a line reads only P; its reach is that of Lt, worked out here where needed
+        v = point ? rowP[i + 1] : full ? rowL[i + 1] : catmull(T.L[r0 + i], T.L[r1 + i], T.L[r2 + i], T.L[r3 + i], fy);
+        if (v >= level) { last = i; break; }
+      }
+      if (last < 0 || !full) return last;
       // the outer envelope of P beyond the rows: the larger of the two nearest table rows
       var tail = top + 1 <= TN - 1 ? Math.max(T.Pout[r1 + top + 1], T.Pout[r2 + top + 1]) : 0;
       rowE[top + 2] = rowE[top + 3] = tail;
@@ -1296,17 +1405,21 @@
       var xlo = Math.min(bxA, bxB), xhi = Math.max(bxA, bxB), ylo = Math.min(byA, byB), yhi = Math.max(byA, byB);
       var du = ex * dx, dd = -ey * dx, halfD = opAc * tau / 2, invV = 1 / v, toIdx = ks / th;
       for (var k = kA; k <= kB; k++) {
-        var zh = Math.abs(gz0 + k * dz - zs) * kz, iR = rowsAt(zh, level, false);
+        var zh = Math.abs(gz0 + k * dz - zs) * kz, iR = rowsAt(zh, level, ROW_LINE);
         if (iR < 0) continue;
         // R: where the dose of the whole line falls below the cut-off, sideways. Ra: the margin beyond
         // the two ends of this stretch, 2 times the widest w_x, where the error function (its table ends
         // at 4) is exactly 1: stretches then tile the line exactly.
-        var R = (iR + 1) * th / ks, wTop = 0;
-        for (var g = 0; g <= iR + 2; g++) {
-          var Lg = rowL[g + 1], wg = Lg > 0 && rowE[g + 1] > 0 ? 2 / SQRT_PI * lEff * Lg / rowE[g + 1] : wMax;
-          if (wg > wMax) wg = wMax;
-          rowW[g + 1] = 2 / wg;
-          if (g <= iR + 1 && wg > wTop) wTop = wg;
+        var R = (iR + 1) * th / ks, wTop = rowSet.wTop;
+        if (wTop < 0) {
+          wTop = 0;
+          for (var g = 0; g <= iR + 2; g++) {
+            var Lg = rowL[g + 1], wg = Lg > 0 && rowE[g + 1] > 0 ? 2 / SQRT_PI * lEff * Lg / rowE[g + 1] : wMax;
+            if (wg > wMax) wg = wMax;
+            rowW[g + 1] = 2 / wg;
+            if (g <= iR + 1 && wg > wTop) wTop = wg;
+          }
+          rowSet.wTop = wTop;
         }
         var Ra = 2 * wTop;
         var jA = Math.max(0, Math.ceil((ylo - Ra - gy0) / dy)), jB = Math.min(ny - 1, Math.floor((yhi + Ra - gy0) / dy));
@@ -1360,7 +1473,7 @@
       var level = cut / ref, zreach = op.axisReach(level, !asLine), toIdx = ks / th;
       var kA = Math.max(kMin, Math.ceil((zs - zreach - gz0) / dz)), kB = Math.min(nz - 1, Math.floor((zs + zreach - gz0) / dz));
       for (var k = kA; k <= kB; k++) {
-        var zh = Math.abs(gz0 + k * dz - zs) * kz, iR = rowsAt(zh, level, !asLine);
+        var zh = Math.abs(gz0 + k * dz - zs) * kz, iR = rowsAt(zh, level, asLine ? ROW_STEP : ROW_POINT);
         if (iR < 0) continue;
         var R = (iR + 1) * th / ks, R2 = R * R;
         var jA = Math.max(0, Math.ceil((y - R - gy0) / dy)), jB = Math.min(ny - 1, Math.floor((y + R - gy0) / dy));
@@ -1496,7 +1609,7 @@
       data: data, dims: dims, box: box, cell: [dx, dy, dz],
       over: null,                      // Uint8Array once an over-exposed pass has been added
       time: 0,                         // all exposure up to this job time is in
-      cut: cut, substrateZ: subZ === -Infinity ? null : subZ, firstLayer: kMin, memory: memory,
+      cut: cut, substrateZ: subZ === -Infinity ? null : subZ, firstLayer: kMin, memory: memory, memoryTime: M.memoryTime,
       exposures: nOps,
       /** add all exposure up to job time t; stops after budgetMs and says so with done: false */
       addUntil: function (t, budgetMs) {
@@ -1647,8 +1760,9 @@
   function inspect(job, developed) {
     var out = [], c = job.counts || { ok: 0, under: 0, over: 0 }, nSeg = job.segments.length, nDot = job.dots.length, nExp = nSeg + nDot;
     var M = job.model || model({ objective: job.objective, resist: job.resist }), op = M.optics;
-    var keep = (developed && developed.field && developed.field.memory ? developed.field.memory : M.memory) === "keep";
+    var memory = developed && developed.field && developed.field.memory ? developed.field.memory : M.memory;
     var forget = isFinite(M.floorTime) ? fmt(M.floorTime * 1e6, 0) + " µs" : null;
+    var keep = memory === "keep" || (memory === "fade" && !isFinite(M.memoryTime)), fade = memory === "fade" && !keep && !!forget, fades = fade ? fmtTime(M.memoryTime) : "";
     function add(level, title, text, line) { out.push({ level: level, title: title, text: text, line: line == null ? null : line }); }
 
     if (nExp) {
@@ -1722,12 +1836,14 @@
           if (developed.kept[dAt] > 0) { dSaved++; if (dFirst === null) dFirst = dd.line; }
         }
         var lineWho = tried === saved ? "The lines that are below the threshold on their own" : "About " + Math.round(100 * saved / tried) + " % of the lines that are below the threshold on their own";
-        if (saved > 0 && keep) add("note", "Proximity effect", lineWho +
-          " hardened all the same: their neighbours added the missing net dose (in this model the resist keeps the net dose of every pass). A dense pattern needs less power than a single line.", firstLine);
+        if (saved > 0 && (keep || fade)) add("note", "Proximity effect", lineWho +
+          " hardened all the same: their neighbours added the missing net dose (in this model the resist keeps the net dose of every pass" +
+          (fade ? ", which fades between exposures with a memory time of " + fades + " (a teaching value)" : "") + "). A dense pattern needs less power than a single line.", firstLine);
         else if (saved > 0) add("note", "Weak lines in hardened polymer", lineWho + " lie in polymer that hardened all the same: other exposures hardened it" +
           (forget ? ", or passes followed each other there within about " + forget + ", before the resist forgot their light" : "") + ". Lines written separately do not add up in this model (MODEL.md, section 5.3).", firstLine);
         if (dSaved > 0) add("note", "Weak exposures that add up", (dTried === dSaved ? "The point exposures that are below the threshold on their own" : plural(dSaved, "point exposure") + " of the " + dTried + " below the threshold on their own") +
           " hardened all the same: " + (keep ? "the model keeps the net dose of every pass, and those at or near the same place added the missing part." :
+            fade ? "the model keeps the net dose of every pass and lets it fade between exposures with a memory time of " + fades + " (a teaching value), and those at or near the same place added the missing part before it had faded." :
             "they followed each other at or near the same place" + (forget ? " within about " + forget : "") + ", so their net doses added up before the resist forgot them, or other exposures hardened the polymer there.") +
           " (MODEL.md, section 5.3)", dFirst);
       }
@@ -1736,6 +1852,8 @@
     }
     var memo = !forget ? " The resist has no floor here: the dose of every exposure adds up, and a point hardens where the sum reaches what it needs." :
       keep ? " The resist keeps a net dose at each point: light adds to it, the inflow of fresh inhibitor takes away a part at the floor rate while the light lasts, and the net dose of every pass (the part of its light above the floor) is kept and never forgotten (memory \"keep\"). A point hardens the first time its net dose reaches what it needs." :
+      fade ? " The resist keeps a net dose at each point: light adds to it, and the inflow of fresh inhibitor takes away a part at the floor rate while the light lasts. Between exposures the net dose fades with a memory time of " + fades +
+        ", a teaching value chosen inside the several hundred milliseconds over which Waller and von Freymann (2016) saw the widening of a line by its neighbour fade. So lines written a few milliseconds apart add up, lines a second apart hardly. A point hardens the first time its net dose reaches what it needs. The quick rise of that widening within a few milliseconds is left out." :
         " The resist keeps a net dose at each point: light adds to it, and while it is above zero it falls at the rate the floor power sets, as fresh inhibitor flows in. A point hardens the first time its net dose reaches what it needs. So the resist forgets a net dose below what it needs within about " + forget + ", and exposures add only when they follow each other that closely.";
     add("note", "About this simulation", disclaimer + memo + " Diffusion over larger distances, heat and the chemistry of the resist are left out.", null);
     return out;

@@ -420,10 +420,14 @@ A picture of the course is a scientific illustration. These rules are not negoti
    in the caption when it matters.
 6. **Draw what the simulator's field hardens (net dose ≥ 1).** The hardened volume is where the
    net dose of `PrintSim.field` reaches 1 (`stage.isosurface`; `assets/lab/MODEL.md`, section 5.3).
-   With the default memory the resist forgets a line within tens of microseconds, so lines written
-   milliseconds apart do not add their doses and join only where they overlap; draw merged lines
-   as one solid, not as two overlapping rods. Net doses add only while the resist remembers them
-   (exposures tens of microseconds apart), or always with memory `"keep"`.
+   With the default memory `"fade"` the net dose of a point fades between exposures with a chosen
+   memory time (300 ms for the presets, a teaching value inside the "several hundreds of
+   milliseconds" measured by Waller and von Freymann 2016): lines written milliseconds apart add
+   almost all of their net doses and can join before they touch, lines written a second apart add
+   only a few percent. Draw merged lines as one solid, not as two overlapping rods, and take the
+   numbers from `PrintSim` (`model().memoryTime`, `model().memoryAfter(x, gap)`), never from this
+   page. `"recover"` (the resist forgets within tens of microseconds) and `"keep"` (nothing is
+   forgotten) remain options of the API.
 7. The laser is the only red thing. Latent polymer is faint, because its refractive index differs
    from the liquid's by a few hundredths only.
 
