@@ -255,7 +255,7 @@
       const out = st.keptVolume > DRAWN ? " Its outer lines stick out beyond the drawn surface: every line hardens a band of " + size + " around its path." : "";
       if (!result.soft) text += (st.keptVolume > DRAWN ? "It is one solid piece, and larger than drawn." : "It is one solid piece.") + out;
       else if (result.soft / result.inside < 0.01) text += "It is one piece, and almost solid: inside it " + result.soft + " of the " + result.inside +
-        " points the simulator samples stay just below what hardens (lowest " + result.low.toFixed(2) + "), small soft pockets. With these values the recipe sits right at the edge: " +
+        " points the simulator samples stay just below what hardens (lowest " + result.low.toFixed(2) + "), small soft pockets. With these spacings the lines sit right at the edge: " +
         "halfway between two lines their net doses add up to " + sum + "." + out;
       else text += "It is one piece, but not solid: inside it " + result.soft + " of the " + result.inside + " points the simulator samples stay soft, because " +
         (walls ? gaps + ", each wall on the one below." : layersApart) + out;

@@ -210,7 +210,7 @@
   // the two middle lines is what decides whether they stay apart. This is the rule of the field, worked out
   // for this one pattern; the readout beside it comes from the field itself.
   function lowestFor(power, speed, pitch) {
-    const ratio = model.lineRatio(power, speed, 0), q = model.lineQ(speed, 0), N = 64, nets = [];
+    const ratio = model.lineRatio(power, speed, 0), q = model.lineQ(speed, 0), N = Math.ceil(2 * pitch), nets = [];   // a sample every 0.5 nm
     for (let j = 0; j <= N; j++) {
       const y = pitch * j / N / 1000, row = [];
       for (let i = 0; i < LINES; i++) row.push(model.optics.lineNetAt(ratio, q, y - (i - (LINES - 1) / 2) * pitch / 1000, 0));
@@ -261,10 +261,11 @@
     const apart = apartOf(run.job);                                                      // s: from one line to the next at any spot
     let low = Infinity;                                                                  // the lowest net dose between the two middle lines, from the field
     for (let y = 0; y <= pitch; y += 1) low = Math.min(low, net(y));
-    const lowest = lowestFor(power, speed, pitch);
+    const lowest = lowestFor(power, speed, pitch), curve = [];
+    for (let i = 0; i <= 150; i++) { const t = T0 * Math.pow(T1 / T0, i / 150); curve.push([t * 1000, lowest(t)]); }   // ms, and the lowest net dose
     const wide = pieces.length === LINES ? pieces[Math.floor(LINES / 2)] : null;        // the middle line, when the seven are apart
     return { power, speed, pitch, pause, ratio, size, sum, alone, all, mid: all(pitch / 2), net, low, pieces, above, blocks, run, apart,
-      left: model.memoryAfter(1, apart), lowest, merge: mergeFor(power, speed, apart), fastest: fastestFor(pitch, power, speed),
+      left: model.memoryAfter(1, apart), lowest, curve, merge: mergeFor(power, speed, apart), fastest: fastestFor(pitch, power, speed),
       middle: wide ? wide[1] - wide[0] : null };
   }
   // what hardens after the first n lines, and the net dose then: the field of the job up to the end of line n
@@ -329,7 +330,7 @@
     y: { label: "Lowest net dose between two lines", short: "Lowest net dose", min: 0, max: 2 },
   });
   timePlot.band(T0 * 1000, s.fastest * 1000, { name: "fast", label: "faster than this job", short: "", color: "mute" })
-      .curve((t) => s.lowest(t / 1000), { name: "lowest", label: "lowest net dose between the two middle lines", short: "lowest net dose", color: "teal" })
+      .curve(s.curve, { name: "lowest", label: "lowest net dose between the two middle lines", short: "lowest net dose", color: "teal" })
       .hline(1, { name: "threshold", label: "hardens" })
       .vline(model.memoryTime * 1000, { name: "memory", label: "memory time (chosen)", short: "memory time" })
       .marker(s.apart * 1000, s.lowest(s.apart), { name: "job", label: "this job" });
@@ -378,7 +379,7 @@
       fix(s.ratio) + "; halfway between two lines the light of all lines adds up to " + fix(s.mid) + ", and between them the resist keeps a net dose of at least " + fix(s.low) + ". " + text);
     const tall = Math.max(2, Math.ceil(s.lowest(T0) * 1.15));
     if (tall !== topTime) { topTime = tall; timePlot.domain({ y: [0, topTime] }, { animate: animate }); }
-    timePlot.set("lowest", (t) => s.lowest(t / 1000), { animate: animate })
+    timePlot.set("lowest", s.curve, { animate: animate })
         .set("fast", [T0 * 1000, s.fastest * 1000], { animate: animate })
         .set("job", [s.apart * 1000, s.lowest(s.apart)], { animate: animate, label: "this job, " + clock(s.apart) });
     timePlot.describe("The lowest net dose between two of the seven lines, " + s.pitch + " nm apart at " + s.power + " % and " + s.speed / 1000 +

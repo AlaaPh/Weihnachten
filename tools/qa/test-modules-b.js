@@ -333,7 +333,7 @@ const MODULES = {
         const sum = (x) => { let d = 0; for (let i = 0; i < 7; i++) d += m.optics.lineDoseAt(ratio, (x - (i - 3) * pitch) / 1000, 0); return d; };
         const fade = (x, g) => x * Math.exp(-g / m.memoryTime);
         const peakAt = (x, p, g) => { let X = 0, top = 0; for (let i = 0; i < 7; i++) { X = fade(X, g) + m.optics.lineNetAt(ratio, q, (x - (i - 3) * p) / 1000, 0); top = Math.max(top, X); } return top; };
-        const lowest = (p, g) => { let low = Infinity; for (let j = 0; j <= 200; j++) low = Math.min(low, peakAt(p * j / 200, p, g)); return low; };
+        const lowest = (p, g) => { let low = Infinity; for (let y = 0; y <= p + 1e-9; y += 0.25) low = Math.min(low, peakAt(y, p, g)); return low; };
         let pieces = 0, above = false;
         for (let x = -1600; x <= 1600; x += 0.5) { const now = peakAt(x, pitch, gap) >= 1; if (now && !above) pieces++; above = now; }
         let lo = 50, hi = 1000, merge = null;
