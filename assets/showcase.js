@@ -417,6 +417,70 @@
     return parts.join(" ");
   }
 
+  // a stated dimension as the page shows it ("about 1.2 um" -> "about 1.2 µm")
+  function statedValue(e, dim) {
+    const d = e.structure.dimensions[dim];
+    return d ? String(d.value).replace(/\bum\b/g, "µm") : "";
+  }
+  // The simulated threshold surface along one vertical line of the job (raw.probe.at, job
+  // coordinates): the field of the whole job on a column of 20 nm steps, read from the simulator.
+  // Returns the lowest and highest z of the topmost hardened run, or null.
+  function probeColumn(e) {
+    const pr = e.raw.probe;
+    if (!pr || !e.job || !e.job.segments.length) return null;
+    const x = pr.at[0], y = pr.at[1], top = Math.max(0, e.job.bounds[1][2]) + 2, dz = 0.02, n = Math.ceil(top / dz) + 1;
+    const f = Sim.field(e.job, { box: [[x - 0.01, y - 0.01, 0], [x + 0.01, y + 0.01, (n - 1) * dz]], cells: [2, 2, n] });
+    f.addUntil(Infinity);
+    const at = function (k) { return f.sample(x, y, k * dz); };
+    let hi = -1;
+    for (let k = n - 1; k >= 0; k--) if (at(k) >= 1) { hi = k; break; }
+    if (hi < 0) return null;
+    let lo = hi;
+    while (lo > 0 && at(lo - 1) >= 1) lo--;
+    // where the dose crosses the threshold, between two samples
+    const cross = function (a, b) { const da = at(a), db = at(b); return (a + (1 - da) / (db - da) * (b - a)) * dz; };
+    return { lo: lo > 0 ? cross(lo - 1, lo) : 0, hi: hi < n - 1 ? cross(hi, hi + 1) : hi * dz };
+  }
+  function probeText(e) {
+    const pr = e.raw.probe, c = probeColumn(e);
+    if (!pr || !c) return "";
+    const where = "at x = " + nice(pr.at[0]) + ", y = " + nice(pr.at[1]) + " µm (" + pr.where + ")";
+    if (pr.show === "layer") {
+      const lo = c.lo.toFixed(2), hi = c.hi.toFixed(2);
+      return "Simulated: " + where + " the dose of the whole job reaches the threshold from z = " + lo + " to " + hi + " µm, a layer " +
+        (hi - lo).toFixed(2) + " µm thick" + (pr.dim != null ? "; the paper states " + statedValue(e, pr.dim) : "") + ". Close lines add dose, so the simulated layer is thicker than its lines would be alone.";
+    }
+    return "Simulated: " + where + " the dose of the whole job reaches the threshold up to z = " + c.hi.toFixed(2) + " µm, while the programmed paths plus one isolated line reach " +
+      nice(e.size.z) + " µm. Close lines add dose, so the simulated surface lies outside the paths.";
+  }
+  // the developed volume of the player against the volume the paper's stated side gives (raw.volume)
+  function volumeText(e, p) {
+    const v = e.raw.volume;
+    if (!v || !p || !p.developed || p.subBox) return "";
+    const side = parseFloat(e.structure.dimensions[v.dim].value), design = side * side * side, kept = p.developed.stats.keptVolume;
+    if (!(design > 0) || !(kept > 0)) return "";
+    const more = Math.round(100 * (kept / design - 1));
+    return "Designed: " + nice(side) + " µm on a side, " + nice(design) + " µm³. Developed in the simulation: " + nice(kept) + " µm³, " +
+      (more >= 0 ? more + " % more" : -more + " % less") + ": close lines add dose and the resist hardens a little beyond the outer lines (course module 10). " +
+      "The paper did not measure this; it is the simulator's result. Try a wider hatching or less power in the print lab and see how the volume changes.";
+  }
+  function boxText(p) {
+    if (!p || !p.subBox || !p.field) return "";
+    const b = p.field.box;
+    return "Only the framed box of " + [nice(b[1][0] - b[0][0]), nice(b[1][1] - b[0][1]), nice(b[1][2] - b[0][2])].join(" × ") +
+      " µm is simulated with the true dose surface. Everywhere else each line is drawn as a tube with the cross-section it would have alone, so the picture is no verdict on whether the whole object survives development.";
+  }
+  function resultsList(e) {
+    const list = (e.raw.results || []).map(function (r) { return { r: r, f: (e.facts.facts || []).filter(function (x) { return String(x.quote).indexOf(r.has) >= 0; })[0] }; })
+      .filter(function (x) { return x.f; });
+    if (!list.length) return null;
+    return el("div", { class: "show-results" }, [
+      el("h4", {}, ["Measured in the paper"]),
+      el("ul", {}, list.map(function (x) {
+        return el("li", { "data-paper": e.facts.id, "data-fact": e.facts.facts.indexOf(x.f) }, [el("span", { class: "show-result" }, [x.f.statement + " "]), quoteCell(x.f.quote)]);
+      }))]);
+  }
+
   function buildDetail(e) {
     const raw = e.raw, cite = fullCite(e.paper), doi = e.paper.doi || e.facts.doi;
     prepare(e);
@@ -435,8 +499,12 @@
     head.append(outside);
     const left = el("div", { class: "show-view" }, [
       stage,
-      el("p", { class: "show-scale-note" }, [el("b", {}, ["Scale. "]), raw.section + " " + (e.size ? "The model is " + nice(e.size.x) + " × " + nice(e.size.y) + " × " + nice(e.size.z) + " µm; the picture is to scale and carries a scale bar. " : "") +
+      el("p", { class: "show-scale-note" }, [el("b", {}, ["Scale. "]), raw.section + " " + (e.size ? "Programmed paths plus one isolated line: " + nice(e.size.x) + " × " + nice(e.size.y) + " × " + nice(e.size.z) +
+        " µm (the bounds of the paths, widened by the width and half the height of a line written alone). The picture is to scale and carries a scale bar. " : "") +
         "Not to scale, as in every picture of the simulator: the thickness of the glass, the drop of resist and the brightness of the light."]),
+      el("p", { class: "show-small", id: "detail-box", hidden: "" }),
+      raw.probe ? el("p", { class: "show-small", id: "detail-probe" }, [probeText(e)]) : null,
+      raw.volume ? el("p", { class: "show-small", id: "detail-volume", hidden: "" }) : null,
       el("details", { class: "show-words" }, [el("summary", {}, ["The model in words"]), el("p", { id: "detail-alt" }, [raw.alt])]),
       el("p", { class: "show-actions" }, [
         el("a", { class: "show-lab", href: labHref(e), id: "open-lab" }, ["Open in the print lab"]),
@@ -452,6 +520,7 @@
       e.problems.length ? el("div", { class: "show-warn", id: "detail-problems" }, [el("b", {}, ["The simulator objects: "]), e.problems.join(" ")]) : null,
       el("h4", {}, ["Stated in the paper"]),
       statedTable(e),
+      resultsList(e),
       raw.described && raw.described.length ? el("div", { class: "show-described" }, [
         el("h4", {}, ["From the reader's description of the paper"]),
         el("p", { class: "show-small" }, ["These points have no quote: a reader of the paper described the geometry so."]),
@@ -512,6 +581,16 @@
     }).then(function (p) {
       if (mine !== token) { try { p.dispose(); } catch (err) { /* gone */ } return; }
       player = p;
+      // beside the picture: the framed box, and the developed volume, both read from the player
+      const boxNote = $("detail-box"), volNote = $("detail-volume");
+      const notes = function () {
+        if (mine !== token) return;
+        const bt = boxText(p), vt = volumeText(e, p);
+        if (boxNote) { boxNote.textContent = bt; boxNote.hidden = !bt; }
+        if (volNote) { volNote.textContent = vt; volNote.hidden = !vt; }
+      };
+      notes();
+      p.on("report", notes);
       const canvas = stage.querySelector("canvas");
       // The player names the picture itself and renews that name with every view; the words of the model are added as its description.
       if (canvas) canvas.setAttribute("aria-describedby", "detail-alt");

@@ -120,7 +120,34 @@ for (const e of E) {
   }
   eq(noReason, [], 'every structure with a stated dimension is a model or has a reason');
 }
+// a length as the page writes it: three significant places at most
+const niceLen = x => Math.abs(x) >= 100 ? x.toFixed(0) : Math.abs(x) >= 10 ? x.toFixed(1).replace(/\.0$/, '') : x.toFixed(2).replace(/0$/, '').replace(/\.0$/, '');
 const ALL_STRUCTURES = FACTS.reduce((n, p) => n + p.structures.length, 0);
+// Astra 6, findings 7 and 16 to 19: "real size" only for what the paper states; simulated sizes are read live
+for (const e of E) ok(!/^The real size\b/.test(e.section) && !/real size: \d/.test(e.section), e.id + ': the note on the scale does not call a model "the real size"', e.section);
+// the simulated threshold surface on the probe line of an entry, computed here as the page must
+const PROBES = new Map();
+for (const e of E) {
+  if (!e.probe || !JOBS.has(e.id)) continue;
+  const job = JOBS.get(e.id), [x, y] = e.probe.at, dz = 0.02, n = Math.ceil((Math.max(0, job.bounds[1][2]) + 2) / dz) + 1;
+  const f = Sim.field(job, { box: [[x - 0.01, y - 0.01, 0], [x + 0.01, y + 0.01, (n - 1) * dz]], cells: [2, 2, n] });
+  f.addUntil(Infinity);
+  const v = k => f.sample(x, y, k * dz);
+  let hi = n - 1; while (hi >= 0 && v(hi) < 1) hi--;
+  let lo = hi; while (lo > 0 && v(lo - 1) >= 1) lo--;
+  const cross = (a, b) => (a + (1 - v(a)) / (v(b) - v(a)) * (b - a)) * dz;
+  ok(hi > 0, e.id + ': the probe line meets hardened resist');
+  PROBES.set(e.id, { lo: lo > 0 ? cross(lo - 1, lo) : 0, hi: cross(hi, hi + 1) });
+}
+ok(PROBES.has('microdisc') && PROBES.get('microdisc').hi - PROBES.get('microdisc').lo > 1, 'the microdisc probe finds the disc', PROBES.get('microdisc'));
+{
+  const tw = E.find(e => e.id === 'twisted-waveguide'), facts = F.get(tw.paper).facts;
+  ok((tw.results || []).length === 3 && tw.results.every(r => facts.filter(f => f.quote.includes(r.has)).length === 1), 'twisted-waveguide: each measured result names one fact of the paper');
+  ok(/designed/.test(tw.what) && /measured/.test(tw.what), 'twisted-waveguide: 90° is the design, the efficiency was measured');
+  ok((tw.usesOther || []).some(u => /3 um, width 1\.2 um/.test(F.get(tw.paper).structures.find(s => s.name === u.structure).dimensions[u.dim].value)), 'twisted-waveguide: the second quote with 3 and 1.2 is on the card');
+  ok(/in place of the paper's own resist/.test(E.find(e => e.id === 'woodpile-12').simNote) && /chosen distance between the layers/.test(E.find(e => e.id === 'woodpile-12').section), 'woodpile-12: height from a chosen layer distance, resist substituted');
+  ok(/come from the simulation/.test(E.find(e => e.id === 'microdisc').simNote), 'microdisc: the ribbed rim and the patch are named as simulation artefacts');
+}
 
 /* --------------------------------------------------------------------- 2. and 3. the page --- */
 const TRACK = () => {
@@ -223,6 +250,11 @@ const expectIds = (group, kind, q) => E.filter(e => {
           current: Array.from(document.querySelectorAll('a.show-open[aria-current]')).map(a => a.closest('.show-card').dataset.id),
           caption: det.querySelector('#stage').textContent, sim: det.querySelector('#detail-sim').textContent,
           outside: det.querySelector('#detail-outside') ? det.querySelector('#detail-outside').hidden : null,
+          subBox: !!P.subBox, box: det.querySelector('#detail-box') ? { hidden: det.querySelector('#detail-box').hidden, text: det.querySelector('#detail-box').textContent } : null,
+          fieldBox: P.field ? P.field.box : null,
+          probe: det.querySelector('#detail-probe') ? det.querySelector('#detail-probe').textContent : null,
+          volume: det.querySelector('#detail-volume') ? { hidden: det.querySelector('#detail-volume').hidden, text: det.querySelector('#detail-volume').textContent } : null,
+          results: Array.from(det.querySelectorAll('.show-results li')).map(li => ({ fact: +li.dataset.fact, statement: li.querySelector('.show-result').textContent.trim(), quote: li.querySelector('q').textContent })),
         };
       });
       eq(d.title, e.title, e.id + ': opens with its title');
@@ -254,6 +286,28 @@ const expectIds = (group, kind, q) => E.filter(e => {
         ok(!!job && +t[1] > 0 && Math.abs(seconds - job.duration) <= (t[2] === 'ms' ? 0.00051 : t[2] === 'min' ? 3.1 : job.duration >= 10 ? 0.51 : 0.051) && (job.duration >= 1 || t[2] === 'ms'),
           e.id + ': the job clock on the card is the simulator\'s, in a unit that shows it', [d.sim.slice(0, 200), job && job.duration]);
         eq(d.outside, true, e.id + ': without a filter there is no note about the filter');
+      }
+      // Astra 6, finding 7: the size is named for what it is, and a partly simulated model says so beside the picture
+      ok(/Programmed paths plus one isolated line: [0-9.]+ × [0-9.]+ × [0-9.]+ µm/.test(d.scale) && !/The model is \d/.test(d.scale), e.id + ': the size note says what the size is', d.scale.slice(0, 160));
+      if (d.subBox) {
+        const b = d.fieldBox, dims = [0, 1, 2].map(a => b[1][a] - b[0][a]);
+        ok(d.box && !d.box.hidden && /Only the framed box of/.test(d.box.text) && /no verdict on whether the whole object survives/.test(d.box.text) &&
+          dims.every(v => d.box.text.includes(niceLen(v))), e.id + ': the framed box is named beside the picture, with its size', [d.box, dims]);
+      } else ok(d.box && d.box.hidden, e.id + ': no note about a box when the whole job is simulated', d.box);
+      if (PROBES.has(e.id)) {
+        const pr = PROBES.get(e.id);
+        ok(d.probe && d.probe.includes(pr.hi.toFixed(2)) && (e.probe.show !== 'layer' || (d.probe.includes(pr.lo.toFixed(2)) && d.probe.includes((pr.hi.toFixed(2) - pr.lo.toFixed(2)).toFixed(2)) && d.probe.includes(s.dimensions[e.probe.dim].value.replace(/\bum\b/g, 'µm')))),
+          e.id + ': the simulated threshold surface is read from the simulator', [d.probe, pr]);
+      }
+      if (e.volume) {
+        const side = parseFloat(s.dimensions[e.volume.dim].value), design = side ** 3, more = Math.round(100 * (d.kept / design - 1));
+        ok(d.volume && !d.volume.hidden && d.volume.text.includes(String(design) + ' µm³') && d.volume.text.includes(String(Math.round(d.kept)) + ' µm³') && d.volume.text.includes(Math.abs(more) + ' % ') && /did not measure/.test(d.volume.text),
+          e.id + ': designed and simulated volume, the latter read from the player', [d.volume, d.kept]);
+      }
+      eq(d.results.length, (e.results || []).length, e.id + ': the measured results are listed');
+      for (const r of d.results) {
+        const f = p.facts[r.fact];
+        ok(f && r.statement === f.statement && r.quote === f.quote, e.id + ': a measured result equals data/facts.json', r);
       }
       ok(d.gl.shown <= 1 && d.gl.live <= 1, e.id + ': at most one live WebGL context', d.gl);
       eq(d.current, [e.id], e.id + ': its card is marked as open');

@@ -174,7 +174,11 @@ const MODULES = {
           return { ratio, threshold: model.window(g[0].speed, 0).threshold, percent: g[0].power, n: op.n, halfAngle: op.halfAngle,
             spacing: Math.abs(g[1].a[1] - g[0].a[1]) * 1000, length: Math.abs(g[0].b[0] - g[0].a[0]), z: g[0].a[2],
             width: size ? size.width * 1000 : null, height: size ? size.height * 1000 : null, mid,
-            pieces: mid >= 1 ? 1 : ratio > 1 ? 2 : 0, labMachine: Math.round(PrintSim.machine.wavelength * 1000) === wl && PrintSim.objectives[q.objective].na === na };
+            pieces: (function () {            // the pieces above the threshold of the two line doses added, counted across the lines
+              let n = 0, was = false;
+              for (let x = -800; x <= 800; x += 0.5) { const on = op.lineDoseAt(ratio, (x - pitch / 2) / 1000, 0) + op.lineDoseAt(ratio, (x + pitch / 2) / 1000, 0) >= 1; if (on && !was) n++; was = on; }
+              return n;
+            })(), labMachine: Math.round(PrintSim.machine.wavelength * 1000) === wl && PrintSim.objectives[q.objective].na === na };
         }, [pitch, wl, na]);
         check(w, "the job: two lines at the spacing of the slider, on the glass", near(sim.spacing, pitch, 1.01) && sim.z === 0 && sim.length > 1, sim);
         check(w, "the power of the script is the slider's factor times the threshold power of PrintSim", near(sim.percent / sim.threshold, power / 100, 2e-4) && near(sim.ratio, power * power / 1e4, 2e-3), [sim.percent, sim.threshold, sim.ratio]);
@@ -362,7 +366,7 @@ const MODULES = {
           const result = await text(page, "r-result");
           check(w, "the sentence says gap, no gap or no shift", err === 0 ? /No shift between the blocks/.test(result) : gap > 0 ? /a gap of/.test(result) : /no gap/.test(result), result);
           // the fields cover the whole design, tilted or not: the live coverage check finds nothing missing (astra-6, finding 5)
-          check(w, "no line of the design lies outside every field", (await text(page, "r-cover")) === "none" && parseFloat(await data(page, "r-result", "uncovered")) === 0 && !/outside every field/.test(result), [await text(page, "r-cover"), await data(page, "r-result", "uncovered")]);
+          check(w, "no line of the design lies outside every field", /^0\.0 µm$/.test(await text(page, "r-cover")) && parseFloat(await data(page, "r-result", "uncovered")) === 0 && !/outside every field/.test(result), [await text(page, "r-cover"), await data(page, "r-result", "uncovered")]);
           check(w, "the sentence names the borders as they are", err === 0 || (tilt ? /tilted borders/.test(result) : /straight borders/.test(result)), result);
           if (run.webgl) await named(page, w, (tilt ? "tilted borders (" + tiltDeg + "°)" : "straight borders") + ". Shift between blocks " + err.toFixed(1) + " µm, overlap " + ov.toFixed(1) + " µm");
         }

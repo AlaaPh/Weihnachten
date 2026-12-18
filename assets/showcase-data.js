@@ -15,6 +15,12 @@
  *    simulator cannot take over). These are "chosen for the picture".
  *  - `sim`: the presets of the simulator the model is shown with. They are the simulator's, never
  *    the paper's recipe.
+ *  - `results`: what the paper measured, picked from the facts of the paper in data/facts.js by a
+ *    piece of their quote (`has`); the page shows the statement with its quote.
+ *  - `probe`: a vertical line of the job (`at`, job coordinates) on which the page reads the
+ *    simulated threshold surface live from PrintSim (`show`: "top", or "layer" with its thickness
+ *    against the stated dimension `dim`). `volume`: the page sets the developed volume of the
+ *    player against the cube of the stated side `dim`. No simulated number is typed in here.
  *  - No figure, caption or abstract is copied. `what` and `alt` are in our own words.
  *
  * It is a classic script: window.DLW_SHOWCASE = { kinds, entries, omitted }.
@@ -373,7 +379,7 @@
       ["Shape where the ring meets the waveguide, and the pad under the end", "a plain quarter circle, no pad", "the paper lowers the ring onto the glass along a cos² curve; its numbers are not in the text read"],
       ["Power and speed", "27 % at 50 µm/s", "the speed is the paper's; its powers of 6 to 8.6 mW lie below the floor of the simulator's resist"],
     ],
-    section: "The real size of a coupler; the straight part is shortened.",
+    section: "A coupler at its stated size; the straight part is shortened.",
     setup: ["machine", "laser", "objective", "resist", "substrate", "power", "development"],
     sim: { objective: "63x", resist: "ip-dip" },
     view: { azimuth: 24, elevation: 18 },
@@ -524,7 +530,7 @@
       ["Where on the piezo range the plateau lies", "its corner at x = y = 20 µm", "piezo coordinates start at 0; the place is not in the text read"],
       ["Power", "27 %", "the paper states 1.5 times the polymerisation threshold at 100 µm/s; this is 1.5 times the simulator's threshold at that speed"],
     ],
-    section: "The real size.",
+    section: "The stated dimensions at their real size; what the paper does not state is chosen (see the table).",
     setup: ["machine", "objective", "configuration", "resist", "substrate", "scanning", "speed", "power", "hatching_slicing", "development"],
     setupNotes: { speed: "used in the script", hatching_slicing: "used in the script" },
     sim: { objective: "63x-dill", resist: "ip-dip" },
@@ -572,7 +578,7 @@
       ["How a pillar is filled", "rings 100 nm apart and one layer, 0.2 µm above the mirror", "the line distance is the paper's 100 nm; the paper does not say that the pillars are written as rings"],
       ["Power", "27 % at the stated 100 µm/s", "1.5 times the simulator's threshold, the rule the paper states"],
     ],
-    section: "The real size.",
+    section: "The stated dimensions at their real size; what the paper does not state is chosen (see the table).",
     setup: ["machine", "objective", "configuration", "resist", "substrate", "scanning", "speed", "power", "hatching_slicing", "development"],
     sim: { objective: "63x-dill", resist: "ip-dip" },
     view: { azimuth: 20, elevation: 34 },
@@ -696,7 +702,7 @@
       ["Number of layers", "1", "the paper writes three slices 1.5 µm apart with an NA 0.5 air objective, which the simulator does not have"],
       ["Power", "40 % at the stated 200 µm/s", "1.5 times the threshold of the simulator's polymer resist"],
     ],
-    section: "The real size of the ring; the feed strips are left out.",
+    section: "The ring at its stated size; the feed strips are left out.",
     materialNote: "The paper writes silver from a liquid that holds a silver salt, with an air objective of NA 0.5. The simulator has neither: the model uses its 25× objective and a polymer resist, and shows the path and the shape only.",
     setup: ["machine", "laser", "objective", "configuration", "resist", "substrate", "speed", "hatching_slicing", "development"],
     setupNotes: { speed: "used in the script", hatching_slicing: "the hatching distance is used in the script" },
@@ -756,7 +762,7 @@
       ["Speed", "100 µm/s", "the paper states this speed for the structures of another figure"],
       ["Power", "27 %", "1.5 times the simulator's threshold for a polymer resist"],
     ],
-    section: "The real size of one dot.",
+    section: "One dot, at its stated size.",
     materialNote: "The paper writes nickel with a continuous-wave laser at 532 nm, from a resist built for that purpose. The simulator knows only polymer resists written with 780 nm pulses: the model shows the path and the shape, not the chemistry.",
     setup: ["machine", "objective", "resist", "scanning", "speed", "power", "development"],
     sim: { objective: "63x", resist: "ip-dip" },
@@ -798,7 +804,7 @@
     paper: "W2852331378",
     structure: "Woodpile",
     kinds: ["photonic-crystal", "test"],
-    what: "Twelve layers of parallel rods, each layer at right angles to the one below. The paper prints this standard test structure from one of its resists that can be removed again chemically, to judge the shrinkage and the quality of the layers.",
+    what: "Twelve layers of parallel rods, each layer at right angles to the one below. The paper prints this standard test structure from one of its resists that can be removed again chemically, to judge the shrinkage and the quality of the layers. That is the point of the paper: parts of one sample written in different resists can later be dissolved one after another, each by its own mild solution, while the others stay.",
     uses: [
       { dim: 0, has: "12", as: "the number of layers, and the footprint of 20 × 20 µm in the same quote" },
       { dim: 1, has: "800 nm", as: "the distance between the rods of a layer" },
@@ -809,7 +815,9 @@
       ["Shift of every second pair of layers by half the rod distance", "yes", "the usual woodpile; the text read does not say"],
       ["Power", "24 % at the stated 50 µm/s", "the paper's 5 mW lies below the floor of the simulator's resist"],
     ],
-    section: "The real size: 20 × 20 µm, about 4 µm high.",
+    section: "Footprint and number of layers at their stated size; the height is not stated and follows from the chosen distance between the layers.",
+    probe: { at: [0, 0], where: "the middle of the woodpile", show: "top" },
+    simNote: "Simulated with the simulator's IP-Dip preset at 24 % of its 50 mW, in place of the paper's own resist (a crosslinker that can be cleaved chemically, mixed with PETA: see the setup above) at the paper's power, which lies below the floor of the simulator's resist.",
     setup: ["machine", "laser", "objective", "resist", "substrate", "speed", "power", "development"],
     sim: { objective: "63x", resist: "ip-dip" },
     view: { azimuth: 34, elevation: 26 },
@@ -873,9 +881,10 @@
       ["Where on the piezo range the middle lies", "x = y = 20 µm", "piezo coordinates start at 0; the place is not in the text read"],
       ["Power", "27 % at the stated 50 µm/s", "the paper's 6 mW lies below the floor of the simulator's resist"],
     ],
-    section: "The real size.",
+    section: "Disc diameter, disc thickness and stem diameter at their stated size; the height of the stem is chosen.",
+    probe: { at: [27, 20], where: "on the disc, 7 µm from its axis, beyond the stem", show: "layer", dim: 1 },
     setup: ["machine", "laser", "objective", "resist", "scanning", "speed", "power", "development", "post"],
-    simNote: "The paper used a 100× objective of NA 1.4; the simulator's 63× objective has the same NA.",
+    simNote: "The paper used a 100× objective of NA 1.4; the simulator's 63× objective has the same NA. The ribbed rim and the square patch on the disc come from the simulation, not from the resonator: the rim is made of the ends of the hatch lines, and the patch is the framed box in which the true dose surface is computed. The paper's resist also carries the nanodiamonds that make the disc a source of single photons; the simulator's resist has none.",
     sim: { objective: "63x", resist: "ip-dip" },
     view: { azimuth: 30, elevation: 14 },
     alt: "A flat round disc, twenty micrometres across, sits like a table top on a round stem half as wide. The rim of the disc hangs free above the glass.",
@@ -1016,7 +1025,9 @@
       ["Hatching", "lines 0.2 µm apart, layers 0.3 µm apart, the direction turning with every layer", "the paper gives no details of how the cube was written"],
       ["Power and speed", "45 % at 10 000 µm/s", "the simulator's own starting recipe, a little stronger"],
     ],
-    section: "The real size. The whole cube fits into the simulator's dose field.",
+    section: "The side length at its stated size. The whole cube fits into the simulator's dose field.",
+    probe: { at: [0, 0], where: "the middle of the cube", show: "top" },
+    volume: { dim: 0 },
     setup: ["machine", "laser", "objective", "configuration", "resist", "substrate", "scanning", "development"],
     simNote: "The paper used a 100× objective of NA 1.4; the simulator's 63× objective has the same NA.",
     sim: { objective: "63x", resist: "ip-dip" },
@@ -1111,20 +1122,24 @@
     paper: "W2022855675",
     structure: "Twisted-waveguide polarization rotator",
     kinds: ["waveguide"],
-    what: "A free-standing polymer waveguide with a flat rectangular cross-section that is slowly twisted by a quarter turn along its length. The light follows the twist, so its polarisation comes out turned by 90°. On the chip it joins two planar silicon-nitride waveguides.",
+    what: "A free-standing polymer waveguide with a flat rectangular cross-section that is slowly twisted by a quarter turn along its length. It is designed so that the light follows the twist and its polarisation comes out turned by 90°; how much of the light is really turned was measured (below). On the chip it joins two planar silicon-nitride waveguides.",
     uses: [
       { dim: 0, has: "1.233", as: "the cross-section, read as 1.2 × 3 µm (see the note below)" },
       { dim: 1, has: "100 um", as: "the length over which the cross-section is twisted" },
     ],
+    usesOther: [
+      { structure: "Polymer microdisk resonator coupled to a bridge waveguide", dim: 3, has: "height 3 um, width 1.2 um", as: "not drawn; a second sentence of the paper gives the same two numbers as the height and width of another of its waveguides, which supports the reading of the damaged cross-section" },
+    ],
+    results: [{ has: "above 75%" }, { has: "above 90%" }, { has: "around 95%" }],
     described: ["One end of the rectangle is 3 high, the other 1.2 high; the twist is gradual."],
-    damaged: "The text extraction of this paper lost the micro sign and the multiplication sign: the quotes print “mm” for µm and “1.233 mm2” for what the reader of the paper took to be 1.2 × 3 µm. The model follows that reading. Check the paper before you rely on these two numbers.",
+    damaged: "The text extraction of this paper lost the micro sign and the multiplication sign: the quotes print “mm” for µm and “1.233 mm2” for what the reader of the paper took to be 1.2 × 3 µm. The model follows that reading. A second sentence of the same paper, about the waveguide beside its disc resonator, gives the same two numbers as a height and a width (in the table below, with its quote), which supports the reading; the typeset paper has not been checked here. Check it before you rely on these two numbers.",
     chosen: [
       ["The two end blocks", "4 µm long, 3.6 µm wide, 3.9 µm high", "they stand for the tapered transitions to the chip waveguides, whose shape the model does not rebuild"],
       ["Height of the axis above the surface", "2 µm", "not in the text read"],
       ["How the cross-section is filled", "4 × 10 lines, 0.3 µm apart", "the paper fills slices with a rectangular spiral; its distances are not in the text read"],
       ["Power and speed", "55 % at 10 000 µm/s", "lines about 0.2 × 0.75 µm in the simulator"],
     ],
-    section: "The real length of the twisted part; the ends are simplified.",
+    section: "The twisted part at its stated length; the ends are simplified.",
     setup: ["machine", "resist", "configuration", "substrate", "hatching_slicing", "development"],
     sim: { objective: "63x-dill", resist: "ip-dip" },
     view: { azimuth: 62, elevation: 14 },

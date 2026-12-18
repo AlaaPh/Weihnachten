@@ -238,7 +238,7 @@
     $("r-ov").textContent = um(st.ov);
     $("r-gap").textContent = st.gap > 1e-9 ? um(st.gap) : "none";
     $("r-open").textContent = st.open + " of " + BORDERS.length;
-    $("r-cover").textContent = st.uncovered > 1e-6 ? um(st.uncovered) : "none";
+    $("r-cover").textContent = um(st.uncovered);
     const result = $("r-result");
     result.textContent = verdict(st); result.dataset.gap = st.gap.toFixed(3); result.dataset.open = st.open; result.dataset.uncovered = st.uncovered.toFixed(3);
     if (!stage) return;
