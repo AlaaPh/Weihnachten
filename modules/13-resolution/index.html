@@ -12,6 +12,21 @@
 .animation .lab-link{font-size:14px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--accent);padding-bottom:1px}
 .animation .lab-link:hover{border-color:var(--laser)}
 .animation #knobs label{min-width:0}
+/* the sliders and the magnified cut through the gap: side by side on a wide screen, one below the other on a phone */
+.animation .beside{display:grid;grid-template-columns:minmax(0,1fr);column-gap:22px}
+.animation .beside>.controls{align-content:start}
+.animation .cut{margin:12px 0 0;padding:12px 6px 2px;border-top:1px solid var(--stage-line)}
+.animation .cut figcaption{font-size:14px;line-height:1.4;color:var(--ink);margin:0 0 6px}
+.animation .cut canvas{display:block;width:100%;height:250px;touch-action:pan-y}
+.animation .cut .keys{display:flex;flex-wrap:wrap;gap:2px 14px;margin:6px 0 0;padding:0;list-style:none;font-size:13px;line-height:1.45;color:var(--mute)}
+.animation .cut .keys i{display:inline-block;width:14px;height:10px;margin-right:6px;border-radius:2px;vertical-align:-1px}
+.animation .cut .k-hard{background:color-mix(in srgb,var(--accent) 80%,transparent);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.animation .cut .k-net{background:linear-gradient(90deg,color-mix(in srgb,var(--resist) 12%,transparent),color-mix(in srgb,var(--resist) 75%,transparent))}
+.animation .cut .k-light{height:0!important;border-top:2px dashed var(--laser);border-radius:0!important;vertical-align:3px!important}
+@media (min-width:900px){
+  .animation .beside{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}
+  .animation .beside>.controls{flex-direction:column;align-items:flex-start}
+}
 </style>
 </head>
 <body>
@@ -21,24 +36,35 @@
   <p class="lead">The focus cannot be smaller than diffraction allows — but the hardened voxel can be much smaller, because polymerization starts only where the intensity crosses a threshold.</p>
 
   <div class="animation" id="job">
-    <div class="controls" id="knobs">
-      <label>Line spacing <input id="pitch" type="range" min="100" max="600" step="10" value="260"> <span id="pitch-val">260 nm</span></label>
-      <label>Laser power <input id="power" type="range" min="90" max="145" step="1" value="110"> <span id="power-val">1.10 × threshold</span></label>
-      <label>Wavelength <input id="wavelength" type="range" min="400" max="1100" step="10" value="780"> <span id="wl-val">780 nm</span></label>
-      <label>NA <input id="na" type="range" min="0.8" max="1.4" step="0.05" value="1.4"> <span id="na-val">1.40</span></label>
-      <a class="lab-link" id="lab-link" href="../../lab/index.html">Open this job in the print lab</a>
+    <div class="beside" id="beside">
+      <div class="controls" id="knobs">
+        <label>Line spacing <input id="pitch" type="range" min="100" max="600" step="10" value="260"> <span id="pitch-val">260 nm</span></label>
+        <label>Laser power <input id="power" type="range" min="90" max="145" step="1" value="110"> <span id="power-val">1.10 × threshold</span></label>
+        <label>Wavelength <input id="wavelength" type="range" min="400" max="1100" step="10" value="780"> <span id="wl-val">780 nm</span></label>
+        <label>NA <input id="na" type="range" min="0.8" max="1.4" step="0.05" value="1.4"> <span id="na-val">1.40</span></label>
+        <a class="lab-link" id="lab-link" href="../../lab/index.html">Open this job in the print lab</a>
+      </div>
+      <figure class="cut" id="cut-box">
+        <figcaption id="cut-title">Magnified cut across the two lines</figcaption>
+        <canvas id="cut" role="img" aria-label="A magnified cut across the two lines, computed by the simulator of the print lab."></canvas>
+        <ul class="keys">
+          <li><i class="k-hard"></i>hardened: net dose 1 or more</li>
+          <li><i class="k-net"></i>net dose below 1</li>
+          <li><i class="k-light"></i>the light of both lines added reaches 1</li>
+        </ul>
+      </figure>
     </div>
     <p class="readout" id="readout">
       <span>Focus of the light, λ ÷ (2 NA): <b id="r-spot">–</b> wide</span>
       <span>Its square, λ ÷ (2 √2 NA): <b id="r-two">–</b></span>
       <span>Light cone: half angle <b id="r-angle">–</b></span>
       <span>One line alone: <b id="r-width">–</b></span>
-      <span>Halfway between the two lines: <b id="r-mid">–</b> × the threshold dose</span>
-      <span>At this power two lines merge when closer than <b id="r-merge">–</b></span>
+      <span>Halfway between the two lines, at the glass: the light adds up to <b id="r-mid">–</b> × the dose one line needs; the resist keeps a net dose of <b id="r-net">–</b> (1 hardens)</span>
+      <span>Two lines merge when closer than <b id="r-merge">–</b> in the simulator, and than <b id="r-merge-sum">–</b> if the resist added up all their light</span>
       <span id="r-result"></span>
     </p>
     <canvas id="chart" style="height:250px"></canvas>
-    <p class="fineprint" id="fineprint">The chart is a cut across the two lines at the height of the glass surface. The lines are written with the focus on the glass surface, so the lower half of each line lies in the glass, where nothing hardens; the readout gives the height in free resist and the part above the glass. Line sizes and doses are computed by the simulator of the print lab, a threshold model; the two widths with a formula are the formulas of the text. The laser power is counted from the threshold power of the line. For another wavelength or objective the simulator scales the focus with λ ÷ NA and the power is set to stay the same factor above the threshold: where the threshold of a real resist lies at another wavelength is not in the model. <span id="lab-note"></span></p>
+    <p class="fineprint" id="fineprint">The chart is a cut across the two lines at the height of the glass surface; the magnified cut shows the whole plane across the lines, from the glass upwards, to scale (see its scale bar). The lines are written with the focus on the glass surface, so the lower half of each line lies in the glass, where nothing hardens; the readout gives the height in free resist and the part above the glass. Line sizes, doses and the net dose are computed by the simulator of the print lab, a threshold model whose resist forgets at a rate chosen for the model; the two widths with a formula are the formulas of the text. The laser power is counted from the threshold power of the line. For another wavelength or objective the simulator computes the diffraction focus for it and sets the power to stay the same factor above the threshold: where the threshold of a real resist lies at another wavelength is not in the model. <span id="lab-note"></span></p>
   </div>
 
   <h2>How it works</h2>
@@ -59,27 +85,50 @@
     There is a difference between <b>feature size</b> (how narrow a single line can be) and
     <b>resolution</b> (how close two lines can be written without merging). A single line can
     be written less than 100&nbsp;nm wide by staying close to the threshold. Two neighbouring
-    lines are a different matter: the resist adds up the light of both exposures, the part below
-    the threshold included, so their skirts fill the gap between them (the proximity effect of
-    <a href="../10-proximity-dose/index.html">module 10</a>). In this threshold model two lines
-    stay separate down to about the width of the squared focus, λ&nbsp;/&nbsp;(2&nbsp;√2&nbsp;NA):
-    roughly 200&nbsp;nm sideways at 780&nbsp;nm and NA&nbsp;1.4, and about 2.5 times more along
-    the optical axis. That is a useful reference, not a hard limit: slightly closer is possible in
-    a narrow window just below the threshold of one line, where neither line would harden alone
-    and the two hold up only with each other's dose, a margin a real process cannot rely on. One
-    way to go clearly below it is borrowed from STED microscopy: a second laser that switches the
-    resist off around the focus.
+    lines are a different matter, because the light of each line spills into the gap beside it.
+    If the resist adds up the light of both exposures, the part below the threshold included,
+    their skirts fill the gap between them (the proximity effect of
+    <a href="../10-proximity-dose/index.html">module 10</a>). Two lines then stay separate down to
+    about the width of the squared focus, λ&nbsp;/&nbsp;(2&nbsp;√2&nbsp;NA): roughly 200&nbsp;nm
+    sideways at 780&nbsp;nm and NA&nbsp;1.4, and about 2.5 times more along the optical axis. That
+    is a useful reference, not a hard limit: slightly closer is possible in a narrow window just
+    below the threshold of one line, where neither line would harden alone and the two hold up
+    only with each other's dose, a margin a real process cannot rely on. One way to go clearly
+    below it is borrowed from STED microscopy: a second laser that switches the resist off around
+    the focus.
   </p>
   <p>
-    In the animation the focus writes two lines side by side, as a real print job, and the chart
-    cuts across them. The thin red curve is the light of one focus; the dose of a line follows its
-    square and is narrower. Each line hardens only where its dose is above the threshold: turn the
-    power down towards the threshold and a single line gets as narrow as you like. Now bring the
-    two lines together: long before they touch, the dose between them reaches the threshold and
-    they harden as one. That smallest distance of about 200&nbsp;nm is reached only near
-    the threshold; with more power the lines merge sooner. Try 1.45&nbsp;× the threshold: lines
-    280&nbsp;nm apart merge, and the readout shows the distance below which they do. Turn the
-    wavelength down or the NA up, and the focus and that smallest distance shrink together.
+    Whether the resist adds up the light of two lines depends on how long it remembers. The resist
+    of the simulator forgets at a steady rate, set by the floor power of
+    <a href="../03-voxel/index.html">module 3</a>, a value chosen for the model, not measured: a dose
+    that did not harden a spot is gone within about <span id="t-forget">58&nbsp;µs</span>, and the
+    focus comes back to the same spot for the second line <span id="t-apart">2.8&nbsp;ms</span>
+    after the first. So in the simulator the two lines never add up: each hardens only where its
+    own dose is enough, and the two run together only where they overlap, when they are closer
+    than one line is wide (<span id="t-wide">103&nbsp;nm</span> at these settings). In the simulator,
+    resolution is then the same as feature size. That comes from its simple memory, not from a
+    real resist: in radical-initiated resists a line written a few milliseconds after its
+    neighbour comes out wider, an effect that fades over several hundred milliseconds (Waller and
+    von Freymann 2016, see module 10). For a real resist the smallest distance has to be found with
+    a test print of line pairs.
+  </p>
+  <p>
+    In the animation the focus writes two lines side by side, as a real print job. The chart cuts
+    across them at the glass surface: the thin red curve is the intensity of one focus, the dose
+    of a line follows its square and is narrower, and the filled curve adds up the doses of both
+    lines. The magnified cut beside the sliders shows what the resist of the simulator keeps, its
+    net dose, across both lines and up from the glass, with the outline of the hardened polymer
+    and the gap measured at the glass. Turn the power down towards the threshold and a single
+    line gets as narrow as you like. Now bring the two lines together: long before they touch,
+    their light adds up to more than one line needs halfway between them (the dashed red line in
+    the cut closes across the gap), yet in the simulator the gap stays liquid until the lines
+    overlap. With the light added up, the smallest distance of about 200&nbsp;nm would be reached
+    only near the threshold; with more power the lines would merge sooner. Try
+    <span id="t-try-factor">1.45</span>&nbsp;× the threshold: each line is then
+    <span id="t-try-wide">202&nbsp;nm</span> wide, lines <span id="t-try-pitch">190&nbsp;nm</span>
+    apart run together, and their added light alone would join them below
+    <span id="t-try-sum">275&nbsp;nm</span>. Turn the wavelength down or the NA up, and the focus,
+    the lines and the distances shrink together.
   </p>
 
   <h2>Key points</h2>
@@ -87,7 +136,8 @@
     <li>The diffraction-limited spot is about λ / (2 NA): ~280 nm for 780 nm at NA 1.4.</li>
     <li>Two-photon absorption narrows the effective spot by about √2.</li>
     <li>Threshold writing lets single features be smaller than the focal spot.</li>
-    <li>Resolution, the smallest distance between two lines that stay separate, is set by diffraction: in this model about λ / (2 √2 NA), roughly 200 nm here, reached only near the threshold and with little process margin. With more power the lines merge at a larger distance.</li>
+    <li>Resolution, the smallest distance between two lines that stay separate, is not the width of one line. In a resist that adds up the light of both lines it is set by diffraction: about λ / (2 √2 NA), roughly 200 nm here, reached only near the threshold and with little process margin. With more power the lines merge at a larger distance.</li>
+    <li>The simulator's resist forgets one line before the next is written, so in it two lines stay apart until they overlap. Real resists remember longer; only a test print of line pairs tells the real smallest distance.</li>
   </ul>
 </main>
 <footer class="site">Task T13 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
@@ -99,17 +149,19 @@
 <script src="../../assets/lab/player.js"></script>
 <script>
 // Two lines side by side, as a real print job: a short GWL script that the sliders rewrite. The 3D
-// picture is the player of the print lab; the chart is a cut across the lines. Sizes and doses come
-// from the simulator (PrintSim) at run time; the two formula widths are computed from the sliders.
+// picture is the player of the print lab; the chart is a cut across the lines at the glass; the
+// magnified cut is a thin field of the same job (PrintSim.field): the net dose the resist keeps,
+// across the lines and up from the glass. Sizes, doses and net doses come from the simulator
+// (PrintSim) at run time; the two formula widths are computed from the sliders.
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
   const LAB = "63x", RESIST = "ip-dip", SPEED = 10000, HALF = 800;      // HALF: half the width of the chart, nm
-  const box = $("job"), knobs = $("knobs");
+  const box = $("job"), beside = $("beside"), cutCanvas = $("cut");
   const pitchIn = $("pitch"), powerIn = $("power"), wlIn = $("wavelength"), naIn = $("na");
 
   // ---- the machine. The print lab has one laser (780 nm) and this objective (NA 1.4). The two
-  // sliders ask "what if it were another": the simulator scales its focus with wavelength / NA.
+  // sliders ask "what if it were another": the simulator computes the diffraction focus for it.
   const labObjective = PrintSim.objectives[LAB], labModel = PrintSim.model({ objective: LAB, resist: RESIST });
   const LAB_WL = Math.round(PrintSim.machine.wavelength * 1000), LAB_NA = labObjective.na;
   const labThreshold = labModel.window(SPEED, 0).threshold;             // % of the laser: where a line at this speed just hardens
@@ -154,14 +206,70 @@
       "&objective=" + LAB + "&resist=" + RESIST;
   }
 
+  // ---- the magnified cut: a thin field of the job across the middle of the lines (x = 0), from the
+  // glass up. Its box reaches past the net dose of one line: half the spacing plus 1.2 times the distance
+  // at which one line's net dose falls below 0.02 to each side (at least 0.6 times the width of the squared
+  // focus), and 1.2 times that height above the glass (at least 0.45 times its length). 241 samples across.
+  function cutField(job, pitch, ratio, q) {
+    const op = job.model.optics, F = op.fwhm.squared;                  // µm
+    const reach = (at, step, end) => { let d = 0; while (d < end && op.lineNetAt(ratio, q, at(d)[0], at(d)[1]) >= 0.02) d += step; return d; };
+    const halfY = pitch / 2000 + Math.max(1.2 * reach((d) => [d, 0], 0.005, 3), 0.6 * F.lateral);
+    const top = Math.max(1.2 * reach((d) => [0, d], 0.01, 10), 0.45 * F.axial);
+    const ny = 241, nz = Math.min(241, Math.max(24, Math.round(top / (2 * halfY / (ny - 1))) + 1));
+    const field = PrintSim.field(job, { box: [[-0.05, -halfY, 0], [0.05, halfY, top]], cells: [2, ny, nz] });
+    field.addUntil(Infinity, Infinity);
+    return field;
+  }
+  // a contour (marching squares) of value(j, k) = level on a grid of nj x nk points; returns line pieces [j0, k0, j1, k1] in grid units
+  function contour(value, nj, nk, level) {
+    const v = new Float64Array(nj * nk), out = [];
+    for (let k = 0; k < nk; k++) for (let j = 0; j < nj; j++) v[j + nj * k] = value(j, k) - level;
+    const at = (a, b) => a / (a - b);
+    for (let k = 0; k < nk - 1; k++) for (let j = 0; j < nj - 1; j++) {
+      const a = v[j + nj * k], b = v[j + 1 + nj * k], c = v[j + 1 + nj * (k + 1)], d = v[j + nj * (k + 1)];
+      const p = [];
+      if ((a >= 0) !== (b >= 0)) p.push([j + at(a, b), k]);
+      if ((b >= 0) !== (c >= 0)) p.push([j + 1, k + at(b, c)]);
+      if ((c >= 0) !== (d >= 0)) p.push([j + 1 - at(c, d), k + 1]);
+      if ((d >= 0) !== (a >= 0)) p.push([j, k + 1 - at(d, a)]);
+      if (p.length >= 2) out.push([p[0][0], p[0][1], p[1][0], p[1][1]]);
+      if (p.length === 4) out.push([p[2][0], p[2][1], p[3][0], p[3][1]]);
+    }
+    return out;
+  }
+
+  // the pieces of a contour joined into polylines (so that a dash pattern runs on along them)
+  function chains(pieces) {
+    const key = (x, y) => Math.round(x * 1e5) + "," + Math.round(y * 1e5), ends = new Map(), used = new Uint8Array(pieces.length), out = [];
+    pieces.forEach((p, i) => [key(p[0], p[1]), key(p[2], p[3])].forEach((k) => { if (!ends.has(k)) ends.set(k, []); ends.get(k).push(i); }));
+    const next = (k) => (ends.get(k) || []).find((i) => !used[i]);
+    for (let i = 0; i < pieces.length; i++) {
+      if (used[i]) continue;
+      used[i] = 1;
+      const line = [[pieces[i][0], pieces[i][1]], [pieces[i][2], pieces[i][3]]];
+      for (const forward of [true, false]) {               // grow at the end, then at the start
+        for (;;) {
+          const tip = forward ? line[line.length - 1] : line[0], j = next(key(tip[0], tip[1]));
+          if (j === undefined) break;
+          used[j] = 1;
+          const p = pieces[j], far = key(p[0], p[1]) === key(tip[0], tip[1]) ? [p[2], p[3]] : [p[0], p[1]];
+          if (forward) line.push(far); else line.unshift(far);
+        }
+      }
+      out.push(line);
+    }
+    return out;
+  }
+
   // ---- the numbers, from the model of the print lab
   function state() {
     const m = machine(), text = script();
     const result = GWL.run(text, m.opts.referencePowerMw ? { machine: { referencePowerMw: m.opts.referencePowerMw } } : undefined), job = PrintSim.plan(result.events, m.opts);
-    const seg = job.segments, op = job.model.optics, pitch = +pitchIn.value;
+    const seg = job.segments, model = job.model, op = model.optics, pitch = +pitchIn.value;
     const ratio = seg[0].ratio;                                          // dose of one line ÷ the dose it needs
-    const size = op.lineSize(ratio);                                     // { width, height } in µm, or null
-    // at 1.00 × the threshold power one line gets exactly the dose it needs at its middle and nothing to spare:
+    const q = model.lineQ(seg[0].speed, 0);                              // its exposure time ÷ the time in which the resist forgets
+    const size = op.lineSize(ratio, q);                                  // what hardens of one line alone (its net dose): { width, height } in µm, or null
+    // at 1.00 × the threshold power one line gets exactly what it needs at its middle and nothing to spare:
     // the model gives it no width (the tolerance covers rounding in a scaled what-if machine)
     const edge = !size && ratio > 1 - 1e-6;
     const one = (x, i) => op.lineDoseAt(ratio, (x - (i ? 1 : -1) * pitch / 2) / 1000, 0);
@@ -169,40 +277,155 @@
     const alone = (x) => Math.max(one(x, 0), one(x, 1));
     // the light of one focus: the intensity, whose square the dose follows (same peak as the dose of the first line)
     const light = (x) => ratio * Math.sqrt(op.lineDoseAt(1, (x + pitch / 2) / 1000, 0));
+    // what the resist keeps: the net dose of the field, on the cut at the glass (x in nm)
+    const field = cutField(job, pitch, ratio, q), y0 = field.box[0][1] * 1000, y1 = field.box[1][1] * 1000;
+    const net = (x) => field.sample(0, x / 1000, 0);
+    // where it hardens at the glass: a net dose of 1 or more. At exactly the threshold power the middle of a line
+    // reaches 1 at a single point, which is no width: stretches narrower than 1 nm are not counted.
+    const pieces = Plot.above(net, 1, y0, y1, 2400).filter((p) => p[1] - p[0] >= 1);
     // the lines are written at the height of the job's points; the part of a line below the glass surface (z < 0) does not exist
     const z = seg[0].a[2] * 1000, above = size ? Math.min(size.height * 1000, Math.max(0, z + size.height * 500)) : 0;
-    return { m: m, text: text, result: result, job: job, op: op, pitch: pitch, factor: +powerIn.value / 100, ratio: ratio, size: size, edge: edge, above: above,
-      // the spacing below which the dose halfway between the lines reaches the threshold (MODEL.md, section 6:
-      // right for a dose ratio up to 2.24; the slider ends at 1.45 times the threshold power, a ratio of 2.10)
-      merge: op.mergeSpacing(ratio) * 1000,
-      all: all, alone: alone, light: light, mid: all(0), pieces: Plot.above(all, 1, -HALF, HALF, 3200),
+    return { m: m, text: text, result: result, job: job, op: op, pitch: pitch, factor: +powerIn.value / 100, ratio: ratio, q: q, size: size, edge: edge, above: above,
+      // two lines merge below this spacing: in the simulator (its resist forgets one line before the next comes, so
+      // where they overlap), and if the resist added up all their light (MODEL.md, section 6: the summed dose halfway reaches 1)
+      merge: model.mergeSpacing(seg[0].power, seg[0].speed) * 1000, mergeSum: op.mergeSpacing(ratio) * 1000,
+      forget: model.floorTime, apart: seg[1].t0 - seg[0].t0,           // s: the resist forgets a dose; the focus comes back to a spot
+      field: field, net: net, netMid: net(0), lightPath: null,
+      all: all, alone: alone, light: light, mid: all(0), pieces: pieces,
       spot: m.wl / (2 * m.na), two: m.wl / (2 * Math.SQRT2 * m.na), angle: op.halfAngle };
   }
   const nm = (v) => Math.round(v) + " nm";
   const fix = (v) => (v >= 10 ? v.toFixed(1) : v.toFixed(2));
+  const micro = (seconds) => { const v = seconds * 1e6; return (v >= 10 ? Math.round(v) : v.toFixed(1)) + "\u00a0µs"; };
+  const milli = (seconds) => (seconds * 1000).toFixed(1) + "\u00a0ms";
   function verdict(s) {
     const n = s.pieces.length;
-    if (!n) return "Nothing hardens: the dose stays below the threshold everywhere.";
-    if (n === 2) return "Two separate lines, each " + nm(s.pieces[0][1] - s.pieces[0][0]) + " wide, with " + nm(s.pieces[1][0] - s.pieces[0][1]) + " of liquid resist between them" +
-      (s.size ? "." : s.edge ? ", held up by each other's dose: each line alone would only just reach the threshold at its middle, with no width, so this has no margin." :
-        ", held up only by each other's dose: neither line alone would harden, so this has no margin.");
-    return "One line, " + nm(s.pieces[0][1] - s.pieces[0][0]) + " wide: the two have merged" +
-      (s.size ? (s.size.width * 1000 < s.pitch ? ", although each alone would be only " + nm(s.size.width * 1000) + " wide." : ".") :
-        s.edge ? ", although each alone would only just reach the threshold, with no width." : ", and neither alone would harden at all.");
+    const light = s.mid >= 1 ? " Halfway between them their light adds up to " + fix(s.mid) + " times the dose one line needs, yet the gap stays liquid: the resist of the simulator forgets one line (within about " +
+      micro(s.forget) + ") before the second comes (" + milli(s.apart) + " later)." : "";
+    if (!n) return "Nothing hardens: " + (s.edge ? "each line alone only just reaches the threshold at its middle, with no width," : "each line alone stays below the threshold,") +
+      " and in the simulator the doses of separate lines do not add up, however close they are.";
+    if (n === 2) return "Two separate lines, each " + nm(s.pieces[0][1] - s.pieces[0][0]) + " wide, with " + nm(s.pieces[1][0] - s.pieces[0][1]) + " of liquid resist between them." + light;
+    if (n === 1) return "One line, " + nm(s.pieces[0][1] - s.pieces[0][0]) + " wide: the two have merged, because they are closer than one line is wide" + (s.size ? " (" + nm(s.size.width * 1000) + ")." : ".");
+    return n + " separate pieces.";
   }
+
+  // ---- the setting the text names: 1.45 × the threshold on the lab's machine, computed here
+  const TRY = 1.45;
+  const trySize = labModel.lineSize(labThreshold * TRY, SPEED);
+  const tryPitch = Math.floor(trySize.width * 100) * 10 - 10;            // nm: a step of the slider below one line's width
+  const trySum = labModel.optics.mergeSpacing(labModel.lineRatio(labThreshold * TRY, SPEED, 0)) * 1000;
+  $("t-try-factor").textContent = TRY.toFixed(2);
+  $("t-try-wide").textContent = nm(trySize.width * 1000);
+  $("t-try-pitch").textContent = tryPitch + "\u00a0nm";
+  $("t-try-sum").textContent = nm(trySum);
 
   // ---- the chart
   const plot = Plot.create("#chart", {
     x: { label: "Distance across the lines", short: "Across the lines", unit: "nm", min: -HALF, max: HALF },
-    y: { label: "Dose, in units of the threshold dose", short: "Dose ÷ threshold", min: 0, max: 2 },
+    y: { label: "Dose, in units of the dose one line needs", short: "Dose ÷ need", min: 0, max: 2 },
   });
   let s = state(), top = 2;
-  plot.band([], { name: "hardened", label: "hardens", color: "white" })
-      .curve(s.light, { name: "light", label: "light of one focus", short: "light", color: "laser", width: 1.2, glow: false, core: false })
-      .curve(s.alone, { name: "alone", label: "each line alone", short: "alone", color: "polymer", width: 1.5, glow: false })
-      .curve(s.all, { name: "sum", label: "both doses added", short: "sum", color: "dose", fill: true })
+  plot.band([], { name: "hardened", label: "hardens in the simulator", color: "white" })
+      .curve(s.light, { name: "light", label: "intensity of one focus", short: "intensity", color: "laser", width: 1.2, glow: false, core: false })
+      .curve(s.alone, { name: "alone", label: "dose of each line alone", short: "alone", color: "polymer", width: 1.5, glow: false })
+      .curve(s.all, { name: "sum", label: "doses of both lines added", short: "sum", color: "dose", fill: true })
       .hline(1, { name: "threshold", label: "threshold" })
       .marker(0, s.mid, { name: "mid", label: "between the lines" });
+
+  // ---- the magnified cut, drawn to scale on the dark stage with the colours of the look
+  const rgb = (name) => (Anim.color(name).match(/[\d.]+/g) || [255, 255, 255]).slice(0, 3).map(Number);
+  let image = null, imageFor = null;
+  function heatImage(s) {                                              // the net dose of the field as a picture, one pixel per sample
+    if (imageFor === s.field) return image;
+    const f = s.field, ny = f.dims[1], nz = f.dims[2], d = f.data, hard = rgb("--accent"), soft = rgb("--resist");
+    const pic = document.createElement("canvas"); pic.width = ny; pic.height = nz;
+    const g = pic.getContext("2d"), img = g.createImageData(ny, nz);
+    for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) {
+      const v = (d[2 * (j + ny * k)] + d[2 * (j + ny * k) + 1]) / 2, o = 4 * (j + ny * (nz - 1 - k));   // row 0 of the picture is the top
+      const c = v >= 1 ? hard : soft, a = v >= 1 ? 0.82 : 0.78 * Math.pow(Math.max(0, v), 0.75);
+      img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = Math.round(255 * a);
+    }
+    g.putImageData(img, 0, 0);
+    image = pic; imageFor = s.field;
+    return pic;
+  }
+  function lightPath(s) {                                              // where the doses of both lines added reach 1, in nm
+    if (s.lightPath) return s.lightPath;
+    const f = s.field, ny = 121, nz = Math.max(12, Math.round(f.dims[2] / 2)), y0 = f.box[0][1], y1 = f.box[1][1], z1 = f.box[1][2];
+    const Y = (j) => y0 + (y1 - y0) * j / (ny - 1), Z = (k) => z1 * k / (nz - 1);
+    const sum = (j, k) => s.op.lineDoseAt(s.ratio, Y(j) - s.pitch / 2000, Z(k)) + s.op.lineDoseAt(s.ratio, Y(j) + s.pitch / 2000, Z(k));
+    s.lightPath = chains(contour(sum, ny, nz, 1)).map((line) => line.map((p) => [Y(p[0]) * 1000, Z(p[1]) * 1000]));
+    return s.lightPath;
+  }
+  const GLASS = 30, ROOM = 24, PAD = 8;                                 // px: the band of glass, room for the scale bar, the side margins
+  function drawCut() {
+    const c = cutCanvas, w = c.clientWidth, dpr = Math.min(window.devicePixelRatio || 1, 3);
+    if (!w) return;
+    // the height that shows the box to scale at this width, within 170 to 300 px
+    const fb = s.field.box, want = Math.round(Math.min(300, Math.max(170, (w - 2 * PAD) * (fb[1][2] - fb[0][2]) / (fb[1][1] - fb[0][1]) + GLASS + ROOM)));
+    if (Math.abs(c.clientHeight - want) > 1) c.style.height = want + "px";
+    const h = c.clientHeight;
+    if (!h) return;
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    const g = c.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    const f = s.field, ny = f.dims[1], nz = f.dims[2], Y0 = f.box[0][1] * 1000, Y1 = f.box[1][1] * 1000, Z1 = f.box[1][2] * 1000;
+    const dyN = (Y1 - Y0) / (ny - 1), dzN = Z1 / (nz - 1);
+    const ink = Anim.color("--ink"), mute = Anim.color("--mute"), laser = Anim.color("--laser"), lineC = Anim.color("--line"), stage = "rgba(10,13,27,0.85)";
+    // to scale: the same pixels per nm across and up; the glass surface near the bottom, room for the scale bar on top
+    const glassH = GLASS, topRoom = ROOM, pad = PAD, gy = h - glassH;
+    const sc = Math.min((w - 2 * pad) / (Y1 - Y0 + dyN), (gy - topRoom) / (Z1 + dzN / 2));
+    const X = (y) => w / 2 + y * sc, Zp = (z) => gy - z * sc;
+    g.font = "12px " + getComputedStyle(document.body).fontFamily;
+    // the glass
+    g.fillStyle = lineC; g.globalAlpha = 0.7; g.fillRect(0, gy, w, glassH); g.globalAlpha = 1;
+    g.strokeStyle = mute; g.lineWidth = 1; g.beginPath(); g.moveTo(0, gy + 0.5); g.lineTo(w, gy + 0.5); g.stroke();
+    g.fillStyle = mute; g.textAlign = "left"; g.textBaseline = "alphabetic"; g.fillText("glass", pad, h - 9);
+    // the net dose, sample by sample (the picture's pixels sit on the samples), above the glass only
+    g.save(); g.beginPath(); g.rect(0, 0, w, gy); g.clip();
+    g.imageSmoothingEnabled = true;
+    g.drawImage(heatImage(s), X(Y0 - dyN / 2), Zp(Z1 + dzN / 2), (Y1 - Y0 + dyN) * sc, (Z1 + dzN) * sc);
+    // the outline of the hardened polymer: net dose 1
+    const d = f.data, val = (j, k) => (d[2 * (j + ny * k)] + d[2 * (j + ny * k) + 1]) / 2;
+    g.strokeStyle = ink; g.lineWidth = 1.5; g.beginPath();
+    contour(val, ny, nz, 1).forEach((p) => { g.moveTo(X(Y0 + p[0] * dyN), Zp(p[1] * dzN)); g.lineTo(X(Y0 + p[2] * dyN), Zp(p[3] * dzN)); });
+    g.stroke();
+    // where the light of both lines added reaches 1 (dashed: a threshold)
+    g.strokeStyle = laser; g.lineWidth = 1.3; g.setLineDash([5, 4]); g.beginPath();
+    lightPath(s).forEach((line) => line.forEach((p, i) => (i ? g.lineTo(X(p[0]), Zp(p[1])) : g.moveTo(X(p[0]), Zp(p[1])))));
+    g.stroke(); g.setLineDash([]);
+    g.restore();
+    // the middle of each line: where the focus passed
+    g.fillStyle = laser;
+    [-s.pitch / 2, s.pitch / 2].forEach((y) => { const x = X(y); g.beginPath(); g.moveTo(x, gy + 1); g.lineTo(x - 4, gy + 8); g.lineTo(x + 4, gy + 8); g.closePath(); g.fill(); });
+    // the gap at the glass, or what happened instead
+    const label = (text, x, y) => {
+      const wt = g.measureText(text).width, xx = Math.max(pad + wt / 2, Math.min(w - pad - wt / 2, x));
+      g.lineJoin = "round"; g.lineWidth = 4; g.strokeStyle = stage; g.textAlign = "center"; g.strokeText(text, xx, y); g.fillStyle = ink; g.fillText(text, xx, y);
+    };
+    g.font = "500 12.5px " + getComputedStyle(document.body).fontFamily;
+    if (s.pieces.length === 2) {
+      const a = X(s.pieces[0][1]), b = X(s.pieces[1][0]), y = gy - 7;
+      g.strokeStyle = ink; g.lineWidth = 1.2; g.beginPath();
+      g.moveTo(a, gy); g.lineTo(a, y - 5); g.moveTo(b, gy); g.lineTo(b, y - 5); g.moveTo(a, y); g.lineTo(b, y);
+      if (b - a > 12) { g.moveTo(a + 5, y - 3); g.lineTo(a, y); g.lineTo(a + 5, y + 3); g.moveTo(b - 5, y - 3); g.lineTo(b, y); g.lineTo(b - 5, y + 3); }
+      g.stroke();
+      label("gap " + nm(s.pieces[1][0] - s.pieces[0][1]), (a + b) / 2, y - 9);
+    } else label(s.pieces.length === 1 ? "merged into one line" : "nothing hardens", w / 2, gy - 12);
+    // a scale bar in nm, top right
+    const nice = [10, 20, 50, 100, 200, 500, 1000, 2000].filter((L) => L * sc <= 0.3 * w).pop() || 10;
+    const bx = w - pad, by = 15;
+    g.strokeStyle = ink; g.lineWidth = 1.5; g.beginPath(); g.moveTo(bx - nice * sc, by); g.lineTo(bx, by); g.moveTo(bx - nice * sc, by - 4); g.lineTo(bx - nice * sc, by + 4); g.moveTo(bx, by - 4); g.lineTo(bx, by + 4); g.stroke();
+    g.font = "12px " + getComputedStyle(document.body).fontFamily; g.fillStyle = ink; g.textAlign = "right"; g.fillText(nice + " nm", bx - nice * sc - 6, by + 4);
+    c.dataset.scale = sc.toFixed(4);                                    // px per nm, the same across and up
+  }
+  function describeCut() {
+    const n = s.pieces.length, what = n === 2 ? "a gap of " + nm(s.pieces[1][0] - s.pieces[0][1]) + " of liquid resist at the glass" : n === 1 ? "the two lines merged into one" : "nothing hardened";
+    $("cut-title").innerHTML = "Magnified cut across the lines, from the glass up: " + (n === 2 ? "<b>gap " + nm(s.pieces[1][0] - s.pieces[0][1]) + "</b> at the glass" : n === 1 ? "<b>merged</b>" : "<b>nothing hardens</b>") +
+      "; net dose halfway <b>" + fix(s.netMid) + "</b>";
+    cutCanvas.setAttribute("aria-label", "A magnified cut, to scale, across two lines " + s.pitch + " nm apart on the glass, computed by the simulator of the print lab: " + what +
+      ". Halfway between the lines the resist keeps a net dose of " + fix(s.netMid) + " (1 hardens), while the light of both lines adds up to " + fix(s.mid) + " times the dose one line needs.");
+  }
 
   function show(animate) {
     s = state();
@@ -216,9 +439,16 @@
     $("r-width").textContent = s.size ? nm(s.size.width * 1000) + " wide, " + nm(s.size.height * 1000) + " tall in free resist, " + nm(s.above) + " of it above the glass" :
       s.edge ? "just at the threshold: no width to spare" : "too little dose to harden";
     $("r-mid").textContent = fix(s.mid);
-    $("r-merge").textContent = nm(s.merge);
+    $("r-net").textContent = fix(s.netMid);
+    $("r-merge").textContent = s.merge > 0 ? nm(s.merge) : "never (no line hardens)";
+    $("r-merge-sum").textContent = nm(s.mergeSum);
+    $("t-forget").textContent = micro(s.forget);
+    $("t-apart").textContent = milli(s.apart);
+    $("t-wide").textContent = s.size ? nm(s.size.width * 1000) : "no line hardens";
     const text = verdict(s), result = $("r-result");
-    result.textContent = text; result.dataset.pieces = s.pieces.length;
+    result.textContent = text; result.dataset.pieces = s.pieces.length;     // pieces on the cut at the glass, from the field
+    result.dataset.net = s.netMid;                                           // the net dose halfway between the lines, from the field
+    result.dataset.gap = s.pieces.length === 2 ? s.pieces[1][0] - s.pieces[0][1] : "";
     $("lab-link").href = labLink(s.text);
     $("lab-note").textContent = s.m.lab ? "" : "The print lab has the " + LAB_WL + " nm laser and the NA " + LAB_NA + " objective only: the link opens this script on that machine.";
 
@@ -229,8 +459,9 @@
         .set("sum", s.all, { animate: animate })
         .set("hardened", s.pieces, { animate: animate })
         .set("mid", [0, s.mid], { animate: animate });
-    plot.describe("The dose across two lines " + s.pitch + " nm apart, in units of the threshold dose, for " + s.m.wl + " nm light and NA " + s.m.na.toFixed(2) +
-      ". One line alone reaches " + fix(s.ratio) + "; halfway between the lines the added dose is " + fix(s.mid) + ". " + text);
+    plot.describe("The dose across two lines " + s.pitch + " nm apart, in units of the dose one line needs, for " + s.m.wl + " nm light and NA " + s.m.na.toFixed(2) +
+      ". One line alone reaches " + fix(s.ratio) + "; halfway between the lines the doses of both add up to " + fix(s.mid) + ", and the resist of the simulator keeps a net dose of " + fix(s.netMid) + " there. " + text);
+    drawCut(); describeCut();
     name();
   }
 
@@ -258,20 +489,22 @@
   loaded = key(s);
   PrintLab.player(box, {
     job: { result: s.result, job: s.job }, objective: s.m.key, resist: RESIST, height: 380, controls: ["play", "time", "views"], still: "dose",
-    caption: "Two lines, 4 µm long, written one after the other on the glass. Dose shows the surface on which the added dose reaches the threshold, and a clear shell at half of it.",
+    caption: "Two lines, 4 µm long, written one after the other on the glass. Dose shows the surface on which the net dose reaches what the resist needs to harden, and a clear shell at half of it.",
   }).then(function (p) {
     player = p;
     p.on("time", name); p.on("ready", name); p.on("phase", name);
     name(); reload();
   });
-  // the picture first, then the sliders, then the player's own buttons
+  // the picture first, then the sliders beside the magnified cut, then the player's own buttons
   const root = box.querySelector(".pl"), view = root && root.querySelector(".pl-view");
   if (root) box.insertBefore(root, box.firstChild);
-  if (view) root.insertBefore(knobs, view.nextSibling);
+  if (view) root.insertBefore(beside, view.nextSibling);
 
   [pitchIn, powerIn, wlIn, naIn].forEach(function (input) {
     input.addEventListener("input", function () { show(true); reload(); });
   });
+  window.addEventListener("resize", drawCut);
+  if ("ResizeObserver" in window) new ResizeObserver(drawCut).observe(cutCanvas);
   show(false);
 })();
 </script>

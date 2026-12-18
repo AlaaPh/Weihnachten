@@ -476,13 +476,15 @@
     const src = (preset && preset.sources) || {};
     return keys.filter(function (k) { return src[k[0]]; }).map(function (k) { return [k[1] + " (" + preset.name + ")", src[k[0]]]; });
   }
-  // The simulator's focus is a Gaussian beam near the focal plane; if it says where that ends, the page says it too.
-  const FAR = SIM ? SIM.optics({ na: SIM.objectives[OBJ[0]].na, n: SIM.objectives[OBJ[0]].n, wavelength: SIM.machine.wavelength }).farStart : undefined;
+  // The simulator computes the focus by diffraction (a scalar Debye integral); the Gaussian beam of course module 3 is its near-focus approximation (optics().gauss).
   if (SIM) CALCS.push({
     id: "focus", title: "1. The focus and the voxel",
     label: "teaching model of this site · " + MODEL_DOC + ", sections 2 to 4",
-    formula: "half angle = asin(NA / n)\nI²(r, z) = (w0 / w(z))⁴ · exp(−4 r² / w(z)²),   w(z) = w0 · √(1 + z² / zR²)\nvoxel:  width = w0 · √(ln ρ),   length = 2 zR · √(√ρ − 1)\nline:   width = w0 · √(ln ρ),   height = 2 zR · √(ρ^(2/3) − 1)        ρ = dose ÷ threshold dose" +
-      (isFinite(FAR) ? "\nThe closed forms hold within " + FAR + " zR of the focal plane; further out the simulator widens the beam towards the cone\nof the objective, and length and height are found numerically (they come out shorter)." : ""),
+    formula: "half angle = asin(NA / n)\n" +
+      "simulator:  the scalar diffraction (Debye) focus of the objective, squared intensity P(r, z), 1 in the centre\n" +
+      "            voxel: the surface ρ · P = 1;   line: the surface ρ · L(y, z) = 1  (P summed along the line)   found numerically\n" +
+      "Gaussian approximation of course module 3:  I²(r, z) = (w0 / w(z))⁴ · exp(−4 r² / w(z)²),   w(z) = w0 · √(1 + z² / zR²)\n" +
+      "            voxel:  width = w0 · √(ln ρ),   length = 2 zR · √(√ρ − 1)        ρ = dose ÷ threshold dose",
     inputs: [
       { id: "f-obj", label: "Start from objective", options: objectiveOptions, wide: true },
       { id: "f-na", label: "Numerical aperture NA", min: 0.1, max: 1.6, step: 0.01 },
@@ -490,22 +492,24 @@
       { id: "f-wl", label: "Wavelength", unit: "nm", min: 200, max: 2000, step: 1 },
       { id: "f-ratio", label: "Dose ÷ threshold dose, ρ", min: 0.1, max: 100, step: 0.01 },
     ],
-    assume: "<b>Assumptions.</b> A simplified focus, not a diffraction calculation: a Gaussian beam whose core has the right width and length" + (isFinite(FAR) ? ", going over to the geometric cone of the objective far from the focal plane (an interpolation)" : "") + "; w0 and zR are scaled from the reference objective by the rules of MODEL.md, section 3 (they are poor at low NA). No side lobes, no aberrations, no polarisation. The voxel and line formulas are the threshold model of Serbin et al., Opt. Lett. 28, 301 (2003), as course module 3 uses it. “Squared focus” is where I² is at least half its peak: the same surface as ρ = 2.",
+    assume: "<b>Assumptions.</b> The simulator's focus is computed by diffraction: the scalar Debye integral of an aplanatic lens with an evenly lit pupil. No polarisation, no aberrations, no index mismatch. Its sizes are found numerically, as the surface where the dose reaches the threshold (a threshold model, as in Serbin et al., Opt. Lett. 28, 301 (2003), and course module 3). The Gaussian rows are the approximation course module 3 teaches: w0 and zR are scaled from the reference objective by the rules of MODEL.md, section 3 (they are poor at low NA). For the reference objective it gives the width within 2 % near the threshold, but the voxel 8 to 11 % too short there and too long above ρ ≈ 3 (MODEL.md, section 2.4). “Squared focus” is where I² is at least half its peak: the same surface as ρ = 2.",
     compute: function (v) {
       const o = SIM.optics({ na: +v["f-na"], n: +v["f-n"], wavelength: +v["f-wl"] / 1000 });
-      const rho = +v["f-ratio"], half = o.voxel(2), vox = o.voxel(rho), line = o.lineSize(rho);
+      const rho = +v["f-ratio"], half = o.voxel(2), vox = o.voxel(rho), line = o.lineSize(rho), gv = o.gauss.voxel(rho);
       return {
         optics: o, rho: rho,
         out: [
           ["f-angle", "Half angle of the cone", o.halfAngle, fix(o.halfAngle, 1) + "°"],
-          ["f-w0", "w0, 1/e² radius of the intensity", o.w0, fmtLen(o.w0)],
-          ["f-zr", "zR, Rayleigh length", o.zR, fmtLen(o.zR)],
           ["f-half-w", "Squared focus, width at half its peak", half ? half.width : NaN, fmtLen(half ? half.width : NaN)],
           ["f-half-l", "Squared focus, length at half its peak", half ? half.length : NaN, fmtLen(half ? half.length : NaN)],
           ["f-vox-w", "Voxel width at ρ", vox ? vox.width : 0, vox ? fmtLen(vox.width) : "nothing hardens"],
           ["f-vox-l", "Voxel length at ρ", vox ? vox.length : 0, vox ? fmtLen(vox.length) : "nothing hardens"],
           ["f-line-w", "Line width at ρ", line ? line.width : 0, line ? fmtLen(line.width) : "nothing hardens"],
           ["f-line-h", "Line height at ρ", line ? line.height : 0, line ? fmtLen(line.height) : "nothing hardens"],
+          ["f-w0", "Gaussian approximation: w0, 1/e² radius of the intensity", o.gauss.w0, fmtLen(o.gauss.w0)],
+          ["f-zr", "Gaussian approximation: zR, Rayleigh length", o.gauss.zR, fmtLen(o.gauss.zR)],
+          ["f-g-vox-w", "Gaussian approximation: voxel width at ρ", gv ? gv.width : 0, gv ? fmtLen(gv.width) : "nothing hardens"],
+          ["f-g-vox-l", "Gaussian approximation: voxel length at ρ", gv ? gv.length : 0, gv ? fmtLen(gv.length) : "nothing hardens"],
         ],
         say: vox ? "At ρ = " + fix(rho, 2) + " the voxel is " + fix(vox.length / vox.width, 2) + " times longer than wide." : "At or below ρ = 1 the dose does not reach the threshold: nothing hardens.",
         warn: o.clamped ? "A focus cannot have NA at or above n: the simulator computed with NA = " + fix(o.na, 3) + "." : "",
@@ -516,7 +520,7 @@
       const plot = window.Plot.create(canvas, {
         x: { label: "Dose, in units of the threshold dose", short: "Dose ÷ threshold", min: 0.8, max: 20, log: true },
         y: { label: "Size of the voxel", unit: "nm", min: 0, max: 100 }, aspect: 0.42,
-        label: "Width and length of a voxel against the dose, in units of the threshold dose. Both are zero at the threshold; the length grows faster than the width.",
+        label: "Width and length of a voxel in the simulator's focus against the dose, in units of the threshold dose. Both are zero at the threshold; the length grows faster than the width.",
       });
       plot.vline(1, { name: "threshold", label: "threshold" })
         .curve(function () { return NaN; }, { name: "length", label: "length, along the beam", short: "length", color: "polymer" })
@@ -537,13 +541,13 @@
     id: "resolution", title: "2. Resolution: how close two lines can be",
     label: "formula of course module 13 · Fischer and Wegener, Laser Photonics Rev. 7, 22 (2013), as listed on the home page",
     formula: "width of the focus (FWHM)            ≈ λ / (2 NA)\nsmallest distance of two lines        ≈ λ / (2 √2 NA)        (two-photon exposure, sideways)" +
-      (SIM ? "\nsimulator: two lines merge below     d = w0 · √(ln 2ρ)        (" + MODEL_DOC + ", section 6)" : ""),
+      (SIM ? "\nsimulator: two lines of dose ρ merge below d, where   2 ρ · L(d / 2, 0) = 1        (" + MODEL_DOC + ", section 6)" : ""),
     inputs: [
       { id: "r-wl", label: "Wavelength λ", unit: "nm", min: 200, max: 2000, step: 1 },
       { id: "r-na", label: "Numerical aperture NA", min: 0.1, max: 1.6, step: 0.01 },
-    ].concat(SIM ? [{ id: "r-rho", label: "Simulator only: dose ÷ threshold of each line, ρ", min: 0.51, max: 2.24, step: 0.01 }] : []),
-    assume: "<b>Assumptions.</b> Resolution is the smallest distance at which two lines stay separate; it is not the width of one line, which can be far smaller near the threshold (feature size). The resist adds the light of both exposures, so this distance stays limited by diffraction. Along the optical axis the distance is larger: module 13 gives about 2.5 times more at 780 nm and NA 1.4, and this page has no formula for other values. " +
-      (SIM ? "The simulator's number is a different thing: where two Gaussian lines of equal dose ρ merge in its threshold model (valid up to ρ ≈ 2.24); below w0 / √2 the summed dose has no dip at all, whatever the dose." : ""),
+    ].concat(SIM ? [{ id: "r-rho", label: "Simulator only: dose ÷ threshold of each line, ρ", min: 0.51, max: 20, step: 0.01 }] : []),
+    assume: "<b>Assumptions.</b> Resolution is the smallest distance at which two lines stay separate; it is not the width of one line, which can be far smaller near the threshold (feature size). The formula assumes that the resist adds the light of both exposures, so that this distance stays limited by diffraction. Along the optical axis the distance is larger: module 13 gives about 2.5 times more at 780 nm and NA 1.4, and this page has no formula for other values. " +
+      (SIM ? "The simulator's rows are a different thing. The first is where the summed dose of two equal lines of dose ρ reaches the threshold halfway between them, in its diffraction focus (checked for the reference objective up to ρ = 20): what a resist that adds the light of both lines would do. The second is the width of one such line. With its default memory the simulator's resist forgets one line before the next is written (lines are milliseconds apart), so there two lines stay separate whenever they do not touch, down to about that width. That is a teaching rule, not a measurement (MODEL.md, sections 5.3 and 6)." : ""),
     compute: function (v) {
       const wl = +v["r-wl"], na = +v["r-na"];
       const out = [
@@ -554,10 +558,11 @@
       if (SIM) {
         // The simulator needs the index of the medium: that of its first objective preset.
         const n0 = SIM.objectives[OBJ[0]].n, o = SIM.optics({ na: na, n: n0, wavelength: wl / 1000 });
-        const rho = +v["r-rho"], d = o.clamped ? NaN : o.mergeSpacing(rho), nd = o.clamped ? NaN : o.w0 / Math.SQRT2;
-        out.push(["r-merge", "Simulator (n = " + n0 + "): two lines of dose ρ merge below", d, fmtLen(d)], ["r-nodip", "Simulator: no dip below w0 / √2", nd, fmtLen(nd)]);
+        const rho = +v["r-rho"], d = o.clamped ? NaN : o.mergeSpacing(rho), one = o.clamped ? null : o.lineSize(rho);
+        out.push(["r-merge", "Simulator (n = " + n0 + "), if the resist adds the light of both: two lines of dose ρ merge below", d, fmtLen(d)],
+          ["r-line", "Simulator: width of one line of dose ρ", one ? one.width : 0, o.clamped ? fmtLen(NaN) : one ? fmtLen(one.width) : "nothing hardens"]);
         if (o.clamped) warn = "The simulator's numbers are left out: in a medium of index " + n0 + " a focus cannot have this NA.";
-        else if (rho > 2.24) warn = "Above ρ ≈ 2.24 two lines merge first above and below their plane; the simulator's formula no longer holds (MODEL.md, section 6).";
+        else if (rho > 20) warn = "Above ρ ≈ 20 the summed dose of two lines may peak above and below their plane, not between them; the simulator's merge distance was checked only up to ρ = 20 (MODEL.md, section 6).";
       }
       return { wl: wl, na: na, out: out, say: "", warn: warn };
     },
@@ -587,7 +592,7 @@
       { id: "d-power", label: "Laser power", unit: "% of the reference power", min: 0.1, max: 200, step: 0.1 },
       { id: "d-speed", label: "Scan speed", unit: "µm/s", min: 1, max: 10000000, step: 1 },
     ],
-    assume: "<b>Assumptions.</b> The two-photon dose of a pass is power² × its exposure time, and the resist hardens where the dose reaches what it needs. In the simulator the dose a pass needs grows with its exposure time (while a slow line is written, fresh inhibitor flows in), which gives the floor power. The threshold, floor and damage powers of the presets are teaching values, not measurements; the origin of each is listed under the results, as the simulator states it. The damage limit is a teaching rule: a limit on the power of a single pass. <b>Where P² / v stops holding:</b> in real resists the rule holds over a limited range only (the Schwarzschild effect: L. Yang et al., Adv. Opt. Mater. 7, 1901040 (2019)). The simulator's law for this is simple and has a teaching value in it, so it adds a note when a speed is more than ten times away from the reference speed; so does this page. Compare the two last rows of the results: where they differ, P² / v no longer describes the model either.",
+    assume: "<b>Assumptions.</b> The two-photon dose of a pass is power² × its exposure time, and the resist hardens where the dose reaches what it needs. In the simulator the dose a pass needs grows with its exposure time (while a slow line is written, fresh inhibitor flows in), which gives the floor power. More exactly, the simulator's resist keeps a net dose: light raises it, and the inflowing inhibitor lowers it at the rate the floor power sets. For one line on its own this gives exactly the threshold of this calculator, and the line width and height shown are those of one line on its own. Two exposures add only if the second follows the first within about the floor time (" + RES.map(function (k) { return fix(SIM.model({ resist: k }).floorTime * 1e6, 0) + " µs for " + SIM.resists[k].name; }).join(", ") + "); separate lines, written milliseconds apart, do not. How fast a real resist forgets is not known to this site: the floor time is a consequence of teaching values (" + MODEL_DOC + ", section 5.3). The threshold, floor and damage powers of the presets are teaching values, not measurements; the origin of each is listed under the results, as the simulator states it. The damage limit is a teaching rule: a limit on the power of a single pass. <b>Where P² / v stops holding:</b> in real resists the rule holds over a limited range only (the Schwarzschild effect: L. Yang et al., Adv. Opt. Mater. 7, 1901040 (2019)). The simulator's law for this is simple and has a teaching value in it, so it adds a note when a speed is more than ten times away from the reference speed; so does this page. Compare the two last rows of the results: where they differ, P² / v no longer describes the model either.",
     compute: function (v) {
       const m = SIM.model({ objective: v["d-obj"], resist: v["d-res"] });
       const P = +v["d-power"], sp = +v["d-speed"], w = m.window(sp), w2 = m.window(2 * sp), ratio = m.lineRatio(P, sp), size = ratio > 1 ? m.lineSize(P, sp) : null;

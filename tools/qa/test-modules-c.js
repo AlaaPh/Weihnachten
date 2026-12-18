@@ -1,6 +1,7 @@
 // The 3D animations of course modules 12, 13, 14 and 15: every page from disk, wide and narrow,
 // light and dark, with reduced motion and with WebGL taken away.
-// Also one question about module 10 (the rest of it: test-modules-b.js): lines apart at the glass, joined above it.
+// Also one question about module 10 (the rest of it: test-modules-b.js): lines apart at the glass, joined above it
+// (since PrintSim 1.2, whose resist forgets between lines, that no longer happens; the readout must say what the model gives).
 //
 //     node tools/qa/test-modules-c.js            all four modules
 //     node tools/qa/test-modules-c.js 13         only the modules whose folder name contains "13"
@@ -160,8 +161,9 @@ const MODULES = {
       const cases = [                       // spacing nm, power in % of the threshold power, wavelength nm, NA
         [260, 110, 780, 1.4], [150, 110, 780, 1.4], [400, 140, 780, 1.4], [100, 95, 780, 1.4], [400, 95, 780, 1.4],
         [300, 110, 1000, 1.0], [300, 120, 520, 1.4], [600, 110, 1100, 0.8], [200, 105, 780, 1.2],
-        [190, 97, 780, 1.4],                // below lambda / (2 sqrt2 NA) and still apart: neither line alone hardens (astra-6, finding 8)
+        [190, 97, 780, 1.4],                // below lambda / (2 sqrt2 NA), below the threshold: their light would hold them up (astra-6, finding 8), the simulator's resist does not
         [200, 100, 780, 1.4], [150, 100, 780, 1.4], // exactly at the threshold power: each line alone just reaches the threshold (review of the fixes, finding 7)
+        [100, 110, 780, 1.4], [190, 145, 780, 1.4], // closer than one line is wide: merged
       ];
       for (const [pitch, power, wl, na] of cases) {
         await slide(page, "pitch", pitch); await slide(page, "power", power); await slide(page, "wavelength", wl); await slide(page, "na", na);
@@ -170,28 +172,31 @@ const MODULES = {
           num(await text(page, "wl-val")) === wl && near(num(await text(page, "na-val")), na, 1e-9));
         const link = await labJob(page);
         check(w, "the lab link decodes to a script GWL.run accepts, for the lab's machine", link.ok && !link.errors.length && link.paths === 2 && link.knownMachine && link.lab, link);
-        // what the simulator says, computed apart from the page's own route: the script of the link on the lab's
-        // machine gives the dose ratio; the focus of another machine is PrintSim.optics with the sliders' values
+        // what the simulator says, computed apart from the page's own route: the script of the link on the lab's machine gives
+        // the dose ratio and the times; the machine of the sliders is PrintSim.model with the lab's objective at the sliders' NA
+        // and wavelength. Its resist forgets (memory "recover", MODEL.md 5.3), so what hardens is what one line alone hardens:
+        // the net-dose contour of one line, op.lineSize(ratio, q); two lines merge where they overlap.
         const sim = await page.evaluate(([pitch, wl, na]) => {
           const a = document.getElementById("lab-link"), q = {};
           a.getAttribute("href").split("#")[1].split("&").forEach((part) => { const i = part.indexOf("="); q[part.slice(0, i)] = part.slice(i + 1); });
           const b64 = q.script.replace(/-/g, "+").replace(/_/g, "/"), bin = atob(b64 + "===".slice((b64.length + 3) % 4));
           const script = new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
           const job = PrintSim.plan(GWL.run(script).events, { objective: q.objective, resist: q.resist });
-          const g = job.segments, ratio = g[0].ratio, model = PrintSim.model({ objective: q.objective, resist: q.resist });
-          const op = PrintSim.optics({ na: na, n: PrintSim.resists[q.resist].n, wavelength: wl / 1000 });
-          const size = op.lineSize(ratio), mid = 2 * op.lineDoseAt(ratio, pitch / 2000, 0);
-          return { ratio, threshold: model.window(g[0].speed, 0).threshold, percent: g[0].power, n: op.n, halfAngle: op.halfAngle,
+          const g = job.segments, ratio = g[0].ratio, lab = PrintSim.model({ objective: q.objective, resist: q.resist });
+          const model = PrintSim.model({ objective: Object.assign({}, PrintSim.objectives[q.objective], { na: na }), resist: q.resist, wavelength: wl / 1000 });
+          const op = model.optics, qq = model.lineQ(g[0].speed, 0), size = op.lineSize(ratio, qq);
+          let lo = 0, hi = 1;                // the spacing at which the summed doses halfway reach 1: bisection on lineDoseAt
+          if (2 * op.lineDoseAt(ratio, 0, 0) < 1) hi = 0; else for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; if (2 * op.lineDoseAt(ratio, mid / 2, 0) >= 1) lo = mid; else hi = mid; }
+          return { ratio, q: qq, memory: model.memory, threshold: lab.window(g[0].speed, 0).threshold, percent: g[0].power, n: op.n, halfAngle: op.halfAngle,
             spacing: Math.abs(g[1].a[1] - g[0].a[1]) * 1000, length: Math.abs(g[0].b[0] - g[0].a[0]), z: g[0].a[2],
-            width: size ? size.width * 1000 : null, height: size ? size.height * 1000 : null, mid,
-            pieces: (function () {            // the pieces above the threshold of the two line doses added, counted across the lines
-              let n = 0, was = false;
-              for (let x = -800; x <= 800; x += 0.5) { const on = op.lineDoseAt(ratio, (x - pitch / 2) / 1000, 0) + op.lineDoseAt(ratio, (x + pitch / 2) / 1000, 0) >= 1; if (on && !was) n++; was = on; }
-              return n;
-            })(), labMachine: Math.round(PrintSim.machine.wavelength * 1000) === wl && PrintSim.objectives[q.objective].na === na };
+            width: size ? size.width * 1000 : null, height: size ? size.height * 1000 : null,
+            mid: 2 * op.lineDoseAt(ratio, pitch / 2000, 0), net: op.lineNetAt(ratio, qq, pitch / 2000, 0), sumMerge: hi * 1000,
+            labMerge: lab.mergeSpacing(g[0].power, g[0].speed) * 1000, apart: g[1].t0 - g[0].t0, forget: lab.floorTime, forgetHere: model.floorTime,
+            labMachine: Math.round(PrintSim.machine.wavelength * 1000) === wl && PrintSim.objectives[q.objective].na === na };
         }, [pitch, wl, na]);
         check(w, "the job: two lines at the spacing of the slider, on the glass", near(sim.spacing, pitch, 1.01) && sim.z === 0 && sim.length > 1, sim);
         check(w, "the power of the script is the slider's factor times the threshold power of PrintSim", near(sim.percent / sim.threshold, power / 100, 2e-4) && near(sim.ratio, power * power / 1e4, 2e-3), [sim.percent, sim.threshold, sim.ratio]);
+        check(w, "the resist forgets one line before the next: memory recover, the lines written many floor times apart", sim.memory === "recover" && sim.apart > 10 * Math.max(sim.forget, sim.forgetHere), [sim.memory, sim.apart, sim.forget]);
         // the formulas of the text, computed here
         check(w, "focus width shown = wavelength / (2 NA)", num(await text(page, "r-spot")) === Math.round(wl / (2 * na)), await text(page, "r-spot"));
         check(w, "its square shown = wavelength / (2 sqrt(2) NA)", num(await text(page, "r-two")) === Math.round(wl / (2 * Math.SQRT2 * na)), await text(page, "r-two"));
@@ -201,19 +206,36 @@ const MODULES = {
         if (sim.width == null && power === 100) check(w, "at the threshold power one line just reaches the threshold: not called too weak", /just at the threshold/.test(width) && !/too little/.test(width) && sim.ratio > 1 - 1e-6, [width, sim.ratio]);
         else if (sim.width == null) check(w, "below the threshold power a line alone does not harden", /too little/.test(width) && power < 100, width);
         else {
-          check(w, "width and height of one line = PrintSim.optics(...).lineSize(ratio)", near(num(width), sim.width, 1.01) && near(num(width.split(",")[1]), sim.height, 1.01), [width, sim.width, sim.height]);
+          check(w, "width and height of one line = the net-dose contour of PrintSim, optics.lineSize(ratio, q)", near(num(width), sim.width, 1.01) && near(num(width.split(",")[1]), sim.height, 1.01), [width, sim.width, sim.height]);
           // the lines are written at the height of the job; only the part above the glass exists (astra-6, finding 10)
           const above = Math.min(sim.height, Math.max(0, sim.z * 1000 + sim.height / 2));
           check(w, "the height is called the height in free resist, and the part above the glass = job height + half of it", /tall in free resist/.test(width) && near(num((width.match(/,\s*(\d+) nm of it above the glass/) || [])[1]), above, 1.01), [width, above]);
         }
-        check(w, "dose between the lines = the two line doses of PrintSim added", near(num(await text(page, "r-mid")), sim.mid, 0.0051 + sim.mid * 0.002), [await text(page, "r-mid"), sim.mid]);
-        // the spacing at which the two merge: w0 sqrt(ln 2 ratio), with the focus of PrintSim.optics for the sliders' values
-        const merge = await page.evaluate(([wl, na, ratio, resist]) => { const op = PrintSim.optics({ na: na, n: PrintSim.resists[resist].n, wavelength: wl / 1000 }); return 1000 * op.w0 * Math.sqrt(Math.log(2 * ratio)); }, [wl, na, sim.ratio, link.resist]);
-        check(w, "the merge spacing shown = w0 sqrt(ln(2 x ratio)), and the verdict agrees with it", near(num(await text(page, "r-merge")), merge, 1.01) && (Math.abs(pitch - merge) < 1.5 || (pitch < merge) === (sim.pieces === 1)), [await text(page, "r-merge"), merge, sim.pieces]);
-        check(w, "merged or apart, as the dose between the lines says", +(await data(page, "r-result", "pieces")) === sim.pieces, [await data(page, "r-result", "pieces"), sim.pieces, await text(page, "r-result")]);
-        if (sim.pieces === 2) check(w, "two lines apart that neither would harden alone: the verdict says they have no margin, and only then", /no margin/.test(await text(page, "r-result")) === (sim.width == null) &&
-          /neither line alone would harden/.test(await text(page, "r-result")) === (sim.width == null && power < 100), await text(page, "r-result"));
-        if (power === 100) check(w, "at the threshold power the verdict does not say that a line alone would not harden", !/neither (line )?alone would harden/.test(await text(page, "r-result")) && /only just reach the threshold/.test(await text(page, "r-result")), await text(page, "r-result"));
+        check(w, "the light between the lines = the two line doses of PrintSim added", near(num(await text(page, "r-mid")), sim.mid, 0.0051 + sim.mid * 0.002), [await text(page, "r-mid"), sim.mid]);
+        const res = await page.evaluate(() => Object.assign({ text: document.getElementById("r-result").textContent }, document.getElementById("r-result").dataset));
+        check(w, "the net dose between the lines (from the page's field) = that of one line there, lineNetAt", near(num(await text(page, "r-net")), sim.net, 0.0051 + 0.04 * sim.net) && near(+res.net, sim.net, 0.005 + 0.04 * sim.net), [await text(page, "r-net"), res.net, sim.net]);
+        // merged or apart: in the simulator two lines merge where they overlap, below one line's width
+        const merge = await text(page, "r-merge");
+        const pieces = sim.width == null ? 0 : pitch < sim.width ? 1 : 2, clear = sim.width == null || Math.abs(pitch - sim.width) > 3;
+        check(w, "the merge spacing shown = one line's width (and on the lab's machine = model.mergeSpacing)", sim.width == null ? /never/.test(merge) :
+          near(num(merge), sim.width, 1.01) && (!sim.labMachine || near(sim.labMerge, sim.width, 0.5)), [merge, sim.width, sim.labMerge]);
+        check(w, "the merge spacing if the resist added up all the light = where the summed doses halfway reach 1", near(num(await text(page, "r-merge-sum")), sim.sumMerge, 1.01), [await text(page, "r-merge-sum"), sim.sumMerge]);
+        if (clear) check(w, "merged, apart or nothing, as the net dose of one line says", +res.pieces === pieces, [res.pieces, pieces, res.text]);
+        if (clear && pieces === 2) {
+          const gap = pitch - sim.width, said = res.text.match(/each (\d+) nm wide, with (\d+) nm of liquid resist/);
+          check(w, "the gap (field) = spacing - one line's width, and each line is that wide", near(+res.gap, gap, 3 + 0.02 * gap) && !!said && near(+said[1], sim.width, 3) && near(+said[2], gap, 3 + 0.02 * gap), [res.gap, gap, said && said.slice(1)]);
+          check(w, "light above the threshold halfway while the gap stays liquid: the verdict says why, with the simulator's times, and only then",
+            /yet the gap stays liquid/.test(res.text) === (sim.mid >= 1) && (sim.mid < 1 || (res.text.indexOf(Math.round(sim.forgetHere * 1e6) + "\u00a0µs") >= 0 && res.text.indexOf((sim.apart * 1000).toFixed(1) + "\u00a0ms") >= 0)), res.text);
+        }
+        if (pieces === 0) check(w, "nothing hardens, and the verdict says that separate lines do not add up in the simulator", /^Nothing hardens/.test(res.text) && /do not add up/.test(res.text), res.text);
+        check(w, "no verdict leans on the lines' added dose", !/no margin|each other's dose/.test(res.text), res.text);
+        if (power === 100) check(w, "at the threshold power the verdict does not say that a line alone would not harden", !/neither (line )?alone would harden|stays below the threshold/.test(res.text) && /only just reach(es)? the threshold/.test(res.text), res.text);
+        // the magnified cut: named after the state, its caption and the verdict tell the same gap, drawn to a scale
+        const cut = await page.evaluate(() => { const c = document.getElementById("cut"); return { name: c.getAttribute("aria-label") || "", role: c.getAttribute("role"), title: document.getElementById("cut-title").textContent, scale: +c.dataset.scale, h: c.clientHeight, w: c.clientWidth }; });
+        const gapSaid = (cut.title.match(/gap (\d+) nm/) || [])[1];
+        check(w, "the magnified cut is an image named after this state, to a scale, readable in size", cut.role === "img" && cut.name.indexOf(pitch + " nm apart") >= 0 && cut.scale > 0 && cut.h >= 170 && cut.h <= 301 && cut.w > 250, cut);
+        check(w, "the cut's caption gives the gap of the verdict, or says merged / nothing hardens", +res.pieces === 2 ? near(+gapSaid, +res.gap, 1) : +res.pieces === 1 ? /merged/.test(cut.title) : /nothing hardens/.test(cut.title), [cut.title, res.gap, res.pieces]);
+        check(w, "the cut's caption gives the net dose halfway of the readout", cut.title.indexOf("net dose halfway " + (await text(page, "r-net"))) >= 0, [cut.title, await text(page, "r-net")]);
         check(w, "the note about the lab's machine appears only for another machine", ((await text(page, "lab-note")).length > 20) === !sim.labMachine, await text(page, "lab-note"));
         if (run.webgl) {
           await named(page, w, pitch + " nm apart, at " + (power / 100).toFixed(2) + " times the threshold power, with " + wl + " nm light and NA " + na.toFixed(2));
@@ -223,27 +245,41 @@ const MODULES = {
           }
         }
       }
-      // feature size against resolution, the point of the page: a line far narrower than the smallest distance
+      // feature size against resolution, the point of the page: a line far narrower than the smallest distance of the light;
+      // two such lines closer than that, whose light adds up past the threshold between them, stay apart in the simulator
       await slide(page, "wavelength", 780); await slide(page, "na", 1.4); await slide(page, "power", 104);
       const limit = 780 / (2 * Math.SQRT2 * 1.4);
       await slide(page, "pitch", Math.floor(limit / 10) * 10 - 10);
       const narrow = num(await text(page, "r-width"));
-      check(where, "just above the threshold one line is far narrower than wavelength / (2 sqrt(2) NA), yet two lines closer than that merge", narrow < limit / 2 && (await data(page, "r-result", "pieces")) === "1", [narrow, limit, await text(page, "r-result")]);
+      check(where, "just above the threshold one line is far narrower than wavelength / (2 sqrt(2) NA); two lines closer than that, whose light adds up past 1 halfway, stay apart in the simulator",
+        narrow < limit / 2 && num(await text(page, "r-mid")) > 1 && num(await text(page, "r-merge-sum")) > Math.floor(limit / 10) * 10 - 10 && (await data(page, "r-result", "pieces")) === "2" && /yet the gap stays liquid/.test(await text(page, "r-result")),
+        [narrow, limit, await text(page, "r-mid"), await text(page, "r-result")]);
       await slide(page, "pitch", Math.ceil(limit / 10) * 10 + 30);
       check(where, "and two lines a little further apart than that stay apart", (await data(page, "r-result", "pieces")) === "2", await text(page, "r-result"));
-      // more power, and the lines merge sooner: what the text says about 1.45 x and 280 nm is what the page shows
+      // what the text says about 1.45 x is what the page shows
       const story = await page.evaluate(() => document.querySelector("main").textContent.replace(/\s+/g, " "));
-      const told = story.match(/reached only near the threshold; with more power the lines merge sooner\. Try ([\d.]+) × the threshold: lines (\d+) nm apart merge/);
-      check(where, "the text says that the smallest distance holds only near the threshold, and names a setting to try", !!told && /reached only near the threshold and with little process margin/.test(await page.evaluate(() => document.querySelector(".keypoints").textContent)), story.slice(-900, -500));
-      // lambda / (2 sqrt2 NA) is a reference of this model, not a universal limit; STED is one way below it (astra-6, finding 8)
-      check(where, "the smallest distance is a reference of the model, slightly closer is possible in a marginal window, STED is one way", /In this threshold model two lines stay separate/.test(story) && /not a hard limit/.test(story) &&
-        /neither line would harden alone/.test(story) && /One way to go clearly below it is borrowed from STED/.test(story) && !/Going below that takes a trick/.test(story), story.slice(1200, 2600));
-      check(where, "the fine print says that the lower half of each line lies in the glass", /lower half of each line lies in the glass/.test(await text(page, "fineprint")));
+      const told = story.match(/Try ([\d.]+) × the threshold: each line is then (\d+) nm wide, lines (\d+) nm apart run together, and their added light alone would join them below (\d+) nm/);
+      check(where, "the text names a setting to try, says the smallest distance of the added light holds only near the threshold, and the key point says so too", !!told &&
+        /would be reached only near the threshold; with more power the lines would merge sooner/.test(story) && /reached only near the threshold and with little process margin/.test(await page.evaluate(() => document.querySelector(".keypoints").textContent)), story.slice(-1400, -700));
+      // lambda / (2 sqrt2 NA) is a reference for a resist that adds up the light, not a universal limit; STED is one way below it (astra-6, finding 8)
+      check(where, "the smallest distance is that of a resist adding up the light, slightly closer is possible in a marginal window, STED is one way", /If the resist adds up the light of both exposures/.test(story) && /Two lines then stay separate down to/.test(story) &&
+        /not a hard limit/.test(story) && /neither line would harden alone/.test(story) && /One way to go clearly below it is borrowed from STED/.test(story) && !/Going below that takes a trick/.test(story) && !/In this threshold model two lines stay separate/.test(story), story.slice(1200, 2600));
+      // what the simulator does instead, with its own numbers, and that a real resist must be tested
+      const told2 = await page.evaluate(() => ({ forget: document.getElementById("t-forget").textContent, apart: document.getElementById("t-apart").textContent, wide: document.getElementById("t-wide").textContent,
+        floor: PrintSim.model({ objective: "63x", resist: "ip-dip" }).floorTime, width: (PrintSim.model({ objective: "63x", resist: "ip-dip" }).lineSize(35 * 1.04, 10000) || {}).width }));
+      check(where, "the text says that the simulator's resist forgets, with its forgetting time and the time between the lines, and calls the result a property of the model",
+        /in the simulator the two lines never add up/.test(story) && /resolution is then the same as feature size/.test(story) && /test print of line pairs/.test(story) && /chosen for the model, not measured/.test(story) &&
+        near(num(told2.forget), told2.floor * 1e6, 0.51) && num(told2.apart) > 1 && near(num(told2.wide), told2.width * 1000, 0.51), told2);
+      check(where, "the fine print says that the lower half of each line lies in the glass, and the focus is computed, not scaled with wavelength / NA", /lower half of each line lies in the glass/.test(await text(page, "fineprint")) && !/scales the focus/.test(await text(page, "fineprint")));
       if (told) {
-        const mergeLow = num(await text(page, "r-merge"));                       // at 1.04 x, set above
-        await slide(page, "power", Math.round(+told[1] * 100)); await slide(page, "pitch", +told[2]);
-        const mergeHigh = num(await text(page, "r-merge"));
-        check(where, "at the setting the text names the two lines have merged, and the merge spacing has grown past it", (await data(page, "r-result", "pieces")) === "1" && mergeHigh > +told[2] && mergeLow < limit + 15 && mergeHigh > mergeLow, [mergeLow, mergeHigh, await text(page, "r-result")]);
+        const want = await page.evaluate((f) => { const m = PrintSim.model({ objective: "63x", resist: "ip-dip" }), pc = m.window(10000, 0).threshold * f; return { wide: m.lineSize(pc, 10000).width * 1000, sum: m.optics.mergeSpacing(m.lineRatio(pc, 10000, 0)) * 1000 }; }, +told[1]);
+        await slide(page, "power", Math.round(+told[1] * 100)); await slide(page, "pitch", +told[3]);
+        const joined = (await data(page, "r-result", "pieces")) === "1", wideHere = num(await text(page, "r-width")), sumHere = num(await text(page, "r-merge-sum"));
+        await slide(page, "pitch", +told[3] + 20);
+        const apart = await page.evaluate(() => [document.getElementById("r-result").dataset.pieces, document.getElementById("r-mid").textContent]);
+        check(where, "at the setting the text names the two lines have merged, the numbers of the text are the page's, and 20 nm further apart they stay apart although their light adds past 1",
+          joined && near(+told[2], want.wide, 0.51) && near(wideHere, want.wide, 1.01) && near(+told[4], want.sum, 0.51) && near(sumHere, want.sum, 1.01) && +told[3] < +told[2] && +told[3] + 20 > +told[2] && apart[0] === "2" && num(apart[1]) > 1,
+          [told.slice(1), want, joined, wideHere, sumHere, apart]);
         await slide(page, "power", 104); await slide(page, "pitch", Math.ceil(limit / 10) * 10 + 30);
       }
       if (run.webgl) {
@@ -427,6 +463,9 @@ const MODULES = {
 };
 
 /* ---- 10: lines that are apart on the cut at the glass and joined above it (the rest of module 10: test-modules-b.js) ---- */
+// Since PrintSim 1.2 the resist forgets one line before the next comes (memory "recover", MODEL.md 5.3): what
+// hardens between two lines is what the nearer line alone hardens, its net dose (lineNetAt), which is widest at the
+// glass. So no setting joins only above the glass any more; the readout must still say what the model gives.
 // At a high dose two lines merge first above their plane (assets/lab/MODEL.md, section 6). The readout counts pieces
 // on the cut at the glass; it must not call lines separate that the 3D picture shows as one block. The expectation is
 // computed here, apart from the page: the dose halfway between the two middle lines, at the glass and at every height.
@@ -436,31 +475,32 @@ async function joinedAbove(browser) {
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto("file://" + root + "modules/10-proximity-dose/index.html");
   await page.waitForFunction(() => /\d/.test(document.getElementById("r-mid").textContent), null, { timeout: 20000 });
-  let above = 0, apart = 0;
-  for (const [pitch, power, speed] of [[300, 40, 10000], [380, 80, 10000], [390, 80, 10000], [360, 75, 10000], [400, 60, 2500], [390, 70, 5000], [400, 40, 2500], [200, 40, 10000]]) {
+  let above = 0, apart = 0, block = 0;
+  for (const [pitch, power, speed] of [[300, 40, 10000], [380, 80, 10000], [390, 80, 10000], [360, 75, 10000], [400, 60, 2500], [390, 70, 5000], [400, 40, 2500], [200, 40, 10000], [100, 40, 10000], [250, 70, 10000]]) {
     await slide(page, "pitch", pitch); await slide(page, "power", power); await slide(page, "speed", speed);
     const w = where + " " + pitch + " nm " + power + " % " + speed + " µm/s";
     const want = await page.evaluate(([pitch, power, speed]) => {
-      const m = PrintSim.model({ objective: "63x", resist: "ip-dip" }), op = m.optics, ratio = m.lineRatio(power, speed, 0);
-      const mid = (z) => { let d = 0; for (let i = 0; i < 7; i++) d += op.lineDoseAt(ratio, (pitch / 2 - (i - 3) * pitch) / 1000, z); return d; };
+      const m = PrintSim.model({ objective: "63x", resist: "ip-dip" }), op = m.optics, ratio = m.lineRatio(power, speed, 0), q = m.lineQ(speed, 0);
+      const mid = (z) => { let d = 0; for (let i = 0; i < 7; i++) d = Math.max(d, op.lineNetAt(ratio, q, (pitch / 2 - (i - 3) * pitch) / 1000, z)); return d; };
       let best = 0, at = 0;
-      for (let z = 0; z <= 5 * op.zR; z += op.zR / 200) { const d = mid(z); if (d > best) { best = d; at = z; } }
-      return { ratio, glass: mid(0), best, at: at * 1000 };
+      for (let z = 0; z <= op.tableExtent.z; z += 0.0025) { const d = mid(z); if (d > best) { best = d; at = z; } }
+      return { ratio, memory: m.memory, glass: mid(0), best, at: at * 1000 };
     }, [pitch, power, speed]);
     const res = await page.evaluate(() => Object.assign({ text: document.getElementById("r-result").textContent, name: document.querySelector(".animation canvas").getAttribute("aria-label") || "" }, document.getElementById("r-result").dataset));
     if (Math.abs(want.glass - 1) < 0.01 || Math.abs(want.best - 1) < 0.01) { check(w, "this setting is too close to the threshold to test: choose another", false, want); continue; }
+    check(w, "the model's resist forgets between lines (memory recover)", want.memory === "recover", want.memory);
     if (want.glass < 1 && want.best >= 1) {
       above++;
       check(w, "apart at the glass (" + want.glass.toFixed(2) + ") and joined above it (" + want.best.toFixed(2) + "): the readout says so and does not call the lines separate",
         /^Separate at the glass, joined above it/.test(res.text) && !/Seven separate lines/.test(res.text) && +res.pieces === 7 && +res.joinedAbove === 6 && +res.blocks === 1, res);
       const said = res.text.match(/(\d+) nm above the glass the dose between two lines reaches ([\d.]+)/);
-      check(w, "height and dose of the join are those of the model", !!said && near(+said[1], want.at, 12) && near(+said[2], want.best, 0.011), [said && said.slice(1), want]);
+      check(w, "height and dose of the join are those of the model", !!said && near(+said[1], want.at, 12) && near(+said[2], want.best, 0.011 + 0.03 * want.best), [said && said.slice(1), want]);
     } else if (want.best < 1) {
       apart++;
       check(w, "below the threshold between the lines at every height (" + want.best.toFixed(2) + "): seven separate lines", /^Seven separate lines/.test(res.text) && +res.joinedAbove === 0 && +res.blocks === 7, res);
-    } else check(w, "joined at the glass already: one block, nothing said about a join above", /^One solid block/.test(res.text) && +res.joinedAbove === 0 && +res.blocks === 1, res);
+    } else { block++; check(w, "joined at the glass already: one block, nothing said about a join above", /^One solid block/.test(res.text) && +res.joinedAbove === 0 && +res.blocks === 1, res); }
   }
-  check(where, "the settings tried hold both cases: joined only above the glass, and apart at every height", above >= 3 && apart >= 2, [above, apart]);
+  check(where, "the settings tried: none joins only above the glass (the resist forgets), some are apart at every height, one is a block", above === 0 && apart >= 2 && block >= 1, [above, apart, block]);
   // the rule of the key point is the one of the readout "Power² ÷ speed"; the dose of a line is not said to follow it exactly
   const key = await page.evaluate(() => document.querySelector(".keypoints li").textContent);
   await slide(page, "pitch", 300); await slide(page, "power", 40); await slide(page, "speed", 10000);
