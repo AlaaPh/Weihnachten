@@ -69,10 +69,10 @@
       <span>Light cone: half angle <b id="r-angle">–</b></span>
       <span>One line alone: <b id="r-width">–</b></span>
       <span>Halfway between the two lines, at the glass: the light adds up to <b id="r-mid">–</b> × the dose one line needs; the resist keeps a net dose of <b id="r-net">–</b> (1 hardens)</span>
-      <span>Two lines merge when closer than <b id="r-merge-sum">–</b> if the resist adds up all their light (the reference for resolution), and than <b id="r-merge">–</b> in the simulator, whose resist forgets one line before the next</span>
+      <span>Two lines merge when closer than <b id="r-merge-sum">–</b> if the resist adds up all their light (the reference for resolution), and than <b id="r-merge">–</b> in the simulator, whose resist adds up their net doses</span>
     </p>
     <canvas id="chart" style="height:250px"></canvas>
-    <p class="fineprint" id="fineprint">The chart is a cut across the two lines at the height of the glass surface; the magnified cut shows the whole plane across the lines, from the glass upwards, to scale (see its scale bar). The lines are written with the focus on the glass surface, so the lower half of each line lies in the glass, where nothing hardens; the readout gives the height in free resist and the part above the glass. Line sizes, doses and the net dose are computed by the simulator of the print lab, a threshold model whose resist forgets at a rate chosen for the model; the two widths with a formula are the formulas of the text. The laser power is counted from the threshold power of the line. For another wavelength or objective the simulator computes the diffraction focus for it and sets the power to stay the same factor above the threshold: where the threshold of a real resist lies at another wavelength is not in the model. <span id="lab-note"></span></p>
+    <p class="fineprint" id="fineprint">The chart is a cut across the two lines at the height of the glass surface; the magnified cut shows the whole plane across the lines, from the glass upwards, to scale (see its scale bar). The lines are written with the focus on the glass surface, so the lower half of each line lies in the glass, where nothing hardens; the readout gives the height in free resist and the part above the glass. Line sizes, doses and the net dose are computed by the simulator of the print lab, a threshold model: its resist keeps the net dose of a line and lets it fade between exposures with a memory time chosen for the model, not measured (<span id="f-mem">300&nbsp;ms</span>); the two widths with a formula are the formulas of the text. The laser power is counted from the threshold power of the line. For another wavelength or objective the simulator computes the diffraction focus for it and sets the power to stay the same factor above the threshold: where the threshold of a real resist lies at another wavelength is not in the model. <span id="lab-note"></span></p>
   </div>
 
   <h2>How it works</h2>
@@ -106,21 +106,24 @@
     the focus.
   </p>
   <p>
-    Whether the resist adds up the light of two lines depends on how long it remembers. The resist
-    of the simulator forgets at a steady rate, set by the floor power of
-    <a href="../03-voxel/index.html">module 3</a>, a value chosen for the model, not measured: a dose
-    that did not harden a spot is gone within about <span id="t-forget">58&nbsp;µs</span>, and the
-    focus comes back to the same spot for the second line <span id="t-apart">2.8&nbsp;ms</span>
-    after the first. So in the simulator the two lines never add up: each hardens only where its
-    own dose is enough, and the two run together only where they overlap, when they are closer
-    than one line is wide (<span id="t-wide">103&nbsp;nm</span> at these settings). So the simulator
-    cannot show resolution: the distance at which its lines merge is only the width of one line,
-    the feature size again. That comes from its simple memory, not from a real resist: in
-    radical-initiated resists a line written a few milliseconds after its neighbour comes out
-    wider, an effect that fades over several hundred milliseconds (Waller and von Freymann 2016,
-    see module 11), far longer than the simulator's microseconds. The distance at which the added
-    light joins the lines, the first of the two in the readout, is the better reference. For a real
-    resist the smallest distance has to be found with a test print of line pairs.
+    Whether the resist adds up the light of two lines depends on how long it remembers. Some
+    real resists remember for a while: in radical-initiated resists a line written a few milliseconds
+    after its neighbour comes out wider, an effect that fades over several hundred milliseconds
+    (Waller and von Freymann 2016, see <a href="../10-proximity-dose/index.html">module 11</a>).
+    The resist of the simulator keeps the net dose of a line and lets it fade with a memory time of
+    <span id="t-mem">300&nbsp;ms</span>, a teaching value chosen inside that measured range, not
+    measured itself. The focus comes back to the same spot for the second line
+    <span id="t-apart">2.8&nbsp;ms</span> after the first, when <span id="t-kept">99&nbsp;%</span>
+    of the first line's net dose is still there, so in the simulator the two lines add up. After
+    a second only <span id="t-second">4&nbsp;%</span> would be left: lines written that far apart
+    in time would hardly add up. The net dose counts only the light that comes faster than the
+    floor of the resist (<a href="../03-voxel/index.html">module 3</a>, a value chosen for the
+    model), so the faint skirts of the lines, which still add to the light, add nothing to it. In
+    the simulator two lines therefore merge a little closer than their added light says, the
+    second of the two distances in the readout. Left out of the model: the measured effect rises
+    to its maximum within a few milliseconds rather than at once, and it spreads over micrometres,
+    because molecules diffuse in the resist. For a real resist the smallest distance has to be
+    found with a test print of line pairs.
   </p>
   <p>
     In the animation the focus writes two lines side by side, as a real print job. The chart cuts
@@ -130,16 +133,17 @@
     lines. The magnified cut beside the sliders shows what the resist of the simulator keeps, its
     net dose, across both lines and up from the glass, with the outline of the hardened polymer
     and the gap measured at the glass. Turn the power down towards the threshold and a single
-    line gets as narrow as you like. Now bring the two lines together: long before they touch,
-    their light adds up to more than one line needs halfway between them (the dashed red line in
-    the cut closes across the gap), yet in the simulator the gap stays liquid until the lines
-    overlap. With the light added up, the smallest distance of about 200&nbsp;nm would be reached
-    only near the threshold; with more power the lines would merge sooner. Try
+    line gets as narrow as you like: at <span id="t-near-factor">1.04</span>&nbsp;× the threshold
+    it is <span id="t-near-wide">67&nbsp;nm</span> wide. Now bring two such lines together: they
+    merge when closer than <span id="t-near-merge">173&nbsp;nm</span>, when their edges are still
+    <span id="t-near-gap">106&nbsp;nm</span> apart. The feature size is small; the resolution is
+    not. With the light added up, the smallest distance of about 200&nbsp;nm would be reached
+    only near the threshold; with more power the lines would merge sooner, in the simulator too. Try
     <span id="t-try-factor">1.45</span>&nbsp;× the threshold: each line is then
-    <span id="t-try-wide">202&nbsp;nm</span> wide, lines <span id="t-try-pitch">190&nbsp;nm</span>
-    apart run together, and their added light alone would join them below
-    <span id="t-try-sum">275&nbsp;nm</span>. Turn the wavelength down or the NA up, and the focus,
-    the lines and the distances shrink together.
+    <span id="t-try-wide">202&nbsp;nm</span> wide, lines <span id="t-try-pitch">250&nbsp;nm</span>
+    apart run together, in the simulator below <span id="t-try-merge">255&nbsp;nm</span>, and
+    their added light alone would join them below <span id="t-try-sum">275&nbsp;nm</span>. Turn
+    the wavelength down or the NA up, and the focus, the lines and the distances shrink together.
   </p>
 
   <h2>Key points</h2>
@@ -148,7 +152,7 @@
     <li>Two-photon absorption narrows the effective spot by about √2.</li>
     <li>Threshold writing lets single features be smaller than the focal spot.</li>
     <li>Resolution, the smallest distance between two lines that stay separate, is not the width of one line. In a resist that adds up the light of both lines it is set by diffraction: about λ / (2 √2 NA), roughly 200 nm here, reached only near the threshold and with little process margin. With more power the lines merge at a larger distance.</li>
-    <li>The simulator's resist forgets one line before the next is written, so in it two lines stay apart until they overlap: it cannot show resolution. Some real resists remember for milliseconds or longer; only a test print of line pairs tells the real smallest distance.</li>
+    <li>In the simulator the net dose of a line fades with a memory time of <span id="k-mem">300&nbsp;ms</span>, chosen inside the measured several hundred milliseconds, so two lines written milliseconds apart add up. They merge a little closer than their added light says, because light below the floor of the resist counts for nothing. Only a test print of line pairs tells the real smallest distance.</li>
   </ul>
 </main>
 <footer class="site">Task T13 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
@@ -278,7 +282,7 @@
     const result = GWL.run(text, m.opts.referencePowerMw ? { machine: { referencePowerMw: m.opts.referencePowerMw } } : undefined), job = PrintSim.plan(result.events, m.opts);
     const seg = job.segments, model = job.model, op = model.optics, pitch = +pitchIn.value;
     const ratio = seg[0].ratio;                                          // dose of one line ÷ the dose it needs
-    const q = model.lineQ(seg[0].speed, 0);                              // its exposure time ÷ the time in which the resist forgets
+    const q = model.lineQ(seg[0].speed, 0);                              // its exposure time ÷ the floor time of the resist (MODEL.md 5.3)
     const size = op.lineSize(ratio, q);                                  // what hardens of one line alone (its net dose): { width, height } in µm, or null
     // at 1.00 × the threshold power one line gets exactly what it needs at its middle and nothing to spare:
     // the model gives it no width (the tolerance covers rounding in a scaled what-if machine)
@@ -296,39 +300,66 @@
     const pieces = Plot.above(net, 1, y0, y1, 2400).filter((p) => p[1] - p[0] >= 1);
     // the lines are written at the height of the job's points; the part of a line below the glass surface (z < 0) does not exist
     const z = seg[0].a[2] * 1000, above = size ? Math.min(size.height * 1000, Math.max(0, z + size.height * 500)) : 0;
+    const apart = seg[1].t0 - seg[0].t0;                                 // s: the focus comes back to a spot of the first line
     return { m: m, text: text, result: result, job: job, op: op, pitch: pitch, factor: +powerIn.value / 100, ratio: ratio, q: q, size: size, edge: edge, above: above,
-      // two lines merge below this spacing: in the simulator (its resist forgets one line before the next comes, so
-      // where they overlap), and if the resist added up all their light (MODEL.md, section 6: the summed dose halfway reaches 1)
-      merge: model.mergeSpacing(seg[0].power, seg[0].speed) * 1000, mergeSum: op.mergeSpacing(ratio) * 1000,
-      forget: model.floorTime, apart: seg[1].t0 - seg[0].t0,           // s: the resist forgets a dose; the focus comes back to a spot
+      // two lines merge below this spacing: in the simulator (its resist adds the net doses of both lines, the first faded
+      // over the time between them: memory "fade", MODEL.md 5.3), and if the resist added up all their light (MODEL.md,
+      // section 6: the summed dose halfway reaches 1)
+      merge: model.mergeSpacing(seg[0].power, seg[0].speed, apart) * 1000, mergeSum: op.mergeSpacing(ratio) * 1000,
+      apart: apart, kept: model.memoryAfter(1, apart),                  // the share of the first line's net dose left when the second comes
       field: field, net: net, netMid: net(0), lightPath: null,
       all: all, alone: alone, light: light, mid: all(0), pieces: pieces,
       spot: m.wl / (2 * m.na), two: m.wl / (2 * Math.SQRT2 * m.na), angle: op.halfAngle };
   }
   const nm = (v) => Math.round(v) + " nm";
   const fix = (v) => (v >= 10 ? v.toFixed(1) : v.toFixed(2));
-  const micro = (seconds) => { const v = seconds * 1e6; return (v >= 10 ? Math.round(v) : v.toFixed(1)) + "\u00a0µs"; };
   const milli = (seconds) => (seconds * 1000).toFixed(1) + "\u00a0ms";
+  const share = (v) => Math.round(v * 100) + "\u00a0%";
   function verdict(s) {
-    const n = s.pieces.length;
-    const light = s.mid >= 1 ? " Halfway between them their light adds up to " + fix(s.mid) + " times the dose one line needs, yet the gap stays liquid: the resist of the simulator forgets one line (within about " +
-      micro(s.forget) + ") before the second comes (" + milli(s.apart) + " later)." : "";
+    const n = s.pieces.length, net = fix(s.netMid);
+    // the first line's net dose is still there when the second comes: the resist adds both
+    const both = "the first line still holds " + share(s.kept) + " of its own when the second comes " + milli(s.apart) + " later";
+    const alone = s.edge ? "each line alone would only just reach the threshold at its middle, with no width, so this has no margin" :
+      "neither line alone would harden, so this has no margin";
     if (!n) return "Nothing hardens: " + (s.edge ? "each line alone only just reaches the threshold at its middle, with no width," : "each line alone stays below the threshold,") +
-      " and in the simulator the doses of separate lines do not add up, however close they are.";
-    if (n === 2) return "Two separate lines, each " + nm(s.pieces[0][1] - s.pieces[0][0]) + " wide, with " + nm(s.pieces[1][0] - s.pieces[0][1]) + " of liquid resist between them." + light;
-    if (n === 1) return "One line, " + nm(s.pieces[0][1] - s.pieces[0][0]) + " wide: the two have merged, because they are closer than one line is wide" + (s.size ? " (" + nm(s.size.width * 1000) + ")." : ".");
+      " and halfway between them the net doses of both lines add up to only " + net + ".";
+    if (n === 2) {
+      const sizes = "Two separate lines, each " + nm(s.pieces[0][1] - s.pieces[0][0]) + " wide, with " + nm(s.pieces[1][0] - s.pieces[0][1]) + " of liquid resist between them";
+      if (!s.size) return sizes + ", held up only by each other's dose: " + alone + ".";
+      return sizes + ". Halfway between them the net doses of both lines add up to " + net + " (" + both + "), less than the 1 that hardens" +
+        (s.mid >= 1 ? ", although their light adds up to " + fix(s.mid) + ": light below the floor of the resist counts for nothing." : ".");
+    }
+    if (n === 1) {
+      const wide = "One line, " + nm(s.pieces[0][1] - s.pieces[0][0]) + " wide: the two have merged";
+      if (!s.size) return wide + ", held up only by each other's dose: " + alone + ".";
+      if (s.pitch < s.size.width * 1000) return wide + ", because they are closer than one line is wide (" + nm(s.size.width * 1000) + ").";
+      return wide + " although each line alone is only " + nm(s.size.width * 1000) + " wide, because halfway between them the net doses of both lines add up to " + net + " (" + both + ").";
+    }
     return n + " separate pieces.";
   }
 
-  // ---- the setting the text names: 1.45 × the threshold on the lab's machine, computed here
-  const TRY = 1.45;
-  const trySize = labModel.lineSize(labThreshold * TRY, SPEED);
-  const tryPitch = Math.floor(trySize.width * 100) * 10 - 10;            // nm: a step of the slider below one line's width
+  // ---- the settings the text names, on the lab's machine, computed here: the time between the two lines at a spot
+  // (from the job of the sliders as they start), a line just above the threshold, and 1.45 × the threshold
+  const startJob = PrintSim.plan(GWL.run(script()).events, { objective: LAB, resist: RESIST }).segments;
+  const GAP = startJob[1].t0 - startJob[0].t0;
+  const NEAR = 1.04, TRY = 1.45;
+  const nearSize = labModel.lineSize(labThreshold * NEAR, SPEED), nearMerge = labModel.mergeSpacing(labThreshold * NEAR, SPEED, GAP) * 1000;
+  $("t-near-factor").textContent = NEAR.toFixed(2);
+  $("t-near-wide").textContent = nm(nearSize.width * 1000);
+  $("t-near-merge").textContent = nm(nearMerge);
+  $("t-near-gap").textContent = nm(nearMerge - nearSize.width * 1000);
+  const trySize = labModel.lineSize(labThreshold * TRY, SPEED), tryMerge = labModel.mergeSpacing(labThreshold * TRY, SPEED, GAP) * 1000;
+  const tryPitch = Math.floor((tryMerge - 3) / 10) * 10;                 // nm: the largest step of the slider clearly below the merge spacing
   const trySum = labModel.optics.mergeSpacing(labModel.lineRatio(labThreshold * TRY, SPEED, 0)) * 1000;
   $("t-try-factor").textContent = TRY.toFixed(2);
   $("t-try-wide").textContent = nm(trySize.width * 1000);
   $("t-try-pitch").textContent = tryPitch + "\u00a0nm";
+  $("t-try-merge").textContent = nm(tryMerge);
   $("t-try-sum").textContent = nm(trySum);
+  // the memory of the resist: its memory time (chosen), and what is left of a net dose after a second
+  const memText = Math.round(labModel.memoryTime * 1000) + "\u00a0ms";
+  ["t-mem", "k-mem", "f-mem"].forEach((id) => { $(id).textContent = memText; });
+  $("t-second").textContent = share(labModel.memoryAfter(1, 1));
   // the squared focus of the lab's machine: how much longer it is along the axis than across
   const axialF = labModel.optics.fwhm.squared;
   $("t-axial").textContent = (axialF.axial / axialF.lateral).toFixed(1);
@@ -456,9 +487,8 @@
     $("r-net").textContent = fix(s.netMid);
     $("r-merge").textContent = s.merge > 0 ? nm(s.merge) : "never (no line hardens)";
     $("r-merge-sum").textContent = nm(s.mergeSum);
-    $("t-forget").textContent = micro(s.forget);
     $("t-apart").textContent = milli(s.apart);
-    $("t-wide").textContent = s.size ? nm(s.size.width * 1000) : "no line hardens";
+    $("t-kept").textContent = share(s.kept);
     const text = verdict(s), result = $("r-result");
     result.textContent = text; result.dataset.pieces = s.pieces.length;     // pieces on the cut at the glass, from the field
     result.dataset.net = s.netMid;                                           // the net dose halfway between the lines, from the field

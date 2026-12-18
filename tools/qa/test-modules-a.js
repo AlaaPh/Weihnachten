@@ -194,6 +194,13 @@ async function module01(browser) {
     await page.waitForFunction((view) => window.DLWModule.player.mode === view && document.getElementById("stage").dataset.view === view, view, { timeout: 30000 });
     const s = await page.evaluate(() => ({ summary: document.getElementById("summary").textContent, pressed: Array.from(document.querySelectorAll("#stage button[aria-pressed=true]")).map((b) => b.dataset.view) }));
     check("m01: the button " + view + " shows that view and the words follow", s.pressed.length === 1 && s.pressed[0] === view && s.summary.toLowerCase().indexOf(view) === 0, s);
+    if (view === "dose") {
+      // PrintSim 1.2, memory "fade" (the default): the steady loss only while lit, a slow fade between passes with the chosen memory time
+      const mem = await page.evaluate(([objective, resist]) => { const m = window.PrintSim.model({ objective, resist }); return { ms: m.memoryTime * 1000, memory: m.memory, after: m.memoryAfter(1, 1e-3) }; }, [OBJECTIVE, RESIST]);
+      check("m01: the Dose view says the resist loses dose only while lit and fades slowly between passes, with the simulator's memory time called a teaching value",
+        num(plain(s.summary), /memory time (\d+) ms, a teaching value/) === Math.round(mem.ms) && /steady rate while it is lit/.test(s.summary) && /between passes what is left fades slowly/.test(s.summary) &&
+        !/recovers a little all the time/.test(s.summary) && mem.memory === "fade" && mem.after > 0.99, [s.summary, mem]);
+    }
   }
   // development: what stays, against PrintSim.develop of the player
   await page.evaluate(() => window.DLWModule.player.setPhase("developed"));
@@ -413,6 +420,8 @@ async function module04(browser) {
     const pageSpeed = (await page.evaluate(() => window.PrintSim.resists["ip-dip"].referenceSpeed)) / 1000;
     check("m04: the Schulz thresholds are given with their speed (100 µm/s) beside the page's own speed, in the source's term", !!speedSaid && +speedSaid[1] === pageSpeed && !/through the substrate/.test(prose), [(prose.match(/The same group[^.]*\./) || [])[0], pageSpeed]);
     check("m04: the text calls the percentages teaching values, gives the model's 100 % in mW and a measured other calibration", num(prose, /here 100 % stands for ([0-9.]+) mW/) === ref && /100 % is 68 mW/.test(prose) && /Schulz et al\. 2025/.test(prose) && /teaching values of the simulator/.test(prose) && /teaching values, not a recipe/.test(prose), ref);
+    // PrintSim 1.2, memory "fade": how close two lines can be also depends on how much of the first the resist remembers when the second comes
+    check("m04: the resolution paragraph names the memory of the resist beside the light each line puts beside it", /how much of the first line the resist still remembers when the second one comes/.test(prose) && !/forgets/.test(prose));
   }
   // the point of the text: just above the threshold the width reacts strongly, far above it weakly
   await slide(page, "power", 37); const near1 = num(await text(page, "numbers"), /more power: (\d+) nm/);

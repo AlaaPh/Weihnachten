@@ -22,7 +22,7 @@
   <div class="animation" id="job">
     <div class="controls" id="knobs">
       <label>Layer thickness <input id="thick" type="range" min="0.1" max="1.0" value="0.3" step="0.1"> <span id="thick-val">0.3&nbsp;µm</span></label>
-      <label>Hatch spacing <input id="hatch" type="range" min="0.1" max="0.5" value="0.1" step="0.05"> <span id="hatch-val">0.10&nbsp;µm</span></label>
+      <label>Hatch spacing <input id="hatch" type="range" min="0.1" max="0.5" value="0.2" step="0.05"> <span id="hatch-val">0.20&nbsp;µm</span></label>
       <a class="lab-link" id="lab-link" href="../../lab/index.html">Open this job in the print lab</a>
     </div>
     <p class="readout" id="readout">
@@ -53,25 +53,30 @@
     the layers get smaller as the cone narrows. In every layer the laser writes an outline (the
     contour) first, then fills it with a hatch. The two sliders let you explore the trade-off: thick
     layers and wide hatch are fast but rough; thin layers and tight hatch are slow but smooth. There
-    is a limit to "fast". The lines are written one after another, milliseconds apart, and the
-    resist of the simulator forgets a dose that did not harden it within about
-    <span id="t-forget">58&nbsp;µs</span> (a rate chosen for the model, set by the floor power of
-    module 3). So in the simulator the doses of separate lines do not add up: resist hardens only
-    where one line alone hardens it, a band of <span id="t-line">122 × 344&nbsp;nm</span>
-    (width × height) around the path of the line. Lines join only where these bands overlap.
-    Lines of one layer that are closer than one line is wide make a solid layer; lines further
-    apart stand as walls with gaps between them. That is why the page starts with lines
-    0.1&nbsp;µm apart. Facilities recommend layers 0.3&nbsp;µm and lines 0.2&nbsp;µm apart as the
-    starting values for printing parts in IP-Dip with this objective, at this power and speed; in
-    the simulator those lines stand apart, because one line alone is narrower than 0.2&nbsp;µm. In
-    a real resist the light of neighbouring lines can add up while the resist still remembers it
-    (module 11), which the simulator, forgetting within microseconds, leaves out. And the layers join only while they are closer
-    than one line is tall, <span id="t-tall">344&nbsp;nm</span> at this recipe: layers 1&nbsp;µm
-    apart come apart, and the developer washes the loose layers away. In a real resist a line
-    written shortly after its neighbour can come out wider (module 11); the simulator leaves this
-    out, so only a test print can tell where a real print joins. The simulator also says only
-    whether the parts touch, not how firmly they hold together: whether a layer stays on the one
-    below through development and drying is not in the model.
+    is a limit to "fast". One line alone hardens only a band of
+    <span id="t-line">122 × 344&nbsp;nm</span> (width × height) around its path, and the lines are
+    written one after another, milliseconds apart. Where the lines are close, the light of each
+    reaches its neighbours, and the resist of the simulator remembers the net dose it keeps for a
+    while: between exposures it fades with a memory time of <span id="t-mem">300&nbsp;ms</span>, a
+    value chosen for the model inside the several hundred milliseconds measured by Waller and von
+    Freymann (module 11). So the net doses of neighbouring lines add up, and they can harden the gap
+    between two lines that each alone would leave soft. Facilities recommend layers 0.3&nbsp;µm and
+    lines 0.2&nbsp;µm apart as the starting values for printing parts in IP-Dip with this objective,
+    at this power and speed, and the page starts there. In the simulator this recipe sits right at
+    the edge: halfway between two lines 0.2&nbsp;µm apart, written <span id="t-gap">2.3&nbsp;ms</span>
+    apart, their net doses add up to <span id="t-sum">1.00</span> times what hardens. Lines a little
+    further apart stand as walls with gaps between them. Layers further apart than one line is tall
+    (<span id="t-tall">344&nbsp;nm</span>) join only where the net doses of the two layers add up.
+    A layer takes longer than a line: in this cone a line and the line above it are written
+    <span id="t-layer">67&nbsp;ms</span> apart, and <span id="t-layer-left">80&nbsp;%</span> of a
+    net dose is left by then. In a larger part a layer can take a second, after which only
+    <span id="t-second">4&nbsp;%</span> is left, so the same recipe can leave soft seams between the
+    layers. Layers 1&nbsp;µm apart come apart, and the developer washes the loose layers away. A real
+    resist does more than the model: in the measurement the widening rises over a few milliseconds
+    and reaches several micrometres, because molecules diffuse in the resist, and the simulator
+    leaves both out (module 11). So only a test print can tell where a real print joins. The
+    simulator also says only whether the parts touch, not how firmly they hold together: whether a
+    layer stays on the one below through development and drying is not in the model.
   </p>
 
   <h2>Key points</h2>
@@ -80,6 +85,7 @@
     <li>Hatching fills each layer with parallel lines, typically 0.1–0.5&nbsp;µm apart.</li>
     <li>Close spacing gives smooth surfaces but takes longer; wide spacing is faster but rougher.</li>
     <li>Each layer is written as an outline (contour) followed by the fill (hatch).</li>
+    <li>Neighbouring lines and layers join where their net doses add up while the resist still remembers them; in the simulator that memory fades over a chosen 300&nbsp;ms.</li>
   </ul>
 </main>
 <footer class="site">Task T08 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>

@@ -126,9 +126,10 @@
   out.gwl.textContent = SCRIPT;
   out.link.href = "../../lab/index.html#script=" + toBase64Url(SCRIPT) + "&objective=" + OBJECTIVE + "&resist=" + RESIST;
 
+  const memoryMs = Math.round(PrintSim.model({ objective: OBJECTIVE, resist: RESIST }).memoryTime * 1000);   // the chosen memory time of the resist (MODEL.md, section 5.3)
   const VIEWS = {
     writing: "Writing: the focus moves along the helix; where it has been, the resist is exposed. The structure still hides in the liquid.",
-    dose: "Dose: the surface inside which the resist has taken in enough light to harden; in the model it also recovers a little all the time. Inside it the resist hardens.",
+    dose: "Dose: the surface inside which the resist has taken in enough light to harden. In the model the resist loses a little of that light at a steady rate while it is lit, and between passes what is left fades slowly (memory time " + memoryMs + "\u00a0ms, a teaching value). Inside the surface the resist hardens.",
     developed: "Developed: the solvent washes away the liquid resist; only the solid helix stays, standing on the glass.",
   };
   let player = null;
