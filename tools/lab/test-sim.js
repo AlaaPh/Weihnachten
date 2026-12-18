@@ -550,9 +550,11 @@ group("the dose field equals the time sum: short, slanted, climbing and vertical
     const err = maxError(f, all, 0);
     let peak = 0; for (const v of f.data) peak = Math.max(peak, v);
     assert.ok(peak > 0.5, name + ": something is exposed");
-    // level lines and dots are exact; a climbing line is a staircase or a row of dots, good to 0.5 % of its peak
-    const tol0 = /climbing|corner|vertical|circle/.test(name) ? 0.005 * Math.max(1, peak) : 0.0005, tol = process.env.REPORT ? Infinity : tol0;
-    if (process.env.REPORT) console.log("   ", name, (err.worst / peak).toExponential(2), err.worst.toFixed(4), peak.toFixed(3));
+    // Resting exposures are exact. A level line is exact away from its ends; near them the profile along the
+    // track is a Gaussian of the right peak and integral, not the true one: within 0.6 % of the peak (measured
+    // 0.49 %). A climbing line or a curve is a row of resting exposures (or, below about 5 degrees, a staircase):
+    // within 0.2 % here (measured at most 0.05 % for the climbing cases, 0.13 % for the circle).
+    const tol = /resting/.test(name) ? 1e-6 * peak : /short slanted|corner/.test(name) ? 0.006 * peak : 0.002 * peak;
     assert.ok(err.worst < tol, name + ": largest difference " + err.worst + " at a peak of " + peak);
     report.push((err.worst / peak * 100).toFixed(2) + " %");
   }
@@ -566,7 +568,7 @@ group("the dose field equals the time sum: short, slanted, climbing and vertical
     cutWorst = Math.max(cutWorst, err);
     // A straight pass is off by at most the cut-off. A curve is cut piece by piece: where the far
     // tails of many pieces meet (above and below the middle of a small circle) more is missing.
-    const allowed = /short pieces/.test(name) ? 0.06 : 0.0101 * passes + (/climbing|corner/.test(name) ? 0.005 * peak : 0);
+    const allowed = /short pieces/.test(name) ? 0.06 : 0.0101 * passes + (/short slanted|corner/.test(name) ? 0.006 * peak : 0.002 * peak);
     assert.ok(err <= allowed, name + ": error with the cut-off " + err);
   }
   // the peak dose of a climbing line: the model's slope factor against the time sum
@@ -576,11 +578,12 @@ group("the dose field equals the time sum: short, slanted, climbing and vertical
     const numeric = bruteDose([{ a: [-H * c, 0, -H * s], b: [H * c, 0, H * s], power: 40, speed: 10000 }], [0, 0, 0], 0.01);
     rel(M.lineRatio(40, 10000, deg), numeric, deg === 90 ? 2e-3 : 1e-3, "peak dose of a line climbing at " + deg + "°");
   }
-  // vertical against horizontal, without the floor: (2 / √π) (zR / w0) × the integral of (w0 / w)⁴ along the axis.
-  // For the Gaussian beam of module 3 that is √π zR / w0 = 3.10; the far field takes 2.6 % off.
+  // vertical against horizontal, without the floor: the integral of P along the axis over the integral of P
+  // across it (lEff), 2.737 (the Gaussian beam of module 3: √π zR / w0 = 3.10; with its far field 3.018)
   const P = S.model({ resist: NO_FLOOR }), vertical = P.lineRatio(40, 10000, 90) / P.lineRatio(40, 10000, 0);
-  rel(vertical, 2 / Math.sqrt(Math.PI) * ZR / W0 * S.optics().axialPoint, 1e-9, "vertical against horizontal");
-  close(vertical, 3.018, 0.002); assert.ok(vertical < Math.sqrt(Math.PI) * ZR / W0);
+  let axis = 0; for (let i = 0; i < 32000; i++) axis += 2 * FOCUS.pointProfile(0, (i + 0.5) * 1e-4) * 1e-4;
+  rel(vertical, axis / FOCUS.lEff, 2e-4, "vertical against horizontal"); rel(vertical, FOCUS.pointAxis / FOCUS.lEff, 2e-4);
+  close(vertical, 2.737, 0.002); assert.ok(vertical < Math.sqrt(Math.PI) * ZR / W0);
   // with the floor a vertical line gains less: it dwells three times longer, and long exposures need more dose
   assert.ok(M.lineRatio(40, 10000, 90) / M.lineRatio(40, 10000, 0) < vertical);
   return "largest differences, as a share of the peak dose: " + report.join(", ") + "; with the 1 % cut-off at most " + cutWorst.toFixed(4) + " threshold doses";
@@ -588,7 +591,16 @@ group("the dose field equals the time sum: short, slanted, climbing and vertical
 
 group("proximity: doses add, and two lines merge below the spacing the model gives", () => {
   const o = S.optics(), ratio = 1.5, power = powerFor(ratio), dc = o.mergeSpacing(ratio);
-  rel(dc, W0 * Math.sqrt(Math.log(2 * ratio)), 1e-12);
+  // the summed dose halfway between the two lines is the threshold; 242.2 nm (the Gaussian of module 3: 249.5 nm)
+  close(2 * o.lineDoseAt(ratio, dc / 2, 0), 1, 1e-6); close(dc * 1000, 242.2, 0.5);
+  for (const [r, nm] of [[1.21, 218.3], [1.306122, 227.2], [2.1025, 274.9]]) close(o.mergeSpacing(r) * 1000, nm, 0.5, "merge spacing at " + r);
+  assert.strictEqual(o.mergeSpacing(0.5), 0);
+  // in the diffraction focus the summed dose halfway is highest in the plane of the lines up to about
+  // 21 × the threshold (the Gaussian beam: only up to 2.24), so the in-plane spacing is the one that matters
+  for (const r of [2, 5, 10, 20]) {
+    const y = o.mergeSpacing(r) / 2;
+    for (let z = 0.01; z < 1.5; z += 0.01) assert.ok(2 * o.lineDoseAt(r, y, z) <= 1 + 1e-6, "at " + r + " × threshold the gap closes first in the plane (z " + z.toFixed(2) + ")");
+  }
   // the same number from the dose itself: the spacing at which the dose halfway between the lines is the threshold
   let lo = 0.05, hi = 1;
   for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (2 * o.lineDoseAt(ratio, mid / 2, 0) >= 1) lo = mid; else hi = mid; }
@@ -634,6 +646,47 @@ group("proximity: doses add, and two lines merge below the spacing the model giv
   assert.ok(S.plan(toEvents(weak), {}).segments.every((s) => s.state === "under" && s.width === 0));
   assert.ok(dense.sample(0, 0, 0) > 1, "nine weak lines 150 nm apart harden together");
   return "at " + ratio + " × threshold the lines merge below " + Math.round(dc * 1000) + " nm";
+});
+
+group("the diffraction focus in the model: calibration kept, the recipe line, two hatched layers 1 µm apart", () => {
+  const M = S.model({}), o = M.optics;
+  // the line law in percent does not depend on the focus: ratio = P² (v_ref / v) / ((P_ref² - P_floor²) + P_floor² v_ref / v)
+  close(M.lineRatio(40, 10000), 40 * 40 / (35 * 35), 1e-9, "the recipe's ratio is still (40 / 35)² = 1.3061224");
+  close(M.window(10000).threshold, 35, 1e-9); close(M.floorPercent, 18, 1e-9);
+  let lo = 60000, hi = 100000;
+  for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2, w = M.window(m); if (w.threshold < w.damage) lo = m; else hi = m; }
+  close(lo, 76600, 1000, "the window still closes at 77 mm/s");
+  // what moved with the focus: the exposure time of the reference line, lEff / v_ref = 20.76 µs (Gaussian: 21.09 µs), and with it
+  // the floor time tau_ref (P_ref² - P_floor²) / P_floor² and every dot ratio
+  rel(M.tauRef, o.lEff / 10000, 1e-12); close(M.tauRef * 1e6, 20.7558, 1e-3);
+  rel(M.floorTime, M.tauRef * (35 * 35 - 18 * 18) / (18 * 18), 1e-12); close(M.floorTime * 1e6, 57.719, 2e-3);
+  close(M.dotRatio(60, 0.02), 2.8593, 1e-4, "60 % for 20 µs (Gaussian: 2.8253)"); close(M.dotWindow(0.02).threshold, 35.483, 1e-3);
+  rel(M.intensityK, 1 / (o.aEff * o.aEff), 1e-12, "peak intensity = P / aEff");
+  // the recipe line (40 % at 10 000 µm/s): 121.7 nm × 344.9 nm (Gaussian: 123.0 × 367.3 nm); its dose falls below 1 % of the
+  // threshold 0.817 µm above its plane (Gaussian with far field: 1.161 µm)
+  const rec = M.lineSize(40, 10000);
+  close(rec.width * 1000, 121.7, 0.5); close(rec.height * 1000, 344.9, 0.5);
+  const one = o.lineSize(100 * M.lineRatio(40, 10000));
+  close(one.height / 2, 0.8172, 0.002, "1 % of the threshold above a recipe line");
+  // Two hatched layers (31 lines 0.2 µm apart, the recipe), the summed dose in the plane halfway between them, across the hatch.
+  // Reference (independent quadrature, infinite layers): 1 µm apart 0.398 to 0.420 (Gaussian with far field: 1.127, so the
+  // layers joined in version 1.1); they stop joining (minimum 1) at 0.668 µm, and no bridge is left (maximum 1) from 0.707 µm.
+  function midplane(spacing, cut) {
+    const ex = [];
+    for (const z of [1, 1 + spacing]) for (let j = -15; j <= 15; j++) ex.push({ a: [-8, j * 0.2, z], b: [8, j * 0.2, z], power: 40, speed: 10000 });
+    const f = fieldOf(ex, [[-0.1, -0.2, 1 + spacing / 2], [0.1, 0.2, 1 + spacing / 2 + 1e-3]], [3, 41, 2], { substrateZ: null, cut });
+    let mn = Infinity, mx = 0;
+    for (let j = 0; j < 41; j++) { const v = f.data[1 + 3 * j]; mn = Math.min(mn, v); mx = Math.max(mx, v); }
+    return [mn, mx];
+  }
+  const m10 = midplane(1.0, 1e-5), m07 = midplane(0.7, 1e-5);
+  close(m10[0], 0.398, 0.01); close(m10[1], 0.420, 0.01); close(m07[0], 0.920, 0.01); close(m07[1], 1.019, 0.01);
+  assert.ok(midplane(0.65, 1e-5)[0] > 1 && midplane(0.69, 1e-5)[0] < 1, "the minimum crosses 1 between 0.65 and 0.69 µm");
+  assert.ok(midplane(0.69, 1e-5)[1] > 1 && midplane(0.72, 1e-5)[1] < 1, "the maximum crosses 1 between 0.69 and 0.72 µm");
+  const md = midplane(1.0, 0.01);                          // with the default cut-off the far tails of distant lines are left out
+  assert.ok(md[0] < m10[0] && md[0] > m10[0] - 0.03, "default cut-off: " + md[0]);
+  return "recipe line " + (rec.width * 1000).toFixed(1) + " × " + (rec.height * 1000).toFixed(1) + " nm; layers 1 µm apart: " + m10[0].toFixed(3) + " to " + m10[1].toFixed(3) +
+    " (default cut-off " + md[0].toFixed(3) + " to " + md[1].toFixed(3) + "), 0.7 µm apart: " + m07[0].toFixed(3) + " to " + m07[1].toFixed(3);
 });
 
 group("development: what stands on the substrate stays, what floats is washed away", () => {
@@ -1010,9 +1063,12 @@ group("a point exposure played in time follows the response of the resist; weak 
   assert.ok(tw && tw.level === "warning" && /source lines 3, 4/.test(tw.message) && /below the floor/.test(tw.message) && /one isolated exposure/.test(tw.message), JSON.stringify(two.findings));
   const ft = S.field(two, { box, cells }); ft.addUntil(Infinity);
   assert.ok(ft.sample(0, 0, 0) > 1, "the two passes harden together in the model");
-  // the numbers MODEL.md quotes for this (the top of the file and section 5.2)
-  close(one.dots[0].ratio, 0.67, 0.005, "one 2 ms point at 15 %"); close(ft.sample(0, 0, 0), 1.31, 0.005, "two 1 ms points at 15 %");
-  close(want, 2.83, 0.005, "60 % at 20 µs"); close(M.dotRatio(60, 1) * 0.02, 0.21, 0.005, "the old linear share of the 1 ms job");
+  // the numbers MODEL.md quotes for this (the top of the file and section 5.2): rho = (P / P_th(t))², with
+  // P_th(t)² = floor² + (threshold² - floor²) tau_ref / t and tau_ref = lEff / 10 000 µm/s = 20.76 µs
+  const dotRho = (p, t) => p * p / (FLOOR * FLOOR + (TH_PERCENT * TH_PERCENT - FLOOR * FLOOR) * TAU_REF / t);
+  rel(one.dots[0].ratio, dotRho(15, 0.002), 1e-9); rel(want, dotRho(60, 20e-6), 1e-9);
+  close(one.dots[0].ratio, 0.675, 0.002, "one 2 ms point at 15 %"); close(ft.sample(0, 0, 0), 1.313, 0.002, "two 1 ms points at 15 %");
+  close(want, 2.859, 0.002, "60 % at 20 µs"); close(M.dotRatio(60, 1) * 0.02, 0.21, 0.005, "the old linear share of the 1 ms job");
   const rep = S.inspect(two, S.develop(ft));
   assert.ok(rep.some((x) => x.title === "Weak passes that add up" && x.level === "warning"), "inspect names it");
   assert.ok(rep.some((x) => x.title === "Weak exposures that add up"), "and the developed view confirms it");
@@ -1063,11 +1119,15 @@ group("timings: plan for 200 000 segments, a 120 × 120 × 60 field of 2 mm of p
   const tPlan = ms() - t0;
   assert.strictEqual(big.segments.length, 200000);
   assert.ok(tPlan < 1000, "plan took " + tPlan.toFixed(0) + " ms");
-  // a woodpile: 10 layers of 19 rods, 11 µm long: 2.09 mm of path, in a 12 × 12 × 6 µm box
+  // a woodpile: 10 layers of 19 rods, 11.3 µm long: 2.15 mm of path, in a 12 × 12 × 6 µm box. Every second
+  // pair of layers is shifted by 0.3 µm, so the rods reach from -5.5 to 5.8 µm and the outermost shifted rod
+  // (at 5.7 µm) lies on the rods below it. (With rods to 5.5 µm it hung 0.2 µm beyond their ends: in the
+  // diffraction focus such a rod does not join them (the dose in the gap stays below the threshold) and washes away;
+  // the Gaussian beam of version 1.1 joined it through its long tail.)
   const rods = [];
   for (let l = 0; l < 10; l++) for (let r = 0; r < 19; r++) {
     const c = -5.4 + r * 0.6 + ((l >> 1) % 2 ? 0.3 : 0), z = l * 0.5;
-    rods.push(l % 2 ? { a: [c, -5.5, z], b: [c, 5.5, z], power: 50, speed: 10000 } : { a: [-5.5, c, z], b: [5.5, c, z], power: 50, speed: 10000 });
+    rods.push(l % 2 ? { a: [c, -5.5, z], b: [c, 5.8, z], power: 50, speed: 10000 } : { a: [-5.5, c, z], b: [5.8, c, z], power: 50, speed: 10000 });
   }
   const job = S.plan(toEvents(rods), {});
   assert.ok(job.length > 2000 && job.length < 2200);

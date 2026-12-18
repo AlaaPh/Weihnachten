@@ -1197,13 +1197,15 @@
       var Lh = Math.sqrt(ddx * ddx + ddy * ddy), L = Math.sqrt(Lh * Lh + ddz * ddz);
       if (!(L > 0)) return;
       var level = ddz === 0;
-      // a level line has a closed form (the error function), whatever its length
+      // a level line: the line profile with error-function ends (stampLine), whatever its length
       if (level && Lh >= 0.5 * w0) { stampLine(ax, ay, az, ddx / Lh, ddy / Lh, f0 * Lh, f1 * Lh, q); return; }
-      // A climbing line has none. Its steps are fixed fractions of the whole segment, so that adding
-      // it in parts (while the print is played) gives exactly what adding it at once gives.
+      // A climbing line has no such form. Its steps are fixed fractions of the whole segment, so that
+      // adding it in parts (while the print is played) gives exactly what adding it at once gives.
+      // (w0 and zR: the Gaussian approximation's lengths, used here only as step sizes.)
       var N = level ? 1 : Math.max(1, Math.ceil(Math.abs(ddz) / (0.1 * zR))), m, m0, m1, fa, fb, fm;
-      if (level || Lh / N < 0.25 * w0) {
-        // Steep, or a very short piece of a curve: a row of resting exposures, each lasting as long
+      if (level || Lh / N < 2 * w0) {
+        // Steep, shallow with stairs shorter than 2 w0, or a very short piece of a curve: a row of
+        // resting exposures with the true profile of the focus, each lasting as long
         // as the focus needs for its part of the path. Steps of at most 0.5 w0 sideways and 0.4 zR
         // in height, with two exposures per step (the two points of Gauss's rule); one is enough
         // for a step shorter than half of that.
@@ -1220,8 +1222,10 @@
           stampDot(ax + ddx * fm, ay + ddy * fm, az + ddz * fm, qd, peak, true);
         }
       } else {
-        // Shallow: a staircase of level lines, each 0.1 zR high and written at the height of its middle.
-        // The same light falls on a shorter level path, hence q L / Lh.
+        // Gently sloping (stairs of at least 2 w0, slopes below about 5 degrees): a staircase of level
+        // lines, each 0.1 zR high and written at the height of its middle. The same light falls on a
+        // shorter level path, hence q L / Lh. (Short stairs go to the row above: the error-function
+        // ends of many short level pieces would replace the profile along the track by a Gaussian.)
         var ex = ddx / Lh, ey = ddy / Lh, qh = q * L / Lh;
         m0 = Math.floor(f0 * N + 1e-9); m1 = Math.ceil(f1 * N - 1e-9);
         for (m = m0; m < m1; m++) {
