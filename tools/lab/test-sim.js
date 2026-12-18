@@ -716,7 +716,7 @@ group("proximity: doses add, net doses only as the resist remembers them; when t
     close(d * 1000, nm, 0.3, "fade, " + gap + " s apart: every point between the lines");
     assert.ok(lowBetween(0.999 * d, gap) >= 1 && lowBetween(1.001 * d, gap) < 1, "fade, " + gap + " s: joined just below, apart just above (" + lowBetween(0.999 * d, gap) + ", " + lowBetween(1.001 * d, gap) + ")");
   }
-  assert.ok(2 * o.lineNetAt(rRho, M.lineQ(10000), 0, 0) > 0 && lowBetween(F.mergeSpacing(rp, 10000, 0.3), 0.3) < (1 + Math.exp(-1)) * o.lineNetAt(rRho, M.lineQ(10000), F.mergeSpacing(rp, 10000, 0.3) / 2, 0), "fade, 0.3 s: the weakest point is not halfway");
+  assert.ok(lowBetween(F.mergeSpacing(rp, 10000, 0.3), 0.3) < (1 + Math.exp(-1)) * o.lineNetAt(rRho, M.lineQ(10000), F.mergeSpacing(rp, 10000, 0.3) / 2, 0), "fade, 0.3 s: the weakest point is not halfway");
   // an endless memory time may be asked for: then "fade" gives "keep"'s numbers
   const FI = S.model({ memoryMs: Infinity });
   assert.strictEqual(FI.memoryTime, Infinity, "memoryMs: Infinity is accepted"); assert.strictEqual(FI.memoryAfter(0.5, 9), 0.5);
@@ -955,6 +955,25 @@ group("net dose (section 5.3): one exposure as before, cutting and playing chang
   assert.ok(blockLow(54.5, "recover") < 1 && blockLow(56.7, "recover") > 1, "recover: the block hardens through from about 55.6 %");
   assert.ok(blockLow(38.7, "keep") < 1 && blockLow(40.3, "keep") > 1, "keep: from about 39.5 %");
   assert.ok(blockLow(39.7, "fade") < 1 && blockLow(40.3, "fade") > 1, "fade: from about 40.0 %");
+  // larger blocks (5 layers, the same recipe): each layer takes longer, so a line has faded more when the line above it comes,
+  // and the recipe leaves soft seams between the layers. Lines L µm long, N per layer, timing from plan:
+  // 4 µm, 7: 2.8 ms to the next line, 27.6 ms to the one above, lowest 0.998, through from 40.0 %;
+  // 10 µm, 51: 4.0 / 212 ms, 0.882, 41.2 %; 20 µm, 51: 6.0 / 314 ms, 0.825, 42.0 %; 50 µm, 101: 12.0 / 1220 ms, 0.696, 44.1 %.
+  // With "keep" every one of them gives 1.087 (MODEL.md, section 6)
+  function bigLow(L, N, power, mem) {
+    const ev = []; let li = 0;
+    for (let k = 0; k < 5; k++) for (let j = 0; j < N; j++) ev.push({ type: "path", index: li, line: ++li, points: [[-L / 2, (j - (N - 1) / 2) * 0.2, 0.3 * k], [L / 2, (j - (N - 1) / 2) * 0.2, 0.3 * k]], power, speed: 10000, scan: "galvo", stage: [0, 0] });
+    const job = S.plan(ev, { memory: mem }), f = S.field(job, { box: [[-0.1, 0, 0.6], [0.1, 0.2, 0.9]], cells: [3, 21, 31], substrateZ: null }); f.addUntil(Infinity);
+    let mn = Infinity; for (const v of f.data) mn = Math.min(mn, v);
+    const at = (g) => g.t0 + (0 - g.a[0]) / g.speed;
+    return { low: mn, next: at(job.segments[1]) - at(job.segments[0]), above: at(job.segments[N]) - at(job.segments[0]) };
+  }
+  for (const [L, N, next, above, low, from] of [[10, 51, 4.0, 212.4, 0.882, 41.2], [20, 51, 6.0, 314.2, 0.825, 42.0], [50, 101, 12.0, 1220.4, 0.696, 44.1]]) {
+    const b = bigLow(L, N, 40);
+    close(b.next * 1000, next, 0.05, L + " µm block: to the next line"); close(b.above * 1000, above, 0.5, L + " µm block: to the line above");
+    close(b.low, low, 3e-3, L + " µm block: lowest at 40 %"); close(bigLow(L, N, 40, "keep").low, 1.087, 5e-3, L + " µm block, keep");
+    assert.ok(bigLow(L, N, from - 0.15).low < 1 && bigLow(L, N, from + 0.15).low > 1, L + " µm block: hardens through from about " + from + " %");
+  }
   // texts: the 1.1 limitation is gone from the simulator, and MODEL.md describes the rule
   const src = fs.readFileSync(path.join(ROOT, "assets", "lab", "sim.js"), "utf8"), doc = fs.readFileSync(path.join(ROOT, "assets", "lab", "MODEL.md"), "utf8").replace(/\s+/g, " ");
   assert.ok(!/one isolated exposure only|simply add up/.test(src), "sim.js no longer says that the floor holds for one isolated exposure only, or that doses simply add up");

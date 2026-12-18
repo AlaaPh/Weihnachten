@@ -34,8 +34,11 @@ saw the widening rise to its maximum within a few milliseconds and reach several
 model has neither: its memory is largest right after the light, and the net dose stays where the
 light fell (no diffusion, section 12). With this memory, lines written milliseconds apart add up
 almost fully (lines of one layer of a part), lines a second apart hardly at all, and the starting
-recipe (40 %, hatching 0.2 µm, slicing 0.3 µm) fills a part almost solid: in the cone of course
-module 8 a few samples between the lowest layers stay just below what hardens (section 6).
+recipe (40 %, hatching 0.2 µm, slicing 0.3 µm) fills only small parts almost solid: in the cone of
+course module 9 (3.6 µm across) a few samples between the lowest layers stay just below what
+hardens. A larger layer takes longer, so a line has faded more when the line above it comes, and
+at 40 % soft seams stay between the layers: a hatched block of 10 µm lines hardens through only
+from 41.2 %, one of 50 µm lines from 44.1 % (section 6).
 **What it is not.** It is not
 Nanoscribe's software (NanoWrite, DeScribe), it has no access to their models, and it does not
 predict a real print: the powers at which things harden or burn are teaching values, and several
@@ -482,9 +485,10 @@ dX/dt = k I² − f"), and the owner should confirm it. Taken literally, that wo
 light take a stored net dose away at up to the floor rate, all of the dose needed within 58 µs,
 while darkness takes 300 ms to remove 63 % of it; the result then depends on the cut-off of
 section 8, below which tails are not added: halfway between two hatched layers of recipe lines
-0.35 µm apart the literal rule gives 0.93 to 1.55 with the default cut-off and 0.60 to 0.99 with
-`cut: 0.001`. With weak light counted as darkness both give 0.93 to 1.55, and with an endless
-memory time `"fade"` gives exactly what `"keep"` gives. For a point that holds no net dose the two
+0.35 µm apart the literal rule gives 0.93 to 1.24 with the default cut-off and 0.60 to 0.99 with
+`cut: 0.001` (samples 10 nm apart across the lines). With weak light counted as darkness both give
+0.93 to 1.55, and with an endless memory time (`model({ memoryMs: Infinity })`) `"fade"` gives
+exactly what `"keep"` gives. For a point that holds no net dose the two
 readings agree, so every statement about one exposure below is the same for both.
 
 **What the rule does.**
@@ -575,7 +579,8 @@ light reaches a point the rule is the same in all three, so one exposure is the 
 
 * `"fade"` (the default, the owner's decision of 2026-12-18): between windows X fades with the
   memory time of the resist, X · e^(−g / T_mem); `resist.memoryMs` = 300 for both presets, with its
-  source; `model({ memoryMs })` sets another value; light at or below the floor rate counts as
+  source; `model({ memoryMs })` sets another value (`Infinity`: nothing fades, the numbers of
+`"keep"`; 0, a negative value or no number: the resist's); light at or below the floor rate counts as
   darkness (above);
 * `"recover"` (the default until that decision): between windows X falls at the floor rate, f per
   second, down to 0. The resist forgets all of the dose it needs to harden in τ_floor (58 µs);
@@ -590,11 +595,13 @@ the memory time in seconds (it travels as `job.memoryTime` and `f.memoryTime`).
 
 **What `"fade"` means in practice.** After each galvo jump the model waits 2 ms (a teaching value,
 section 10), and a 10 µm line itself takes 1 ms at 10 000 µm/s. So neighbouring lines of one layer
-are written a few milliseconds apart and their net doses add almost fully (99 % and more is left);
-a layer of a part takes tens to hundreds of milliseconds, so a layer adds to the next one less
-(a layer of 160 ms: 58 % is left); exposures a second apart hardly add (4 %). Two recipe lines
+are written a few milliseconds apart and their net doses add almost fully (lines of 4 µm, 2.8 ms
+apart: 99.1 % is left; lines of 10 µm, 4.0 ms apart: 98.7 %); a layer of a part takes tens to
+hundreds of milliseconds, so a layer adds to the next one less (a line and the line above it
+169 ms apart: 57 % is left); exposures a second apart hardly add (4 %). Two recipe lines
 0.2 µm apart, the second 3.6 ms after the first: halfway 0.998 (`"keep"` 1.004, `"recover"` 0.502);
-the same lines 1 s apart: 0.520. The starting recipe now fills parts almost solid (section 6). The
+the same lines 1 s apart: 0.520. The starting recipe now fills small parts almost solid; in larger
+layers it leaves soft seams between the layers at 40 % (section 6). The
 highest value of a point that has hardened carries over too, so the highest value in a field can be
 the sum of exposures written long apart; what hardens is not changed by that.
 
@@ -699,9 +706,12 @@ The dose of one recipe line falls below 1 % of the threshold 0.82 µm above it o
   `"keep"` (the sum of the two: they just merge). Written 1 s apart: 0.520 with `"fade"`. Their
   doses would add to 1.25.
 * `model().mergeSpacing(percent, speed, gap)` gives the largest spacing at which two such lines
-  still harden into one, for windows `gap` apart at the point halfway (default: the settling time,
-  2 ms). Recipe lines: 200.1 nm with `"fade"` 2 ms apart (199.9 nm at 3.6 ms, 196.4 nm at 30 ms,
-  164.8 nm at 300 ms, 128.0 nm at 1 s), 200.4 nm with `"keep"` (where twice the net dose of one line
+  still harden into one, for windows `gap` apart (default: the settling time, 2 ms). It tests every
+  point between the two line centres, max(n1, memoryAfter(n1, gap) + n2), as module 11 does: after
+  a long pause the first line has faded more, so the weakest point lies nearer to it, not halfway.
+  Recipe lines: 200.1 nm with `"fade"` 2 ms apart (199.9 nm at 3.6 ms, 195.7 nm at 30 ms,
+  151.1 nm at 300 ms, 125.3 nm at 1 s; the point halfway alone would give 196.4, 164.8 and
+  128.0 nm), 200.4 nm with `"keep"` (where twice the net dose of one line
   halfway reaches 1), 122.3 nm with `"recover"` (the width of one line: they are separate whenever
   they do not overlap). `optics().mergeSpacing(ratio)` stays the spacing for the dose (242 nm at
   ρ = 1.5). Test group 9 finds one hardened region 8 % below each and two 8 % above.
@@ -712,18 +722,34 @@ The dose of one recipe line falls below 1 % of the threshold 0.82 µm above it o
   39.5 % (`"keep"`) and 55.6 % (`"recover"`); with the rule of version 1.1 and the diffraction
   focus it hardened from 24 % (section 13). With `"fade"` the lines around the middle are written
   up to about 40 ms apart, which costs up to 13 % of their net doses.
-* **The starting recipe fills a part almost solid.** The cone of course module 8 (3.6 µm across,
+* **The starting recipe fills a small part almost solid.** The cone of course module 9 (3.6 µm across,
   2.4 µm tall, its own GWL script: an outline and a hatch per layer) at 40 % and 10 000 µm/s,
   slicing 0.3 µm, hatching 0.2 µm, with `"fade"`: one piece on the glass, 110 % of the drawn
-  volume; inside it (0.35 µm in from the surface) 34 of 16 152 samples stay just below the net dose
-  needed (lowest 0.984), between the lowest layers, which are the largest and take longest. At
-  41 %, or with the page's default hatching of 0.1 µm, it is solid throughout. With `"recover"` the
+  volume; inside it (0.35 µm in from the surface), on the field's default grid, 34 of 16 152 samples
+  stay just below the net dose needed (lowest 0.984), between the lowest layers, which are the
+  largest and take longest (a finer grid finds a few more such samples, and lower values). At 41 %,
+  or with hatching 0.1 µm (the page's default is 0.2 µm), it is solid throughout. With `"recover"` the
   same job leaves walls with gaps (62 % of the drawn volume; 7 780 of the 16 152 samples below 1).
-  (Test group "memory fade: the recipe fills the cone of module 8".)
+  (Test group "memory fade: the recipe fills the small cone of module 9 nearly solid".)
+* **Larger parts at 40 % keep soft seams between the layers.** Hatched blocks of 5 layers (hatching
+  0.2 µm, slicing 0.3 µm, 10 000 µm/s), the lowest value in a unit cell in the middle, timing from
+  `plan()`, memory `"fade"`:
+
+  | block | line to the next line | line to the line above | lowest at 40 % | hardens through from |
+  | --- | --- | --- | --- | --- |
+  | lines of 4 µm, 7 a layer | 2.8 ms | 27.6 ms | 0.998 | 40.0 % |
+  | lines of 10 µm, 51 a layer | 4.0 ms | 212 ms | 0.882 | 41.2 % |
+  | lines of 20 µm, 51 a layer | 6.0 ms | 314 ms | 0.825 | 42.0 % |
+  | lines of 50 µm, 101 a layer | 12.0 ms | 1.22 s | 0.696 | 44.1 % |
+
+  With `"keep"` every one of them gives 1.087 and hardens through from 39.5 %. So the claim "the
+  starting recipe fills solid parts" holds in this model only for parts whose layers take a few
+  tens of milliseconds; larger parts need a little more power, or a model with a longer memory.
+  (Test group "net dose (section 5.3)".)
 * Two hatched layers of recipe lines (31 lines of 16 µm, 0.2 µm hatching), in the plane halfway
   between them: with `"keep"` 1.200 to 1.973 at 0.35 µm apart, 0.989 to 1.751 at 0.4 µm, and 0 at
-  1 µm. With `"fade"` each layer takes 161 ms, so the line below has faded to 58 % when the line
-  above it comes: 0.933 to 1.548 at 0.35 µm apart, 0 at 1 µm. With `"recover"` the value is that of
+  1 µm. With `"fade"` a line and the line above it are written 169 ms apart, so the line below has
+  faded to 57 % when the line above it comes: 0.933 to 1.548 at 0.35 µm apart, 0 at 1 µm. With `"recover"` the value is that of
   the nearest line: 0 at 1 µm apart; at 0.3 µm 1.090 in the column right above each line and
   0.349 between the columns.
 
@@ -824,7 +850,8 @@ at the grid nodes, not averages over cells (test group 13).
   what the light so far gives. To go back in time: `f.reset()`, then `addUntil` again. Each layer of a pass
   costs one look-up in the tables of section 2.2 for its row of values. The error-function ends
   of a level piece are followed out to 2 w_x, so that the pieces of one pass fill their windows
-  exactly. The time is about 1.3 to 1.6 times that of version 1.1 (section 15).
+  exactly. For jobs of level lines (a woodpile, a hatched block) the time is about 1.3 to 1.6
+  times that of version 1.1; climbing pieces cost more (section 15).
 * **Resolution.** A line narrower than two cells is drawn badly and its volume is rough. The field
   says so: `f.resolved` is false and `f.finestLine` holds the width. With `{ box, maxCells }` the
   grid gets cells of one size sideways and 1.5 times that in z (`zStretch`), at most 160 samples a
@@ -1075,7 +1102,8 @@ carries much less light to the layers above and below (section 6). At 24 % every
 far below the threshold.
 
 With the net dose of version 1.2 (section 5.3), the same block at 40 %: the value on a line in the
-middle is 1.80 with memory `"fade"` (each layer of 21 lines takes 59 ms), 1.42 with `"recover"`
+middle is 1.80 with memory `"fade"` (a line and the line above it are written 67 ms apart, so 80 %
+of the line below is left), 1.42 with `"recover"`
 (the centre of one line) and 2.23 with `"keep"`; the lowest value in a unit cell in the middle is
 0.99, 0.35 and 1.09; the middle hardens through from 40.2 %, 55.6 % and 39.5 %. The top surface
 lies 0.17 µm above the last layer (that of a single line) with every memory; the sides 0.07 µm
@@ -1197,7 +1225,7 @@ one exposure as before, the field against an independent net-dose reference for 
 line climbing at 30°, a vertical line and a point, the same field however a pass is cut or
 played, the corner, one exposure the same with every memory, the memories, the pair of recipe
 lines 3.6 ms and 1 s apart against the closed form of `"fade"`, the hatched block, the source of the
-memory time); the cone of course module 8 with the recipe (its own GWL script, taken from the
+memory time); the larger hatched blocks; the cone of course module 9 with the recipe (its own GWL script, taken from the
 page); development; the layout of the field;
 incremental adding; the timeline; the writing window and every finding; the report; a point
 exposure played in time and weak passes at one place (the pause table of section 5.3 for
@@ -1249,13 +1277,15 @@ height and level (1024 slots found by a hash of the exact key, so no number chan
 ask 40 000 times for 1 110 different rows), and a step of a climbing line no longer fills rows it
 does not read; `optics().lineSize(ratio, q)` finds the envelope of the focus on its axis without
 filling a whole row (0.014 ms a size instead of 0.056 ms; the same numbers to the last digit), and
-it remembers sizes by (ratio, q). With memory `"fade"` the field costs 5 to 10 % more than with
-`"recover"` (an exponential per window that follows a pause).
+it remembers sizes by (ratio, q). With memory `"fade"` the field costs about the same as with
+`"recover"` (within about 5 % on the jobs of the timing test; an exponential per window that
+follows a pause).
 
 The net dose costs most where a job is made of short climbing pieces: each sample needs the
 highest rate of each piece (two look-ups in the tables, section 5.3) and keeps a time and the
-exposure that touched it last; the steep and vertical jobs still take 2.4 to 3.4 times as long as
-in version 1.1, the woodpile 1.5 times. The gentle curve is slower than in 1.1 also because pieces
+exposure that touched it last; the steep and vertical jobs still take about 2 to 3.6 times as
+long as in version 1.1 (one run on the build machine: 36 posts 2.2 times, the steep helix 3.6
+times; the baselines above give 2.4 and 3.4), the woodpile about 1.4 to 1.5 times. The gentle curve is slower than in 1.1 also because pieces
 of 0.3 µm are now written as rows of exposures at rest (section 4.5). Curves cost about 0.1 ms per
 micrometre of path at this resolution, more than straight level lines: every short piece adds to
 all cells within reach of its ends, and a climbing line is a row of single exposures. A page

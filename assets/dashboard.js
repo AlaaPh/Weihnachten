@@ -551,6 +551,8 @@
       };
     },
   });
+  // the length of the squared focus over its width, as module 14 computes it (63×, IP-Dip: the simulator's diffraction focus)
+  const AXIAL = SIM ? (function () { const f = SIM.model({}).optics.fwhm.squared; return (f.axial / f.lateral).toFixed(1); })() : "2.7";
   CALCS.push({
     id: "resolution", title: "2. Resolution: how close two lines can be",
     label: "formula of course module 14 · Fischer and Wegener, Laser Photonics Rev. 7, 22 (2013), as listed on the home page",
@@ -560,7 +562,7 @@
       { id: "r-wl", label: "Wavelength λ", unit: "nm", min: 200, max: 2000, step: 1 },
       { id: "r-na", label: "Numerical aperture NA", min: 0.1, max: 1.6, step: 0.01 },
     ].concat(SIM ? [{ id: "r-rho", label: "Simulator only: dose ÷ threshold of each line, ρ", min: 0.51, max: 20, step: 0.01 }] : []),
-    assume: "<b>Assumptions.</b> Resolution is the smallest distance at which two lines stay separate; it is not the width of one line, which can be far smaller near the threshold (feature size). The formula assumes that the resist adds the light of both exposures, so that this distance stays limited by diffraction. Along the optical axis the distance is larger: module 14 gives about 2.5 times more at 780 nm and NA 1.4, and this page has no formula for other values. " +
+    assume: "<b>Assumptions.</b> Resolution is the smallest distance at which two lines stay separate; it is not the width of one line, which can be far smaller near the threshold (feature size). The formula assumes that the resist adds the light of both exposures, so that this distance stays limited by diffraction. Along the optical axis the distance is larger: module 14 gives about " + AXIAL + " times more at 780 nm and NA 1.4, and this page has no formula for other values. " +
       (SIM ? "The simulator's rows are a different thing. The first is where the summed dose of two equal lines of dose ρ reaches the threshold halfway between them, in its diffraction focus (checked for the reference objective up to ρ = 20): what a resist that adds the light of both lines would do. The second is the width of one such line. The simulator's resist keeps a net dose that fades between exposures with a chosen memory time (" + memoryWords() + "). So two lines written milliseconds apart add almost all of their net doses and merge while there is still room between them, though closer than on the summed dose" + recipeMerge() + "; two lines written seconds apart add almost nothing and stay separate down to about the width of one line. That is a teaching rule, not a measurement (" + MODEL_DOC + ", sections 5.3 and 6)." : ""),
     compute: function (v) {
       const wl = +v["r-wl"], na = +v["r-na"];

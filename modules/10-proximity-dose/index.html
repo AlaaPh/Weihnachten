@@ -69,7 +69,7 @@
     loses dose at a steady rate set by the floor power of module 3, a value chosen for the model:
     that is why a line keeps less net dose than the light it brought. Between exposures the net dose
     a spot keeps fades away with a memory time of <span id="t-mem">300&nbsp;ms</span>: after that
-    time <span id="t-mem-left">37&nbsp;%</span> of it is left. The memory time is chosen for the
+    time <span id="t-mem-left">37&nbsp;%</span> of it is left. The memory time is a teaching value, chosen for the
     model, inside the &ldquo;several hundreds of milliseconds&rdquo; that Waller and von Freymann
     measured; another value of a few hundred milliseconds would fit as well. The seven lines here are
     written <span id="t-apart">2.8&nbsp;ms</span> apart, so the resist still remembers almost all
@@ -101,7 +101,7 @@
     <li>A line's light spills sideways, so the doses of neighbouring lines overlap and add.</li>
     <li>Proximity effect: where the resist still remembers a neighbour's dose, dense patterns harden earlier and wider than isolated lines.</li>
     <li>In radical-initiated resists a line written a few milliseconds after its neighbour widens most, one written several hundred milliseconds later hardly at all (Waller and von Freymann 2016). Heat plays no part in normal writing.</li>
-    <li>In the simulator the net dose fades with a memory time of <span id="k-mem">300&nbsp;ms</span>, chosen inside that measured range: lines written milliseconds apart add up, lines seconds apart hardly. The rise over milliseconds and the spread over micrometres by diffusion are not in the model.</li>
+    <li>In the simulator the net dose fades with a memory time of <span id="k-mem">300&nbsp;ms</span>, a teaching value chosen inside that measured range: lines written milliseconds apart add up, lines seconds apart hardly. The rise over milliseconds and the spread over micrometres by diffusion are not in the model.</li>
     <li>In a real resist the light of close lines can add up, so the dose of a dense pattern has to be found with a test print.</li>
   </ul>
 </main>
