@@ -445,13 +445,18 @@
     const pr = e.raw.probe, c = probeColumn(e);
     if (!pr || !c) return "";
     const where = "at x = " + nice(pr.at[0]) + ", y = " + nice(pr.at[1]) + " µm (" + pr.where + ")";
+    // In the simulator separate lines do not add their doses (the resist forgets each one before the
+    // next is written, MODEL.md, section 5.3): the hardened resist is made of the lines as they are alone.
     if (pr.show === "layer") {
       const lo = c.lo.toFixed(2), hi = c.hi.toFixed(2);
-      return "Simulated: " + where + " the dose of the whole job reaches the threshold from z = " + lo + " to " + hi + " µm, a layer " +
-        (hi - lo).toFixed(2) + " µm thick" + (pr.dim != null ? "; the paper states " + statedValue(e, pr.dim) : "") + ". Close lines add dose, so the simulated layer is thicker than its lines would be alone.";
+      return "Simulated: " + where + " the net dose of the whole job reaches the threshold from z = " + lo + " to " + hi + " µm, a layer " +
+        (hi - lo).toFixed(2) + " µm thick" + (pr.dim != null ? "; the paper states " + statedValue(e, pr.dim) : "") +
+        ". The layer is made of the model's lines where they overlap, each as tall as it is alone: in the simulator separate lines do not add their doses.";
     }
-    return "Simulated: " + where + " the dose of the whole job reaches the threshold up to z = " + c.hi.toFixed(2) + " µm, while the programmed paths plus one isolated line reach " +
-      nice(e.size.z) + " µm. Close lines add dose, so the simulated surface lies outside the paths.";
+    const d = c.hi - e.size.z;
+    return "Simulated: " + where + " the net dose of the whole job reaches the threshold up to z = " + c.hi.toFixed(2) + " µm; the programmed paths plus one isolated line reach " +
+      nice(e.size.z) + " µm. " + (Math.abs(d) < 0.02 ? "They agree: in the simulator separate lines do not add their doses, so the top is that of the last line alone." :
+        d > 0 ? "The simulated top lies " + d.toFixed(2) + " µm higher than one line alone would reach." : "The simulated top lies " + (-d).toFixed(2) + " µm lower: the probe line misses the middle of the top lines.");
   }
   // the developed volume of the player against the volume the paper's stated side gives (raw.volume)
   function volumeText(e, p) {
@@ -461,8 +466,10 @@
     if (!(design > 0) || !(kept > 0)) return "";
     const more = Math.round(100 * (kept / design - 1));
     return "Designed: " + nice(side) + " µm on a side, " + nice(design) + " µm³. Developed in the simulation: " + nice(kept) + " µm³, " +
-      (more >= 0 ? more + " % more" : -more + " % less") + ": close lines add dose and the resist hardens a little beyond the outer lines (course module 10). " +
-      "The paper did not measure this; it is the simulator's result. Try a wider hatching or less power in the print lab and see how the volume changes.";
+      (more >= 0 ? more + " % more: the outer lines harden a little beyond the faces of the drawing." :
+        -more + " % less: the outer lines do not quite reach the faces of the drawing, and where neighbouring lines do not overlap, gaps stay between them.") +
+      " Each line hardens as it would alone: in the simulator separate lines do not add their doses. " +
+      "The paper did not measure this; it is the simulator's result. Try another hatching or power in the print lab and see how the volume changes.";
   }
   function boxText(p) {
     if (!p || !p.subBox || !p.field) return "";
@@ -502,6 +509,7 @@
       el("p", { class: "show-scale-note" }, [el("b", {}, ["Scale. "]), raw.section + " " + (e.size ? "Programmed paths plus one isolated line: " + nice(e.size.x) + " × " + nice(e.size.y) + " × " + nice(e.size.z) +
         " µm (the bounds of the paths, widened by the width and half the height of a line written alone). The picture is to scale and carries a scale bar. " : "") +
         "Not to scale, as in every picture of the simulator: the thickness of the glass, the drop of resist and the brightness of the light."]),
+      el("p", { class: "show-small", id: "detail-view", hidden: "" }),
       el("p", { class: "show-small", id: "detail-box", hidden: "" }),
       raw.probe ? el("p", { class: "show-small", id: "detail-probe" }, [probeText(e)]) : null,
       raw.volume ? el("p", { class: "show-small", id: "detail-volume", hidden: "" }) : null,
@@ -581,6 +589,15 @@
     }).then(function (p) {
       if (mine !== token) { try { p.dispose(); } catch (err) { /* gone */ } return; }
       player = p;
+      // Owner's decision F7: a model too large for a fine dose field everywhere opens in the Dose view,
+      // because its Developed view would be simulated only inside the framed box; the others open developed.
+      const viewNote = $("detail-view");
+      if (p.subBox) p.setPhase("dose");
+      if (viewNote) {
+        viewNote.textContent = p.subBox ? "Shown in the Dose view, because this model is too large to simulate its development in full: the Developed view covers only the framed box." :
+          "Shown in the Developed view: the whole model is simulated, and this is what stays on the glass after development.";
+        viewNote.hidden = false;
+      }
       // beside the picture: the framed box, and the developed volume, both read from the player
       const boxNote = $("detail-box"), volNote = $("detail-volume");
       const notes = function () {

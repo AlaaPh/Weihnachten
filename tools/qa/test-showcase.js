@@ -47,7 +47,7 @@ eq(new Set(E.map(e => e.id)).size, E.length, 'the ids of the models are unique')
 ok(E.some(e => groupsOf(F.get(e.paper)).includes('rptu')) && E.some(e => groupsOf(F.get(e.paper)).includes('kit')), 'models from both groups');
 const KINDS = new Set(SHOW.kinds.map(k => k[0]));
 for (const k of KINDS) ok(E.some(e => e.kinds.includes(k)), 'kind "' + k + '" has a model');
-const JOBS = new Map();
+const JOBS = new Map(), WHOLE = new Set();
 for (const e of E) {
   const p = F.get(e.paper);
   ok(L.has(e.paper), e.id + ': the paper is in data/papers.json', e.paper);
@@ -100,6 +100,39 @@ for (const e of E) {
   eq(job.findings.filter(f => f.level === 'error').map(f => f.message), [], e.id + ': PrintSim.plan reports no error');
   ok(job.segments.length > 0 && job.counts.under === 0 && job.counts.over === 0, e.id + ': every line is inside the dose window', job.counts);
   ok(job.segments.length <= 20000, e.id + ': small enough to draw', job.segments.length);
+  // PrintSim 1.2 (net dose, memory "recover"): separate lines no longer add their doses, so a model
+  // stands only where its lines overlap and the lowest ones reach into the glass
+  eq(job.findings.filter(f => /above the glass/.test(f.message)).map(f => f.message), [], e.id + ': the lowest lines reach into the glass');
+  // "1.5 times the simulator's threshold", where a script says so, is what the simulator gives
+  const lp = /^LaserPower ([\d.]+)\s+%.*1\.5 times the (simulator's )?threshold/m.exec(e.script), sp = /^ScanSpeed ([\d.]+)/m.exec(e.script);
+  if (lp && sp) {
+    const th = Sim.model({ objective: e.sim.objective, resist: e.sim.resist }).window(+sp[1]).threshold;
+    ok(Math.abs(+lp[1] / th - 1.5) <= 0.05, e.id + ': the power is 1.5 times the simulator\'s threshold, as the script says', [+lp[1], th]);
+  }
+  // the whole job developed on a fine grid, where the grid can resolve its lines (the player
+  // simulates large jobs only in a framed box, which is no verdict on the whole model)
+  const f = Sim.field(job, { box: job.fieldBox, maxCells: 2500000, maxSide: 600 });
+  if (f.resolved !== false && job.segments.length <= 2000) {
+    f.addUntil(Infinity);
+    const dev = Sim.develop(f);
+    ok(dev.stats.keptVolume > 0 && dev.stats.washedParts === 0, e.id + ': the whole model, developed on a fine grid, stands and nothing is washed away', [dev.stats.keptVolume, dev.stats.washedParts, f.cell]);
+    WHOLE.add(e.id);
+  }
+}
+// what the cards say about the simulator's lines, against the simulator
+{
+  const size = (id) => JOBS.get(id) ? JOBS.get(id).segments[0] : { width: NaN, height: NaN };
+  const ch = (id) => E.find(e => e.id === id).chosen.map(c => c.join(' | ')).join('\n');
+  ok(size('chiral-woodpile').height + 0.4 > 1.1 && /0\.4 µm above the first/.test(E.find(e => e.id === 'chiral-woodpile').script), 'chiral-woodpile: two passes 0.4 µm apart make rods taller than the 1 µm between the layers', size('chiral-woodpile'));
+  ok(size('slab-in-woodpile').width > 0.225 + 0.05 && size('slab-in-woodpile').height > 0.7 + 0.1 && /as if a line were 0\.7 µm high/.test(ch('slab-in-woodpile')), 'slab-in-woodpile: lines wider than 225 nm and taller than the 0.7 µm step, so that they overlap', size('slab-in-woodpile'));
+  ok(size('waveguide-couplers').width > 0.25 + 0.03, 'waveguide-couplers: lines wider than the 250 nm between the trajectories', size('waveguide-couplers'));
+  ok(size('microdisc').width > 0.25 + 0.01, 'microdisc: lines wider than the 0.25 µm hatching', size('microdisc'));
+  ok(size('test-cube').width > 0.2 + 0.01, 'test-cube: lines wider than the 0.2 µm hatching, so the cube is solid', size('test-cube'));
+  ok(size('twisted-waveguide').width > 0.3 + 0.01, 'twisted-waveguide: lines wider than the 0.3 µm between them', size('twisted-waveguide'));
+  ok(Math.max(...JOBS.get('helical-waveguides').segments.map(g => g.width)) < 0.36 && /seven thin strands/.test(ch('helical-waveguides')), 'helical-waveguides: the card says that the lines stay separate strands, and they do', size('helical-waveguides'));
+  ok(size('hatching-blocks').width < 0.2 && /rows of separate lines/.test(E.find(e => e.id === 'hatching-blocks').simNote), 'hatching-blocks: the card says that the blocks are rows of separate lines, and they are', size('hatching-blocks'));
+  const nd = JOBS.get('nickel-dot'), top = Math.max(...nd.segments.map(g => Math.max(g.a[2], g.b[2]) + g.height / 2));
+  ok(nd.segments[0].height > 0.5 && nd.segments[0].height < 0.6 && top < 0.6, 'nickel-dot: a line a little less than 0.6 µm high, the top a little below 0.6 µm', [nd.segments[0].height, top]);
 }
 // every structure of the data: a model, or a reason
 {
@@ -232,8 +265,10 @@ const expectIds = (group, kind, q) => E.filter(e => {
       await model(page, e.id, true);
       const d = await page.evaluate(async () => {
         const P = window.DLW_SHOWCASE_PAGE.player(), det = document.getElementById('detail');
+        const opened = P.mode, viewNote = det.querySelector('#detail-view') ? { hidden: det.querySelector('#detail-view').hidden, text: det.querySelector('#detail-view').textContent } : null;
         await P.setPhase('developed');
         return {
+          opened: opened, viewNote: viewNote,
           title: det.querySelector('#detail-h').textContent,
           rows: Array.from(det.querySelectorAll('table.stated tbody tr')).map(tr => ({ paper: tr.dataset.paper, s: +tr.dataset.structure, d: +tr.dataset.dim,
             what: tr.querySelector('th').firstChild.textContent, value: tr.querySelector('.show-value').textContent, quote: tr.querySelector('q').textContent, narrowed: !!tr.querySelector('.show-nmark') })),
@@ -278,6 +313,11 @@ const expectIds = (group, kind, q) => E.filter(e => {
       ok(!d.problems && d.report.length === 0, e.id + ': the simulator has no objection', d.report);
       ok(d.kept > 0 && d.washed === 0, e.id + ': the model stands after development, nothing is washed away', [d.kept, d.washed]);
       ok(d.mode === 'developed' && !d.playing && d.objective === e.sim.objective && d.resist === e.sim.resist, e.id + ': the player shows the finished print with the presets of the entry', [d.mode, d.playing]);
+      // owner's decision F7: a model whose development is simulated only in a framed box opens in the Dose view, and says why
+      ok(d.opened === (d.subBox ? 'dose' : 'developed') && d.viewNote && !d.viewNote.hidden &&
+        (d.subBox ? /Shown in the Dose view, because this model is too large/.test(d.viewNote.text) : /Shown in the Developed view: the whole model is simulated/.test(d.viewNote.text)),
+        e.id + ': opens in the ' + (d.subBox ? 'Dose' : 'Developed') + ' view and says so', [d.opened, d.subBox, d.viewNote]);
+      if (!d.subBox && !WHOLE.has(e.id)) ok(false, e.id + ': developed in full in the page, but the fine grid in node could not resolve it; adapt the test');
       ok(d.canvasLabel.length > 20 && d.canvasWords === e.alt && d.tab === 0, e.id + ': the 3D picture has a name, the model in words as its description, and is a keyboard stop', [d.canvasLabel.slice(0, 60), d.canvasWords.slice(0, 40)]);
       ok(/teaching simulation/i.test(d.caption), e.id + ': the player says that it is a simulation');
       { // the job clock on the card: the simulator's, and a short job is given in milliseconds, never as "0.0 s"
@@ -303,6 +343,8 @@ const expectIds = (group, kind, q) => E.filter(e => {
         const side = parseFloat(s.dimensions[e.volume.dim].value), design = side ** 3, more = Math.round(100 * (d.kept / design - 1));
         ok(d.volume && !d.volume.hidden && d.volume.text.includes(String(design) + ' µm³') && d.volume.text.includes(String(Math.round(d.kept)) + ' µm³') && d.volume.text.includes(Math.abs(more) + ' % ') && /did not measure/.test(d.volume.text),
           e.id + ': designed and simulated volume, the latter read from the player', [d.volume, d.kept]);
+        ok(more >= 0 ? /more: the outer lines harden a little beyond/.test(d.volume.text) : /less: the outer lines do not quite reach/.test(d.volume.text), e.id + ': the volume text explains a larger or smaller volume as it is', d.volume.text);
+        ok(!/add dose/.test(d.volume.text), e.id + ': the volume text no longer says that close lines add dose', d.volume.text);
       }
       eq(d.results.length, (e.results || []).length, e.id + ': the measured results are listed');
       for (const r of d.results) {
@@ -476,8 +518,8 @@ const expectIds = (group, kind, q) => E.filter(e => {
     const { ctx, page, errs } = await open(browser, { context: { reducedMotion: 'reduce' }, hash: '#model=' + E[2].id });
     await model(page, E[2].id, true);
     await page.waitForTimeout(600);
-    const s = await page.evaluate(() => { const P = window.DLW_SHOWCASE_PAGE.player(); return { playing: P.playing, mode: P.mode }; });
-    ok(!s.playing && s.mode === 'developed', 'reduced motion: the model rests on the finished print', s);
+    const s = await page.evaluate(() => { const P = window.DLW_SHOWCASE_PAGE.player(); return { playing: P.playing, mode: P.mode, subBox: !!P.subBox }; });
+    ok(!s.playing && s.mode === (s.subBox ? 'dose' : 'developed'), 'reduced motion: the model rests on the finished print (in the Dose view if it is too large to develop in full)', s);
     eq(errs, [], 'reduced motion: no console errors');
     await ctx.close();
   }
