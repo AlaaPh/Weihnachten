@@ -63,7 +63,8 @@
     machines: here 100&nbsp;% stands for <span id="ref-mw">50&nbsp;mW</span>, while one group
     states that on their system 100&nbsp;% is 68&nbsp;mW at the entrance pupil of the objective.
     The same group found the threshold of IP-Dip at 20&nbsp;% in dip-in writing and at
-    35&nbsp;% when writing through the substrate (Schulz et al. 2025, arXiv:2510.21444). The
+    35&nbsp;% in their immersion configuration, both at a writing speed of 100&nbsp;µm/s, while this page
+    writes at <span id="page-speed">10&nbsp;mm/s</span> (Schulz et al. 2025, arXiv:2510.21444). The
     threshold also depends on the speed, the pulses, the optics and the shape of what is
     written. On a real machine the writing window is found with a test series of powers and
     speeds, written and inspected.
@@ -126,6 +127,7 @@
   function plan(text) { return PrintSim.plan(GWL.run(text).events, { objective: OBJECTIVE, resist: RESIST }); }
 
   const model = PrintSim.model({ objective: OBJECTIVE, resist: RESIST });
+  document.getElementById("page-speed").textContent = SPEED / 1000 + "\u00a0mm/s";   // the speed of this page, against the measured threshold's 100 µm/s
   document.getElementById("ref-mw").textContent = (Math.round(model.referencePowerMw * 10) / 10) + "\u00a0mW";   // what 100 % means in this model
   const win = model.window(SPEED);                                 // threshold and damage limit, in percent
   const w0 = model.optics.w0 * 1000;                               // nm: 1/e² radius of the intensity across the beam

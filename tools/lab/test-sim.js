@@ -893,6 +893,21 @@ group("a point exposure played in time follows the response of the resist; weak 
   // the same line written twice below the threshold, once each way
   const lines = S.plan(toEvents([{ a: [-2, 0, 0], b: [2, 0, 0], power: powerFor(0.7), speed: 10000, line: 5 }, { a: [2, 0, 0], b: [-2, 0, 0], power: powerFor(0.7), speed: 10000, line: 6 }]), {});
   assert.ok(lines.findings.some((x) => /fall on the same place/.test(x.message) && !/below the floor/.test(x.message)), "two weak lines on one path");
+  // review of the Astra 6 fixes, finding 1: one line given as points 10 nm apart and written once is
+  // one pass, not many; the same fine path written there and back in one event is two passes
+  const fine = [], back = [];
+  for (let i = 0; i <= 100; i++) fine.push([i * 0.01, 0, 0.2]);
+  for (let i = 99; i >= 0; i--) back.push([i * 0.01, 0, 0.2]);
+  const pathEv = (points) => [{ type: "path", index: 0, line: 105, points, power: powerFor(0.7), speed: 10000, scan: "galvo", stage: [0, 0] }];
+  const once = S.plan(pathEv(fine), {});
+  assert.ok(once.segments.length === 100 && once.segments[0].ratio < 1, "100 weak pieces");
+  assert.ok(!once.findings.some((x) => /same place/.test(x.message)), "a finely sampled line written once: " + JSON.stringify(once.findings.map((x) => x.message)));
+  const G = require(path.join(ROOT, "assets", "lab", "gwl.js"));
+  const gtxt = "PowerScaling 1\nLaserPower 30\nScanSpeed 10000\n" + fine.map((p) => p[0].toFixed(3) + " 0 0.2").join("\n") + "\nWrite\n";
+  const gjob = S.plan(G.run(gtxt).events, {});
+  assert.ok(gjob.segments[0].ratio < 1 && !gjob.findings.some((x) => /same place/.test(x.message)), "the GWL line in 10 nm steps at 30 %");
+  const there = S.plan(pathEv(fine.concat(back)), {});
+  assert.ok(there.findings.some((x) => /fall on the same place/.test(x.message)), "there and back in one event is two passes");
   // Astra 6, findings 3 and 11: the damage limit is the model's, and the 360 µm is read as the course reads it
   const over = S.plan(toEvents([{ a: [-3, 0, 0], b: [3, 0, 0], power: 95, speed: 10000 }]), {});
   const of = over.findings.find((x) => /damage limit/.test(x.message));
@@ -900,6 +915,9 @@ group("a point exposure played in time follows the response of the resist; weak 
   const fo = S.field(over, { cells: [81, 21, 31] }); fo.addUntil(Infinity);
   const dmg = S.inspect(over, S.develop(fo)).find((x) => x.title === "Damaged polymer");
   assert.ok(dmg && /teaching value/.test(dmg.text) && !/in a real print that polymer is/.test(dmg.text), dmg && dmg.text);
+  // review of the Astra 6 fixes, finding 2: no source in data/ says which dose shrinks more
+  const shrinkWords = Object.keys(S.resists).map((k) => S.resists[k].sources.shrink).join(" ") + " " + require("fs").readFileSync(path.join(ROOT, "assets", "lab", "MODEL.md"), "utf8").replace(/\s+/g, " ");
+  assert.ok(!/more for weakly exposed|lower the dose, the more|shrinks? less/.test(shrinkWords) && /changes with the dose \(Qu et al\. 2017\)/.test(shrinkWords), "shrinkage sources give no direction");
   const wd = S.objectives["63x-dill"].sources.workingDistance;
   assert.ok(!/used for dip-in writing/.test(wd) && /course's reading/.test(wd) && /300 µm/.test(wd), wd);
   return "60 % dot at 20 µs: " + fl.data.length + " samples equal, centre " + want.toFixed(3) + " × threshold";

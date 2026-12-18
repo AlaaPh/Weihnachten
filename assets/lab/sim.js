@@ -178,7 +178,7 @@
         floorPercent: "teaching value: the same share of the threshold power as for IP-Dip (about half). The only real value that bounds it: a job hardens a marker voxel in IP-S at LaserPower 40 in 500 ms (data/gwl.json), so the floor is below 40 %",
         damagePercent: "teaching value, set above 100 % because a published job prints IP-S at 100 % and 60000 µm/s (data/gwl.json, Christ et al. 2025)",
         damageExponent: "0: a teaching rule, the damage power does not depend on speed or exposure time. No data in this repository supports a dependence",
-        shrink: "teaching value, the same as for IP-Dip; course module 12 reports about 10 % for IP-Dip and more for weakly exposed parts; display only",
+        shrink: "teaching value, the same as for IP-Dip; course module 12 reports about 10 % for IP-Dip; shrinkage changes with the dose; display only",
         recipe: "data/gwl.json: EPFL CMi and Cornell CNF"
       }
     }
@@ -456,9 +456,16 @@
       var B = Math.round(b[0] / spotQ) + "," + Math.round(b[1] / spotQ) + "," + Math.round(b[2] / spotQ);
       return A < B ? A + ";" + B : B + ";" + A;                      // the same line written either way
     }
-    function addSpot(key, ratio, power, line) {
+    // ev and piece say which pass this is: the event and the running number of the piece within it.
+    // A path given as finely spaced points puts many short pieces in a row on one spot; that is one
+    // pass, so a piece that directly follows the last piece counted there from the same event is not
+    // counted again (a path that comes back to the spot later is a second pass and counts).
+    function addSpot(key, ratio, power, line, ev, piece) {
       var sp = spots[key];
-      if (!sp) sp = spots[key] = { n: 0, sum: 0, first: ratio, power: power, lines: [] };
+      if (!sp) sp = spots[key] = { n: 0, sum: 0, first: ratio, power: power, lines: [], ev: null, piece: -2 };
+      var same = sp.ev === ev && piece === sp.piece + 1;
+      sp.ev = ev; sp.piece = piece;
+      if (same) return;
       sp.n++; sp.sum += ratio;
       if (line != null && sp.lines.length < 4 && sp.lines.indexOf(line) < 0) sp.lines.push(line);
     }
@@ -504,7 +511,7 @@
         var p = pts[0], ax = p[0] + sx, ay = p[1] + sy, az = p[2] + zOff;
         checkPoint(p, piezo, line);
         jumpTo(ax, ay, az, v, piezo, ei, line);
-        var tStart = t;
+        var tStart = t, nPiece = 0;                       // nPiece counts the pieces of this path (addSpot)
         grow(ax, ay, az);
         for (i = 1; i < pts.length; i++) {
           p = pts[i];
@@ -537,7 +544,7 @@
               if (isOver) { state = "over"; nOver++; over.add(line, { power: P / refMw * 100, limit: limit / refMw * 100, speed: v }); }
               else if (ratio < 1) {
                 state = "under"; nUnder++; under.add(line, { ratio: ratio, power: P / refMw * 100, speed: v, slope: gg, tau: tau });
-                addSpot(spotKey([sax, say, saz], [sbx, sby, sbz]), ratio, P / refMw * 100, line);
+                addSpot(spotKey([sax, say, saz], [sbx, sby, sbz]), ratio, P / refMw * 100, line, ei, nPiece);
               }
               else { state = "ok"; nOk++; if (ratio < 1.12) weak.add(line, ratio); }
               if (ratio >= 1) {
@@ -558,6 +565,7 @@
               ops[k + 12] = 0; ops[k + 13] = 0;
               nOps++;
               t += segT; length += L * (f1 - f0);
+              nPiece++;
             }
           }
           ax = bx; ay = by; az = bz;
@@ -578,7 +586,7 @@
         if (dOver) { dState = "over"; nOver++; over.add(line, { power: dP / refMw * 100, limit: limitMw(sec) / refMw * 100, ms: ms }); }
         else if (dRatio < 1) {
           dState = "under"; nUnder++; under.add(line, { ratio: dRatio, power: dP / refMw * 100, ms: ms, tau: sec });
-          if (dRatio > 0) addSpot(spotKey([px, py, pz]), dRatio, dP / refMw * 100, line);
+          if (dRatio > 0) addSpot(spotKey([px, py, pz]), dRatio, dP / refMw * 100, line, ei, 0);
         }
         else { dState = "ok"; nOk++; if (dRatio < 1.12) weak.add(line, dRatio); }
         if (sec > 10 * floorTime) longDot.add(line, ms);

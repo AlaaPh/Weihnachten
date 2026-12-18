@@ -40,7 +40,7 @@
       <span>Design lines outside every field: <b id="r-cover">–</b></span>
       <span id="r-result"></span>
     </p>
-    <p class="fineprint">To scale, the stage error included: on the whole pattern a micrometre is hard to see, so use the close-up. Each bar is drawn 1.5 µm wide and high and stands for many passes of the focus. The picture stays with the sample: in the machine the scan field stays under the objective and the stage moves the sample. In which direction each block misses is chosen for the picture; the slider sets how far the two blocks at the worst border are pulled apart, relative to each other. The tilt of the borders, 12°, and the ring of the design are chosen for the picture.</p>
+    <p class="fineprint">To scale, the shift between blocks included: on the whole pattern a micrometre is hard to see, so use the close-up. Each bar is drawn 1.5 µm wide and high and stands for many passes of the focus. The picture stays with the sample: in the machine the scan field stays under the objective and the stage moves the sample. In which direction each block misses is chosen for the picture; the slider sets how far the two blocks at the worst border are pulled apart, relative to each other. The tilt of the borders, 12°, and the ring of the design are chosen for the picture.</p>
   </div>
 
   <h2>How it works</h2>
@@ -57,8 +57,8 @@
     from where it should be. The <i>relative</i> error is how far two neighbouring blocks are
     shifted against each other, and only that one shows at a border: if both blocks miss by the
     same amount in the same direction, they still meet exactly; if they miss in opposite
-    directions, the shift can be up to twice the error of one move. Slow drift, for example from
-    temperature, adds a part that grows during the job instead of jumping at each move.
+    directions, the shift can be up to twice the error of one move. Slow drift adds a part that
+    grows during the job instead of jumping at each move.
   </p>
   <p>
     The error shows up where one block meets the next: a line continued into the next block
@@ -175,18 +175,22 @@
     return [[p[0] + (q[0] - p[0]) * t0, p[1] + (q[1] - p[1]) * t0], [p[0] + (q[0] - p[0]) * t1, p[1] + (q[1] - p[1]) * t1]];
   }
   // the design: bars 8 µm apart (none on a border), one bar across them, one ring. Lines that have to cross the borders.
-  const DESIGN = [];
-  for (let x = -SIZE / 2 + 6; x < SIZE / 2; x += 8) DESIGN.push([[x, -SIZE / 2], [x, SIZE / 2]]);
-  DESIGN.push([[-SIZE / 2, 0], [SIZE / 2, 0]]);
-  for (let i = 0; i < 120; i++) {
-    const u = i / 120 * 2 * Math.PI, v = (i + 1) / 120 * 2 * Math.PI;
-    DESIGN.push([[RING * Math.cos(u), RING * Math.sin(u)], [RING * Math.cos(v), RING * Math.sin(v)]]);
+  function designOf(size) {
+    const d = [];
+    for (let x = -size / 2 + 6; x < size / 2; x += 8) d.push([[x, -size / 2], [x, size / 2]]);
+    d.push([[-size / 2, 0], [size / 2, 0]]);
+    for (let i = 0; i < 120; i++) {
+      const u = i / 120 * 2 * Math.PI, v = (i + 1) / 120 * 2 * Math.PI;
+      d.push([[RING * Math.cos(u), RING * Math.sin(u)], [RING * Math.cos(v), RING * Math.sin(v)]]);
+    }
+    return d;
   }
+  const DESIGN = designOf(SIZE);
   // How much of the design's lines (in µm) no field reaches: for every segment the union of the parts the four
   // blocks write, before the drawn caps are taken off. Zero for this layout; it would show any cut a change makes.
-  function coverage(st) {
+  function coverage(st, design) {
     let missing = 0;
-    DESIGN.forEach(function (seg) {
+    (design || DESIGN).forEach(function (seg) {
       const parts = [];
       for (let b = 0; b < 4; b++) { const s = span(seg[0], seg[1], b, st); if (s) parts.push(s); }
       parts.sort(function (a, b) { return a[0] - b[0]; });
@@ -201,6 +205,9 @@
     });
     return missing;
   }
+  // for the tests: the same check for a design of another size, at the settings of the page (or those given),
+  // so that a test can see that coverage() finds a cut where there is one
+  window.Stitching = { coverage: function (size, settings) { return coverage(Object.assign(state(), settings || {}), designOf(size)); } };
 
   let stage = null, kit = null, first = [0, 0, 0, 0, 0], view = "whole";
   function build() {

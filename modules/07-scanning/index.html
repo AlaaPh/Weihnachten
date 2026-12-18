@@ -211,8 +211,8 @@
     el.dataset.need = need;
     const fmt = (v) => (v >= 10 ? Math.round(v) : v.toFixed(1)).toString();
     text += " Under power² × time alone the piezo job would get " + fmt(optical) + " times the dose of the galvo job, and would then be " +
-      fmt(optical * sg.ratio) + " times over the dose it needs. But the resist of the simulator needs more dose when every spot is exposed for longer (the floor power of module 3): for the piezo job " +
-      fmt(need) + " times as much. So the two jobs end up at " + sg.ratio.toFixed(2) + " (galvo) and " + sp.ratio.toFixed(2) +
+      fmt(optical * sg.ratio) + " times over the dose it needs. But the resist of the simulator needs more dose when every spot is exposed for longer (the floor power of module 3): the piezo job needs " +
+      fmt(need) + " times the dose the galvo job needs. So the two jobs end up at " + sg.ratio.toFixed(2) + " (galvo) and " + sp.ratio.toFixed(2) +
       " (piezo) times the dose they need. A real resist is calibrated on its own machine with a dose matrix: the same test structure written at a grid of laser powers and speeds.";
     return text;
   }

@@ -531,7 +531,7 @@ reference objective).
 
 **Shrinkage is a display parameter only.** `resist.shrink` (0.07) is a teaching value inside the
 range of the course: module 12 reports about 10 % for IP-Dip from the papers collected for the
-course (Frenzel et al. 2021), and more for weakly exposed parts (Qu et al. 2017). `PrintSim.shrunkBox(box, fraction, substrateZ)` returns the box of a
+course (Frenzel et al. 2021), and that it changes with the dose (Qu et al. 2017). `PrintSim.shrunkBox(box, fraction, substrateZ)` returns the box of a
 field, made smaller uniformly around the middle of its foot on the substrate; pass it to
 `stage.isosurface` as bounds to draw the developed part smaller. Nothing in the model depends on
 it, and it does not show what module 12 teaches about an anchored base (which cannot shrink, so

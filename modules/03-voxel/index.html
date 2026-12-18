@@ -158,7 +158,9 @@
         .set("dot-width", [us, hard ? dot.width * 1000 : 0], { animate, hidden: !hard, label: hard ? nm(dot.width) : "" });
     if (hard) {
       // the script sets the focus a little less than half a voxel length above the glass: the part below the surface is not polymer
-      const focusZ = dot.at[2], above = Math.min(dot.length, Math.max(0, focusZ + dot.length / 2)), sunk = dot.length - above;
+      // the part in the glass is the rounded length minus the rounded part above it, so that the two shown add up to the length shown
+      const focusZ = dot.at[2], above = Math.min(dot.length, Math.max(0, focusZ + dot.length / 2));
+      const sunk = (Math.round(dot.length * 1000) - Math.round(above * 1000)) / 1000;
       out.sizes.textContent = "dose " + dot.ratio.toFixed(2) + "\u00a0\u00d7 threshold \u00b7 voxel " + nm(dot.width) + " wide, " + nm(dot.length) + " long \u00b7 " + (dot.length / dot.width).toFixed(1) + " times longer than wide"
         + " \u00b7 focus set " + nm(focusZ) + " above the glass, so " + nm(above) + " of the voxel stands above it and " + nm(sunk) + " lies in the glass";
       out.state.textContent = dot.state === "over"

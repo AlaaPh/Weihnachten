@@ -243,7 +243,9 @@ async function module03(browser) {
       const above = Math.min(job.length, Math.max(0, job.z + job.length / 2));
       check(label + ": the readout gives the focus height of the job and the part of the voxel above the glass and in it",
         near(num(shown.sizes, /focus set (\d+) nm above the glass/), job.z * 1000, 0.51) && near(num(shown.sizes, /so (\d+) nm of the voxel stands above it/), above * 1000, 0.51)
-        && near(num(shown.sizes, /and (\d+) nm lies in the glass/), (job.length - above) * 1000, 0.51) && above > 0 && above <= job.length, [shown.sizes, job]);
+        && near(num(shown.sizes, /and (\d+) nm lies in the glass/), (job.length - above) * 1000, 1.01) && above > 0 && above <= job.length, [shown.sizes, job]);
+      // review of the Astra 6 fixes, finding 7: the two parts shown add up to the length shown
+      check(label + ": above the glass + in the glass = the length shown", num(shown.sizes, /so (\d+) nm of the voxel stands above it/) + num(shown.sizes, /and (\d+) nm lies in the glass/) === l, shown.sizes);
       const over = power > sim.win.damage;
       check(label + ": the words say " + (over ? "damaged" : "hardened"), over ? /damage/.test(shown.state) : /Above the threshold|Barely above/.test(shown.state), shown.state);
     } else {
@@ -364,6 +366,12 @@ async function module04(browser) {
   {
     const prose = plain(await page.evaluate(() => document.querySelector("main").textContent)).replace(/\s+/g, " ");
     const ref = await page.evaluate(() => window.PrintSim.machine.referencePowerMw);
+    // review of the Astra 6 fixes, finding 5: the measured thresholds carry their speed and the source's own term
+    const speedSaid = prose.match(/20\s*% in dip-in writing and at 35\s*% in their immersion configuration, both at a writing speed of 100\s*µm\/s, while this page writes at ([\d.]+)\s*mm\/s/);
+    // finding 3: the paper stands in the home page's source list
+    check("m04: Schulz et al. 2025 is listed under \"Where the numbers come from\"", ((fs.readFileSync(path.join(ROOT, "index.html"), "utf8").match(/<ol>[^]*?<\/ol>/) || [""])[0]).includes("arXiv.2510.21444"));
+    const pageSpeed = (await page.evaluate(() => window.PrintSim.resists["ip-dip"].referenceSpeed)) / 1000;
+    check("m04: the Schulz thresholds are given with their speed (100 µm/s) beside the page's own speed, in the source's term", !!speedSaid && +speedSaid[1] === pageSpeed && !/through the substrate/.test(prose), [(prose.match(/The same group[^.]*\./) || [])[0], pageSpeed]);
     check("m04: the text calls the percentages teaching values, gives the model's 100 % in mW and a measured other calibration", num(prose, /here 100 % stands for ([0-9.]+) mW/) === ref && /100 % is 68 mW/.test(prose) && /Schulz et al\. 2025/.test(prose) && /teaching values of the simulator/.test(prose) && /teaching values, not a recipe/.test(prose), ref);
   }
   // the point of the text: just above the threshold the width reacts strongly, far above it weakly

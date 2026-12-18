@@ -161,6 +161,9 @@
     const seg = job.segments, op = job.model.optics, pitch = +pitchIn.value;
     const ratio = seg[0].ratio;                                          // dose of one line ÷ the dose it needs
     const size = op.lineSize(ratio);                                     // { width, height } in µm, or null
+    // at 1.00 × the threshold power one line gets exactly the dose it needs at its middle and nothing to spare:
+    // the model gives it no width (the tolerance covers rounding in a scaled what-if machine)
+    const edge = !size && ratio > 1 - 1e-6;
     const one = (x, i) => op.lineDoseAt(ratio, (x - (i ? 1 : -1) * pitch / 2) / 1000, 0);
     const all = (x) => one(x, 0) + one(x, 1);
     const alone = (x) => Math.max(one(x, 0), one(x, 1));
@@ -168,7 +171,7 @@
     const light = (x) => ratio * Math.sqrt(op.lineDoseAt(1, (x + pitch / 2) / 1000, 0));
     // the lines are written at the height of the job's points; the part of a line below the glass surface (z < 0) does not exist
     const z = seg[0].a[2] * 1000, above = size ? Math.min(size.height * 1000, Math.max(0, z + size.height * 500)) : 0;
-    return { m: m, text: text, result: result, job: job, op: op, pitch: pitch, factor: +powerIn.value / 100, ratio: ratio, size: size, above: above,
+    return { m: m, text: text, result: result, job: job, op: op, pitch: pitch, factor: +powerIn.value / 100, ratio: ratio, size: size, edge: edge, above: above,
       // the spacing below which the dose halfway between the lines reaches the threshold (MODEL.md, section 6:
       // right for a dose ratio up to 2.24; the slider ends at 1.45 times the threshold power, a ratio of 2.10)
       merge: op.mergeSpacing(ratio) * 1000,
@@ -181,9 +184,11 @@
     const n = s.pieces.length;
     if (!n) return "Nothing hardens: the dose stays below the threshold everywhere.";
     if (n === 2) return "Two separate lines, each " + nm(s.pieces[0][1] - s.pieces[0][0]) + " wide, with " + nm(s.pieces[1][0] - s.pieces[0][1]) + " of liquid resist between them" +
-      (s.size ? "." : ", held up only by each other's dose: neither line alone would harden, so this has no margin.");
+      (s.size ? "." : s.edge ? ", held up by each other's dose: each line alone would only just reach the threshold at its middle, with no width, so this has no margin." :
+        ", held up only by each other's dose: neither line alone would harden, so this has no margin.");
     return "One line, " + nm(s.pieces[0][1] - s.pieces[0][0]) + " wide: the two have merged" +
-      (s.size ? (s.size.width * 1000 < s.pitch ? ", although each alone would be only " + nm(s.size.width * 1000) + " wide." : ".") : ", and neither alone would harden at all.");
+      (s.size ? (s.size.width * 1000 < s.pitch ? ", although each alone would be only " + nm(s.size.width * 1000) + " wide." : ".") :
+        s.edge ? ", although each alone would only just reach the threshold, with no width." : ", and neither alone would harden at all.");
   }
 
   // ---- the chart
@@ -208,7 +213,8 @@
     $("r-spot").textContent = nm(s.spot);
     $("r-two").textContent = nm(s.two);
     $("r-angle").textContent = Math.round(s.angle) + "°";
-    $("r-width").textContent = s.size ? nm(s.size.width * 1000) + " wide, " + nm(s.size.height * 1000) + " tall in free resist, " + nm(s.above) + " of it above the glass" : "too little dose to harden";
+    $("r-width").textContent = s.size ? nm(s.size.width * 1000) + " wide, " + nm(s.size.height * 1000) + " tall in free resist, " + nm(s.above) + " of it above the glass" :
+      s.edge ? "just at the threshold: no width to spare" : "too little dose to harden";
     $("r-mid").textContent = fix(s.mid);
     $("r-merge").textContent = nm(s.merge);
     const text = verdict(s), result = $("r-result");

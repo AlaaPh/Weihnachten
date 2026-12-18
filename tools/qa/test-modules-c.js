@@ -136,6 +136,15 @@ const MODULES = {
         /fixed resist, dose and geometry/.test(words12) && /calibrate on shapes like the real part/.test(words12) && /sideways and along the axis separately/.test(words12), words12.slice(0, 400));
       check(where, "no unsourced range of percentages; the slider's limits and start value are called chosen for the picture", !/typically 5 to\s*10|5–10 %|about 20 percent/.test(words12) &&
         /from 0 to 20\s*%; these limits and its start value of 12\s*% are chosen for the picture/.test(words12) && /Frenzel et al\. 2021/.test(words12), words12.match(/shrinkage\. How much[^]*?picture\./));
+      // review of the Astra 6 fixes, finding 2: no direction of the dose effect (no source gives one), no "soft" ink
+      check(where, "the text says that shrinkage changes with the dose but not which way, and does not call the ink soft", /Shrinkage changes with the dose/.test(words12) &&
+        !/lower the dose, the more|shrinks less|raising the dose|more for weakly exposed|soft liquid-crystal|soft ink/i.test(words12), words12.match(/[^.]*(dose)[^.]*\./g));
+      // review of the Astra 6 fixes, finding 3: every paper module 12 cites stands in the home page's source list
+      const home = require("fs").readFileSync(path.join(__dirname, "..", "..", "index.html"), "utf8");
+      const list = (home.match(/<ol>[^]*?<\/ol>/) || [""])[0];
+      for (const [name, doi] of [["Frenzel et al. 2021", "10.1038/s43246-020-00107-w"], ["Gräfe et al. 2018", "10.1038/s41467-018-05234-0"], ["Hsu et al. 2022", "10.1002/admt.202200801"], ["Qu et al. 2017", "10.1038/srep40643"]])
+        check(where, name + " is cited and listed under \"Where the numbers come from\"", words12.replace(/&auml;/g, "ä").includes(name) && list.includes("doi.org/" + doi), name);
+      check(where, "the source list holds no project history (dates, \"on 18 December\")", !/on \d+ December 2026/.test(list), list.match(/on \d+ December 2026[^<]*/));
       // the box answers to the keyboard
       await page.focus("#prescale"); await page.keyboard.press("Space");
       check(where, "the pre-scale box is ticked with the space bar", near(num(await text(page, "r-written")), side / 0.88, 0.0051), await text(page, "r-written"));
@@ -152,6 +161,7 @@ const MODULES = {
         [260, 110, 780, 1.4], [150, 110, 780, 1.4], [400, 140, 780, 1.4], [100, 95, 780, 1.4], [400, 95, 780, 1.4],
         [300, 110, 1000, 1.0], [300, 120, 520, 1.4], [600, 110, 1100, 0.8], [200, 105, 780, 1.2],
         [190, 97, 780, 1.4],                // below lambda / (2 sqrt2 NA) and still apart: neither line alone hardens (astra-6, finding 8)
+        [200, 100, 780, 1.4], [150, 100, 780, 1.4], // exactly at the threshold power: each line alone just reaches the threshold (review of the fixes, finding 7)
       ];
       for (const [pitch, power, wl, na] of cases) {
         await slide(page, "pitch", pitch); await slide(page, "power", power); await slide(page, "wavelength", wl); await slide(page, "na", na);
@@ -188,7 +198,8 @@ const MODULES = {
         check(w, "half angle shown = asin(NA / n)", near(num(await text(page, "r-angle")), Math.asin(na / sim.n) * 180 / Math.PI, 0.51) && near(sim.halfAngle, Math.asin(na / sim.n) * 180 / Math.PI, 1e-6), await text(page, "r-angle"));
         // the numbers of the simulator
         const width = await text(page, "r-width");
-        if (sim.width == null) check(w, "below the threshold power a line alone does not harden", /too little/.test(width) && power < 100, width);
+        if (sim.width == null && power === 100) check(w, "at the threshold power one line just reaches the threshold: not called too weak", /just at the threshold/.test(width) && !/too little/.test(width) && sim.ratio > 1 - 1e-6, [width, sim.ratio]);
+        else if (sim.width == null) check(w, "below the threshold power a line alone does not harden", /too little/.test(width) && power < 100, width);
         else {
           check(w, "width and height of one line = PrintSim.optics(...).lineSize(ratio)", near(num(width), sim.width, 1.01) && near(num(width.split(",")[1]), sim.height, 1.01), [width, sim.width, sim.height]);
           // the lines are written at the height of the job; only the part above the glass exists (astra-6, finding 10)
@@ -200,7 +211,9 @@ const MODULES = {
         const merge = await page.evaluate(([wl, na, ratio, resist]) => { const op = PrintSim.optics({ na: na, n: PrintSim.resists[resist].n, wavelength: wl / 1000 }); return 1000 * op.w0 * Math.sqrt(Math.log(2 * ratio)); }, [wl, na, sim.ratio, link.resist]);
         check(w, "the merge spacing shown = w0 sqrt(ln(2 x ratio)), and the verdict agrees with it", near(num(await text(page, "r-merge")), merge, 1.01) && (Math.abs(pitch - merge) < 1.5 || (pitch < merge) === (sim.pieces === 1)), [await text(page, "r-merge"), merge, sim.pieces]);
         check(w, "merged or apart, as the dose between the lines says", +(await data(page, "r-result", "pieces")) === sim.pieces, [await data(page, "r-result", "pieces"), sim.pieces, await text(page, "r-result")]);
-        if (sim.pieces === 2) check(w, "two lines apart that neither would harden alone: the verdict says they have no margin, and only then", /neither line alone would harden/.test(await text(page, "r-result")) === (sim.width == null), await text(page, "r-result"));
+        if (sim.pieces === 2) check(w, "two lines apart that neither would harden alone: the verdict says they have no margin, and only then", /no margin/.test(await text(page, "r-result")) === (sim.width == null) &&
+          /neither line alone would harden/.test(await text(page, "r-result")) === (sim.width == null && power < 100), await text(page, "r-result"));
+        if (power === 100) check(w, "at the threshold power the verdict does not say that a line alone would not harden", !/neither (line )?alone would harden/.test(await text(page, "r-result")) && /only just reach the threshold/.test(await text(page, "r-result")), await text(page, "r-result"));
         check(w, "the note about the lab's machine appears only for another machine", ((await text(page, "lab-note")).length > 20) === !sim.labMachine, await text(page, "lab-note"));
         if (run.webgl) {
           await named(page, w, pitch + " nm apart, at " + (power / 100).toFixed(2) + " times the threshold power, with " + wl + " nm light and NA " + na.toFixed(2));
@@ -349,6 +362,7 @@ const MODULES = {
       // absolute against relative error; the 1.5 µm is the bound of one manual (data/gwl.json); no unsourced 100 nm (astra-6, finding 14)
       check(where, "the text tells absolute from relative error and gives 1.5 µm only as one manual's bound", /absolute/.test(words15) && /relative/.test(words15) && /better than 1\.5 µm/.test(words15) &&
         !/typical repeatability|about 100 nm|off by about a micrometre/.test(words15), words15.slice(0, 300));
+      check(where, "no unsourced cause of drift; the fine print names the slider by its name", !/from temperature/.test(words15) && /To scale, the shift between blocks included/.test(fine15) && !/stage error included/.test(fine15), fine15.slice(0, 120));
       for (const tilt of [false, true]) {
         await tick(page, "tilt", tilt);
         for (const [err, ov] of [[1.5, 1], [0, 0], [0, 3], [3, 0], [1, 2], [2, 2], [2.5, 0.5], [0.5, 6]]) {
@@ -370,6 +384,17 @@ const MODULES = {
           check(w, "the sentence names the borders as they are", err === 0 || (tilt ? /tilted borders/.test(result) : /straight borders/.test(result)), result);
           if (run.webgl) await named(page, w, (tilt ? "tilted borders (" + tiltDeg + "°)" : "straight borders") + ". Shift between blocks " + err.toFixed(1) + " µm, overlap " + ov.toFixed(1) + " µm");
         }
+      }
+      // review of the Astra 6 fixes, finding 7: the coverage check can find a cut. The 2 x 2 fields reach B from the middle
+      // along their own axes; a design wider than 2 B pokes out of them, and one tilted against them already when D / 2 (cos + sin) > B
+      {
+        const B = +layout[2], c = Math.cos(tiltDeg * Math.PI / 180) + Math.sin(tiltDeg * Math.PI / 180), big = Math.ceil(2 * B / c) + 10;
+        await tick(page, "tilt", false);
+        const cov = await page.evaluate((sizes) => sizes.map((d) => window.Stitching.coverage(d, { ov: 0 })), [+layout[1], 2 * B + 20]);
+        await tick(page, "tilt", true);
+        const covTilt = await page.evaluate((d) => [window.Stitching.coverage(d[0], { ov: 0 }), window.Stitching.coverage(d[1], { ov: 0 })], [+layout[1], big]);
+        check(where, "coverage() finds lines outside every field for a design larger than the fields, and none for the design of the page",
+          cov[0] === 0 && cov[1] > 1 && covTilt[0] === 0 && covTilt[1] > 1, [cov, covTilt, big]);
       }
       await page.focus("#tilt"); await page.keyboard.press("Space");
       check(where, "the tilt box is switched with the space bar", !(await page.evaluate(() => document.getElementById("tilt").checked)));

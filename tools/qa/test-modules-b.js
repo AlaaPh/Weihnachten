@@ -149,7 +149,7 @@ const MODULES = {
       const fmt = (v) => (v >= 10 ? String(Math.round(v)) : v.toFixed(1));
       check(w, "the fine print gives the power² × time factor of the two scripts", fine.indexOf("Under power² × time alone the piezo job would get " + fmt(optical) + " times the dose of the galvo job") >= 0 && near(optical, 25, 1e-9), [optical, fine.slice(-700)]);
       check(w, "the fine print gives how far over the dose it needs the piezo job would be without the floor", fine.indexOf("would then be " + fmt(optical * G.ratio) + " times over") >= 0, fine.slice(-700));
-      check(w, "the fine print gives how much more dose the model resist needs for the slow job (floor of module 3)", fine.indexOf("for the piezo job " + fmt(need) + " times as much") >= 0 && /floor power of module 3/.test(fine) && need > 1, [need, fine.slice(-700)]);
+      check(w, "the fine print gives how much more dose the model resist needs for the slow job (floor of module 3)", fine.indexOf("the piezo job needs " + fmt(need) + " times the dose the galvo job needs") >= 0 && fine.indexOf("times as much") < 0 && /floor power of module 3/.test(fine) && need > 1, [need, fine.slice(-700)]);
       check(w, "the fine print gives the two ratios of the planned jobs", fine.indexOf("end up at " + G.ratio.toFixed(2) + " (galvo) and " + P.ratio.toFixed(2) + " (piezo) times the dose they need") >= 0, [G.ratio, P.ratio, fine.slice(-500)]);
       check(w, "the fine print calls the powers model values and names the dose matrix of a real lab", /not a recipe for a real machine/.test(fine) && /dose matrix/.test(fine) && /grid of laser powers and speeds/.test(fine), fine.slice(-700));
     }
@@ -166,7 +166,7 @@ const MODULES = {
     // the focus of the page's simulator: still the Gaussian beam of module 3 near the focal plane? (s = 1 + (z / zR)²)
     const gaussian = await page.evaluate(() => { const op = PrintSim.model({ objective: "63x", resist: "ip-dip" }).optics; return Math.abs(op.spread(op.zR) - 2) < 1e-9 && Math.abs(op.spread(op.zR / 2) - 1.25) < 1e-9; });
     const note = await text(page, "focus-note");
-    check(where, "the text warns that the diffracted focus gives much less dose between layers, while the simulator uses the Gaussian beam", gaussian ? /independent calculation of the diffracted focus puts the dose between layers much lower/.test(note) && /could come apart where the model joins/.test(note) : /only a test print/.test(note) && !/diffracted/.test(note), note);
+    check(where, "the text warns that the diffracted focus gives much less dose between layers, while the simulator uses the Gaussian beam", gaussian ? /independent calculation of the diffracted focus \(the notes on the print lab's model, MODEL\.md section 2\.2\) puts the dose between layers much lower/.test(note) && /could come apart where the model joins/.test(note) : /only a test print/.test(note) && !/diffracted/.test(note), note);
     check(where, "the warning carries no number of the model", !/\d/.test(note.replace(/module 3/, "")), note);
     for (const [slice, hatch] of [[0.3, 0.2], [0.3, 0.4], [1, 0.5], [0.2, 0.1], [1, 0.2]]) {
       await slide(page, "thick", slice); await slide(page, "hatch", hatch);
@@ -204,7 +204,7 @@ const MODULES = {
       check(w, "the sentence does not blame the layer distance alone for loose pieces", !/so they do not join/.test(res.text) && (sim.stats.washedParts === 0 || (res.text.indexOf("layers " + slice.toFixed(1) + " µm apart and lines " + hatch.toFixed(2) + " µm apart") >= 0)), res.text);
       const joinsFar = sim.stats.washedParts === 0 && sim.stats.keptVolume > 0 && slice > sim.first.height;
       check(w, "one piece although the layers are further apart than a line is tall: the sentence says why, and that a real print could come apart there",
-        !joinsFar || /still join in the model/.test(res.text) && (gaussian ? /independent calculation of the diffracted focus puts the dose between layers much lower/.test(res.text) && /could come apart where the model joins/.test(res.text) : /only a test print/.test(res.text)), res.text);
+        !joinsFar || /still join in the model/.test(res.text) && (gaussian ? /independent calculation of the diffracted focus \(the notes on the print lab's model, MODEL\.md section 2\.2\) puts the dose between layers much lower/.test(res.text) && /could come apart where the model joins/.test(res.text) : /only a test print/.test(res.text)), res.text);
       if (slice === 1 && hatch === 0.2) check(w, "the case of the review (1 µm layers, 0.2 µm hatch) joins in the model, and the page warns about it", joinsFar && /could come apart|only a test print/.test(res.text), [sim.stats, res.text]);
       const peak = await page.evaluate(() => { const a = document.getElementById("lab-link").getAttribute("href").split("#")[1].split("&")[0].slice(7).replace(/-/g, "+").replace(/_/g, "/");
         const script = new TextDecoder().decode(Uint8Array.from(atob(a + "===".slice((a.length + 3) % 4)), (c) => c.charCodeAt(0)));
