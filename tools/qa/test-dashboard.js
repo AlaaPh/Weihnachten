@@ -379,6 +379,8 @@ const hashOf = o => '#' + Object.entries(o).map(([k, v]) => k + '=' + encodeURIC
       const r = Sim.resists[ress[0]], m = Sim.model({ resist: ress[0] }), rec = r.recipe;
       const want = [m.mergeSpacing(rec.power, rec.speed), m.lineSize(rec.power, rec.speed).width, m.optics.mergeSpacing(m.lineRatio(rec.power, rec.speed))].map(v => Math.round(v * 1000) + ' nm');
       ok(want.every(w => t.res.includes(w)) && /merge while there is still room between them/.test(t.res), 'resolution: the recipe\'s merge distance on the net dose, one line and the summed dose come from the simulator', [want, t.res.slice(-500)]);
+      { const f = Sim.model({}).optics.fwhm.squared, ax = (f.axial / f.lateral).toFixed(1);
+        ok(t.res.includes('module 14 gives about ' + ax + ' times more'), 'resolution: the axial factor is the simulator\'s, as module 14 shows it (' + ax + ')', t.res.slice(0, 600)); }
       await page.done(); }
     // (3) dose and threshold
     const r0 = Sim.resists[ress[0]], r1 = Sim.resists[ress[ress.length - 1]];
