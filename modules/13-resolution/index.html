@@ -69,7 +69,7 @@
       <span>Light cone: half angle <b id="r-angle">–</b></span>
       <span>One line alone: <b id="r-width">–</b></span>
       <span>Halfway between the two lines, at the glass: the light adds up to <b id="r-mid">–</b> × the dose one line needs; the resist keeps a net dose of <b id="r-net">–</b> (1 hardens)</span>
-      <span>Two lines merge when closer than <b id="r-merge">–</b> in the simulator, and than <b id="r-merge-sum">–</b> if the resist added up all their light</span>
+      <span>Two lines merge when closer than <b id="r-merge-sum">–</b> if the resist adds up all their light (the reference for resolution), and than <b id="r-merge">–</b> in the simulator, whose resist forgets one line before the next</span>
     </p>
     <canvas id="chart" style="height:250px"></canvas>
     <p class="fineprint" id="fineprint">The chart is a cut across the two lines at the height of the glass surface; the magnified cut shows the whole plane across the lines, from the glass upwards, to scale (see its scale bar). The lines are written with the focus on the glass surface, so the lower half of each line lies in the glass, where nothing hardens; the readout gives the height in free resist and the part above the glass. Line sizes, doses and the net dose are computed by the simulator of the print lab, a threshold model whose resist forgets at a rate chosen for the model; the two widths with a formula are the formulas of the text. The laser power is counted from the threshold power of the line. For another wavelength or objective the simulator computes the diffraction focus for it and sets the power to stay the same factor above the threshold: where the threshold of a real resist lies at another wavelength is not in the model. <span id="lab-note"></span></p>
@@ -98,7 +98,7 @@
     their skirts fill the gap between them (the proximity effect of
     <a href="../10-proximity-dose/index.html">module 11</a>). Two lines then stay separate down to
     about the width of the squared focus, λ&nbsp;/&nbsp;(2&nbsp;√2&nbsp;NA): roughly 200&nbsp;nm
-    sideways at 780&nbsp;nm and NA&nbsp;1.4, and about 2.5 times more along the optical axis. That
+    sideways at 780&nbsp;nm and NA&nbsp;1.4, and about <span id="t-axial">2.7</span> times more along the optical axis. That
     is a useful reference, not a hard limit: slightly closer is possible in a narrow window just
     below the threshold of one line, where neither line would harden alone and the two hold up
     only with each other's dose, a margin a real process cannot rely on. One way to go clearly
@@ -113,12 +113,14 @@
     focus comes back to the same spot for the second line <span id="t-apart">2.8&nbsp;ms</span>
     after the first. So in the simulator the two lines never add up: each hardens only where its
     own dose is enough, and the two run together only where they overlap, when they are closer
-    than one line is wide (<span id="t-wide">103&nbsp;nm</span> at these settings). In the simulator,
-    resolution is then the same as feature size. That comes from its simple memory, not from a
-    real resist: in radical-initiated resists a line written a few milliseconds after its
-    neighbour comes out wider, an effect that fades over several hundred milliseconds (Waller and
-    von Freymann 2016, see module 11). For a real resist the smallest distance has to be found with
-    a test print of line pairs.
+    than one line is wide (<span id="t-wide">103&nbsp;nm</span> at these settings). So the simulator
+    cannot show resolution: the distance at which its lines merge is only the width of one line,
+    the feature size again. That comes from its simple memory, not from a real resist: in
+    radical-initiated resists a line written a few milliseconds after its neighbour comes out
+    wider, an effect that fades over several hundred milliseconds (Waller and von Freymann 2016,
+    see module 11), far longer than the simulator's microseconds. The distance at which the added
+    light joins the lines, the first of the two in the readout, is the better reference. For a real
+    resist the smallest distance has to be found with a test print of line pairs.
   </p>
   <p>
     In the animation the focus writes two lines side by side, as a real print job. The chart cuts
@@ -145,7 +147,7 @@
     <li>Two-photon absorption narrows the effective spot by about √2.</li>
     <li>Threshold writing lets single features be smaller than the focal spot.</li>
     <li>Resolution, the smallest distance between two lines that stay separate, is not the width of one line. In a resist that adds up the light of both lines it is set by diffraction: about λ / (2 √2 NA), roughly 200 nm here, reached only near the threshold and with little process margin. With more power the lines merge at a larger distance.</li>
-    <li>The simulator's resist forgets one line before the next is written, so in it two lines stay apart until they overlap. Real resists remember longer; only a test print of line pairs tells the real smallest distance.</li>
+    <li>The simulator's resist forgets one line before the next is written, so in it two lines stay apart until they overlap: it cannot show resolution. Some real resists remember for milliseconds or longer; only a test print of line pairs tells the real smallest distance.</li>
   </ul>
 </main>
 <footer class="site">Task T13 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
@@ -326,6 +328,9 @@
   $("t-try-wide").textContent = nm(trySize.width * 1000);
   $("t-try-pitch").textContent = tryPitch + "\u00a0nm";
   $("t-try-sum").textContent = nm(trySum);
+  // the squared focus of the lab's machine: how much longer it is along the axis than across
+  const axialF = labModel.optics.fwhm.squared;
+  $("t-axial").textContent = (axialF.axial / axialF.lateral).toFixed(1);
 
   // ---- the chart
   const plot = Plot.create("#chart", {

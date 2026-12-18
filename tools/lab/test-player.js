@@ -40,6 +40,19 @@ const LINE = "LaserPower 50\nScanSpeed 10000\n-3 0 0.2\n3 0 0.2\nWrite\n";
 const FLOATING = "LaserPower 50\nScanSpeed 10000\n-2.5 1 1.5\n2.5 1 1.5\nWrite\n";
 
 (async () => {
+  /* ------------------------------------------- the words of the Dose view (version 1.2) --- */
+  // since version 1.2 the field holds the highest net dose (MODEL.md, section 5.3), not a sum of doses:
+  // the hint, the key and the guide must not describe the old summed-dose surface
+  {
+    const src = fs.readFileSync(path.join(ROOT, "assets", "lab", "player.js"), "utf8");
+    const doc = fs.readFileSync(path.join(ROOT, "assets", "lab", "PLAYER.md"), "utf8");
+    const stale = /added up, reaches|half the threshold dose|summed dose reaches|equals the threshold\s+dose/;
+    check("Dose view words: no summed-dose wording left in player.js or PLAYER.md", !stale.test(src) && !stale.test(doc),
+      (src.match(stale) || doc.match(stale) || [""])[0]);
+    check("Dose view words: the key says the shell is half the net dose that hardens", src.includes('"shell: half the net dose that hardens"'));
+    check("Dose view words: the hint speaks of the net dose", /dose: "The surface inside which the net dose/.test(src));
+  }
+
   const browser = await chromium.launch();
 
   /* ---------------------------------------------------------------- the demo page --- */

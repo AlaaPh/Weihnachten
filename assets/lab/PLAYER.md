@@ -3,8 +3,8 @@
 `assets/lab/player.js` shows a GWL job being printed, to scale, and then developed. One call puts
 a complete, playable picture into a page: the glass, the drop of liquid resist, the light cone of
 the objective with its real half angle, the focus moving along the programmed path, the lines
-with the cross-section their dose predicts, the surface where the summed dose reaches the
-threshold, and what is left on the glass after development.
+with the cross-section their dose predicts, the surface inside which the net dose reached what
+hardens the resist, and what is left on the glass after development.
 
 It is used large in the print lab (`lab/index.html`) and small inside the course modules. Six
 worked examples: `tools/demo/player.html`. Tests: `node tools/lab/test-player.js`.
@@ -104,7 +104,7 @@ or a selector. If it is a `.animation` box the player fills it; any other elemen
 | `speed` | factor on the playback speed (the Speed control sets it too) | `1` |
 | `box` | where the real dose field is computed: `"auto"`, a box `[[x0, y0, z0], [x1, y1, z1]]` in µm on the sample, or `false` for none (tubes only, no Dose view) | `"auto"` |
 | `maxCells` | the size of the dose field in samples | `400000` |
-| `halo` | `false`: the Dose view without the clear shell at half the threshold dose | `true` |
+| `halo` | `false`: the Dose view without the clear shell at half the net dose that hardens | `true` |
 | `labels` | the labels with leaders during the first seconds | `true` |
 | `caption` | a line of text below the controls; the note on the simulation follows it | `""` |
 | `openHref` | where the "Open in the print lab" link of the `"open"` control leads | `lab/index.html` of the site, found from the address of `player.js` |
@@ -169,11 +169,14 @@ The lab page calls `PrintLab.readLink()` to find the job it was opened with.
   much larger than one field; otherwise the picture stays with the beam and shows the whole
   sample only in the Developed view. **`FindInterfaceAt`** is a short event: the focus comes down to the glass at low
   power and a ring marks the surface.
-* **Dose**: the surface on which the dose of all exposures so far, added up, equals the threshold
-  dose (`PrintSim.field`, filled in slices of a few milliseconds so that the page stays smooth).
-  Lines that are close grow together here before their tubes touch. Around it lies a clear shell
-  on which the dose is half the threshold: light has been there, and a neighbouring line may still
-  push that resist over the threshold. Resist that an over-exposed pass hardened is dark with
+* **Dose**: the surface inside which the net dose so far reached what hardens the resist
+  (`PrintSim.field`, filled in slices of a few milliseconds so that the page stays smooth). The
+  field holds the highest net dose each point reached (`MODEL.md`, section 5.3): with the memory
+  `"recover"` the resist forgets the light of a line within tens of microseconds (58 µs for IP-Dip
+  with the 63×), so a neighbouring line
+  written later adds nothing to it; with `"keep"` the doses of all exposures add up. Around it
+  lies a clear shell on which the net dose is half of what hardens: the resist got light there,
+  but not enough to harden. Resist that an over-exposed pass hardened is dark with
   glowing specks, here and in the Developed view.
 * **Developed**: the liquid drains; what is connected to the glass through hardened resist turns
   into solid polymer as the level passes it (`PrintSim.develop`); what is not connected drifts

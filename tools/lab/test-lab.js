@@ -93,6 +93,21 @@ function nodeChecks() {
     assert(/\$pitch to 0\.5: the holes stay open/.test(wp.next) && /LaserPower to 42/.test(wp.next), "lesson 7's next step changed: adapt this test");
     assert(a7.steps[2].ok, "lesson 7 says the holes stay open at pitch 0.5, but: " + a7.steps[2].text);
     assert(b7.dev.stats.washedParts > 0 || b7.strokes.some((k) => k.stays !== true), "lesson 7 says layers wash away at 42 %, but all stay");
+    // physics review 1.2, finding 7: at 42 % the rods still overlap where they cross in their middles (lineNetAt >= 1 for both
+    // rods over a stretch of height), and what washes away are outer rods of upper layers, never a middle rod
+    assert(/still overlap where they cross in their middles, but not at the ends of the rods/.test(wp.next) && /outer rods of the upper layers wash away/.test(wp.next) && !/no longer overlap where they cross, and layers wash away/.test(wp.next), "lesson 7's next step no longer says where the rods stop overlapping");
+    const dz7 = said(/var \$dz = ([\d.]+)/, sol7, "lesson 7's solution"), rho42 = M.lineRatio(42, 10000, 0), q42 = M.lineQ(10000, 0);
+    let both = 0;
+    for (let z = 0; z <= dz7 + 1e-9; z += 0.005) if (M.optics.lineNetAt(rho42, q42, 0, z) >= 1 && M.optics.lineNetAt(rho42, q42, 0, dz7 - z) >= 1) both++;
+    assert(both >= 5, "at 42 % two crossing rods " + dz7 + " µm apart no longer overlap in their middles (" + both + " heights)");
+    const fine7 = L.study(sol7.replace("LaserPower 46", "LaserPower 42"), { maxCells: 1200000 });
+    const rods7 = fine7.strokes.filter((k) => k.level !== false && k.points.length >= 2), per = 5;
+    assert(rods7.length % per === 0, "lesson 7's solution no longer has five rods per layer: adapt this test");
+    for (let i = per; i < rods7.length; i += per) {
+      const layer = rods7.slice(i, i + per);
+      assert(layer.slice(1, per - 1).every((k) => k.stays === true), "a middle rod of layer " + (i / per + 1) + " washes away at 42 %");
+    }
+    assert(rods7.some((k, i) => i >= per && (i % per === 0 || i % per === per - 1) && k.stays !== true), "no outer rod of an upper layer washes away at 42 %");
     ok("node: hints name the model's sizes (" + [w4, h7, h8].join(", ") + " µm); lesson 4 forgets within " + t + " µs and its answer is one line width + " + (d - one).toFixed(3) + " µm; lesson 7's next step holds");
   } catch (e) { bad("node: hints and the net-dose texts against the model", e.message); }
   try {
@@ -264,6 +279,8 @@ async function pageChecks() {
         assert(m.forget === "about " + Math.round(Sim.model({ objective: "63x", resist: "ip-dip" }).floorTime * 1e6) + " µs (IP-Dip)", "the forgetting time is not the simulator's: " + m.forget);
         assert(!/add up, whenever they were written|doses of separate exposures add up|Gaussian beam with the numbers/.test(m.about), "the page still describes the model of version 1.1");
         assert(/net dose/.test(m.note), "the chart note does not say it shows the net dose: " + m.note);
+        const labSrc = fs.readFileSync(path.join(ROOT, "assets", "lab", "lab.js"), "utf8");
+        assert(/label: "Net dose, in units of the net dose that hardens"/.test(labSrc) && !/in units of the threshold dose/.test(labSrc), "the chart's y axis does not say it shows the net dose");
         return m.focus + ", " + m.forget;
       });
       await check("page: objective and resist change the job, and the lessons say that they are made for the standard pair", async () => {

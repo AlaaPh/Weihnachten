@@ -466,7 +466,7 @@
     view: null, phase: "write",
     autoplay: true, loop: false, duration: "auto", speed: 1, develop: true,
     box: "auto", maxCells: 400000,
-    halo: true,                    // the dose view also shows a clear shell at half the threshold dose
+    halo: true,                    // the dose view also shows a clear shell at half the net dose that hardens
     labels: true, caption: "", openHref: null,
     verdict: "auto",               // the page's result line, repeated under the picture when it would be off screen
     still: "developed",            // what is shown under reduced motion: the finished print
@@ -475,7 +475,7 @@
   const MODE_NAMES = { writing: "Writing", dose: "Dose", developed: "Developed" };
   const MODE_HINTS = {
     writing: "The path as the focus writes it: every line with the cross-section its dose gives it",
-    dose: "The surface on which the dose of all exposures so far, added up, reaches the threshold",
+    dose: "The surface inside which the net dose so far reached what hardens the resist",
     developed: "What is left on the glass after development",
   };
   const MODE_OF = { write: "writing", writing: "writing", dose: "dose", developed: "developed", develop: "developed" };
@@ -929,7 +929,7 @@
       key.textContent = "";
       if (P.under) el("span", "under", key, "below threshold");
       if (P.over) el("span", "over", key, "over-exposed");
-      if (this.field && this.options.halo !== false) el("span", "halo", key, "shell: half the threshold dose");
+      if (this.field && this.options.halo !== false) el("span", "halo", key, "shell: half the net dose that hardens");
       if (this.subBox) {
         el("span", "frame", key, "true dose surface");
         const b = this.field.box;
@@ -1105,7 +1105,7 @@
       }
       this._hasOver = any;
     }
-    // the shell at half the threshold dose: where the light has been, without hardening anything yet
+    // the shell at half the net dose that hardens: resist that got light, but not enough to harden
     _shell() {
       const f = this.field, st = this.stage, T = st.THREE, t = now();
       if (!this.halo) {

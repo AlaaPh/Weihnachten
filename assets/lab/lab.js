@@ -559,10 +559,10 @@
     if (!cut.plot) {
       cut.plot = window.Plot.create("#chart", { height: 250, intro: false,
         x: { label: "Position along the cut", unit: "µm", min: -1, max: 1 },
-        y: { label: "Dose, in units of the threshold dose", short: "Dose / threshold", min: 0, max: 2.5 },
+        y: { label: "Net dose, in units of the net dose that hardens", short: "Net dose / needed", min: 0, max: 2.5 },
         label: "The highest net dose along a cut through the sample, compared with the threshold" });
       cut.plot.band([], { name: "hard", label: "hardens", color: "polymer", opacity: 0.5 });
-      cut.plot.curve([[-1, 0], [1, 0]], { name: "dose", label: "dose", color: "dose", fill: true });
+      cut.plot.curve([[-1, 0], [1, 0]], { name: "dose", label: "net dose", color: "dose", fill: true });
       cut.plot.hline(1, { name: "threshold", label: "threshold" });
     }
     const usable = s && s.done && s.field && s.result.ok;

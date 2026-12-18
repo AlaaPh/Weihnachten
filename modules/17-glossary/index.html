@@ -88,13 +88,13 @@ const terms = [
   { term: "Photoresist", def: "A light-sensitive material. Negative resists harden where they are exposed; positive resists become soluble there.", mod: "05-photoresists" },
   { term: "Piezo stage", def: "A stage that moves the sample with nanometre precision in x, y and z, over up to 300 µm. Much slower than a galvo scanner: typically about 100 µm/s.", mod: "07-scanning" },
   { term: "Polymerization", def: "The chemical reaction that links monomer molecules into a solid polymer network, triggered by the photoinitiator.", mod: "01-what-is-dlw" },
-  { term: "Proximity effect", def: "Neighbouring lines add to each other's dose, so dense regions harden more than isolated lines.", mod: "10-proximity-dose" },
-  { term: "Shrinkage", def: "Structures shrink during development and drying, by an amount that depends on resist, dose and shape (about 10 % in several papers; see module 13). Anchored bases distort.", mod: "12-shrinkage" },
+  { term: "Proximity effect", def: "In real resists the light of neighbouring lines can add up while the resist still remembers it, so dense regions harden more than isolated lines. The print lab's resist forgets too fast to show this (module 11).", mod: "10-proximity-dose" },
+  { term: "Shrinkage", def: "Structures shrink during development and drying, by an amount that depends on resist, dose and shape (about 10 % in two papers; see module 13). Anchored bases distort.", mod: "12-shrinkage" },
   { term: "Slicing", def: "Cutting a 3D model into horizontal layers (0.1–1 µm apart) for layer-by-layer writing.", mod: "08-slicing-hatching" },
   { term: "Stitching", def: "Joining multiple writing fields to create structures larger than the galvo or piezo range.", mod: "15-stitching" },
   { term: "Threshold", def: "The dose above which the resist hardens. Below it the resist stays liquid, above it it turns solid. This is what allows features narrower than the focus.", mod: "04-threshold" },
   { term: "Two-photon absorption", def: "A nonlinear process where two photons are absorbed together, providing the energy of their sum. Enables 3D confinement.", mod: "02-two-photon-absorption" },
-  { term: "Voxel", def: "The smallest hardened volume element: an ellipsoid about 2.5 to 3.5 times longer along the optical axis than wide, at NA 1.4.", mod: "03-voxel" },
+  { term: "Voxel", def: "The smallest hardened volume element: an ellipsoid about 2.7 times longer along the optical axis than wide, at NA 1.4 (the simulator of module 3).", mod: "03-voxel" },
   { term: "Woodpile", def: "A photonic crystal of stacked rods, each layer turned by 90° and every second pair shifted by half a rod spacing. Reflects light of certain wavelengths.", mod: "14-structures" }
 ];
 

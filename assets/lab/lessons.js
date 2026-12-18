@@ -645,7 +645,7 @@
         { ok: st.length > 0 && nothingBurnt(s), text: "Nothing is over-exposed" },
       ];
     },
-    next: "Set $pitch to 0.5: the holes stay open, because in this model the rods of a layer do not add their doses. Then lower LaserPower to 42 with the old pitch: the rods get thinner and lower, no longer overlap where they cross, and layers wash away. In a real resist neighbouring exposures can add (the proximity effect of module 11), so dense lattices need less power than single rods; this model leaves that out.",
+    next: "Set $pitch to 0.5: the holes stay open, because in this model the rods of a layer do not add their doses. Then lower LaserPower to 42 with the old pitch: the rods get thinner and lower. They still overlap where they cross in their middles, but not at the ends of the rods, where a rod's dose falls off, so the outer rods of the upper layers wash away. In a real resist the light of neighbouring rods can add up while the resist still remembers it (the proximity effect of module 11), so a dense lattice can harden more than single rods at the same power; this model leaves that out.",
   });
   lessons[6].solution = lessons[6].starter.replace("var $dz = 1.1 ", "var $dz = 0.33");
 
