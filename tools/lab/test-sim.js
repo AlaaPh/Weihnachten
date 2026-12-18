@@ -3,10 +3,15 @@
  * Run:  node tools/lab/test-sim.js
  * Node's assert only. One line per group, then "N passed, 0 failed"; exits non-zero on failure.
  *
- * The reference in most groups is the plain definition of the model, written out here once more
- * without any closed form: the dose of one pass is the sum over short time steps of
- * P^2 * dt * I^2(distance to the focus), divided by the dose that pass needs (which grows with its
- * exposure time: reciprocity failure); the shares of all passes add.
+ * Two references, written out here once more without the simulator's tables or closed forms:
+ * (1) the focus: a direct quadrature of the scalar Debye integral (below), against which the
+ *     simulator's tables are checked; (2) the dose: the plain definition of the model, the sum over
+ *     short time steps of P^2 * dt * (two-photon rate of the focus at the distance to it), divided by
+ *     the dose that pass needs (which grows with its exposure time: reciprocity failure); the shares
+ *     of all passes add (version 1.2, first step: the resist rule of 1.1 is kept). For (2) the rate
+ *     of the focus is optics().pointProfile, which (1) checks.
+ * The Gaussian beam of module 3 (version 1.1's focus) is kept as optics().gauss; its own groups
+ * still check it to the last digit.
  */
 "use strict";
 const assert = require("assert");
@@ -35,7 +40,7 @@ function rel(actual, expected, tol, what) {
 }
 const ms = () => Number(process.hrtime.bigint()) / 1e6;
 
-/* ---- the model, written out independently (module 3: w0 = 238 nm, zR = 416 nm) ---- */
+/* ---- the Gaussian approximation of module 3 (w0 = 238 nm, zR = 416 nm), written out independently ---- */
 const W0 = 0.238, ZR = 0.416;
 // The far field: within 2 zR of the focal plane the Gaussian beam of module 3; beyond, the beam widens
 // towards the cone of the objective, NA 1.4 in index 1.52: half angle asin(1.4 / 1.52) = 67 degrees.
@@ -48,26 +53,49 @@ function spreadOf(dz) {
   const t = (u - FAR_START) / FAR_WIDTH;
   return 1 + u * u * (1 + (KFAR * KFAR - 1) * t * t / (1 + t * t));
 }
-// the squared intensity of the focus, 1 in the centre: a normalised Gaussian in every plane
-function I2(dx, dy, dz) {
-  const s = spreadOf(dz);
-  return Math.exp(-4 * (dx * dx + dy * dy) / (W0 * W0 * s)) / (s * s);
+
+/* ---- the diffraction focus, written out independently: the scalar Debye integral by direct quadrature ----
+ * E(r, z) = integral from 0 to the half angle of sqrt(cos th) sin th J0(k r sin th) exp(i k z cos th) dth
+ * (aplanatic, scalar), k = 2 pi n / lambda; P = |E|^4 / |E(0,0)|^4. Simpson's rule in th; J0 by its
+ * integral (1 / pi) * integral from 0 to pi of cos(x sin u) du, whose integrand is periodic, so the
+ * midpoint rule converges fast. Nothing here is shared with sim.js (which uses Gauss-Legendre in
+ * cos th, a rational J0 and tables). */
+const KWAVE = 2 * Math.PI * 1.52 / 0.78;
+function j0ref(x) { const n = 40; let s = 0; for (let i = 0; i < n; i++) s += Math.cos(x * Math.sin((i + 0.5) * Math.PI / n)); return s / n; }
+function debyeE(r, z) {
+  const M = 200, h = HALF_ANGLE / M; let re = 0, im = 0;
+  for (let i = 0; i <= M; i++) {
+    const th = i * h, c = Math.cos(th), s = Math.sin(th), w = i === 0 || i === M ? 1 : i % 2 ? 4 : 2;
+    const a = w * Math.sqrt(c) * s * (r ? j0ref(KWAVE * r * s) : 1);
+    re += a * Math.cos(KWAVE * z * c); im += a * Math.sin(KWAVE * z * c);
+  }
+  return [re * h / 3, im * h / 3];
 }
+const E00 = debyeE(0, 0)[0];
+function Pref(r, z) { const e = debyeE(r, z), I = (e[0] * e[0] + e[1] * e[1]) / (E00 * E00); return I * I; }
+// the integral of P along a line through (0, y, z), x from -X to X (Simpson); lEff = that integral at y = z = 0
+function lineIntegralRef(y, z) { const X = 2.2, M = 440, h = X / M; let s = 0; for (let i = 0; i <= M; i++) s += (i === 0 || i === M ? 1 : i % 2 ? 4 : 2) * Pref(Math.hypot(i * h, y), z); return 2 * s * h / 3; }
+const LEFF = lineIntegralRef(0, 0);
+// the two-photon rate of the simulator's focus (checked against Pref in group 2): the dose references below use it
+const FOCUS = S.optics({ na: 1.4, n: 1.52, wavelength: 0.78 });
+function I2(dx, dy, dz) { return FOCUS.pointProfile(Math.sqrt(dx * dx + dy * dy), dz); }
 // IP-Dip with the 63x objective: a long line at 35 % and 10000 µm/s just reaches the threshold,
 // and below 18 % nothing hardens however long the exposure. The dose a pass needs, in units of
 // percent² × seconds (the constant in front of P² cancels): BURN + FLOOR² × its exposure time.
+// The exposure time of a level line is lEff / v (the integral of P along the line, over the speed;
+// the simulator's lEff, which group 2 checks against the quadrature LEFF to 1e-4).
 const TH_PERCENT = 35, TH_SPEED = 10000, FLOOR = 18, DAMAGE = 85;
-const TAU_REF = (Math.sqrt(Math.PI) / 2) * W0 / TH_SPEED;
+const TAU_REF = FOCUS.lEff / TH_SPEED;
 const BURN = (TH_PERCENT * TH_PERCENT - FLOOR * FLOOR) * TAU_REF;
 const needOf = (tau) => BURN + FLOOR * FLOOR * tau;
-// the effective exposure time of a long straight line: the time integral of I² at a point on its path
+// the effective exposure time of a long straight line: the time integral of P at a point on its path
 const tauCache = new Map();
 function tauOfLine(d, L, speed) {
   const sin = Math.abs(d[2]) / L;
-  if (sin < 1e-12) return (Math.sqrt(Math.PI) / 2) * W0 / speed;
+  if (sin < 1e-12) return FOCUS.lEff / speed;
   const key = sin.toFixed(9);
   if (!tauCache.has(key)) {
-    const cos = Math.sqrt(1 - sin * sin), H = 60, n = 120000, h = 2 * H / n; let sum = 0;
+    const cos = Math.sqrt(1 - sin * sin), H = 6, n = 24000, h = 2 * H / n; let sum = 0;
     for (let m = 0; m < n; m++) { const x = -H + (m + 0.5) * h; sum += I2(x * cos, 0, x * sin) * h; }
     tauCache.set(key, sum);
   }
@@ -120,10 +148,14 @@ const NO_FLOOR = Object.assign({}, S.resists["ip-dip"], { floorPercent: 0 });
 
 /* ------------------------------------------------------------------------------------------- */
 
-group("module 3: the voxel of the reference objective, to the last digit", () => {
-  const o = S.optics({ na: 1.4, n: 1.52, wavelength: 0.78 });
+group("module 3: the Gaussian approximation (optics().gauss), to the last digit", () => {
+  const top = S.optics({ na: 1.4, n: 1.52, wavelength: 0.78 }), o = top.gauss;
+  assert.strictEqual(top.focusModel, "debye", "the simulator's focus is the diffraction focus");
+  assert.strictEqual(o.focusModel, "gauss");
   assert.strictEqual(o.w0, 0.238);
   assert.strictEqual(o.zR, 0.416);
+  // the deprecated aliases at the top level are the Gaussian's (kept so that no page breaks)
+  for (const f of ["w0", "zR", "spread", "reach", "farFactor", "farStart", "farWidth", "axialLine", "axialPoint"]) assert.strictEqual(top[f], o[f], "alias " + f);
   // the function of modules/03-voxel/index.html, in nanometres
   const mod3 = (ratio) => ratio <= 1 ? { lateral: 0, axial: 0 } : { lateral: 238 * Math.sqrt(Math.log(ratio)), axial: 2 * 416 * Math.sqrt(Math.sqrt(ratio) - 1) };
   for (const ratio of [1.0001, 1.05, 1.2, 1.44, 2, 3.2, 5]) {
@@ -140,8 +172,8 @@ group("module 3: the voxel of the reference objective, to the last digit", () =>
   assert.strictEqual(o.voxel(0.4), null);
   // the default of the model is this very objective
   const d = S.optics();
-  assert.deepStrictEqual([d.w0, d.zR], [0.238, 0.416]);
-  assert.deepStrictEqual([S.model({}).optics.w0, S.model({}).optics.zR], [0.238, 0.416]);
+  assert.deepStrictEqual([d.gauss.w0, d.gauss.zR], [0.238, 0.416]);
+  assert.deepStrictEqual([S.model({}).optics.gauss.w0, S.model({}).optics.gauss.zR], [0.238, 0.416]);
   // NA = n sin(half angle): 67 degrees; the squared focus is about 2.7 times longer than wide
   close(o.halfAngle, 67, 0.2, "half angle");
   const fwhm = o.voxel(2);
@@ -156,21 +188,107 @@ group("module 3: the voxel of the reference objective, to the last digit", () =>
     assert.strictEqual(o.lineSize(ratio).height, 2 * 0.416 * Math.sqrt(Math.cbrt(ratio * ratio) - 1));
     assert.strictEqual(o.lineSize(ratio).width, 0.238 * Math.sqrt(Math.log(ratio)));
   }
+  rel(o.mergeSpacing(1.5), 0.238 * Math.sqrt(Math.log(3)), 1e-12, "the Gaussian's merge spacing w0 sqrt(ln 2 rho)");
   return "5 × threshold: " + Math.round(b.width * 1000) + " nm × " + Math.round(b.length * 1000) + " nm";
 });
 
-group("other objectives: the scaling rule, and presets with a source for every number", () => {
+group("the diffraction focus: the tables against a direct quadrature, and the reference numbers", () => {
+  const o = FOCUS;
+  // E(0, 0) = integral of sqrt(t) dt from cos(a) to 1 = (2/3)(1 - cos(a)^1.5)
+  const ca = Math.cos(HALF_ANGLE);
+  rel(E00, 2 / 3 * (1 - Math.pow(ca, 1.5)), 1e-9, "E(0, 0) of the quadrature");
+  close(o.halfAngle, 67.0805, 1e-4, "half angle");
+  rel(o.k, KWAVE, 1e-12, "k = 2 pi n / lambda");
+  // lEff: the integral of P along a line through the focus. The quadrature, and the number of the
+  // independent reference of the design (0.2075577 µm, numpy/scipy with 800 nodes)
+  rel(o.lEff, LEFF, 1e-4, "lEff against the quadrature"); close(o.lEff, 0.2075577, 2e-6, "lEff");
+  // aEff = integral of |E|^2 over the focal plane / |E(0,0)|^2. In sin th = s, E(r, 0) is the Hankel
+  // transform of t^-1/2 (t = cos th); by Parseval the integral of |E|^2 over the plane is
+  // (2 pi / k^2) times the integral of s ds / t = (2 pi / k^2)(1 - cos a). So aEff = 2 pi (1 - cos a) / (k E00)^2.
+  rel(o.aEff, 2 * Math.PI * (1 - ca) / (KWAVE * KWAVE * E00 * E00), 1e-8, "aEff (Parseval)"); close(o.aEff, 0.1004791, 2e-6);
+  // P at points around the focus: tables against the quadrature, and against the values of the
+  // independent references of the design and its check (data/ has none: these are computed numbers)
+  const P = [[0.05, 0, 0.84221], [0.1, 0, 0.49486], [0.15, 0, 0.19128], [0, 0.1, 0.91271], [0, 0.2, 0.69052], [0, 0.3, 0.42605], [0.1, 0.2, 0.34358], [0.2, 0.4, 0.015504]];
+  let worstP = 0;
+  for (const [r, z, v] of P) {
+    const t = o.pointProfile(r, z), q = Pref(r, z);
+    close(t, q, 1e-4, "P(" + r + ", " + z + ") against the quadrature"); close(t, v, 2e-4, "P(" + r + ", " + z + ") against the reference");
+    worstP = Math.max(worstP, Math.abs(t - q));
+  }
+  const L = [[0.05, 0, 0.83553], [0.1, 0, 0.478651], [0.15, 0, 0.176535], [0, 0.1, 0.91464], [0, 0.2, 0.69740], [0, 0.3, 0.43879], [0.1, 0.2, 0.338907], [0.2, 0.5, 0.023496], [0.5, 0.5, 0.0021341]];
+  let worstL = 0;
+  for (const [y, z, v] of L) {
+    const t = o.lineProfile(y, z), q = lineIntegralRef(y, z) / LEFF;
+    close(t, q, 1e-4, "Lt(" + y + ", " + z + ") against the quadrature"); close(t, v, 2e-4, "Lt(" + y + ", " + z + ") against the reference");
+    worstL = Math.max(worstL, Math.abs(t - q));
+  }
+  close(o.pointProfile(0, 0), 1, 1e-6); close(o.lineProfile(0, 0), 1, 1e-6);
+  assert.ok(o.pointProfile(0.1, -0.2) === o.pointProfile(0.1, 0.2) && o.pointProfile(-0.1, 0.2) === o.pointProfile(0.1, 0.2), "even in r and z");
+  assert.strictEqual(o.pointProfile(3, 0), 0, "zero beyond the table"); assert.strictEqual(o.lineProfile(0, 4), 0);
+  // full widths at half maximum, of the intensity (P = 1/4) and of its square (P = 1/2), by bisection on the quadrature
+  const half = (f, level) => { let lo = 0, hi = 0.05; while (f(hi) >= level) { lo = hi; hi += 0.05; } for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (f(m) >= level) lo = m; else hi = m; } return 2 * (lo + hi) / 2; };
+  const fw = { il: half((r) => Pref(r, 0), 0.25), ia: half((z) => Pref(0, z), 0.25), sl: half((r) => Pref(r, 0), 0.5), sa: half((z) => Pref(0, z), 0.5) };
+  close(o.fwhm.intensity.lateral, fw.il, 2e-4); close(o.fwhm.intensity.axial, fw.ia, 2e-4);
+  close(o.fwhm.squared.lateral, fw.sl, 2e-4); close(o.fwhm.squared.axial, fw.sa, 2e-4);
+  close(o.fwhm.intensity.lateral, 0.2764, 5e-4); close(o.fwhm.intensity.axial, 0.7547, 5e-4);
+  close(o.fwhm.squared.lateral, 0.1986, 5e-4); close(o.fwhm.squared.axial, 0.5429, 5e-4);
+  assert.deepStrictEqual(o.voxel(2), { width: o.fwhm.squared.lateral, length: o.fwhm.squared.axial }, "voxel(2) is the squared focus at half its peak");
+  // sizes: the contours P = 1 / ratio (voxel) and ratio Lt = 1 (line), against the design's reference table (nm, ± 1)
+  const sizes = { 1.1: [74.6, 204.3, 72.9, 206.6], 1.3: [123.4, 337.6, 120.6, 341.9], 2: [198.6, 542.9, 194.2, 551.6], 2.94: [245.5, 670.8, 240.1, 683.8],
+    5: [296.2, 808.6, 289.8, 829.2], 11.2: [356.0, 970.4, 348.6, 1008.8], 25: [402.9, 1096.9, 395.0, 1167.2] };
+  for (const key in sizes) {
+    const r = Number(key), v = o.voxel(r), l = o.lineSize(r), want = sizes[key];
+    close(v.width * 1000, want[0], 1, "voxel width at " + r); close(v.length * 1000, want[1], 1, "voxel length at " + r);
+    close(l.width * 1000, want[2], 1, "line width at " + r); close(l.height * 1000, want[3], 1, "line height at " + r);
+    close(o.voxelDoseAt(r, v.width / 2, 0), 1, 1e-6); close(o.voxelDoseAt(r, 0, v.length / 2), 1, 1e-6);
+    close(o.lineDoseAt(r, l.width / 2, 0), 1, 1e-6); close(o.lineDoseAt(r, 0, l.height / 2), 1, 1e-6);
+    // AGENTS.md: a voxel is taller than wide (about 0.2 × 0.6 µm at NA 1.4)
+    assert.ok(v.length / v.width > 2.7 && v.length / v.width < 2.75, "voxel aspect at " + r + ": " + v.length / v.width);
+  }
+  assert.strictEqual(o.voxel(1), null); assert.strictEqual(o.lineSize(0.99), null);
+  // the Gaussian approximation against the diffraction focus, at the recipe's ratio: widths within 2 %,
+  // its voxel 8 % too short and its line 6 % too tall (MODEL.md, section 2)
+  const rr = S.model({}).lineRatio(40, 10000), gv = o.gauss.voxel(rr), gl = o.gauss.lineSize(rr), dv = o.voxel(rr), dl = o.lineSize(rr);
+  close(dv.width / gv.width - 1, 0.012, 0.003); close(dv.length / gv.length - 1, 0.083, 0.003);
+  close(dl.width / gl.width - 1, -0.011, 0.003); close(dl.height / gl.height - 1, -0.061, 0.003);
+  // module 2's numbers: on the axis 1 µm from the focus I is 2.27 % and I² 0.052 % of the focus (Gaussian: 9.6 % and 0.92 %)
+  close(Math.sqrt(o.pointProfile(0, 1)), 0.0227, 2e-4); close(o.pointProfile(0, 1), 0.000516, 1e-5);
+  close(Math.sqrt(Pref(0, 1)), Math.sqrt(o.pointProfile(0, 1)), 1e-4);
+  // the integral of P over a plane 0.5 µm from the focus, against the focal plane: 0.154 (Gaussian with far field: 0.409)
+  const planeP = (z) => { let s = 0; const n = 2000, h = 2.1 / n; for (let i = 0; i < n; i++) { const r = (i + 0.5) * h; s += o.pointProfile(r, z) * r * h; } return s; };
+  close(planeP(0.5) / planeP(0), 0.154, 0.002, "plane integral at 0.5 µm");
+  // the tables: built once per half angle (cached), within the time a page can afford
+  assert.strictEqual(S.optics({ na: 1.4, n: 1.52 })._tab.T, o._tab.T, "a second call with the same half angle reuses the tables");
+  const t0 = ms(); S.optics({ na: 1.3, n: 1.52 }); const tBuild = ms() - t0;
+  const t1 = ms(); S.optics({ na: 1.3, n: 1.52 }); const tHit = ms() - t1;
+  assert.ok(tBuild < 100 && tHit < tBuild, "table build " + tBuild.toFixed(1) + " ms, cached " + tHit.toFixed(1) + " ms");
+  return "largest difference to the quadrature: P " + worstP.toExponential(1) + ", Lt " + worstL.toExponential(1) + "; FWHM of I² " + (o.fwhm.squared.lateral * 1000).toFixed(1) + " × " +
+    (o.fwhm.squared.axial * 1000).toFixed(1) + " nm; tables built in " + tBuild.toFixed(0) + " ms";
+});
+
+group("other objectives: the diffraction focus of each, the Gaussian's scaling rule, and presets with a source for every number", () => {
   const ref = S.optics({ na: 1.4, n: 1.52, wavelength: 0.78 });
   const o = S.optics({ na: 0.8, n: 1.52, wavelength: 0.78 });
-  rel(o.w0, 0.238 * 1.4 / 0.8, 1e-12, "w0 scales with 1 / NA");
+  // the Gaussian approximation is scaled by a rule (MODEL.md, section 3)
+  rel(o.gauss.w0, 0.238 * 1.4 / 0.8, 1e-12, "w0 scales with 1 / NA");
   const ax = (na, n) => n - Math.sqrt(n * n - na * na);
-  rel(o.zR, 0.416 * ax(1.4, 1.52) / ax(0.8, 1.52), 1e-12, "zR scales with 1 / (n - sqrt(n² - NA²))");
-  assert.ok(o.zR / o.w0 > ref.zR / ref.w0, "a lower NA gives a more stretched focus");
+  rel(o.gauss.zR, 0.416 * ax(1.4, 1.52) / ax(0.8, 1.52), 1e-12, "zR scales with 1 / (n - sqrt(n² - NA²))");
+  assert.ok(o.gauss.zR / o.gauss.w0 > ref.gauss.zR / ref.gauss.w0, "a lower NA gives a more stretched focus");
   const green = S.optics({ na: 1.4, n: 1.52, wavelength: 0.52 });
-  rel(green.w0, 0.238 * 520 / 780, 1e-12); rel(green.zR, 0.416 * 520 / 780, 1e-12);
-  rel(S.optics({ na: 1.4, n: 1.52, wavelength: 780 }).w0, 0.238, 1e-12, "a wavelength in nanometres is understood");
+  rel(green.gauss.w0, 0.238 * 520 / 780, 1e-12); rel(green.gauss.zR, 0.416 * 520 / 780, 1e-12);
+  rel(S.optics({ na: 1.4, n: 1.52, wavelength: 780 }).gauss.w0, 0.238, 1e-12, "a wavelength in nanometres is understood");
+  // the diffraction focus needs no rule: its shape depends on the half angle only, its lengths on 1 / k = lambda / (2 pi n)
+  rel(green.lEff, ref.lEff * 520 / 780, 1e-9, "the same half angle at another wavelength: every length scales with it");
+  rel(green.fwhm.squared.axial, ref.fwhm.squared.axial * 520 / 780, 1e-9); rel(green.lineSize(2).height, ref.lineSize(2).height * 520 / 780, 1e-9);
+  rel(S.optics({ na: 1.4, n: 1.52, wavelength: 780 }).lEff, ref.lEff, 1e-12);
+  assert.ok(o.fwhm.squared.axial / o.fwhm.squared.lateral > ref.fwhm.squared.axial / ref.fwhm.squared.lateral, "a lower NA gives a more stretched focus");
+  // the 25× objective: in IP-S (n 1.48) lEff 0.37383 µm (independent reference of the design); with the same resist
+  // the effective area is 3.0132 times that of the 63× (the Gaussian rule: (1.4 / 0.8)² = 3.0625)
+  close(S.optics({ na: 0.8, n: 1.48 }).lEff, 0.37383, 2e-5, "25× in IP-S");
+  close(o.aEff / ref.aEff, 3.0132, 2e-4, "25× against 63×, both in index 1.52");
+  rel(o.gauss.w0 * o.gauss.w0 / (ref.gauss.w0 * ref.gauss.w0), 3.0625, 1e-12);
   const impossible = S.optics({ na: 1.4, n: 1.33 });
-  assert.ok(impossible.clamped && isFinite(impossible.zR) && impossible.na < 1.33, "the NA cannot exceed the index of the medium");
+  assert.ok(impossible.clamped && isFinite(impossible.lEff) && impossible.na < 1.33 && isFinite(impossible.gauss.zR), "the NA cannot exceed the index of the medium");
   close(S.optics({ na: 0.8, n: 1.48 }).halfAngle, Math.asin(0.8 / 1.48) * 180 / Math.PI, 1e-9);
   // presets
   assert.ok(S.objectives["63x"] && S.resists["ip-dip"]);
@@ -199,43 +317,43 @@ group("other objectives: the scaling rule, and presets with a source for every n
   assert.ok(/data\/facts\.json/.test(S.resists["ip-dip"].sources.n) && /data\/facts\.json/.test(S.objectives["63x-dill"].sources.workingDistance));
   assert.ok(/not read at the source/.test(S.resists["ip-s"].sources.n) && /not read at the source/.test(S.objectives["25x"].sources.workingDistance));
   const m25 = S.model({ objective: "25x", resist: "ip-s" });
-  return "25× in IP-S: w0 " + m25.optics.w0.toFixed(3) + " µm, zR " + m25.optics.zR.toFixed(3) + " µm, half angle " + m25.optics.halfAngle.toFixed(1) + "°";
+  return "25× in IP-S: lEff " + m25.optics.lEff.toFixed(4) + " µm, FWHM of I² " + (m25.optics.fwhm.squared.lateral * 1000).toFixed(0) + " × " + (m25.optics.fwhm.squared.axial * 1000).toFixed(0) +
+    " nm, half angle " + m25.optics.halfAngle.toFixed(1) + "° (Gaussian rule: w0 " + m25.optics.gauss.w0.toFixed(3) + " µm, zR " + m25.optics.gauss.zR.toFixed(3) + " µm)";
 });
 
-group("a long line: the closed form against the plain time sum", () => {
+group("a long line: the line profile against the plain time sum", () => {
   const o = S.optics(), M = S.model({});
   let worst = 0;
   for (const [power, speed] of [[45, 10000], [60, 10000], [30, 2500], [80, 40000]]) {
     const ratio = ratioOf(power, speed);
     rel(M.lineRatio(power, speed), ratio, 1e-12, "lineRatio");
-    const line = [{ a: [-30, 0, 0], b: [30, 0, 0], power, speed }];        // long also against the wide beam 2.5 µm above it
+    const line = [{ a: [-30, 0, 0], b: [30, 0, 0], power, speed }];        // long against the table (P is zero beyond 2.1 µm from the focus)
     for (const [y, z] of [[0, 0], [0.05, 0], [0.12, 0], [0, 0.2], [0, 0.5], [0.1, 0.3], [0.2, 0.6], [0.3, 1.0], [0.5, 1.4], [1.2, 2.5]]) {
       const numeric = bruteDose(line, [0, y, z]), formula = o.lineDoseAt(ratio, y, z);
-      worst = Math.max(worst, Math.abs(numeric - formula) / formula);
-      rel(numeric, formula, 2e-4, "dose at y " + y + ", z " + z + " for " + power + " % at " + speed);
+      worst = Math.max(worst, Math.abs(numeric - formula) / ratio);
+      // the line table is built from the point table by its own sum (Catmull-Rom in r): they agree to 1e-4 of the peak
+      close(numeric, formula, 1e-4 * ratio, "dose at y " + y + ", z " + z + " for " + power + " % at " + speed);
     }
     // the hardened line: where the numeric dose crosses the threshold
     if (ratio > 1) {
-      const cross = (f) => { let lo = 0, hi = 3; for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; if (f(mid) >= 1) lo = mid; else hi = mid; } return 2 * lo; };
+      const cross = (f) => { let lo = 0, hi = 0.05; while (f(hi) >= 1) { lo = hi; hi += 0.05; } for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (f(mid) >= 1) lo = mid; else hi = mid; } return 2 * lo; };
       const size = o.lineSize(ratio);
-      close(cross((y) => bruteDose(line, [0, y, 0])), size.width, 2e-4, "width");
-      close(cross((z) => bruteDose(line, [0, 0, z])), size.height, 2e-4, "height");
-      rel(size.width, W0 * Math.sqrt(Math.log(ratio)), 1e-12);
-      rel(size.height, 2 * ZR * Math.sqrt(Math.pow(ratio, 2 / 3) - 1), 1e-12);   // all four ratios are below 11.2
+      close(cross((y) => bruteDose(line, [0, y, 0])), size.width, 5e-4, "width");
+      close(cross((z) => bruteDose(line, [0, 0, z])), size.height, 5e-4, "height");
       const seg = S.plan(toEvents(line), {}).segments[0];
-      rel(seg.ratio, ratio, 1e-12); rel(seg.width, size.width, 1e-12); rel(seg.height, size.height, 1e-12);
+      rel(seg.ratio, ratio, 1e-12); rel(seg.width, size.width, 1e-9); rel(seg.height, size.height, 1e-9);
       assert.strictEqual(seg.state, power > DAMAGE ? "over" : "ok");
     }
   }
   assert.strictEqual(o.lineSize(0.99), null);
-  // a line is taller than a voxel of the same peak dose (exponent 2/3 against 1/2), and as wide
-  assert.ok(o.lineSize(2).height > o.voxel(2).length);
-  assert.strictEqual(o.lineSize(2).width, o.voxel(2).width);
-  return "largest relative difference " + worst.toExponential(1);
+  // a line is taller than a voxel of the same peak dose, and a little narrower: integrating along the
+  // track widens the profile in z more than across it (Gaussian: the same width, exponent 2/3 against 1/2)
+  assert.ok(o.lineSize(2).height > o.voxel(2).length && o.lineSize(2).width < o.voxel(2).width);
+  return "largest difference as a share of the peak " + worst.toExponential(1);
 });
 
-group("the far field: module 3 near the focus, the cone of the objective far from it", () => {
-  const o = S.optics(), tan = Math.tan(o.halfAngle * Math.PI / 180);
+group("the far field of the Gaussian approximation; the hatched block with the diffraction focus", () => {
+  const o = S.optics().gauss, tan = Math.tan(o.halfAngle * Math.PI / 180);
   rel(o.farFactor, tan * ZR / W0, 1e-12, "K = tan(half angle) zR / w0");
   close(o.farFactor * o.farFactor, 17.09, 0.01, "K² for the reference objective");
   assert.deepStrictEqual([o.farStart, o.farWidth], [FAR_START, FAR_WIDTH]);
@@ -283,19 +401,25 @@ group("the far field: module 3 near the focus, the cone of the objective far fro
   rel(o25.farFactor, tan25 * o25.zR / o25.w0, 1e-12);
   rel(o25.spread(60 * o25.zR), Math.pow(60 * o25.zR * tan25 / o25.w0, 2), 0.01, "25×: the cone far away");
   assert.strictEqual(o25.spread(1.7 * o25.zR), 1 + 1.7 * 1.7);
-  // the middle of a hatched block with the starting recipe (40 %, hatching 0.2 µm, slicing 0.3 µm, 4 × 4 × 3 µm):
-  // 5.1 × the threshold with the Gaussian beam, 4.6 × now; both numbers stand in MODEL.md
+  // the middle of a hatched block with the starting recipe (40 %, hatching 0.2 µm, slicing 0.3 µm, 4 × 4 × 3 µm),
+  // on the line in its middle: 5.16 × the threshold with the Gaussian beam of module 3, 4.6 × with its far field
+  // (version 1.1), 2.9 × with the diffraction focus (3.2 without the cut-off); the numbers stand in MODEL.md
   const lines = [];
   for (let k = 0; k <= 10; k++) for (let j = 0; j <= 20; j++) lines.push({ a: [-2, -2 + j * 0.2, k * 0.3], b: [2, -2 + j * 0.2, k * 0.3], power: 40, speed: 10000 });
   const f = fieldOf(lines, [[-0.5, -0.5, 0], [0.5, 0.5, 3]], [11, 11, 31]);
   const middle = f.sample(0, 0, 1.5);
-  close(middle, 4.6, 0.05, "dose in the middle of the block");
+  // the same without the cut-off is the plain sum of the line profiles of all 231 lines (each 2 µm long on either side)
+  const fine = fieldOf(lines, [[-0.5, -0.5, 0], [0.5, 0.5, 3]], [11, 11, 31], { cut: 1e-5 }).sample(0, 0, 1.5);
+  const rho = ratioOf(40, 10000); let sum = 0;
+  for (const e of lines) sum += FOCUS.lineDoseAt(rho, e.a[1], 1.5 - e.a[2]);
+  close(fine, sum, 0.005, "the block's middle without the cut-off is the sum of the line profiles");
+  close(middle, 2.94, 0.03, "dose in the middle of the block, default cut-off"); close(fine, 3.17, 0.02);
   let gaussMiddle = 0;                                     // the same sum with the Gaussian beam of module 3 everywhere
-  for (const e of lines) { const s = 1 + Math.pow((1.5 - e.a[2]) / ZR, 2); gaussMiddle += ratioOf(40, 10000) * Math.pow(s, -1.5) * Math.exp(-4 * e.a[1] * e.a[1] / (W0 * W0 * s)); }
+  for (const e of lines) { const s = 1 + Math.pow((1.5 - e.a[2]) / ZR, 2); gaussMiddle += rho * Math.pow(s, -1.5) * Math.exp(-4 * e.a[1] * e.a[1] / (W0 * W0 * s)); }
   close(gaussMiddle, 5.16, 0.02, "the same block with the Gaussian beam, no cut-off");
   const doc = fs.readFileSync(path.join(ROOT, "assets", "lab", "MODEL.md"), "utf8");
-  assert.ok(/5\.1 times the threshold[^.]*4\.6 times/.test(doc.replace(/\s+/g, " ")), "MODEL.md gives the block's middle before and after");
-  return "summed dose against the uniform cone at " + report.join(", ") + "; middle of the block " + middle.toFixed(2) + " × threshold (Gaussian beam: " + gaussMiddle.toFixed(2) + ")";
+  assert.ok(/4\.6 times the threshold[^.]*2\.9 times/.test(doc.replace(/\s+/g, " ")), "MODEL.md gives the block's middle with the Gaussian far field and with the diffraction focus");
+  return "Gaussian: summed dose against the uniform cone at " + report.join(", ") + "; middle of the block " + middle.toFixed(2) + " × threshold (no cut-off " + fine.toFixed(2) + "; Gaussian beam: " + gaussMiddle.toFixed(2) + ")";
 });
 
 group("short exposures: dose goes with P² / v (twice the speed and √2 times the power write the same line)", () => {
@@ -367,7 +491,8 @@ group("reciprocity failure: the threshold power against the speed, and real jobs
   assert.ok(prev < (30 / FLOOR) ** 2 && prev > 0.999 * (30 / FLOOR) ** 2);
   // the floor is an intensity: with another objective the same resist needs more power in the wider focus
   const wide = S.model({ objective: "25x", resist: "ip-dip" });
-  rel(wide.floorMw / M.floorMw, Math.pow(wide.optics.w0 / M.optics.w0, 2), 1e-12);
+  // (the peak intensity is P / aEff: the factor is the ratio of the effective areas, 3.0132 here; the Gaussian rule gave 3.0625)
+  rel(wide.floorMw / M.floorMw, wide.optics.aEff / M.optics.aEff, 1e-12); close(wide.floorMw / M.floorMw, 3.0132, 2e-4);
   // ---- real values of data/gwl.json (typical_values, examples), IP-Dip with the 63× objective ----
   const inside = (power, w, what) => assert.ok(power > w.threshold && power < w.damage, what + ": " + power + " % is not inside " + w.threshold.toFixed(1) + " to " + w.damage.toFixed(1) + " %");
   inside(40, M.window(10000), "EPFL starting recipe");
@@ -426,7 +551,8 @@ group("the dose field equals the time sum: short, slanted, climbing and vertical
     let peak = 0; for (const v of f.data) peak = Math.max(peak, v);
     assert.ok(peak > 0.5, name + ": something is exposed");
     // level lines and dots are exact; a climbing line is a staircase or a row of dots, good to 0.5 % of its peak
-    const tol = /climbing|corner|vertical|circle/.test(name) ? 0.005 * Math.max(1, peak) : 0.0005;
+    const tol0 = /climbing|corner|vertical|circle/.test(name) ? 0.005 * Math.max(1, peak) : 0.0005, tol = process.env.REPORT ? Infinity : tol0;
+    if (process.env.REPORT) console.log("   ", name, (err.worst / peak).toExponential(2), err.worst.toFixed(4), peak.toFixed(3));
     assert.ok(err.worst < tol, name + ": largest difference " + err.worst + " at a peak of " + peak);
     report.push((err.worst / peak * 100).toFixed(2) + " %");
   }
@@ -724,7 +850,7 @@ group("the writing window and the findings of plan", () => {
   assert.ok(M.window(60000).threshold < M.window(60000).damage && M.window(90000).threshold > M.window(90000).damage, "at high speed the window closes");
   // the limit is one of intensity: a wider focus takes more power
   const wideFocus = S.model({ objective: "25x", resist: "ip-dip" });
-  rel(wideFocus.window(10000).damage / 85, Math.pow(wideFocus.optics.w0 / M.optics.w0, 2), 1e-12);
+  rel(wideFocus.window(10000).damage / 85, wideFocus.optics.aEff / M.optics.aEff, 1e-12);
   const run = (exposures, opts) => S.plan(toEvents(exposures), opts || {});
   const has = (job, level, re) => job.findings.some((f) => f.level === level && re.test(f.message));
   const good = run([{ a: [-5, 0, 0], b: [5, 0, 0], power: 50, speed: 10000, line: 4 }]);

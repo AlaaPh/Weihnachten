@@ -17,7 +17,9 @@
   /* ------------------------------------------------------------------ the reference focus --- */
 
   // Module 3 of the course: a focus of 780 nm light at NA 1.4 in a medium of index 1.52, described
-  // as a Gaussian beam with 1/e^2 radius w0 = 238 nm and Rayleigh length zR = 416 nm.
+  // as a Gaussian beam with 1/e^2 radius w0 = 238 nm and Rayleigh length zR = 416 nm. Since version
+  // 1.2 the simulator computes the focus by diffraction (below); this Gaussian beam is kept as
+  // optics().gauss, the near-focus approximation module 3 teaches.
   var REF = Object.freeze({ na: 1.4, n: 1.52, wavelength: 0.78, w0: 0.238, zR: 0.416 });
 
   // The percent values of the resist table refer to this power at 100 % (Photonic Professional GT).
@@ -25,16 +27,20 @@
 
   function axialTerm(na, n) { return n - Math.sqrt(n * n - na * na); }
 
-  // The far field (MODEL.md, section 2). Within FAR_START Rayleigh lengths of the focal plane the
-  // beam is the Gaussian beam of module 3, exactly. Beyond, its width goes over to the geometric
-  // cone of the objective: w(z)^2 = w0^2 (1 + u^2 h(u)), u = z / zR,
+  // The far field of the Gaussian approximation (MODEL.md, section 2.4). Within FAR_START Rayleigh
+  // lengths of the focal plane the beam is the Gaussian beam of module 3, exactly. Beyond, its width
+  // goes over to the geometric cone of the objective: w(z)^2 = w0^2 (1 + u^2 h(u)), u = z / zR,
   //   h = 1 + (K^2 - 1) t^2 / (1 + t^2),  t = (|u| - FAR_START) / FAR_WIDTH,
-  // K = tan(half angle) zR / w0: far away the squared intensity summed over a plane is that of a
-  // uniformly lit cone. Both numbers are teaching values: an interpolation, not a diffraction calculation.
+  // K = tan(half angle) zR / w0. Both numbers are teaching values: an interpolation.
   var FAR_START = 2, FAR_WIDTH = 2;
 
-  /** The focus of an objective. { na, n, wavelength } in µm (a wavelength above 10 is read as nm). */
-  function optics(o) {
+  /**
+   * THE NEAR-FOCUS APPROXIMATION (version 1.1's focus, unchanged): a Gaussian beam with the w0 and
+   * zR of module 3, scaled to other objectives by a rule, widened far from the focal plane.
+   * optics().gauss holds it; module 3 and the teaching formulas of the dashboard use it. The
+   * simulator itself (plan, field, the dose functions of optics()) uses the diffraction focus.
+   */
+  function gaussOptics(o) {
     o = o || {};
     var na = pos(o.na, REF.na), n = pos(o.n, REF.n), wl = pos(o.wavelength, REF.wavelength);
     if (wl > 10) wl /= 1000;
@@ -63,8 +69,7 @@
       return (lo + hi) / 2;
     }
     // the integrals of 1 / s and of 1 / s^2 along the axis, in units of zR (pi and pi / 2 for a
-    // Gaussian beam): the dose a level line leaves in all planes together, and the dose of a
-    // vertical line. Inside FAR_START they are known; outside, Simpson's rule in v = 1 / (1 + t).
+    // Gaussian beam). Inside FAR_START they are known; outside, Simpson's rule in v = 1 / (1 + t).
     var a1 = Math.atan(FAR_START), a2 = (FAR_START / sEdge + Math.atan(FAR_START)) / 2;
     (function () {
       var N = 2000, h = 1 / N, s1 = 0, s2 = 0;
@@ -77,6 +82,7 @@
       a1 += s1 * h / 3; a2 += s2 * h / 3;
     })();
     return {
+      focusModel: "gauss",
       na: naEff, n: n, wavelength: wl, clamped: clamped,
       w0: w0, zR: zR,
       halfAngle: Math.asin(naEff / n) * 180 / Math.PI,
@@ -104,11 +110,243 @@
         return ratio / (s * Math.sqrt(s)) * Math.exp(-4 * y * y / (w0 * w0 * s));
       },
       // two equal parallel lines in one plane merge when their spacing is below this
-      // (the dose halfway between them reaches the threshold; valid for ratio <= 2.24, see MODEL.md)
+      // (the dose halfway between them reaches the threshold; valid for ratio <= 2.24)
       mergeSpacing: function (ratio) {
         return 2 * ratio > 1 ? w0 * Math.sqrt(Math.log(2 * ratio)) : 0;
       }
     };
+  }
+
+  /* ------------------------------------------------------- the diffraction focus (scalar Debye) --- */
+
+  // The focus of an aplanatic objective, scalar (MODEL.md, section 2):
+  //   E(r, z) = integral from cos(a) to 1 of sqrt(t) J0(k r sqrt(1 - t^2)) exp(i k z t) dt,
+  //   k = 2 pi n / lambda0, sin(a) = NA / n.
+  // P(r, z) = |E|^4 / |E(0, 0)|^4 is the two-photon rate of a resting exposure (1 in its centre);
+  // the line profile Lt(y, z) = (integral of P along x) / lEff is that of a long level line along x
+  // (1 in its centre), with lEff = integral of P(x, 0, 0) dx. In the scaled coordinates
+  // r^ = k r sin(a), z^ = k z (1 - cos(a)) both depend on the half angle a only. They are tabulated
+  // once per half angle (a uniform grid of step 0.125 up to 24 in r^ and z^, 40 Gauss-Legendre
+  // nodes) and read by bicubic (Catmull-Rom) interpolation. Beyond the table they are 0.
+  var TAB_H = 0.125, TAB_E = 24, TAB_NODES = 40, TAB_KEEP = 16;
+  var tableCache = [];                                           // the last TAB_KEEP half angles, most recent last
+
+  function gaussLegendre(n) {                                    // nodes and weights on [-1, 1]
+    var x = new Float64Array(n), w = new Float64Array(n);
+    for (var i = 0; i < Math.ceil(n / 2); i++) {
+      var z = Math.cos(Math.PI * (i + 0.75) / (n + 0.5)), pp = 0;
+      for (var it = 0; it < 100; it++) {
+        var p1 = 1, p2 = 0;
+        for (var j = 1; j <= n; j++) { var p3 = p2; p2 = p1; p1 = ((2 * j - 1) * z * p2 - (j - 1) * p3) / j; }
+        pp = n * (z * p1 - p2) / (z * z - 1);
+        var z1 = z; z = z1 - p1 / pp;
+        if (Math.abs(z - z1) < 1e-15) break;
+      }
+      x[i] = -z; x[n - 1 - i] = z; w[i] = w[n - 1 - i] = 2 / ((1 - z * z) * pp * pp);
+    }
+    return { x: x, w: w };
+  }
+  function besselJ0(x) {                                         // rational approximations, about 1e-8
+    var ax = Math.abs(x), y, a, b;
+    if (ax < 8) {
+      y = x * x;
+      a = 57568490574.0 + y * (-13362590354.0 + y * (651619640.7 + y * (-11214424.18 + y * (77392.33017 + y * (-184.9052456)))));
+      b = 57568490411.0 + y * (1029532985.0 + y * (9494680.718 + y * (59272.64853 + y * (267.8532712 + y))));
+      return a / b;
+    }
+    var z = 8 / ax, xx = ax - 0.785398164;
+    y = z * z;
+    a = 1 + y * (-0.1098628627e-2 + y * (0.2734510407e-4 + y * (-0.2073370639e-5 + y * 0.2093887211e-6)));
+    b = -0.1562499995e-1 + y * (0.1430488765e-3 + y * (-0.6911147651e-5 + y * (0.7621095161e-6 - y * 0.934935152e-7)));
+    return Math.sqrt(0.636619772 / ax) * (Math.cos(xx) * a - z * Math.sin(xx) * b);
+  }
+  function catmull(p0, p1, p2, p3, x) {
+    return p1 + 0.5 * x * (p2 - p0 + x * (2 * p0 - 5 * p1 + 4 * p2 - p3 + x * (3 * (p1 - p2) + p3 - p0)));
+  }
+
+  // The tables of one half angle: P[b * N + a] and L[b * N + a] at z^ = b h, r^ = a h; Pout, Lout:
+  // the outer envelope of each row (the largest value at r^ >= a h); envP, envL: the largest value
+  // in all rows from b on (they bound how far from its plane a pass reaches).
+  function buildTables(alpha) {
+    var h = TAB_H, N = Math.round(TAB_E / h) + 1, nodes = TAB_NODES;
+    var sa = Math.sin(alpha), ca = Math.cos(alpha), gl = gaussLegendre(nodes);
+    var amp = new Float64Array(nodes), sr = new Float64Array(nodes), ph = new Float64Array(nodes), e00 = 0, i, a, b, j;
+    for (i = 0; i < nodes; i++) {
+      var t = (1 - ca) / 2 * gl.x[i] + (1 + ca) / 2;
+      amp[i] = Math.sqrt(t) * gl.w[i] * (1 - ca) / 2; e00 += amp[i];
+      sr[i] = Math.sqrt(1 - t * t) / sa;                         // argument of J0 per unit of r^
+      ph[i] = (1 - t) / (1 - ca);                                // phase per unit of z^ (the common exp(i k z) dropped)
+    }
+    var J = new Float64Array(N * nodes);
+    for (a = 0; a < N; a++) for (i = 0; i < nodes; i++) J[a * nodes + i] = besselJ0(a * h * sr[i]) * amp[i] / e00;
+    var C = new Float64Array(nodes * N), S = new Float64Array(nodes * N);
+    for (i = 0; i < nodes; i++) for (b = 0; b < N; b++) { var p = b * h * ph[i]; C[i * N + b] = Math.cos(p); S[i * N + b] = -Math.sin(p); }
+    var P = new Float32Array(N * N), re = new Float64Array(N), im = new Float64Array(N);
+    for (a = 0; a < N; a++) {
+      re.fill(0); im.fill(0);
+      for (i = 0; i < nodes; i++) { var jw = J[a * nodes + i], off = i * N; for (b = 0; b < N; b++) { re[b] += jw * C[off + b]; im[b] += jw * S[off + b]; } }
+      for (b = 0; b < N; b++) { var I = re[b] * re[b] + im[b] * im[b]; P[b * N + a] = I * I; }
+    }
+    // the line profile: L(y^) = 2 * integral from 0 of P(sqrt(x^2 + y^2)) dx, steps of h / 2 in x,
+    // Catmull-Rom in r^ (P is even in r^: the point left of r^ = 0 is P[1]); one weight matrix W for all rows
+    var W = new Float64Array(N * N), dxs = h / 2;
+    for (j = 0; j < N; j++) for (var m = 0; ; m++) {
+      var x = m * dxs, r = Math.sqrt(x * x + (j * h) * (j * h)) / h;
+      if (r >= N - 1) break;
+      var i0 = Math.floor(r), f = r - i0, c = 2 * dxs * (m === 0 ? 0.5 : 1);
+      if (i0 + 2 > N - 1) { W[j * N + i0] += c * (1 - f); W[j * N + i0 + 1] += c * f; continue; }
+      var f2 = f * f, f3 = f2 * f;
+      W[j * N + (i0 === 0 ? 1 : i0 - 1)] += c * 0.5 * (-f3 + 2 * f2 - f); W[j * N + i0] += c * 0.5 * (3 * f3 - 5 * f2 + 2);
+      W[j * N + i0 + 1] += c * 0.5 * (-3 * f3 + 4 * f2 + f); W[j * N + i0 + 2] += c * 0.5 * (f3 - f2);
+    }
+    var L = new Float32Array(N * N);
+    for (b = 0; b < N; b++) for (j = 0; j < N; j++) {
+      var s = 0;
+      for (i = j > 1 ? j - 1 : 0; i < N; i++) s += W[j * N + i] * P[b * N + i];
+      L[b * N + j] = s;
+    }
+    var L00 = L[0];
+    for (i = 0; i < N * N; i++) L[i] /= L00;
+    // envelopes
+    var Pout = new Float32Array(N * N), Lout = new Float32Array(N * N), envP = new Float64Array(N + 1), envL = new Float64Array(N + 1);
+    for (b = N - 1; b >= 0; b--) {
+      var mp = 0, ml = 0;
+      for (a = N - 1; a >= 0; a--) {
+        if (P[b * N + a] > mp) mp = P[b * N + a];
+        if (L[b * N + a] > ml) ml = L[b * N + a];
+        Pout[b * N + a] = mp; Lout[b * N + a] = ml;
+      }
+      envP[b] = Math.max(mp, envP[b + 1]); envL[b] = Math.max(ml, envL[b + 1]);
+    }
+    return { alpha: alpha, h: h, N: N, P: P, L: L, Pout: Pout, Lout: Lout, envP: envP, envL: envL, L00: L00 };
+  }
+  function focusTables(alpha) {
+    var key = Math.round(alpha * 1e6), i;
+    for (i = 0; i < tableCache.length; i++) if (tableCache[i].key === key) {
+      var hit = tableCache.splice(i, 1)[0];
+      tableCache.push(hit);
+      return hit.tables;
+    }
+    var T = buildTables(key / 1e6);
+    tableCache.push({ key: key, tables: T });
+    if (tableCache.length > TAB_KEEP) tableCache.shift();
+    return T;
+  }
+
+  /**
+   * The focus of an objective. { na, n, wavelength } in µm (a wavelength above 10 is read as nm).
+   * The scalar Debye focus of section 2 of MODEL.md; .gauss holds the Gaussian approximation of
+   * module 3 (version 1.1's focus). w0, zR, spread, reach, farFactor, farStart, farWidth, axialLine
+   * and axialPoint are kept at the top level only as DEPRECATED aliases of gauss.* (to be removed).
+   */
+  function optics(o) {
+    o = o || {};
+    var na = pos(o.na, REF.na), n = pos(o.n, REF.n), wl = pos(o.wavelength, REF.wavelength);
+    if (wl > 10) wl /= 1000;
+    var clamped = na > 0.98 * n, naEff = clamped ? 0.98 * n : na;
+    var alpha = Math.asin(naEff / n), sa = Math.sin(alpha), ca = Math.cos(alpha);
+    var k = 2 * Math.PI * n / wl, ks = k * sa, kz = k * (1 - ca);
+    var T = focusTables(alpha), N = T.N, h = T.h, TP = T.P, TL = T.L;
+    var lEff = T.L00 / ks;
+    // the effective area of the intensity, integral of |E|^2 over the focal plane / |E(0, 0)|^2 (Parseval)
+    var c32 = Math.pow(ca, 1.5), aEff = 9 / 4 * 2 * Math.PI * (1 - ca) / (k * k * (1 - c32) * (1 - c32));
+    var rMax = (N - 3) * h / ks, zMax = (N - 3) * h / kz;    // where the tables end, µm
+    var g = gaussOptics({ na: na, n: n, wavelength: wl });
+
+    // bicubic look-up at scaled coordinates, mirrored at 0, zero beyond the table, never negative
+    function look(A, rh, zh) {
+      var x = (rh < 0 ? -rh : rh) / h, y = (zh < 0 ? -zh : zh) / h, i = x | 0, j = y | 0;
+      if (i > N - 3 || j > N - 3) return 0;
+      var fx = x - i, fy = y - j, im = i ? i - 1 : 1, jm = j ? j - 1 : 1, v;
+      var r0 = jm * N, r1 = j * N, r2 = r1 + N, r3 = r2 + N;
+      v = catmull(
+        catmull(A[r0 + im], A[r0 + i], A[r0 + i + 1], A[r0 + i + 2], fx),
+        catmull(A[r1 + im], A[r1 + i], A[r1 + i + 1], A[r1 + i + 2], fx),
+        catmull(A[r2 + im], A[r2 + i], A[r2 + i + 1], A[r2 + i + 2], fx),
+        catmull(A[r3 + im], A[r3 + i], A[r3 + i + 1], A[r3 + i + 2], fx), fy);
+      return v > 0 ? v : 0;
+    }
+    function pointProfile(r, z) { return look(TP, r * ks, z * kz); }
+    function lineProfile(y, z) { return look(TL, y * ks, z * kz); }
+    // the first place, going out from the centre along a cut, where f falls below level (bisection
+    // from the first grid step that crosses it): the connected contour
+    function crossing(f, level, step, end) {
+      if (!(f(0) >= level)) return 0;
+      var lo = 0, hi = step;
+      while (f(hi) >= level) { lo = hi; hi += step; if (hi > end) return end; }
+      for (var it = 0; it < 48; it++) { var mid = (lo + hi) / 2; if (f(mid) >= level) lo = mid; else hi = mid; }
+      return (lo + hi) / 2;
+    }
+    var stepR = h / ks, stepZ = h / kz;
+    function pr(r) { return look(TP, r * ks, 0); }
+    function pz(z) { return look(TP, 0, z * kz); }
+    function lr(y) { return look(TL, y * ks, 0); }
+    function lz(z) { return look(TL, 0, z * kz); }
+    function voxel(ratio) {
+      if (!(ratio > 1)) return null;
+      return { width: 2 * crossing(pr, 1 / ratio, stepR, rMax), length: 2 * crossing(pz, 1 / ratio, stepZ, zMax) };
+    }
+    function lineSize(ratio) {
+      if (!(ratio > 1)) return null;
+      return { width: 2 * crossing(lr, 1 / ratio, stepR, rMax), height: 2 * crossing(lz, 1 / ratio, stepZ, zMax) };
+    }
+    // the distance from the plane of a pass beyond which no part of it reaches level (line: Lt,
+    // point: P), from the envelope of the table rows; a little generous (one row)
+    function axisReach(level, point) {
+      var env = point ? T.envP : T.envL;
+      if (!(level > 0)) return zMax;
+      if (env[0] < level) return 0;
+      for (var b = 1; b < N; b++) if (env[b] < level) return Math.min(zMax, (b + 1) * h / kz);
+      return zMax;
+    }
+    // at the height z: the largest distance from the axis (point) or from the line where level is reached
+    function planeReach(level, z, point) {
+      var A = point ? TP : TL, zh = z * kz, last = -1;
+      for (var a = 0; a <= N - 3; a++) if (look(A, a * h, zh) >= level) last = a;
+      return last < 0 ? 0 : Math.min(rMax, (last + 1) * h / ks);
+    }
+    // integrals over the table: P along the axis, P over all space (trapezoid rule)
+    if (T.axis === undefined) {
+      var ax = 0, vol = 0;
+      for (var b = 0; b < N; b++) {
+        var wb = b === 0 || b === N - 1 ? 0.5 : 1, ring = 0;
+        ax += wb * TP[b * N];
+        for (var a = 1; a < N; a++) ring += (a === N - 1 ? 0.5 : 1) * TP[b * N + a] * a * h;
+        vol += wb * ring;
+      }
+      T.axis = 2 * ax * h;                                       // in z^, both sides
+      T.volume = 2 * vol * 2 * Math.PI * h * h;                  // in r^ r^ z^, both sides
+    }
+    var fw = { intensity: { lateral: 2 * crossing(pr, 0.25, stepR, rMax), axial: 2 * crossing(pz, 0.25, stepZ, zMax) } };
+    fw.squared = { lateral: 2 * crossing(pr, 0.5, stepR, rMax), axial: 2 * crossing(pz, 0.5, stepZ, zMax) };
+    var out = {
+      focusModel: "debye",
+      na: naEff, n: n, wavelength: wl, clamped: clamped,
+      halfAngle: alpha * 180 / Math.PI,
+      k: k, lEff: lEff, aEff: aEff, fwhm: fw,
+      pointAxis: T.axis / kz, pointVolume: T.volume / (ks * ks * kz),
+      tableExtent: { r: rMax, z: zMax },
+      pointProfile: pointProfile, lineProfile: lineProfile,
+      // one exposure at rest (a voxel): the contour P = 1 / ratio; width in the focal plane, length on the axis
+      voxel: voxel,
+      // a long straight level line: the contour ratio * Lt = 1
+      lineSize: lineSize,
+      // the dose of one pass over the dose it needs, around a voxel and around a long level line
+      voxelDoseAt: function (ratio, r, z) { return ratio * pointProfile(r, z); },
+      lineDoseAt: function (ratio, y, z) { return ratio * lineProfile(y, z); },
+      // two equal parallel lines in one plane merge below this spacing: the summed dose halfway
+      // between them reaches the threshold in their plane (where it is highest up to ratio 21)
+      mergeSpacing: function (ratio) {
+        return 2 * ratio > 1 ? 2 * crossing(lr, 1 / (2 * ratio), stepR, rMax) : 0;
+      },
+      axisReach: axisReach, planeReach: planeReach,
+      gauss: g,
+      // DEPRECATED aliases of the Gaussian approximation (gauss.*), kept so that no page breaks
+      w0: g.w0, zR: g.zR, spread: g.spread, reach: g.reach, farFactor: g.farFactor, farStart: g.farStart,
+      farWidth: g.farWidth, axialLine: g.axialLine, axialPoint: g.axialPoint
+    };
+    Object.defineProperty(out, "_tab", { value: { T: T, ks: ks, kz: kz, look: look }, enumerable: false });
+    return out;
   }
 
   /* ----------------------------------------------------------------------------- presets --- */
@@ -199,7 +437,7 @@
     zDriveVelocity: 200       // teaching value: no public number for the microscope z-drive
   };
 
-  var disclaimer = "A teaching simulation: a threshold model of two-photon exposure with a simplified focus. " +
+  var disclaimer = "A teaching simulation: a threshold model of two-photon exposure with a diffraction-computed (scalar) focus. " +
     "It is not Nanoscribe's software, and its powers and sizes are not those of a real print.";
 
   /* ---------------------------------------------------------------------- small helpers --- */
@@ -262,42 +500,27 @@
 
   /* -------------------------------------------------------- a line that is not horizontal --- */
 
-  // The peak dose of a long straight line that climbs at the angle theta, relative to a horizontal
-  // line of the same power and speed: G(theta) / G(0), with
-  //   G = integral over x of s^-2 * exp(-4 x^2 cos^2 / s),  s = spread of the beam at the height x sin,
-  // x = path length in units of w0, rho = zR / w0. G(0) = sqrt(pi)/2; G(90 deg) = rho times the
-  // integral of s^-2 along the axis (pi rho / 2 for a Gaussian beam, 2 % less with the far field).
-  var slopeTables = {};
-  // op: the focus (optics()). The table depends on zR / w0 and on the far field of the focus.
+  // The peak dose of a long straight line that climbs at the angle theta, relative to a level line
+  // of the same power and speed: G(theta) / G(0), with G = integral over the path length s of
+  // P(|s| cos theta, s sin theta), P the two-photon rate of the focus (section 2). G(0) = lEff.
+  // Simpson's rule, 400 steps, out to where the path leaves the table. The table depends on the half
+  // angle only (lengths scale with 1 / k), so it is kept with the focus tables.
   function slopeTable(op) {
-    var rho = op.zR / op.w0, K = op.farFactor, zR = op.zR, spread = op.spread;
-    var key = rho.toFixed(6) + "/" + K.toFixed(6);
-    if (slopeTables[key]) return slopeTables[key];
-    var N = 180, T = new Float64Array(N + 1), g0 = SQRT_PI / 2;
-    for (var a = 0; a <= N; a++) {
-      var th = a / N * Math.PI / 2, sn = Math.sin(th), cs = Math.cos(th), val;
-      if (a === 0) val = g0;
-      else if (a === N) val = rho * op.axialPoint;
-      else {
-        // G = integral over x (path length in units of w0) of s^-2 exp(-4 x^2 cos^2 / s), with
-        // s = spread at the height x sin / rho (in zR). Up to X: Simpson's rule. X is where the
-        // Gaussian has run out (s is at most 1 + K^2 u^2), or else 40 zR up the axis; beyond that
-        // s = K^2 u^2 and the rest is known.
-        var X = 40 * rho / sn, coef = 4 * cs * cs - 30 * K * K * sn * sn / (rho * rho), tail = 0;
-        if (coef > 0 && Math.sqrt(30 / coef) < X) X = Math.sqrt(30 / coef);
-        else tail = Math.exp(-4 * rho * rho * cs * cs / (K * K * sn * sn)) * Math.pow(rho / (K * sn), 4) / (3 * X * X * X);
-        var M = 8000, h = X / M, sum = 0;
-        for (var i = 0; i <= M; i++) {
-          var x = i * h, q = spread(x * sn / rho * zR);
-          var f = Math.exp(-4 * x * x * cs * cs / q) / (q * q);
-          sum += f * (i === 0 || i === M ? 1 : i % 2 ? 4 : 2);
-        }
-        val = 2 * (sum * h / 3 + tail);
-      }
-      T[a] = val / g0;
+    var tab = op._tab, T = tab.T;
+    if (T.slope) return T.slope;
+    var N = 180, out = new Float64Array(N + 1), M = 400, look = tab.look, P = T.P, ks = tab.ks, kz = tab.kz;
+    var rMax = op.tableExtent.r, zMax = op.tableExtent.z;
+    function G(th) {
+      var c = Math.cos(th), s = Math.sin(th);
+      var S = Math.min(c > 1e-12 ? rMax / c : Infinity, s > 1e-12 ? zMax / s : Infinity), hh = S / M, sum = 0;
+      for (var i = 0; i <= M; i++) { var u = i * hh; sum += (i === 0 || i === M ? 1 : i % 2 ? 4 : 2) * look(P, u * c * ks, u * s * kz); }
+      return 2 * sum * hh / 3;
     }
-    slopeTables[key] = T;
-    return T;
+    var g0 = G(0);
+    out[0] = 1;
+    for (var a = 1; a <= N; a++) out[a] = G(a / N * Math.PI / 2) / g0;
+    T.slope = out;
+    return out;
   }
   function slopeFactor(T, sinTheta) {
     var a = Math.asin(sinTheta > 1 ? 1 : sinTheta) / (Math.PI / 2) * (T.length - 1), i = a | 0;
@@ -320,11 +543,11 @@
     var op = optics({ na: obj.na, n: pos(o.n, pos(res.n, obj.n)), wavelength: wl });
     var home = pick(objectives, res.objective, "63x");
     var opHome = optics({ na: home.na, n: res.n, wavelength: machine.wavelength });
-    var w0 = op.w0, w0h = opHome.w0;
-    // dose = (peak intensity)^2 x time, peak intensity of a Gaussian beam = 2 P / (pi w0^2)
-    var k = Math.pow(2 / (Math.PI * w0 * w0), 2), kHome = Math.pow(2 / (Math.PI * w0h * w0h), 2);
+    // dose = (peak intensity)^2 x time, peak intensity = P / aEff (aEff: the effective area of the
+    // focus, section 2); the exposure time of a level line is lEff / v
+    var k = 1 / (op.aEff * op.aEff), kHome = 1 / (opHome.aEff * opHome.aEff), areaRatio = op.aEff / opHome.aEff;
     var thMw = res.thresholdPercent / 100 * CALIBRATION_MW;
-    var tauRef = SQRT_PI / 2 * w0h / res.referenceSpeed;       // s: effective exposure time of the reference line
+    var tauRef = opHome.lEff / res.referenceSpeed;              // s: effective exposure time of the reference line
     var doseTh = kHome * thMw * thMw * tauRef;                  // (mW/µm²)² s: the threshold dose of the reference line
     // Reciprocity failure (MODEL.md, section 5): the dose a pass needs grows with its exposure time,
     //   needed(tau) = burn + floorRate x tau,
@@ -334,12 +557,12 @@
     var floorHomeMw = Math.min(Math.max(num(res.floorPercent, 0), 0) / 100 * CALIBRATION_MW, 0.999 * thMw);
     var floorRate = kHome * floorHomeMw * floorHomeMw;         // (mW/µm²)²
     var burn = doseTh - floorRate * tauRef;                     // (mW/µm²)² s
-    var floorMw = floorHomeMw * (w0 / w0h) * (w0 / w0h);       // the floor is an intensity: more power in a wider focus
-    var lineK = k * (SQRT_PI / 2) * w0 / burn;                  // short exposures: ratio of a horizontal line = lineK P² / v
+    var floorMw = floorHomeMw * areaRatio;                      // the floor is an intensity: more power in a wider focus
+    var lineK = k * op.lEff / burn;                             // short exposures: ratio of a horizontal line = lineK P² / v
     var dotK = k / burn;                                        // short exposures: ratio of a resting exposure = dotK P² t
-    var tau0 = SQRT_PI / 2 * w0;                                // exposure time of a line = tau0 / v
+    var tau0 = op.lEff;                                         // exposure time of a line = tau0 / v
     var dmgExp = num(res.damageExponent, 0);
-    var dmgMw = res.damagePercent / 100 * CALIBRATION_MW * (w0 / w0h) * (w0 / w0h);   // a limit on the intensity
+    var dmgMw = res.damagePercent / 100 * CALIBRATION_MW * areaRatio;   // a limit on the intensity
     var table = slopeTable(op);
     function damageMw(tau) { return dmgExp ? dmgMw * Math.pow(tauRef / tau, dmgExp) : dmgMw; }
     function g(slopeDeg) { return slopeDeg ? slopeFactor(table, Math.abs(Math.sin(slopeDeg * Math.PI / 180))) : 1; }
@@ -409,13 +632,15 @@
   function plan(events, o) {
     o = o || {};
     events = events || [];
-    var M = model(o), op = M.optics, w0 = op.w0, zR = op.zR, obj = M.objective, res = M.resist;
+    var M = model(o), op = M.optics, obj = M.objective, res = M.resist;
+    // w0 and zR of the Gaussian approximation serve only as length scales here (spots, box margins)
+    var w0 = op.gauss.w0, zR = op.gauss.zR;
     var refMw = M.referencePowerMw, tau0 = M.tau0, table = M.slopeTable;
     var kI = M.intensityK, burn = M.burnDose, floorRate = M.floorRate, floorPc = M.floorPercent, floorTime = M.floorTime;
-    var lastHr = -1, lastH = 0;
-    function lineHeight(ratio) {                               // most lines of a job have the same dose
-      if (ratio !== lastHr) { lastHr = ratio; lastH = 2 * op.reach(Math.cbrt(ratio * ratio)); }
-      return lastH;
+    var lastSr = -1, lastS = null;
+    function lineSizeOf(ratio) {                               // most lines of a job have the same dose
+      if (ratio !== lastSr) { lastSr = ratio; lastS = op.lineSize(ratio); }
+      return lastS;
     }
     var mach = {}, key;
     for (key in machine) mach[key] = machine[key];
@@ -535,8 +760,8 @@
               var sax = ax + dx * f0, say = ay + dy * f0, saz = az + dz * f0, sbx = ax + dx * f1, sby = ay + dy * f1, sbz = az + dz * f1;
               var segT = L * (f1 - f0) / v;
               if (ratio > 1) {
-                width = w0 * Math.sqrt(Math.log(ratio));
-                height = lineHeight(ratio);
+                var sz = lineSizeOf(ratio);
+                width = sz.width; height = sz.height;
                 if (width > maxWidth) maxWidth = width;
                 if (height > maxHeight) maxHeight = height;
               }
@@ -581,7 +806,7 @@
         jumpTo(px, py, pz, 0, dPiezo, ei, line);
         grow(px, py, pz);
         var dRatio = sec > 0 ? kI * dP * dP * sec / (burn + floorRate * sec) : 0, dw = 0, dl = 0, dState;
-        if (dRatio > 1) { dw = w0 * Math.sqrt(Math.log(dRatio)); dl = 2 * op.reach(Math.sqrt(dRatio)); }
+        if (dRatio > 1) { var vx = op.voxel(dRatio); dw = vx.width; dl = vx.length; }
         var dOver = sec > 0 && dP > limitMw(sec);
         if (dOver) { dState = "over"; nOver++; over.add(line, { power: dP / refMw * 100, limit: limitMw(sec) / refMw * 100, ms: ms }); }
         else if (dRatio < 1) {
@@ -598,7 +823,7 @@
         if (pz + dl / 2 < 0) glass.add(line, pz);
         if (dRatio < minRatio) minRatio = dRatio;
         if (dRatio > maxRatio) maxRatio = dRatio;
-        doseVolume += dRatio * tau0;                       // a point counts like a line of the length tau0 = (sqrt(pi) / 2) w0
+        doseVolume += dRatio * tau0;                       // a point counts like a line of the length tau0 = lEff
         dots.push({ at: [px, py, pz], ratio: dRatio, width: dw, length: dl, state: dState, t0: t, t1: t + sec, power: dP / refMw * 100, exposure: ms, event: ei, line: line });
         room();
         var kd = nOps * OPS;
@@ -643,9 +868,9 @@
     if (!nExp) { x0 = y0 = z0 = x1 = y1 = z1 = 0; minRatio = 0; }
     // The dose of all exposures, spread evenly over the volume the job occupies (in units of the
     // threshold dose). The integral of the dose of a line over its cross-section is
-    // ratio x (sqrt(pi) w0 / 2) x (axialLine x zR); axialLine is pi for a Gaussian beam.
+    // ratio x pointVolume / lEff (the integral of P over all space, per unit length of the line).
     // A rough number: it only tells a dense pattern from a sparse one.
-    var meanDose = doseVolume * SQRT_PI / 2 * w0 * op.axialLine * zR /
+    var meanDose = doseVolume * op.pointVolume / op.lEff /
       ((x1 - x0 + 4 * w0) * (y1 - y0 + 4 * w0) * (z1 - Math.max(z0 - 4 * zR, Math.min(z0, 0)) + 4 * zR));
     var dense = meanDose > 0.1;
 
@@ -735,7 +960,8 @@
       lowest: nOk + nOver > 0 ? lowest : null,
       fieldBox: [[x0 - mx, y0 - mx, bz0], [x1 + mx, y1 + mx, Math.max(z1 + mz, bz0 + 2 * mz)]],
       objective: M.objectiveKey || obj.name, resist: M.resistKey || res.name,
-      optics: { w0: w0, zR: zR, halfAngle: op.halfAngle, na: op.na, n: op.n },
+      // w0 and zR: the Gaussian approximation (drawing scales); fwhm and lEff: the diffraction focus
+      optics: { w0: w0, zR: zR, halfAngle: op.halfAngle, na: op.na, n: op.n, focusModel: op.focusModel, fwhm: op.fwhm, lEff: op.lEff },
       model: M
     };
     Object.defineProperty(job, "_ops", { value: ops.subarray(0, nOps * OPS), enumerable: false });
@@ -802,7 +1028,9 @@
   function field(job, o) {
     o = o || {};
     var M = job.model || model({ objective: job.objective, resist: job.resist });
-    var op = M.optics, w0 = op.w0, zR = op.zR, w02 = w0 * w0, tau0 = M.tau0, spread = op.spread, reach = op.reach;
+    var op = M.optics, tau0 = M.tau0;
+    // w0 and zR of the Gaussian approximation serve only as length scales for the steps below
+    var w0 = op.gauss.w0, zR = op.gauss.zR;
     var src = o.box || job.fieldBox || job.bounds;
     var box = [[src[0][0], src[0][1], src[0][2]], [src[1][0], src[1][1], src[1][2]]];
     for (var ax = 0; ax < 3; ax++) if (!(box[1][ax] - box[0][ax] > 1e-6)) { box[0][ax] -= 0.5; box[1][ax] += 0.5; }
@@ -817,24 +1045,76 @@
     var cur = 0, frac = 0, touched = false;
     var pieceLen = 48 * Math.max(dx, dy, dz);     // the longest stretch added between two looks at the clock
 
-    // A stretch [u0, u1] of a horizontal line through (ax, ay) at height zs, direction (ex, ey):
-    // dose = q * s^-1.5 * exp(-4 d^2 / (w0^2 s)) * (erf(2 (u1 - u) / w) - erf(2 (u0 - u) / w)) / 2,
-    // s = spread(z) = (w / w0)^2: exact for the beam of MODEL.md section 2, at every height
+    // The tables of the focus (section 2) and rows of them at one height: rowL, rowP hold Lt and P at
+    // r^ = (i - 1) h (index 0 mirrors index 2), rowE the outer envelope of P (the largest P at that
+    // distance or further out), rowW 2 / w_x for the ends of a line (below).
+    var tab = op._tab, T = tab.T, TN = T.N, th = T.h, ks = tab.ks, kz = tab.kz, lEff = op.lEff;
+    var rowL = new Float64Array(TN + 8), rowP = new Float64Array(TN + 8), rowE = new Float64Array(TN + 8), rowW = new Float64Array(TN + 8);
+    var wMax = 2 * (op.tableExtent.r + op.tableExtent.z);
+    // Fill the rows at the scaled height zh out to where level is reached (line: Lt, point: P).
+    // Returns the last grid index i (r^ = i h) at which it is reached, or -1 if nowhere.
+    function rowsAt(zh, level, point) {
+      var y = zh / th, j = y | 0;
+      if (j > TN - 3) return -1;
+      var fy = y - j, jm = j ? j - 1 : 1, r0 = jm * TN, r1 = j * TN, r2 = r1 + TN, r3 = r2 + TN;
+      // a bound from the outer envelopes of the four table rows (Catmull-Rom can overshoot by 12.5 %)
+      var env = point ? T.Pout : T.Lout, lim = 0.85 * level, iMax = -1;
+      for (var rr = 0; rr < 4; rr++) {
+        var base = rr === 0 ? r0 : rr === 1 ? r1 : rr === 2 ? r2 : r3;
+        if (env[base] < lim) continue;
+        var lo = 0, hi = TN - 1;
+        while (lo < hi) { var mid = (lo + hi + 1) >> 1; if (env[base + mid] >= lim) lo = mid; else hi = mid - 1; }
+        if (lo > iMax) iMax = lo;
+      }
+      if (iMax < 0) return -1;
+      var top = Math.min(iMax + 4, TN - 3), i;
+      for (i = 0; i <= top; i++) {
+        rowL[i + 1] = catmull(T.L[r0 + i], T.L[r1 + i], T.L[r2 + i], T.L[r3 + i], fy);
+        rowP[i + 1] = catmull(T.P[r0 + i], T.P[r1 + i], T.P[r2 + i], T.P[r3 + i], fy);
+        if (rowL[i + 1] < 0) rowL[i + 1] = 0;
+        if (rowP[i + 1] < 0) rowP[i + 1] = 0;
+      }
+      for (i = top + 1; i <= iMax + 6 && i + 1 < rowL.length; i++) { rowL[i + 1] = 0; rowP[i + 1] = 0; }
+      rowL[0] = rowL[2]; rowP[0] = rowP[2];
+      var src = point ? rowP : rowL, last = -1;
+      for (i = Math.min(iMax, top); i >= 0; i--) if (src[i + 1] >= level) { last = i; break; }
+      if (last < 0) return -1;
+      // the outer envelope of P beyond the rows: the larger of the two nearest table rows
+      var tail = top + 1 <= TN - 1 ? Math.max(T.Pout[r1 + top + 1], T.Pout[r2 + top + 1]) : 0;
+      for (i = top; i >= 0; i--) { if (rowP[i + 1] > tail) tail = rowP[i + 1]; rowE[i + 1] = tail; }
+      return last;
+    }
+
+    // A stretch [u0, u1] of a level line through (ax, ay) at height zs, direction (ex, ey), with the
+    // peak ratio q of the whole line. At the distance d from the line and the height z above it the
+    // whole line gives q Lt(d, z) (section 2). Along the track the profile at (d, z) is replaced by the
+    // Gaussian with the same peak and the same integral, of width w_x = (2 / sqrt(pi)) lEff Lt / Pe,
+    // Pe the outer envelope of P at d (the largest rate the cell sees while the focus passes; P itself
+    // is zero on the dark rings). So the stretch gives
+    //   q Lt(d, z) (erf(2 (u1 - u) / w_x) - erf(2 (u0 - u) / w_x)) / 2:
+    // exact for a long line away from its ends; stretches of one line add up exactly to the whole
+    // line (the same w_x at a cell for every stretch), so playing a print in slices changes nothing.
     function stampLine(ax, ay, zs, ex, ey, u0, u1, q) {
       if (!(q > cut) || !(u1 > u0)) return;
-      var zreach = reach(Math.pow(q / cut, 2 / 3));
+      var level = cut / q, zreach = op.axisReach(level, false);
       var kA = Math.max(kMin, Math.ceil((zs - zreach - gz0) / dz)), kB = Math.min(nz - 1, Math.floor((zs + zreach - gz0) / dz));
       if (kA > kB) return;
       var bxA = ax + u0 * ex, bxB = ax + u1 * ex, byA = ay + u0 * ey, byB = ay + u1 * ey;
       var xlo = Math.min(bxA, bxB), xhi = Math.max(bxA, bxB), ylo = Math.min(byA, byB), yhi = Math.max(byA, byB);
-      var du = ex * dx, dd = -ey * dx;
+      var du = ex * dx, dd = -ey * dx, half = q / 2, toIdx = ks / th;
       for (var k = kA; k <= kB; k++) {
-        var s = spread(gz0 + k * dz - zs), amp = q / (s * Math.sqrt(s));
-        if (amp < cut) continue;
+        var zh = Math.abs(gz0 + k * dz - zs) * kz, iR = rowsAt(zh, level, false);
+        if (iR < 0) continue;
         // R: where the dose of the whole line falls below the cut-off, sideways. Ra: the margin beyond
-        // the two ends of this stretch, 1.5 beam radii, where the error function has run out (2e-5):
-        // cutting a line into stretches, as playing a print does, therefore changes nothing.
-        var w2 = w02 * s, R = Math.sqrt(w2 / 4 * Math.log(amp / cut)), c4 = 4 / w2, ew = 2 / Math.sqrt(w2), Ra = 3 / ew, half = amp / 2;
+        // the two ends of this stretch, 1.5 times the widest w_x, where the error function has run out.
+        var R = (iR + 1) * th / ks, wTop = 0;
+        for (var g = 0; g <= iR + 2; g++) {
+          var Lg = rowL[g + 1], wg = Lg > 0 && rowE[g + 1] > 0 ? 2 / SQRT_PI * lEff * Lg / rowE[g + 1] : wMax;
+          if (wg > wMax) wg = wMax;
+          rowW[g + 1] = 2 / wg;
+          if (g <= iR + 1 && wg > wTop) wTop = wg;
+        }
+        var Ra = 1.5 * wTop;
         var jA = Math.max(0, Math.ceil((ylo - Ra - gy0) / dy)), jB = Math.min(ny - 1, Math.floor((yhi + Ra - gy0) / dy));
         var iA = Math.max(0, Math.ceil((xlo - Ra - gx0) / dx)), iB = Math.min(nx - 1, Math.floor((xhi + Ra - gx0) / dx));
         if (jA > jB || iA > iB) continue;
@@ -853,30 +1133,33 @@
           if (lo > hi) continue;
           var row = nx * (j + ny * k);
           for (var i = lo; i <= hi; i++) {
-            var u = uB + i * du, d = dB + i * dd;
+            var u = uB + i * du, d = dB + i * dd, xr = (d < 0 ? -d : d) * toIdx, ii = xr | 0, fx = xr - ii;
+            var lt = catmull(rowL[ii], rowL[ii + 1], rowL[ii + 2], rowL[ii + 3], fx);
+            if (!(lt >= level)) continue;                     // the cut-off of the whole line
+            var ew = rowW[ii + 1] + (rowW[ii + 2] - rowW[ii + 1]) * fx;
             var e1 = (u1 - u) * ew, e0 = (u0 - u) * ew;
             var br = (e1 >= ERF_X ? 1 : e1 <= -ERF_X ? -1 : erf(e1)) - (e0 >= ERF_X ? 1 : e0 <= -ERF_X ? -1 : erf(e0));
-            if (br > 0) data[row + i] += half * br * Math.exp(-d * d * c4);
+            if (br > 0) data[row + i] += half * br * lt;
           }
           touched = true;
         }
       }
     }
 
-    // One exposure at rest: dose = q * s^-2 * exp(-4 r^2 / (w0^2 s)), s = spread(z).
+    // One exposure at rest: dose = q P(r, z) (section 2).
     // The stamp may be a part of something larger: a slice of the time of a point exposure, or one
     // step of a steep line or of a curve. Where it is cut off is decided by that whole thing, so
     // that the parts together are cut where the whole would be: ref is the peak dose of the whole
-    // point exposure (asLine false) or of the line the step belongs to (asLine true, with the
-    // profile of a line, s^-1.5).
+    // point exposure (asLine false: cut where ref P falls below the cut-off) or of the line the step
+    // belongs to (asLine true: where ref Lt falls below it).
     function stampDot(x, y, zs, q, ref, asLine) {
       if (!(ref > cut) || !(q > 0)) return;
-      var zreach = reach(asLine ? Math.pow(ref / cut, 2 / 3) : Math.sqrt(ref / cut));
+      var level = cut / ref, zreach = op.axisReach(level, !asLine), toIdx = ks / th;
       var kA = Math.max(kMin, Math.ceil((zs - zreach - gz0) / dz)), kB = Math.min(nz - 1, Math.floor((zs + zreach - gz0) / dz));
       for (var k = kA; k <= kB; k++) {
-        var s = spread(gz0 + k * dz - zs), lim = asLine ? ref / (s * Math.sqrt(s)) : ref / (s * s);
-        if (lim < cut) continue;
-        var amp = q / (s * s), w2 = w02 * s, R2 = w2 / 4 * Math.log(lim / cut), R = Math.sqrt(R2), c4 = 4 / w2;
+        var zh = Math.abs(gz0 + k * dz - zs) * kz, iR = rowsAt(zh, level, !asLine);
+        if (iR < 0) continue;
+        var R = (iR + 1) * th / ks, R2 = R * R;
         var jA = Math.max(0, Math.ceil((y - R - gy0) / dy)), jB = Math.min(ny - 1, Math.floor((y + R - gy0) / dy));
         for (var j = jA; j <= jB; j++) {
           var py = gy0 + j * dy - y, rem = R2 - py * py;
@@ -885,8 +1168,10 @@
           var iA = Math.max(0, Math.ceil((x - hw - gx0) / dx)), iB = Math.min(nx - 1, Math.floor((x + hw - gx0) / dx));
           var row = nx * (j + ny * k);
           for (var i = iA; i <= iB; i++) {
-            var px = gx0 + i * dx - x;
-            data[row + i] += amp * Math.exp(-(px * px + py * py) * c4);
+            var px = gx0 + i * dx - x, xr = Math.sqrt(px * px + py * py) * toIdx, ii = xr | 0, fx = xr - ii;
+            var v = catmull(rowP[ii], rowP[ii + 1], rowP[ii + 2], rowP[ii + 3], fx);
+            if (!asLine && !(v >= level)) continue;           // the cut-off of the whole exposure
+            if (v > 0) data[row + i] += q * v;
           }
           if (iA <= iB) touched = true;
         }
@@ -952,7 +1237,7 @@
       if (!(ratio > 1)) return;
       if (!overMask) overMask = new Uint8Array(data.length);
       var dot = ops[k + 9] === KIND_DOT;
-      var rw = w0 * Math.sqrt(Math.log(ratio)) / 2, rh = reach(dot ? Math.sqrt(ratio) : Math.cbrt(ratio * ratio));
+      var size = dot ? op.voxel(ratio) : op.lineSize(ratio), rw = size.width / 2, rh = (dot ? size.length : size.height) / 2;
       var ax = ops[k], ay = ops[k + 1], az = ops[k + 2], ddx = ops[k + 3] - ax, ddy = ops[k + 4] - ay, ddz = ops[k + 5] - az;
       var L = Math.sqrt(ddx * ddx + ddy * ddy + ddz * ddz), steps = Math.max(1, Math.ceil(L / (0.5 * Math.min(dx, dy, dz))));
       for (var m = 0; m <= steps; m++) {
@@ -1213,7 +1498,7 @@
   /* ------------------------------------------------------------------------------ export --- */
 
   var PrintSim = {
-    version: "1.1",
+    version: "1.2-f2",
     reference: REF, calibrationMw: CALIBRATION_MW, disclaimer: disclaimer,
     optics: optics, objectives: objectives, resists: resists, machine: machine,
     model: model, plan: plan, field: field, develop: develop, inspect: inspect, shrunkBox: shrunkBox,
