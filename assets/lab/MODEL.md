@@ -9,26 +9,32 @@ every simplification, in the order a physicist would check them. The tests are i
 **Version 1.2.** What changed from 1.1: (1) the focus is computed by diffraction (a scalar Debye
 integral, section 2) instead of the Gaussian beam of course module 3 with a widened far field; the
 Gaussian beam stays available as the near-focus approximation (`optics().gauss`, section 2.3).
-(2) The resist keeps a **net dose** at every point (section 5.3): light adds to it, and while it
-is above zero the inflow of fresh inhibitor takes it away at the rate the floor power sets. One
+(2) The resist keeps a **net dose** at every point (section 5.3): light adds to it, and while the
+light lasts the inflow of fresh inhibitor takes away a part at the rate the floor power sets. One
 isolated exposure hardens at exactly the threshold of 1.1, so every threshold power and window
-stays; cutting an exposure into pieces, or playing a print at any time step, changes nothing; and
-exposures add only when they follow each other within about τ_floor (58 µs for IP-Dip). In 1.1
-each pass added its own ratio, whenever it was written.
+stays; cutting an exposure into pieces without a pause, or playing a print at any time step,
+changes nothing; below the floor power nothing hardens, however often a point is exposed. In 1.1
+each pass added its own ratio, whenever it was written. (3) **Memory `"fade"` (the owner's
+decision of 2026-12-18, the default):** between exposures the net dose fades with a memory time of
+300 ms, X → X · e^(−gap / 300 ms). 300 ms is a teaching value, chosen inside the "several hundreds
+of milliseconds" that Waller and von Freymann (2016) measured for the widening of a line by its
+neighbour (section 5.3). Before that decision the default was memory `"recover"`, in which the net
+dose also falls at the floor rate between exposures, so the resist forgot a pass within about
+58 µs; `"recover"` and `"keep"` (nothing is forgotten) stay as options.
 
 **What it is.** A teaching simulation with a threshold model: the scalar diffraction focus of an
 objective of high NA (section 2); dose = power² × time for short exposures, with a floor below
 which nothing hardens however long, or however often, a point is exposed; a net dose that the light
-raises and the inflow of inhibitor lowers; resist hardens where the net dose first reaches what it
-needs (section 5.3). **A known limit, said at the start:** the rate at which the resist forgets is
-the floor rate of section 5.2, a teaching value, not a measured time scale. With it (memory
-`"recover"`, the default) separate lines, which are written milliseconds apart, never add up to
-harden a point, so the model shows no proximity effect between lines; memory `"keep"` is the
-other extreme, in which the net dose of every pass is kept for ever (sections 5.3 and 6). No
-measured recovery time is in this repository, but the one related time scale in `data/` points the
-other way: Waller and von Freymann (2016) see the widening of a neighbouring line rise within a few
-milliseconds and fade within several hundred, 50 to several thousand times longer than the model's
-58 µs. So the default memory cannot show resolution as distinct from feature size (section 6).
+raises and the inflow of inhibitor lowers while the light lasts, and that fades between
+exposures; resist hardens where the net dose first reaches what it needs (section 5.3). **Known
+limits, said at the start:** the memory time of 300 ms is chosen, not measured for IP-Dip or IP-S:
+it lies inside the decay "within several hundreds of milliseconds" of one measurement in other
+resists (IP-L and IP-G; Waller and von Freymann 2016, `data/facts.json`). The same measurement
+saw the widening rise to its maximum within a few milliseconds and reach several micrometres; the
+model has neither: its memory is largest right after the light, and the net dose stays where the
+light fell (no diffusion, section 12). With this memory, lines written milliseconds apart add up
+almost fully (lines of one layer of a part), lines a second apart hardly at all, and the starting
+recipe (40 %, hatching 0.2 µm, slicing 0.3 µm) fills a solid part, just (section 6).
 **What it is not.** It is not
 Nanoscribe's software (NanoWrite, DeScribe), it has no access to their models, and it does not
 predict a real print: the powers at which things harden or burn are teaching values, and several
@@ -439,8 +445,10 @@ for IP-Dip.
 Not inside the window of a single line, and not expected to be: the training jobs with a solid
 at 35 % at 10 000 µm/s and 40 % at 40 000 µm/s and a contour at 25 % (objective not named). They
 are hatched solids. With the dose sum of version 1.1 such solids hardened below the threshold of
-a single line; with the net dose of 1.2 they do so only with memory `"keep"`, and then much less
-(section 6).
+a single line; with the net dose of 1.2 neighbouring lines add only their net doses (with memory
+`"fade"` and `"keep"`; not with `"recover"`), much less: a block hatched 0.2 µm and sliced 0.3 µm
+hardens through from 40.0 % (`"fade"`) or 39.5 % (`"keep"`), so a solid at 35 % with that spacing
+does not fill (section 6).
 
 **How sure is this?** The form of the law is the simplest one with a floor; the paper reports
 three regimes, the law has two, and this repository holds no measured curve to fit. The floor
@@ -452,50 +460,70 @@ note when a speed is more than ten times away from it.
 Section 5.2 says when one exposure hardens. This section says what happens when exposures follow
 each other, and it is the rule `field()` and `plan()` use for everything.
 
-**The rule.** At every point the resist keeps a net dose X. Doses are counted in units of D_burn
-(the dose that uses up the inhibitor that is there at the start) and the rate of light at the point
-is a(t) = I_peak(t)² · P(x − x_focus(t)) / D_burn. The inflow of fresh inhibitor takes away
-f = I_floor² / D_burn = 1 / τ_floor per second:
+**The rule** (the owner's decision of 2026-12-18, memory `"fade"`, the default). At every point the
+resist keeps a net dose X. Doses are counted in units of D_burn (the dose that uses up the
+inhibitor that is there at the start) and the rate of light at the point is
+a(t) = I_peak(t)² · P(x − x_focus(t)) / D_burn. While light reaches the point, the inflow of fresh
+inhibitor takes away f = I_floor² / D_burn = 1 / τ_floor per second; between exposures the net
+dose fades with the memory time T_mem:
 
-    dX/dt = a(t) − f      while X > 0 or a(t) > f;   X never falls below 0
+    while the point is exposed:   dX/dt = a(t) − f,   X never falls below 0
+    between exposures:            X(t + g) = X(t) · e^(−g / T_mem),   T_mem = 300 ms
     the point hardens the first time X reaches 1, and stays hard
 
-So light raises the net dose, and while it is above zero it falls at the floor rate. For IP-Dip
-with its own objective τ_floor = 57.7 µs (IP-S, 25×: 20.2 µs): **the resist forgets all of the
-dose it needs to harden in about 58 µs.** The field reports, at every point, the highest X it
-reached ("× the net dose needed"); 1 or more means hardened.
+For IP-Dip with its own objective τ_floor = 57.7 µs (IP-S, 25×: 20.2 µs). The field reports, at
+every point, the highest X it reached ("× the net dose needed"); 1 or more means hardened.
 
-**What the rule does.** With F(t) = D(t) − f · t (D the dose so far), the solution is
-X(t) = F(t) − min over s ≤ t of F(s) (a reflected path; Skorokhod's lemma). From this:
+**Light at or below the floor rate** (a ≤ f, the far tails of a pass) adds nothing, and with
+`"fade"` the time it lasts counts as darkness: the net dose fades over it as between exposures. This
+is a choice made in building the rule, not part of the owner's wording ("while a cell is exposed:
+dX/dt = k I² − f"), and the owner should confirm it. Taken literally, that wording lets any weak
+light take a stored net dose away at up to the floor rate, all of the dose needed within 58 µs,
+while darkness takes 300 ms to remove 63 % of it; the result then depends on the cut-off of
+section 8, below which tails are not added: halfway between two hatched layers of recipe lines
+0.35 µm apart the literal rule gives 0.93 to 1.55 with the default cut-off and 0.60 to 0.99 with
+`cut: 0.001`. With weak light counted as darkness both give 0.93 to 1.55, and with an endless
+memory time `"fade"` gives exactly what `"keep"` gives. For a point that holds no net dose the two
+readings agree, so every statement about one exposure below is the same for both.
 
-1. A point hardens if and only if some time window [s, t] gives it a dose of at least
-   1 + f · (t − s): the dose it needs, plus the inhibitor that flowed in during the window.
-2. **One exposure** at a constant rate a for a time τ ends at X = (a − f) · τ, so it hardens when
-   a · τ ≥ 1 + f · τ: exactly the dose D_burn + I_floor² · τ of section 5.2. Every threshold
-   power, ratio and window of section 5.2 stays as it was. Below the floor power (a < f) X never
-   grows: nothing hardens, however long and however often a point is exposed.
-3. **Cutting an exposure into pieces without a pause changes nothing**, and so playing a print at
+**What the rule does.**
+
+1. **One exposure** at a constant rate a for a time τ, starting from X = 0, ends at
+   X = (a − f) · τ, so it hardens when a · τ ≥ 1 + f · τ: exactly the dose D_burn + I_floor² · τ of
+   section 5.2. Every threshold power, ratio and window of section 5.2 stays as it was, and one
+   exposure gives the same field with every memory (tested).
+2. **Cutting an exposure into pieces without a pause changes nothing**, and so playing a print at
    any time step changes nothing: sampling only cuts passes into pieces that follow each other.
-4. **A pause of length g costs f · g** (down to 0). Two exposures with net doses X1 and X2, g
-   apart, reach max(X1, max(0, X1 − f g) + X2).
+3. **Below the floor power nothing hardens** (a < f): X never grows, however long, however often
+   and with whatever pauses a point is exposed.
+4. **A pause of length g multiplies the net dose by e^(−g / T_mem).** Two exposures with net doses
+   X1 and X2, g apart, reach max(X1, X1 · e^(−g / T_mem) + X2). After 300 ms 37 % is left, after
+   1 s 3.6 %, after 2 ms 99.3 %.
 
 A point exposure at 30 % (IP-Dip, 63×; a / f = (30 / 18)² = 2.78 at its centre), written with
 `machine.galvoSettlingMs: 0` and pauses as `wait` events (test group "a point exposure played in
-time"):
+time"; `"recover"` for comparison, section "Memory" below):
 
-| exposures | peak X at the centre |
-| --- | --- |
-| one of 40 µs | 1.232 (hardens) |
-| four of 10 µs, no pause | 1.232 |
-| forty of 1 µs, no pause | 1.232 |
-| four of 10 µs, 5 µs apart | 0.972 (does not harden) |
-| four of 10 µs, 20 µs apart | 0.308 |
-| two of 20 µs, 10 µs apart | 1.059 |
+| exposures | peak X at the centre, `"fade"` | `"recover"` |
+| --- | --- | --- |
+| one of 40 µs | 1.232 (hardens) | 1.232 |
+| four of 10 µs, no pause | 1.232 | 1.232 |
+| forty of 1 µs, no pause | 1.232 | 1.232 |
+| four of 10 µs, 5 µs apart | 1.232 | 0.972 (does not harden) |
+| four of 10 µs, 20 µs apart | 1.232 | 0.308 |
+| two of 20 µs, 10 µs apart | 1.232 | 1.059 |
+| two of 20 µs, 1 ms apart | 1.230 | 0.616 |
+| two of 20 µs, 30 ms apart | 1.173 | 0.616 |
+| two of 20 µs, 300 ms apart | 0.843 (does not harden) | 0.616 |
+| two of 20 µs, 1 s apart | 0.638 | 0.616 |
 
-At 15 %, below the floor of 18 %, one point of 2 ms, two of 1 ms and twenty of 0.1 ms all give
-0 (version 1.1: 0.675, 1.312 and 8.754). A 60 % point sampled at 20 µs gives 3.504 times the net
-dose needed whether it is programmed to last 20 µs or 1 ms: what is in at a moment depends only on
-the light up to that moment (version 1.1 needed a correction for this).
+Each `"fade"` value is 0.616 · (1 + e^(−g / 300 ms)) to 1e-5 (0.616: one 20 µs exposure). Four
+exposures of 10 µs, each alone below the threshold, 20 ms apart reach 1.118 and harden together;
+`plan()` names them and gives the same number (1.12). At 15 %, below the floor of 18 %, one point of
+2 ms, two of 1 ms and twenty of 0.1 ms all give 0 with every memory (version 1.1: 0.675, 1.312 and
+8.754). A 60 % point sampled at 20 µs gives 3.504 times the net dose needed whether it is
+programmed to last 20 µs or 1 ms: what is in at a moment depends only on the light up to that
+moment.
 
 **How the field applies it: a rectangular window per cell (a convention).** A pass reaches a cell
 with its dose ΔD at that cell. The model gives it to the cell as a rectangular window at the
@@ -534,41 +562,72 @@ the centre of the recipe line would reach 1.150 instead of 1.416, and the thresh
 
 **Corners (a heuristic).** Within one run of exposures (each starting where and when the one
 before ended: the segments of one path), a window that starts less than its own length after
-the cell's last update follows on without a pause. Without this rule a cell inside a 90° corner of
-two recipe lines, 0.1 µm from both, would recover for 4.2 µs between the light of the two lines
-and reach 0.826; with it, 0.898. Separate lines, with a jump between them, never follow on.
+the cell's last update follows on without a pause. With `"recover"` this matters: without the rule
+a cell inside a 90° corner of two recipe lines, 0.1 µm from both, would recover for 4.2 µs between
+the light of the two lines and reach 0.826; with it, 0.898. With `"fade"` a pause of 4.2 µs costs
+nothing that shows (0.001 %), and the cell reaches 0.898 either way. Separate lines, with a jump
+between them, never follow on.
 
-**Memory: `"recover"` or `"keep"`.** `model({ memory })`, `plan(events, { memory })` and
-`field(job, { memory })` choose what happens between windows:
+**Memory: `"fade"`, `"recover"` or `"keep"`.** `model({ memory, memoryMs })`,
+`plan(events, { memory })` and `field(job, { memory })` choose what happens between windows; while
+light reaches a point the rule is the same in all three, so one exposure is the same in all three:
 
-* `"recover"` (the default, the owner's decision): between windows X falls at the floor rate, as
-  in the rule above;
+* `"fade"` (the default, the owner's decision of 2026-12-18): between windows X fades with the
+  memory time of the resist, X · e^(−g / T_mem); `resist.memoryMs` = 300 for both presets, with its
+  source; `model({ memoryMs })` sets another value; light at or below the floor rate counts as
+  darkness (above);
+* `"recover"` (the default until that decision): between windows X falls at the floor rate, f per
+  second, down to 0. The resist forgets all of the dose it needs to harden in τ_floor (58 µs);
 * `"keep"`: every window adds max(0, ΔD − f · Δt) and nothing is forgotten. The order and the
   time between passes then change nothing, cutting an exposure into pieces changes nothing even
-  with pauses, and light below the floor rate adds nothing.
+  with pauses, and light below the floor rate adds nothing. It is `"fade"` with an endless memory
+  time.
 
-Without a floor (a resist object without `floorPercent`) both are the plain sum of doses.
+Without a floor (a resist object without `floorPercent`) all three are the plain sum of doses.
+`model().memoryAfter(x, g)` gives what is left of a net dose x after a pause g, `model().memoryTime`
+the memory time in seconds (it travels as `job.memoryTime` and `f.memoryTime`).
 
-**What `"recover"` means in practice.** After each galvo jump the model waits 2 ms (a teaching
-value, section 10), and a 10 µm line itself takes 1 ms at 10 000 µm/s. A point that has not
-hardened has X < 1 and forgets it within τ_floor. So **separate lines never add up to harden a
-point**; only a pass that comes back within tens of microseconds adds to itself (the turning
-point of a path that goes there and back, a point exposed again at once). The highest value of
-a point that has already hardened does carry over for X · τ_floor: the centre of a 60 % point of
-1 ms reaches 175 and takes 10 ms to fall to zero, the centre of a line at 27 % and 50 µm/s
-reaches 89.9 and takes 5.2 ms. So the highest value in a field can be the sum of exposures a few
-milliseconds apart; what hardens is not changed by that.
+**What `"fade"` means in practice.** After each galvo jump the model waits 2 ms (a teaching value,
+section 10), and a 10 µm line itself takes 1 ms at 10 000 µm/s. So neighbouring lines of one layer
+are written a few milliseconds apart and their net doses add almost fully (99 % and more is left);
+a layer of a part takes tens to hundreds of milliseconds, so a layer adds to the next one less
+(a layer of 160 ms: 58 % is left); exposures a second apart hardly add (4 %). Two recipe lines
+0.2 µm apart, the second 3.6 ms after the first: halfway 0.998 (`"keep"` 1.004, `"recover"` 0.502);
+the same lines 1 s apart: 0.520. The starting recipe now fills solid parts, just (section 6). The
+highest value of a point that has hardened carries over too, so the highest value in a field can be
+the sum of exposures written long apart; what hardens is not changed by that.
 
-**The assumption, and where its numbers come from.** The resist is assumed to recover at a
-constant rate, the same inflow of inhibitor that sets the floor of one exposure (section 5.2).
-Its time scale τ_floor = D_burn / I_floor² follows from the teaching values of section 5.2 (the
-threshold at the reference speed and the floor power); it is not a measurement, and this
-repository holds no measured recovery time. The only time scale in `data/` is of another kind:
-Waller and von Freymann (Polymers 8, 297 (2016), `data/facts.json`) find that a line written
-shortly after its neighbour comes out wider, an effect that "increases the linewidth on a spatial
-scale on the order of several micrometers and on a temporal scale of several hundreds of
-milliseconds" (their set-up and resist). Neither memory reproduces that: it needs diffusion
-(section 12). This is a teaching model of the floor, consistent for any history of exposures.
+**What `"recover"` means in practice** (for comparison). A point that has not hardened has X < 1
+and forgets it within τ_floor. So **separate lines never add up to harden a point**; only a pass
+that comes back within tens of microseconds adds to itself (the turning point of a path that goes
+there and back, a point exposed again at once). The highest value of a point that has already
+hardened does carry over for X · τ_floor: the centre of a 60 % point of 1 ms reaches 175 and takes
+10 ms to fall to zero, the centre of a line at 27 % and 50 µm/s reaches 89.9 and takes 5.2 ms.
+
+**The assumption, and where its numbers come from.** While light reaches a point the model keeps
+the inflow of inhibitor at the constant floor rate of one exposure (section 5.2): this is what
+keeps every threshold of 1.1. Between exposures it lets the net dose fade with one chosen time.
+That time is a **teaching value**, not a measurement of IP-Dip or IP-S: this repository holds no
+measured memory or recovery time for them. It is chosen inside the one related measurement in
+`data/`: E. H. Waller and G. von Freymann, "Spatio-Temporal Proximity Characteristics in 3D
+µ-Printing via Multi-Photon Absorption", Polymers 8, 297 (2016) (`data/facts.json`), wrote a line
+next to one written a known delay before (their resists include IP-L and IP-G; 100 µm/s, NA 1.4,
+their own set-up) and measured how much wider it came out: "we notice a quick rise to a maximum value within
+a few milliseconds (Figure 2b) and a slow decay within several hundreds of milliseconds"; in their
+conclusions the effect "increases the linewidth on a spatial scale on the order of several
+micrometers and on a temporal scale of several hundreds of milliseconds". 300 ms lies inside
+"several hundreds of milliseconds"; another value of a few hundred milliseconds would be as well
+founded.
+**Left out:** (1) the rise: in their measurement the widening is largest a few milliseconds after
+the first line, in the model the memory is largest right after it and only fades; (2) the spatial
+scale: their widening reaches several micrometres, which needs diffusion of inhibitor or radicals
+(they fit diffusion constants of several tens of µm²/s); in the model the net dose stays at the
+point where the light fell, so a line adds to a neighbour only through the light that reaches it
+(section 6). Their effect is also the widening of a line, which the model does not compute as
+such; the model only lets net doses written within a fraction of a second add up. The time
+τ_floor of `"recover"` follows from the teaching values of section 5.2; it is not a measurement
+either. This is a teaching model of the floor and of the memory, consistent for any history of
+exposures.
 
 ## 6. Proximity: doses add, net doses only while the resist remembers
 
@@ -629,47 +688,63 @@ from 0.71 µm (1.1: 1.10 µm).
 The dose of one recipe line falls below 1 % of the threshold 0.82 µm above it on its axis (1.1:
 1.16 µm; Gaussian beam without far field: 2.07 µm).
 
-**The net dose.** Net doses add only while the resist remembers them (section 5.3):
+**The net dose.** Net doses add only while the resist remembers them (section 5.3). With memory
+`"fade"` (the default) that is for a fraction of a second, so lines of one layer add almost as with
+`"keep"`, layers of a large part somewhat less; `"recover"` and `"keep"` are given for comparison:
 
-* Two recipe lines 0.2 µm apart, written one after the other (2 ms apart): halfway between them
-  0.502 with memory `"recover"`, the net dose of one line alone (they do not merge), and 1.004
-  with `"keep"`, the sum of the two (they just merge). Their doses would add to 1.25.
-* Two recipe lines merge below a spacing of 122.3 nm with `"recover"` (the width of one line: they
-  are separate whenever they do not overlap) and below 200.4 nm with `"keep"` (where twice the net
-  dose of one line halfway reaches 1). `model().mergeSpacing(percent, speed)` gives this spacing;
-  `optics().mergeSpacing(ratio)` stays the spacing for the dose (242 nm at ρ = 1.5). Test group 9
-  finds one hardened region 8 % below each and two 8 % above.
-* A hatched block (hatching 0.2 µm, slicing 0.3 µm, 10 000 µm/s), the lowest value in a unit cell
-  in its middle, at 40 %: 0.349 with `"recover"` (the net dose of the nearest line: walls with
-  gaps between them; columns of lines join, because a line is 0.344 µm tall) and 1.087 with
-  `"keep"`. The middle hardens through from 55.6 % (`"recover"`), 39.5 % (`"keep"`); with the
-  rule of version 1.1 and the diffraction focus it hardened from 24 % (section 13).
-* Two hatched layers of recipe lines (0.2 µm hatching), in the plane halfway between them: with
-  `"keep"` 1.200 to 1.973 at 0.35 µm apart, 0.989 to 1.751 at 0.4 µm, and 0 at 1 µm. With
-  `"recover"` the value is that of the nearest line: 0 at 1 µm apart; at 0.3 µm 1.090 in the
-  column right above each line and 0.349 between the columns.
+* Two recipe lines 0.2 µm apart, written one after the other (the second passes the middle 3.6 ms
+  after the first): halfway between them 0.998 with `"fade"` (0.502 · (1 + e^(−3.6 ms / 300 ms))),
+  0.502 with `"recover"` (the net dose of one line alone: they do not merge) and 1.004 with
+  `"keep"` (the sum of the two: they just merge). Written 1 s apart: 0.520 with `"fade"`. Their
+  doses would add to 1.25.
+* `model().mergeSpacing(percent, speed, gap)` gives the largest spacing at which two such lines
+  still harden into one, for windows `gap` apart at the point halfway (default: the settling time,
+  2 ms). Recipe lines: 200.1 nm with `"fade"` 2 ms apart (199.9 nm at 3.6 ms, 196.4 nm at 30 ms,
+  164.8 nm at 300 ms, 128.0 nm at 1 s), 200.4 nm with `"keep"` (where twice the net dose of one line
+  halfway reaches 1), 122.3 nm with `"recover"` (the width of one line: they are separate whenever
+  they do not overlap). `optics().mergeSpacing(ratio)` stays the spacing for the dose (242 nm at
+  ρ = 1.5). Test group 9 finds one hardened region 8 % below each and two 8 % above.
+* A hatched block (hatching 0.2 µm, slicing 0.3 µm, 10 000 µm/s, 5 layers of 7 lines of 4 µm), the
+  lowest value in a unit cell in its middle, at 40 %: 0.998 with `"fade"`, 1.087 with `"keep"`,
+  0.349 with `"recover"` (the net dose of the nearest line: walls with gaps between them; columns of
+  lines join, because a line is 0.344 µm tall). The middle hardens through from 40.0 % (`"fade"`),
+  39.5 % (`"keep"`) and 55.6 % (`"recover"`); with the rule of version 1.1 and the diffraction
+  focus it hardened from 24 % (section 13). With `"fade"` the lines around the middle are written
+  up to about 40 ms apart, which costs up to 13 % of their net doses.
+* **The starting recipe fills a solid part, just.** The cone of course module 8 (3.6 µm across,
+  2.4 µm tall, its own GWL script: an outline and a hatch per layer) at 40 % and 10 000 µm/s,
+  slicing 0.3 µm, hatching 0.2 µm, with `"fade"`: one piece on the glass, 110 % of the drawn
+  volume; inside it (0.35 µm in from the surface) 34 of 16 152 samples stay just below the net dose
+  needed (lowest 0.984), between the lowest layers, which are the largest and take longest. At
+  41 %, or with the page's default hatching of 0.1 µm, it is solid throughout. With `"recover"` the
+  same job leaves walls with gaps (62 % of the drawn volume; 7 780 of the 16 152 samples below 1).
+  (Test group "memory fade: the recipe fills the cone of module 8".)
+* Two hatched layers of recipe lines (31 lines of 16 µm, 0.2 µm hatching), in the plane halfway
+  between them: with `"keep"` 1.200 to 1.973 at 0.35 µm apart, 0.989 to 1.751 at 0.4 µm, and 0 at
+  1 µm. With `"fade"` each layer takes 161 ms, so the line below has faded to 58 % when the line
+  above it comes: 0.933 to 1.548 at 0.35 µm apart, 0 at 1 µm. With `"recover"` the value is that of
+  the nearest line: 0 at 1 µm apart; at 0.3 µm 1.090 in the column right above each line and
+  0.349 between the columns.
 
-So with the default memory a dense pattern needs as much power as a single line, and two lines
-written separately merge only below the width of one line: in the simulator the merge spacing is
-the feature size again, so it cannot show resolution. That is what this rule, with its teaching
-value for the recovery (58 µs for IP-Dip), says; it is not a statement about a real resist. The
-one related measurement in `data/` is of times 50 to several thousand times longer: Waller and von
-Freymann (2016) see the widening of a neighbouring line rise within a few milliseconds and fade
-within several hundred, and the course pages in folders 10 and 13 (modules 11 and 14) write
-their lines about 3 ms apart (2.8 ms at their default settings), where that widening is largest. The course pages therefore give the merge spacing of the summed
-dose (`optics().mergeSpacing`) as the reference for resolution, and the simulator's as a property
-of the model.
+So with the default memory neighbours written within a fraction of a second help each other:
+nine lines 150 nm apart, each alone at 0.97 × its threshold dose, harden together (1.040 halfway;
+`"keep"` 1.047; with `"recover"` 0.96 at most, nothing hardens); a hatched block fills from 40 % instead of 55.6 %; and two
+lines written milliseconds apart merge below about 200 nm, well above the width of one line (122 nm):
+in the simulator the merge spacing of separately written lines is no longer the feature size. It
+is not a measured resolution: it rests on the chosen memory time and on the teaching values of
+section 5.2. With `"recover"` (before 2026-12-18) the merge spacing was the width of one line,
+and the simulator could not show resolution as distinct from feature size.
 
-**Left out here:** the part of the proximity effect that depends on time and space together. E. H. Waller and G. von
-Freymann, "Spatio-Temporal Proximity Characteristics in 3D µ-Printing via Multi-Photon
+**Left out here:** the part of the proximity effect that reaches beyond the light. E. H. Waller
+and G. von Freymann, "Spatio-Temporal Proximity Characteristics in 3D µ-Printing via Multi-Photon
 Absorption", Polymers 8, 297 (2016), identify diffusing species (the inhibitor that is used up,
 and radicals) as its cause: a line written milliseconds after its neighbour comes out wider than
-one written much later. A sound model of that needs diffusion and reaction kinetics with
-constants that are not in this repository, so diffusion is not modelled. The only time in the
-model is the forgetting of section 5.3, at one point and at the floor rate: with `"recover"` it
-makes passes more than about 58 µs apart independent; with `"keep"` the order of the exposures
-and the time between them change nothing. Neither gives the widening over micrometres and hundreds
-of milliseconds that Waller and von Freymann measured.
+one written much later, and the effect reaches several micrometres. A sound model of that needs
+diffusion and reaction kinetics with constants that are not in this repository, so diffusion is
+not modelled. The only times in the model are those of section 5.3, at one point: with `"fade"`
+net doses written within a fraction of a second add where the light of both reaches, and only
+there; the rise of the widening within a few milliseconds and its reach of several micrometres are
+not in the model.
 
 ## 7. Over-exposure: a teaching rule
 
@@ -723,7 +798,7 @@ at the grid nodes, not averages over cells (test group 13).
   double precision, so that a pass added in hundreds of slices sums to what it gives at once), the
   job time it refers to (8 bytes; a job can last hours while windows last microseconds) and the
   exposure that touched it last (4 bytes, for the corner rule): 24 bytes a cell with memory
-  `"recover"`, 12 with `"keep"` (no times; version 1.1: 4). A job with climbing or short lines
+  `"fade"` or `"recover"`, 12 with `"keep"` (no times; version 1.1: 4). A job with climbing or short lines
   (rows of exposures at rest) adds 8 bytes a cell: the highest rate of the line at the cell, kept
   for all exposures of the row. A field of 864 000 cells takes 21 to 28 MB.
 * **Cut-off.** A pass adds to a cell only where the dose of that whole pass is at least `cut` = 1 %
@@ -806,7 +881,7 @@ line alone over the dose it needs, for a long line: sections 4.3, 4.5 and 5.2), 
 | writing | length / ScanSpeed | definition |
 | a point | its ExposureTime | definition |
 | jump to the next path, laser off | distance / the scan speed of that path + settling time | teaching rule: the focus travels dark at the scan speed. Real galvo mirrors are faster and ramp up and down (GalvoAcceleration); not modelled |
-| settling time | 10 ms when the jump changes z or in PiezoScanMode (PiezoSettlingTime), else 2 ms after a jump of the galvo mirrors | 10 ms: `data/gwl.json`, DeScribe headers write PiezoSettlingTime 10; a `setting` event `PiezoSettlingTime` changes it. 2 ms: **a teaching value.** Its only anchor is the command GalvoSettlingTime in `data/gwl.json` ("1-3 ms are recommended"), which rests on one source, is stated there for PulsedMode only and is listed under `do_not_implement_yet`; the model applies the pause to every galvo jump in ContinuousMode. The interpreter does not simulate GalvoSettlingTime, so a script cannot change the 2 ms (`machine.galvoSettlingMs` can). Check the real timing on your machine. With memory `"recover"` this pause, 35 times τ_floor, is what makes separate lines independent (section 5.3) |
+| settling time | 10 ms when the jump changes z or in PiezoScanMode (PiezoSettlingTime), else 2 ms after a jump of the galvo mirrors | 10 ms: `data/gwl.json`, DeScribe headers write PiezoSettlingTime 10; a `setting` event `PiezoSettlingTime` changes it. 2 ms: **a teaching value.** Its only anchor is the command GalvoSettlingTime in `data/gwl.json` ("1-3 ms are recommended"), which rests on one source, is stated there for PulsedMode only and is listed under `do_not_implement_yet`; the model applies the pause to every galvo jump in ContinuousMode. The interpreter does not simulate GalvoSettlingTime, so a script cannot change the 2 ms (`machine.galvoSettlingMs` can). Check the real timing on your machine. With memory `"recover"` this pause, 35 times τ_floor, is what makes separate lines independent; with `"fade"` it costs 0.7 % of a net dose (section 5.3) |
 | jump to a point exposure | settling time only | teaching rule |
 | stage move | distance / 200 µm/s | StageVelocity 200 in every DeScribe header seen (`data/gwl.json`); a `setting` event, or `velocity` on the stage event, changes it |
 | interface finder | 3 s | teaching value: no public number |
@@ -819,7 +894,7 @@ source line it concerns):
 | finding | level | rule |
 | --- | --- | --- |
 | above the damage limit | error | section 7 |
-| below the threshold: "will wash away" | error when every exposure is below it, else warning; with memory `"keep"` also a warning when the pattern is dense | ratio < 1. The hint names the power that would do at this speed and the speed that would do at this power; below the floor power it says that no speed is slow enough, and no number of repeats (section 5.3). With `"recover"` the finding says that separate lines do not add up (the resist forgets the light of a pass within about τ_floor). With `"keep"` the pattern counts as dense when the net dose of all exposures (each line's max(0, ρ(1 + q) − q) over its cross-section), spread over the volume of the job, exceeds 0.1 (`job.meanNet`): then neighbours may add enough, and the developed view decides. `job.meanDose` (the same for the dose) is still given |
+| below the threshold: "will wash away" | error when every exposure is below it, else warning; with memory `"fade"` or `"keep"` also a warning when the pattern is dense | ratio < 1. The hint names the power that would do at this speed and the speed that would do at this power; below the floor power it says that no speed is slow enough, and no number of repeats (section 5.3). With `"recover"` the finding says that separate lines do not add up (the resist forgets the light of a pass within about τ_floor). With `"fade"` and `"keep"` the pattern counts as dense when the net dose of all exposures (each line's max(0, ρ(1 + q) − q) over its cross-section), spread over the volume of the job, exceeds 0.1 (`job.meanNet`): then neighbours may add enough, and the developed view decides. `job.meanDose` (the same for the dose) is still given |
 | entirely inside the glass | note; warning when it is true of every exposure | top of the line (z + height/2) below 0. Jobs usually start a few hundred nanometres below the interface (`FindInterfaceAt 0.5`) so that the structure is anchored; the layers lost in the glass are normal |
 | lowest hardened line does not touch the substrate | warning | lowest z − height/2 above 0.02 µm, judged for each line alone |
 | outside the writing field | warning | galvo: √(x² + y²) > field/2 (63×: 200 µm across, 25×: 400 µm; EPFL CMi in `data/gwl.json`; not a hard limit) |
@@ -827,7 +902,7 @@ source line it concerns):
 | higher than the piezo travels | warning | z > 300 µm, unless a z-drive move occurred |
 | beyond the working distance | warning | oil immersion only: z > 190 µm |
 | barely above the threshold | note | ratio between 1 and 1.12 |
-| weak passes at the same place | warning | two or more exposures below the threshold at the same place: segments whose two ends fall in the same cells of w0/4 (w0 of section 2.3, as a length scale; written either way round), or points in the same cell. Each pass gives a window (a line: the centre dose of a long line, for its exposure time τ, where the focus passes the middle; a point: its dose and time), and the rule of section 5.3 runs over them in time order. When the net dose reaches 1 they harden together there. With `"recover"` this needs them to follow each other within about τ_floor; the finding says within how many microseconds they fell. Pieces of one path that follow each other count as one pass. Below the floor power it never fires |
+| weak passes at the same place | warning | two or more exposures below the threshold at the same place: segments whose two ends fall in the same cells of w0/4 (w0 of section 2.3, as a length scale; written either way round), or points in the same cell. Each pass gives a window (a line: the centre dose of a long line, for its exposure time τ, where the focus passes the middle; a point: its dose and time), and the rule of section 5.3 runs over them in time order. When the net dose reaches 1 they harden together there. With `"fade"` this needs them to follow each other within a fraction of a second, with `"recover"` within about τ_floor; the finding says within what time they fell and names the memory. With `"fade"`, a window whose light is at or below the floor rate counts as darkness, as in the field. Pieces of one path that follow each other count as one pass. Below the floor power it never fires |
 | very long point exposure | note | longer than 10 τ_floor (0.58 ms for IP-Dip): exposing longer changes almost nothing, the power sets the size (section 5.2). This replaces the note "above 50 × threshold" |
 | speed more than 10 × away from the reference speed | note | the threshold there comes from the law of section 5.2 with a teaching value in it; the note names it |
 | PiezoScanMode faster than 1000 µm/s | note | published piezo jobs use 100 to 450 µm/s (`data/gwl.json`) |
@@ -838,9 +913,10 @@ source line it concerns):
 title, text, line }]`. It also says what is good (all doses inside the window, with the size of a
 line; the structure stands on the substrate), counts loose parts and traces them to the source
 lines that wrote them (the exposures whose middle lies in a washed cell), names damaged polymer,
-and, for lines too weak alone that lie in hardened polymer, says why: with `"keep"` their
-neighbours added the missing net dose ("Proximity effect"); with `"recover"` other exposures
-hardened the polymer there, or passes followed each other within about τ_floor ("Weak lines in
+and, for lines too weak alone that lie in hardened polymer, says why: with `"fade"` and `"keep"`
+their neighbours added the missing net dose ("Proximity effect", with the memory time for
+`"fade"`); with `"recover"` other exposures hardened the polymer there, or passes followed each
+other within about τ_floor ("Weak lines in
 hardened polymer"). The same for point exposures ("Weak exposures that add up"). "About this
 simulation" says in one sentence how the resist forgets, for the memory in use.
 
@@ -898,8 +974,11 @@ from air into the resist adds an aberration the model does not have.
 * IP-S threshold 50 %: **teaching value**, chosen so that the recipe gives a line with twice the
   threshold dose. Damage 120 %: **teaching value**, above 100 % because a published job prints
   IP-S at 100 % and 60 000 µm/s (`data/gwl.json`).
-* The floor powers: **teaching values** bounded by real jobs (section 5.2). They also set how fast
-  the resist forgets (τ_floor, section 5.3).
+* The floor powers: **teaching values** bounded by real jobs (section 5.2). With memory
+  `"recover"` they also set how fast the resist forgets (τ_floor, section 5.3).
+* The memory time `memoryMs`, 300 ms for both resists: **a teaching value, chosen** inside the
+  "several hundreds of milliseconds" over which Waller and von Freymann (2016, `data/facts.json`)
+  saw the widening of a line by its neighbour decay, in other resists (section 5.3).
 * The damage limit does not depend on the speed (`damageExponent` 0): a teaching rule (section 7).
 * The shrinkage: a teaching value (section 9).
 
@@ -911,11 +990,12 @@ times of section 10.
 
 In one place, most important first:
 
-1. **Diffusion, and a measured recovery.** The inflow of inhibitor is in the model only at one
-   point and at one constant rate, the floor rate (sections 5.2 and 5.3): no diffusion of
-   inhibitor or radicals from one place to another, so no widening of a line by a neighbour
-   written shortly before (Waller and von Freymann 2016), and no recovery rate that has been
-   measured; with the default memory separate lines never add, with `"keep"` they always do.
+1. **Diffusion, and a measured memory.** The inflow of inhibitor is in the model only at one
+   point: at the constant floor rate while light falls there, and as a fading with one chosen
+   memory time (300 ms) between exposures (sections 5.2 and 5.3). No diffusion of inhibitor or
+   radicals from one place to another, so no widening of a line by a neighbour beyond the reach of
+   its light (Waller and von Freymann 2016 measured several micrometres), no rise of that widening
+   within a few milliseconds, and no memory time measured in IP-Dip or IP-S.
    The rate of light at a point is taken as a rectangular window at its highest value, not
    followed as it rises and falls while the focus passes (section 5.3). No reaction kinetics
    (radicals, their lifetime, oxygen as a species): the net dose stands for all of that.
@@ -994,28 +1074,31 @@ carries much less light to the layers above and below (section 6). At 24 % every
 far below the threshold.
 
 With the net dose of version 1.2 (section 5.3), the same block at 40 %: the value on a line in the
-middle is 1.42 with memory `"recover"` (the centre of one line) and 2.23 with `"keep"`; the lowest
-value in a unit cell in the middle is 0.35 and 1.09; the middle hardens through from 55.6 % and
-39.5 %. The top surface lies 0.17 µm above the last layer (that of a single line) with either
-memory; the sides 0.06 µm (`"recover"`) and 0.08 µm (`"keep"`) outside the last line.
+middle is 1.80 with memory `"fade"` (each layer of 21 lines takes 59 ms), 1.42 with `"recover"`
+(the centre of one line) and 2.23 with `"keep"`; the lowest value in a unit cell in the middle is
+0.99, 0.35 and 1.09; the middle hardens through from 40.2 %, 55.6 % and 39.5 %. The top surface
+lies 0.17 µm above the last layer (that of a single line) with every memory; the sides 0.07 µm
+(`"fade"`), 0.06 µm (`"recover"`) and 0.08 µm (`"keep"`) outside the last line.
 
 The published woodpile of `data/gwl.json` (12 layers of rods 11 µm long, 0.6 µm apart, layers
 0.212 µm apart, alternately along x and y, every second pair shifted by 0.3 µm; written at
 10 000 µm/s), developed on a 61 × 61 × 61 grid over its middle:
 
-| LaserPower | 1.2, memory `"recover"` | 1.2, memory `"keep"` | diffraction focus, summed dose | version 1.1 |
-| --- | --- | --- | --- | --- |
-| 31 % | nothing | loose fragments | an open lattice that stands, 20 % of the lattice volume hardened | (28 %: 41 %) |
-| 35 % | nothing (a single rod is just at its threshold) | loose fragments | open, 44 % | solid, 100 % |
-| 37 % | fragments, 9 %, most of them loose | an open lattice that stands, 23 % | | |
-| 40 % | an open lattice that stands, 26 % | open, 36 % | open, 73 % | solid |
-| 47 % | open, 50 % | open, 60 % | solid (98 % and more) from about 47 % | solid from 33 % |
-| 60 % | open, 77 % | open, 90 % | solid | solid |
+| LaserPower | 1.2, memory `"fade"` | 1.2, `"recover"` | 1.2, `"keep"` | diffraction focus, summed dose | version 1.1 |
+| --- | --- | --- | --- | --- | --- |
+| 31 % | loose fragments, 1 % | nothing | loose fragments | an open lattice that stands, 20 % of the lattice volume hardened | (28 %: 41 %) |
+| 35 % | loose fragments, 10 % | nothing (a single rod is just at its threshold) | loose fragments | open, 44 % | solid, 100 % |
+| 37 % | an open lattice that stands, 19 % | fragments, 9 %, most of them loose | an open lattice that stands, 23 % | | |
+| 40 % | open, 33 % | an open lattice that stands, 26 % | open, 36 % | open, 73 % | solid |
+| 47 % | open, 56 % | open, 50 % | open, 60 % | solid (98 % and more) from about 47 % | solid from 33 % |
+| 60 % | open, 84 % | open, 77 % | open, 90 % | solid | solid |
 
 (Hardened share of the lattice volume between 0.3 and 2.0 µm above the glass.) With the net dose
-the lattice stands from about 40 % (`"recover"`) or 37 % (`"keep"`) and stays open up to 60 %, the
-highest power computed: the rods harden on their own light, and with `"recover"` a rod gets nothing
-from its neighbours. The window of a dense 3D lattice in this model depends on the teaching values
+the lattice stands from about 37 % (`"fade"` and `"keep"`) or 40 % (`"recover"`) and stays open up
+to 60 %, the highest power computed: the rods harden mostly on their own light (they are 0.6 µm
+apart, and at 40 % the net dose of one rod is zero 0.15 µm to its side, section 5.3; where rods
+cross, the layers add), and with `"recover"` a rod
+gets nothing from its neighbours. The window of a dense 3D lattice in this model depends on the teaching values
 of section 5.2 and on the memory of section 5.3.
 
 ## 14. The API
@@ -1033,24 +1116,26 @@ of section 5.2 and on the memory of section 5.3.
                  clamped, halfAngle }  (section 2.3),
         w0, zR, spread, reach, farFactor, farStart, farWidth, axialLine, axialPoint   (deprecated aliases of gauss.*) }
     PrintSim.objectives, PrintSim.resists, PrintSim.machine      the presets of section 11
-    PrintSim.model({ objective, resist, referencePowerMw, memory }) -> { optics, objective, resist,
+    PrintSim.model({ objective, resist, referencePowerMw, memory, memoryMs }) -> { optics, objective, resist,
         lineRatio(percent, speed, slopeDeg), dotRatio(percent, ms),
         window(speed, slopeDeg) -> { threshold, damage }   in percent of the reference power,
         dotWindow(ms) -> { threshold, damage },  lineSize(percent, speed, slopeDeg) (the net contour), thresholdDose, ...,
-        + memory ("recover" | "keep"), lineQ(speed, slopeDeg) (τ / τ_floor), lineNet(percent, speed, slopeDeg)
-          (centre net dose of one line), mergeSpacing(percent, speed) (section 6),
+        + memory ("fade", the default | "recover" | "keep"), memoryTime (s; 0.3 from resist.memoryMs),
+          memoryAfter(x, gap) (what is left of a net dose x after a pause), lineQ(speed, slopeDeg) (τ / τ_floor),
+          lineNet(percent, speed, slopeDeg) (centre net dose of one line), mergeSpacing(percent, speed, gap) (section 6),
         + ratioAt(mW, tau), thresholdMw(tau), floorMw, floorPercent, floorTime (s), burnDose, floorRate, intensityK;
           lineK and dotK are now the constants of short exposures (ratio = lineK P² / v only without the floor) }
     PrintSim.plan(events, { objective, resist, referencePowerMw, machine, applyZDrive, memory }) -> job
         job = { segments, dots, timeline, duration, length, bounds, findings }                (the contract)
-              + writeTime, counts { ok, under, over }, ratios { min, max }, meanDose, meanNet, memory, lowest,
+              + writeTime, counts { ok, under, over }, ratios { min, max }, meanDose, meanNet, memory, memoryTime, lowest,
                 fieldBox (a box for field(): the bounds with a margin, starting at the substrate),
                 objective, resist (keys), optics { w0, zR, halfAngle, na, n, focusModel, fwhm, lEff }, model
     PrintSim.field(job, { box, cells } | { box, maxCells }) -> f        box defaults to job.fieldBox, maxCells to 864 000
-        options: cut (0.01), substrateZ (0 | null), zStretch (1.5), maxSide (160), memory (that of the job)
+        options: cut (0.01), substrateZ (0 | null), zStretch (1.5), maxSide (160), memory ("fade" | "recover" | "keep";
+          that of the job)
         f.data, f.dims, f.box, f.cell, f.addUntil(t, budgetMs) -> { done, changed }, f.reset()
         + f.time, f.over (Uint8Array | null), f.sample(x, y, z), f.indexAt(x, y, z), f.resolved, f.finestLine, f.cut, f.firstLayer,
-          f.memory
+          f.memory, f.memoryTime
     PrintSim.develop(f, { substrateZ, threshold }) -> { kept, washed, stats: { keptVolume, washedVolume, washedParts, overVolume },
         reachesSubstrate, substrateZ, threshold, field }
     PrintSim.inspect(job, developed | null) -> [{ level, title, text, line }]
@@ -1066,7 +1151,10 @@ Gaussian beam's lengths too. With the net dose of section 5.3, `f.data` holds th
 instead of the summed ratio, `model().lineSize` gives the contour of the net dose, and
 `optics().lineSize(ratio)` without q stays the contour of the dose. `segment.ratio` and
 `dot.ratio` are unchanged. A resist object without `floorPercent` has no floor (pure dose =
-P² · t).
+P² · t). With memory `"fade"` (the default since 2026-12-18) the presets carry `memoryMs` (300,
+with a source); a resist object without it keeps its net dose for ever under `"fade"`, as with
+`"keep"`. Pages that read `model().floorTime` as the time in which the resist forgets describe
+`"recover"`; under `"fade"` that time is `model().memoryTime`.
 
 An objective or a resist may be given as a key (`"63x"`, `"ip-dip"`), as a name, or as an object
 of the same shape as a preset.
@@ -1091,7 +1179,7 @@ only the line standing on the substrate was left.
 
 ## 15. Tests and measured times
 
-`node tools/lab/test-sim.js` runs 21 groups with node's `assert` and prints one line each:
+`node tools/lab/test-sim.js` runs 22 groups with node's `assert` and prints one line each:
 module 3's Gaussian voxel numbers to the last digit (`optics().gauss`, with its formulas exact up
 to 25 × (voxel) and 11.2 × (line) the threshold); the diffraction focus against an independent
 quadrature written out in the test file (centre field, lEff, aEff, 17 sample points of P and L̃,
@@ -1106,10 +1194,15 @@ memory; the diffraction focus in the model (the calibration kept, the recipe lin
 layers 0.7 and 1 µm apart, with either memory, the reach of a line); the net dose (section 5.3:
 one exposure as before, the field against an independent net-dose reference for a level line, a
 line climbing at 30°, a vertical line and a point, the same field however a pass is cut or
-played, the corner, the memories, the hatched block); development; the layout of the field;
+played, the corner, one exposure the same with every memory, the memories, the pair of recipe
+lines 3.6 ms and 1 s apart against the closed form of `"fade"`, the hatched block, the source of the
+memory time); the cone of course module 8 with the recipe (its own GWL script, taken from the
+page); development; the layout of the field;
 incremental adding; the timeline; the writing window and every finding; the report; a point
-exposure played in time and weak passes at one place (the pause table of section 5.3, 15 % in
-one, two or twenty pieces, a path there and back); the timings; the damaged cells of a slow
+exposure played in time and weak passes at one place (the pause table of section 5.3 for
+`"fade"` against e^(−g / 300 ms) and for `"recover"`, 15 % in one, two or twenty pieces with every
+memory, plan's peak against the field's, a path there and back); the timings against stated
+baselines; the damaged cells of a slow
 over-exposed line (the contour of its net dose); the remembered size of a line (equal copies, and
 plan() of a curved 4000-segment helix in milliseconds).
 
@@ -1123,32 +1216,46 @@ threshold 242.2 nm (249.5), the middle of the block 2.94 (4.6), the marker voxel
 (109 × 277), the factor between the objectives for floor and damage 3.013 (3.06), the reach of a
 recipe line 0.82 µm (1.16). With the net dose: the checks that compare the field with a sum of
 doses use a resist without a floor; weak lines close together are an error with memory
-`"recover"` and harden only with `"keep"`; a point exposure played part way gives 3.504 for any
+`"recover"` and harden with `"keep"` and `"fade"`; a point exposure played part way gives 3.504 for any
 programmed end (the test of the 1.1 correction is gone); the hardened part of a path there and
 back lies 0.1 to 0.2 µm before its turning point. In the timings test the woodpile's rods now run
 from −5.5 to 5.8 µm (before: to 5.5 µm): with the shorter diffraction focus the outermost shifted
 rods, which hung 0.2 µm beyond the rods below them, no longer joined (the plain time sum agrees)
 and the job fell apart into loose pieces; the timings are for a structure that stands.
 
-Measured on the build machine (node 22, one core); the same jobs with the focus of 1.2 and the
-resist rule of 1.1, and with version 1.1, in brackets:
+With memory `"fade"` as the default (2026-12-18) the tests that expect the numbers of `"recover"`
+ask for it by name; the default-memory checks expect those of `"fade"`.
 
-| what | time |
+**Timings.** The timings group checks each time against a baseline written in the test file: the
+fastest of three runs must stay below three times the baseline, so a slowdown of 3× fails (on a
+slower machine set `PRINTSIM_TIMING_SCALE`). The baselines, measured on the build machine (node 22)
+on 2026-12-18 with memory `"fade"`, with version 1.1 on the same jobs in brackets:
+
+| what | baseline |
 | --- | --- |
-| `plan()` for 200 000 segments | 0.11 to 0.18 s (1.1 rule: 0.22 s; 1.1: 0.11 to 0.18 s) |
-| a 120 × 120 × 60 field of a woodpile with 2.15 mm of straight path | 0.11 s, once 0.18 s (1.1 rule: 0.09 s; 1.1: 0.07 to 0.08 s) |
-| the same in slices of 8 ms | longest slice 8.2 ms (8.2 ms; 8.1 ms) |
-| `develop()` on that field | 0.012 to 0.019 s (0.015 to 0.019 s; 0.017 to 0.020 s) |
-| a field of 1.1 mm of a curve climbing at 1° (radius 5 µm, 0.3 µm pieces), 120 × 120 × 60 | 0.20 s (0.12 s; 0.07 s) |
-| a field of 0.11 mm of steep helix (radius 0.5 µm, climbing at 56°, 0.3 µm pieces), 61 × 61 × 461 | 0.17 s (0.06 s; 0.066 s) |
+| `plan()` for 200 000 segments | 125 ms |
+| a 120 × 120 × 60 field of a woodpile with 2.15 mm of straight path | 100 ms (68 ms) |
+| the same in slices of 8 ms | longest slice 8.2 ms |
+| `develop()` on that field | 10 ms |
+| 36 vertical posts 4 µm tall, 70 × 70 × 50 | 66 ms (28 ms; 74 ms before the rows of the focus were remembered) |
+| a steep helix (radius 0.5 µm, pitch 3 µm, 4 turns), 40 × 40 × 120 | 37 ms (11 ms) |
+| `plan()` of a steep helix of 4000 segments | 5 ms (220 ms before the sizes of lines were remembered) |
+| a gentle helix (radius 3 µm, 0.5 µm a turn, 6 turns), 100 × 100 × 50 (not in the test) | 160 ms (60 ms) |
 | building the tables for one half angle (section 2.2) | 0.01 to 0.03 s, once |
 
+What made it faster after the code review of 1.2: `field()` remembers the rows of the focus at one
+height and level (1024 slots found by a hash of the exact key, so no number changes; the 36 posts
+ask 40 000 times for 1 110 different rows), and a step of a climbing line no longer fills rows it
+does not read; `optics().lineSize(ratio, q)` finds the envelope of the focus on its axis without
+filling a whole row (0.014 ms a size instead of 0.056 ms; the same numbers to the last digit), and
+it remembers sizes by (ratio, q). With memory `"fade"` the field costs 5 to 10 % more than with
+`"recover"` (an exponential per window that follows a pause).
+
 The net dose costs most where a job is made of short climbing pieces: each sample needs the
-highest rate of each piece (two look-ups in the tables, section 5.3), and the steep helix takes
-2.7 times as long as with the rule of 1.1.
-The curve and the helix are not the jobs version 1.1 timed (those were not kept); both versions
-were timed here on the same jobs. The gentle curve is slower than in 1.1 because pieces of 0.3 µm
-are now written as rows of exposures at rest (section 4.5). Curves cost about 0.1 ms per
+highest rate of each piece (two look-ups in the tables, section 5.3) and keeps a time and the
+exposure that touched it last; the steep and vertical jobs still take 2.4 to 3.4 times as long as
+in version 1.1, the woodpile 1.5 times. The gentle curve is slower than in 1.1 also because pieces
+of 0.3 µm are now written as rows of exposures at rest (section 4.5). Curves cost about 0.1 ms per
 micrometre of path at this resolution, more than straight level lines: every short piece adds to
 all cells within reach of its ends, and a climbing line is a row of single exposures. A page
 should therefore always call `addUntil` with a budget.

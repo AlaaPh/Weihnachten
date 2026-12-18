@@ -841,6 +841,7 @@
         if (keep) { if (gain > 0) x += gain; }
         else {
           var ta = st > tl ? st : tl;
+          if (fade && gain <= 0) continue;                // light at or below the floor rate: darkness for "fade"
           if (ta > tl && tl > -Infinity && x > 0) {
             if (fade) x *= Math.exp(-(ta - tl) / memTime);
             else { x -= fb * (ta - tl); if (x < 0) x = 0; }
@@ -1264,7 +1265,10 @@
       var dt = dD / a, x;
       if (keep) { x = dD - fb * dt; if (x > 0) { X[c] += x; data[c] = X[c]; } return; }
       x = X[c];
-      if (a <= fb && x === 0) return;                      // nothing there, and this light cannot add any
+      // light at or below the floor rate adds nothing. With "recover" it slows the forgetting (the net dose
+      // falls at the floor rate minus the light); with "fade" such a window counts as darkness, so weak light
+      // never takes a net dose away faster than darkness does (section 5.3)
+      if (a <= fb && (fade || x === 0)) return;
       var tl = tLast[c], ta;
       if (lastOp[c] === opId) ta = tl;                     // the same exposure: its parts follow on
       else {
