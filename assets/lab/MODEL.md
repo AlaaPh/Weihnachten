@@ -6,10 +6,15 @@ what survives development. This file states every equation, every constant with 
 every simplification, in the order a physicist would check them. The tests are in
 `tools/lab/test-sim.js` (`node tools/lab/test-sim.js`).
 
-**What it is.** A teaching simulation with a threshold model: the Gaussian focus of course module 3,
-widened far from the focal plane to the light cone of the objective; dose = power² × time for
-short exposures, with a floor below which nothing hardens however long the exposure; doses add;
-resist hardens where the sum reaches a threshold. **A known limit, said at the start:** the floor
+**Version 1.2.** What changed from 1.1: the focus is computed by diffraction (a scalar Debye
+integral, section 2) instead of the Gaussian beam of course module 3 with a widened far field; the
+Gaussian beam stays available as the near-focus approximation (`optics().gauss`, section 2.3).
+The resist rule of 1.1 is unchanged (each pass adds its own ratio; section 5.2).
+
+**What it is.** A teaching simulation with a threshold model: the scalar diffraction focus of an
+objective of high NA (section 2); dose = power² × time for short exposures, with a floor below
+which nothing hardens however long the exposure; doses add; resist hardens where the sum reaches a
+threshold. **A known limit, said at the start:** the floor
 holds for one isolated exposure only. Separate passes each add their own share of the dose they
 need, with no time between them and no recovery of the inhibitor, so two or more passes below the
 floor power that fall on the same place can harden together, although one longer exposure with the
@@ -41,114 +46,153 @@ coordinates: the stage position of an event is added to its points.
 
 ## 2. The focus
 
-### 2.1 Near the focal plane: the Gaussian beam of module 3
+Version 1.2 computes the focus by diffraction. Version 1.1 used the Gaussian beam of course module
+3, widened far from the focal plane to the light cone of the objective; that focus is kept, as the
+near-focus approximation, in `optics().gauss` (section 2.3), and section 2.4 says how far the two
+differ.
 
-The squared intensity of the focus, normalised to 1 in its centre, is a Gaussian in every plane:
+### 2.1 The scalar Debye focus
 
-    I²(r, z) = (w0 / w(z))⁴ · exp(−4 r² / w(z)²) = s(z)⁻² · exp(−4 r² / (w0² s(z))),      s(z) = (w(z) / w0)²
+The field near the focus of an aplanatic lens with a uniformly lit pupil, in the scalar Debye
+approximation (no polarisation, no aberrations; section 12), with t = cos ϑ:
 
-with r the distance from the axis and z the distance from the focal plane. Within two Rayleigh
-lengths of the focal plane, |z| ≤ 2 zR, the width is that of a Gaussian beam, exactly as the
-course teaches it:
+    E(r, z) = ∫ √t · J₀(k r √(1 − t²)) · exp(i k z t) dt      from t = cos α to 1
+    k = 2π n / λ,      α = asin(NA / n)  (the half angle of the cone),      E(0, 0) = (2/3)(1 − cos^(3/2) α)
 
-    w(z) = w0 · √(1 + z² / zR²),      s(z) = 1 + z² / zR²
+r is the distance from the axis, z the distance from the focal plane; |E(r, −z)| = |E(r, z)|. The
+factor √t is the aplanatic apodisation. Two photons are absorbed together, so what the resist
+feels is the square of the intensity, normalised to 1 in the centre:
+
+    point profile      P(r, z) = |E(r, z)|⁴ / |E(0, 0)|⁴                      (a resting exposure)
+    effective length   lEff = ∫ P(x, 0, 0) dx                                  (along a line through the centre)
+    line profile       L̃(y, z) = ∫ P(√(x² + y²), z) dx / lEff,   L̃(0, 0) = 1   (a long level line along x)
+    effective area     aEff = ∫ |E(r, 0)|² dA / |E(0, 0)|² = (9/4) · 2π (1 − cos α) / (k² (1 − cos^(3/2) α)²)
+
+aEff is the area by which the power has to be divided to get the intensity in the centre: I_peak =
+P / aEff (the closed form follows from Parseval's theorem over the pupil; the test compares it with
+the numerical integral). A long level line written at speed v gives its centre the dose of a
+resting exposure of the time τ = lEff / v (section 4.3).
 
 For the reference objective, **NA 1.4 in a medium of index 1.52 at 780 nm**:
 
 | constant | value | origin |
 | --- | --- | --- |
-| w0 | 0.238 µm | course module 3 (`modules/03-voxel/index.html`): 1/e² radius of the intensity; a focus 280 nm wide (FWHM) = λ / (2 NA) |
-| zR | 0.416 µm | course module 3: makes the squared focus about 2.7 times longer than wide |
 | λ | 0.78 µm | laser of the Photonic Professional GT (`data/gwl.json`) |
-| half angle θ | 67.1° | NA = n · sin θ |
+| half angle α | 67.08° | NA = n · sin α |
+| k | 12.244 µm⁻¹ | 2π n / λ |
+| lEff | 0.2076 µm | computed (Gaussian beam of module 3: (√π / 2) w0 = 0.2109 µm) |
+| aEff | 0.1005 µm² | computed (Gaussian beam: π w0² / 2 = 0.0890 µm²) |
+| intensity at half its peak | 276 nm wide, 755 nm long | computed (`optics().fwhm.intensity`) |
+| squared intensity at half its peak | 199 nm wide, 543 nm long (ratio 2.73) | computed (`optics().fwhm.squared`) |
 
-Width and length of the squared focus at half its peak: 0.198 µm and 0.535 µm (ratio 2.70).
+So the focus of the course, "about 280 nm wide (FWHM) = λ / (2 NA)" for the intensity, is what
+diffraction gives (276 nm), and the squared focus is about 0.2 × 0.55 µm: taller than wide, as
+module 3 teaches. Side lobes are tiny: on the axis the first one is at 1.21 µm with
+P = 0.0021, in the focal plane the first ring is at 0.44 µm with P = 0.0006. Module 2's numbers on
+the axis 1 µm from the focus: intensity 2.3 % of the centre, squared intensity 0.052 % (Gaussian
+beam of module 3: 14.8 % and 2.2 %). Summed over a plane 0.5 µm from the focal plane, the squared
+intensity is 0.154 of the focal plane's (1.1: 0.409).
 
-### 2.2 Far from the focal plane: the cone of the objective
+### 2.2 How it is computed
 
-A Gaussian beam with this w0 and zR spreads with a half angle of atan(w0 / zR) = 30° (1/e²
-radius). The light of the objective fills a cone of 67°. So far from the focus a Gaussian beam is
-too narrow and too intense. Sum the squared intensity over a plane at the distance z, for a beam
-of power P:
+The profiles depend on the half angle only once lengths are measured in the scaled coordinates
+r̂ = k r sin α and ẑ = k z (1 − cos α). `sim.js` therefore builds two tables per half angle at
+first use, in the browser, from the integral above: P(r̂, ẑ) and L̃(ŷ, ẑ) on 193 × 193 points,
+step 0.125, extent 24 in each scaled coordinate (63×: r ≤ 2.11 µm in steps of 11 nm, |z| ≤ 3.18 µm
+in steps of 16.5 nm; 25× in IP-S: r ≤ 3.69 µm, |z| ≤ 12.6 µm). The integral over t is a 40-point
+Gauss-Legendre rule, J₀ a rational approximation (Numerical Recipes, about 10⁻⁸). L̃ is the sum of P
+along x in steps of half a grid cell. Look-ups are bicubic (Catmull-Rom), mirrored at r = 0 and
+z = 0; beyond the table both profiles are 0 (near its edge P is below 4 · 10⁻⁵ and L̃ below 1.4 · 10⁻⁴ of the peak, so a sum of many far tails is slightly too small; section 8). Building one pair of
+tables takes 10 to 30 ms; the 16 most recently used half angles are kept. Contours (voxel, line,
+merge spacing) are found by bisection on the tables.
 
-    Gaussian beam, any width w:      ∫ I² dA = P² / (π w²)
-    uniformly lit cone:              ∫ I² dA = P² / (π z² tan² θ)
+The test file holds an independent quadrature of the same integral (Simpson's rule in ϑ, J₀ from
+its integral). Tables and quadrature agree to 10⁻⁴ of the peak at 17 sample points; lEff to 2 ·
+10⁻⁶ µm; the widths and lengths of section 2.4 to 1 nm (test group 2).
 
-With w = w0 z / zR the Gaussian beam has (tan θ · zR / w0)² times too much. This number is
+### 2.3 The Gaussian beam of module 3: the near-focus approximation (`optics().gauss`)
 
-    K² = (tan θ · zR / w0)²          K = 4.134, K² = 17.09 for the reference objective
+Course module 3 teaches the focus as a Gaussian beam: the squared intensity, normalised to 1 in
+its centre, is in every plane
 
-The model therefore widens the beam beyond 2 zR until it fills the cone, and stays a normalised
-Gaussian in every plane, so the power through every plane is the same:
+    I²(r, z) = s(z)⁻² · exp(−4 r² / (w0² s(z))),      s(z) = (w(z) / w0)² = 1 + z² / zR²
 
-    s(z) = 1 + u² · h(u),      u = |z| / zR
-    h(u) = 1                                     for u ≤ 2
-    h(u) = 1 + (K² − 1) · t² / (1 + t²),         t = (u − 2) / 2,      for u > 2
+with w0 = 0.238 µm (1/e² radius of the intensity; a focus 280 nm wide at half its peak =
+λ / (2 NA)) and zR = 0.416 µm (makes the squared focus about 2.7 times longer than wide), both
+from `modules/03-voxel/index.html`. Its threshold contours are module 3's formulas (section 4.2).
+`optics().gauss` returns this focus complete, as version 1.1 used it: `w0`, `zR`, `voxel`,
+`lineSize`, `voxelDoseAt`, `lineDoseAt`, `mergeSpacing`, and the far field of version 1.1. It is the
+**near-focus approximation**: good within about one Rayleigh length of the focal plane and near the
+threshold, poor farther out (section 2.4). Module 3 and the teaching formulas of the dashboard use
+it; nothing in the print lab does.
 
-Far away s → K² u², that is w → z tan θ: the summed squared intensity is that of the uniformly
-lit cone. On the axis the squared intensity is s⁻², as before.
+The far field of `gauss`, for the record. A Gaussian beam spreads with a half angle of
+atan(w0 / zR) = 30°, but the light fills a cone of 67°. Version 1.1 therefore widened the beam
+beyond 2 zR until its summed squared intensity was that of a uniformly lit cone:
 
-| constant | value | origin |
-| --- | --- | --- |
-| K | tan θ · zR / w0 | derived above; follows the objective through the scaling rule of section 3 (25× in IP-S: 2.54) |
-| start of the widening | 2 zR | **teaching value.** Up to here the hardened shapes of module 3 are exact (section 4) |
-| width of the transition | 2 zR | **teaching value.** At 4 zR the summed dose is 1.9 times that of the cone, at 6 zR 1.23, at 10 zR 1.06, at 20 zR 1.01 (test group 4) |
+    s(z) = 1 + u² · h(u),      u = |z| / zR,      h(u) = 1 for u ≤ 2,
+    h(u) = 1 + (K² − 1) · t² / (1 + t²),   t = (u − 2) / 2,   for u > 2,      K = tan α · zR / w0
 
-**What this is, and what it is not.** It is an interpolation between the focus the course teaches
-and the geometric light cone. It is not a diffraction calculation: no side lobes, no polarisation,
-no aberrations. Three things a reader should know:
+(K = 4.134 for the reference objective; start and width of the widening, 2 zR each, were teaching
+values). The axial integrals of that focus are ∫ du / s = 2.459 (`axialLine`) and ∫ du / s² =
+1.530 (`axialPoint`), in units of zR. The old top-level names `w0`, `zR`, `spread`, `reach`,
+`farFactor`, `farStart`, `farWidth`, `axialLine` and `axialPoint` of `optics()` are kept in 1.2 as
+aliases of `gauss.*` so that no page breaks while it moves to the new names; they are deprecated.
 
-* Beyond about 0.3 zR the beam is never wider than the cone (nearer to the focal plane the waist
-  is wider than the cone, as diffraction demands), but beyond 2.5 zR its edge runs outward more steeply
-  than the cone (at most 73.5°, at 3.4 zR, then falling back towards 67°). No interpolation can
-  avoid that: the Gaussian beam is narrower than the cone at 2 zR and has to catch up.
-* A uniformly lit cone is itself an idealisation. A scalar Debye integral for an aplanatic lens of
-  this NA (computed once while this model was revised, not part of the repository:
-  E(r, z) = ∫ √cos ϑ · sin ϑ · J₀(k r sin ϑ) · exp(i k z cos ϑ) dϑ from 0 to θ) gives 1.9 to 2.1
-  times the uniform-cone value at 5 to 20 zR, because such a lens puts more light near the axis.
-  The model follows the uniform cone, so its far field may be about two times too weak. The same
-  integral is already close to that level at 2 zR (2.4 times the cone), which is why the widening
-  starts there, and its squared focus is 0.54 µm long at half its peak, as module 3's (0.535 µm).
-  A scalar integral is itself only a rough guide at this NA.
-* Between 1 and 2 zR nothing was changed: there the Gaussian beam of module 3 carries about three
-  to six times the summed dose of that scalar integral (2.6 times at 1 zR, 5.7 times at 2 zR).
-  The course teaches this focus, so the model keeps it; the proximity effect along z is therefore
-  probably still overstated.
+### 2.4 How far the Gaussian beam and the diffraction focus differ
 
-The axial integrals that the rest of the model needs, in units of zR (numerical; `optics()`
-returns them): ∫ du / s = 2.459 (`axialLine`; π for a Gaussian beam) and ∫ du / s² = 1.530
-(`axialPoint`; π / 2 for a Gaussian beam).
+Measured with the reference objective (nm; test group 2 checks these to 1 nm). ρ is the ratio of
+the exposure (section 4.1); the voxel is the contour ρ · P = 1, the line the contour ρ · L̃ = 1.
+
+| ρ | voxel width, Debye / Gauss | voxel length, Debye / Gauss | line width, Debye / Gauss | line height, Debye / Gauss |
+| --- | --- | --- | --- | --- |
+| 1.1 | 74.6 / 73.5 | 204.3 / 183.8 | 72.9 / 73.5 | 206.6 / 213.1 |
+| 1.306 (recipe) | 124.4 / 123.0 | 340.5 / 314.5 | 121.7 / 123.0 | 344.9 / 367.3 |
+| 2 | 198.6 / 198.1 | 542.9 / 535.5 | 194.2 / 198.1 | 551.6 / 637.7 |
+| 5 | 296.2 / 301.9 | 808.6 / 925.0 | 289.8 / 301.9 | 829.2 / 1154.1 |
+| 25 | 402.9 / 427.0 | 1096.9 / 1664.0 | 395.0 / 427.0 | 1167.2 / 2286.1 |
+
+(The Gaussian column uses module 3's formulas without the far field; with the far field of 2.3 the
+line at ρ = 25 is 1930.5 nm tall.) Near the threshold the Gaussian beam gives the widths within
+2 %, its line is 3 to 6 % too tall, and its voxel 8 to 11 % too short: the diffraction focus is
+flatter on top along the axis. Above ρ ≈ 3 the Gaussian voxel is too long and its line much too
+tall (28 % at ρ = 5). The diffraction voxel stays taller than wide: length / width 2.74 at
+ρ = 1.1, 2.73 at ρ = 2, 2.72 at ρ = 25. Far from the focus the difference is larger still: 1 µm
+from the focal plane on the axis the Gaussian beam's squared intensity is 42 times the
+diffraction focus's (section 2.1).
 
 ## 3. Other objectives: a scaling rule
 
-`PrintSim.optics({ na, n, wavelength })` scales the reference:
+`PrintSim.optics({ na, n, wavelength })` computes the diffraction focus of section 2 for any
+objective: the tables depend only on the half angle α = asin(NA / n), and lengths scale with
+1 / k = λ / (2π n). No scaling rule is needed for the simulator. n is the index of the medium in
+which the focus forms, which is the resist: NA = n · sin α is unchanged across every flat interface
+on the way, so `plan()` uses the index of the resist (`resist.n`), in oil immersion as in dip-in.
+What an index mismatch really does (spherical aberration, a longer and weaker focus) is left out.
+If NA ≥ 0.98 n the NA is clamped to 0.98 n (`clamped: true`): a focus cannot have NA ≥ n.
+
+The scaling rule of version 1.1 is kept for the Gaussian beam of module 3 only (`optics().gauss`):
 
     w0 = 0.238 µm · (λ / 780 nm) · (1.4 / NA)
     zR = 0.416 µm · (λ / 780 nm) · (1.52 − √(1.52² − 1.4²)) / (n − √(n² − NA²))
-    half angle = asin(NA / n)
 
-and the far field follows from them: K = tan(half angle) · zR / w0, with the same two teaching
-values (start and width of the widening, 2 zR each).
+the diffraction limit λ / (2 NA) and the scalar expression for the length of a focus,
+λ / (n − √(n² − NA²)), both normalised to the reference; the far field of `gauss` follows with
+K = tan α · zR / w0 (25× in IP-S: 2.54).
 
-The lateral rule is the diffraction limit λ / (2 NA); the axial rule is the scalar expression for
-the length of a focus, λ / (n − √(n² − NA²)). Both are **scaling rules normalised to the
-reference**, not a calculation of the focus. For the reference values they return 0.238 and 0.416
-exactly. n is the index of the medium in which the focus forms, which is the resist: NA = n · sin θ
-is unchanged across every flat interface on the way, so `plan()` uses the index of the resist
-(`resist.n`), in oil immersion as in dip-in. What an index mismatch really does (spherical
-aberration, a longer and weaker focus) is left out. If NA ≥ 0.98 n the NA is clamped to 0.98 n
-(`clamped: true`): a focus cannot have NA ≥ n.
+Compare with the voxel sizes of the EPFL CMi table in `data/gwl.json` (a single line at twice the
+threshold dose, ρ = 2; in brackets the Gaussian beam with its scaling rule, version 1.1):
 
-How good is the rule? Compare with the voxel sizes of the EPFL CMi table in `data/gwl.json`:
-
-| objective | model: single line at about twice the threshold dose | EPFL CMi table |
+| objective | model: single line at twice the threshold dose | EPFL CMi table |
 | --- | --- | --- |
-| 63× NA 1.4 | 0.20 µm × 0.65 µm | < 0.2 µm × < 0.7 µm |
-| 25× NA 0.8 (in IP-S, n 1.48) | 0.34 µm × 2.5 µm | < 0.6 µm × < 3 µm |
-| 10× NA 0.3 (n 1.5 assumed) | 0.9 µm × 19 µm | < 1.2 µm × < 6 µm |
+| 63× NA 1.4 | 0.19 µm × 0.55 µm (0.20 × 0.64) | < 0.2 µm × < 0.7 µm |
+| 25× NA 0.8 (in IP-S, n 1.48) | 0.35 µm × 2.15 µm (0.35 × 2.52) | < 0.6 µm × < 3 µm |
+| 10× NA 0.3 (n 1.5 assumed) | 0.94 µm × 16.7 µm (0.92 × 19.5) | < 1.2 µm × < 6 µm |
 
-At low NA the rule gives a focus three times longer than the table. That is why the presets stop
-at the 25× objective (section 11); `optics()` itself accepts any NA.
+At low NA the diffraction focus, too, is about three times longer than the table. That is why
+the presets stop at the 25× objective (section 11); `optics()` itself accepts any NA. 25× NA 0.8 in
+IP-S: half angle 32.72°, lEff 0.374 µm, aEff 0.303 µm² (3.013 times the 63×'s), squared intensity
+357 nm × 2119 nm at half its peak.
 
 ## 4. Dose
 
@@ -157,70 +201,75 @@ at the 25× objective (section 11); `optics()` itself accepts any NA.
 Two photons are absorbed together, so the rate of exposure goes with the square of the intensity.
 The dose at a point x is
 
-    D(x) = ∫ I_peak(t)² · I²(x − x_focus(t)) dt,      I_peak = 2 P / (π w0²)
+    D(x) = ∫ I_peak(t)² · P(x − x_focus(t)) dt,      I_peak = P / aEff
 
-P is the time-averaged power in the focus. The pulse length and the repetition rate of the laser
-are fixed, so the factor between average power squared and the true two-photon rate is a constant
-and disappears in the threshold dose (section 5). Dose has the unit (mW/µm²)² · s. Everything the
-simulator returns is **the dose of a pass divided by the dose that pass needs to harden** (a
-"ratio"); 1 means threshold. For short exposures the dose needed is a constant, the threshold
-dose D_th; for long ones it grows with the exposure time (section 5.2). Sections 4.2 to 4.6 are
-about the shape of the dose in space and hold for any ratio ρ.
+P (without arguments) is the time-averaged power in the focus, aEff the effective area of section
+2.1. The pulse length and the repetition rate of the laser are fixed, so the factor between average
+power squared and the true two-photon rate is a constant and disappears in the threshold dose
+(section 5). Dose has the unit (mW/µm²)² · s. Everything the simulator returns is **the dose of a
+pass divided by the dose that pass needs to harden** (a "ratio"); 1 means threshold. For short
+exposures the dose needed is a constant, the threshold dose D_th; for long ones it grows with the
+exposure time (section 5.2). Sections 4.2 to 4.6 are about the shape of the dose in space and hold
+for any ratio ρ.
 
 ### 4.2 An exposure at rest: the voxel
 
-Power P for a time t at one place gives D(r, z) = D₀ · I²(r, z) with D₀ = I_peak² · t. With
-ρ = D₀ / D_th, the surface D = D_th is
+Power P for a time t at one place gives D(r, z) = D₀ · P(r, z) with D₀ = I_peak² · t. With
+ρ = D₀ / D_th the hardened voxel is the contour ρ · P(r, z) = 1; `optics().voxel(ρ)` returns its
+width (at z = 0) and length (on the axis), `null` for ρ ≤ 1, and `optics().voxelDoseAt(ρ, r, z)` =
+ρ · P(r, z). Reference objective: ρ = 1.44 → 145 nm × 397 nm, ρ = 2 → 199 nm × 543 nm, ρ = 5 →
+296 nm × 809 nm, ρ = 25 → 403 nm × 1097 nm, ρ = 100 → 465 nm × 1264 nm.
 
-    width  = w0 · √(ln ρ)                (at z = 0)
-    length = 2 zR · √(√ρ − 1)            (on the axis)
+Module 3 teaches the same contour for the Gaussian beam in closed form (threshold model of Serbin
+et al., Opt. Lett. 28, 301 (2003)):
 
-These are the formulas of module 3 (threshold model of Serbin et al., Opt. Lett. 28, 301 (2003)).
-`optics().voxel(ρ)` returns them, `null` for ρ ≤ 1. Module 3's numbers: ρ = 1.44 → 144 nm × 372 nm,
-ρ = 5 → 302 nm × 925 nm (test group 1).
+    width  = w0 · √(ln ρ),      length = 2 zR · √(√ρ − 1)
 
-The length formula is exact while the voxel ends within 2 zR of the focal plane: up to ρ = 25.
-Above that the wider beam of section 2.2 ends the voxel earlier; the length is then 2 · z with
-s(z) = √ρ, found by bisection (`optics().reach(s)`). ρ = 100: 1.99 µm instead of 2.50 µm. The
-width formula holds for every ρ.
+`optics().gauss.voxel(ρ)` returns these, exactly as module 3 does (ρ = 1.44 → 144 nm × 372 nm,
+ρ = 5 → 302 nm × 925 nm, test group 1); section 2.4 compares them with the diffraction focus.
+
+The voxel's contour is one piece up to ρ ≈ 480 (the first side lobe on the axis has P = 0.0021).
+Above ρ ≈ 123 it is no longer widest in the focal plane: the cone of light around the focus
+reaches the threshold off the plane first. `width` is always the width at z = 0.
 
 ### 4.3 A moving focus: the long straight line
 
 The focus moves along x with speed v at constant height. Integrating over time is integrating over
-x / v, and ∫ exp(−4 x² / w²) dx = w √π / 2, so at the distance y beside the line and z above it
+x / v, so at the distance y beside the line and z above it
 
-    D_line(y, z) = D_peak · s^(−3/2) · exp(−4 y² / (w0² s)),      s = s(z) of section 2
-    D_peak = I_peak² · τ,      τ = (√π / 2) · w0 / v
+    D_line(y, z) = D_peak · L̃(y, z),      D_peak = I_peak² · τ,      τ = lEff / v
 
-τ is the effective exposure time of a point on the line (21 µs at 10 mm/s for the reference
-objective). So **the dose of a line goes with P² / v**. This closed form is exact at every height,
-also in the far field, because the beam is a Gaussian in every plane. The hardened line, with ρ
-the ratio of the pass:
+with L̃ the line profile of section 2.1. τ is the effective exposure time of a point on the line
+(20.8 µs at 10 mm/s for the reference objective; 21.1 µs with the Gaussian beam, (√π / 2) w0 / v).
+So **the dose of a line goes with P² / v**. The hardened line is the contour ρ · L̃(y, z) = 1, with
+ρ the ratio of the pass: `optics().lineSize(ρ)` returns its width (at z = 0) and height (on the
+axis) and `optics().lineDoseAt(ρ, y, z)` = ρ · L̃(y, z). The recipe line (ρ = 1.306) is 121.7 nm ×
+344.9 nm, a little narrower than the voxel of the same ratio (124.4 nm × 340.5 nm): one sideways
+direction is integrated away. Test group 4 compares lineDoseAt with the plain time sum
+Σ P² · dt · P (relative difference below 10⁻⁴ of the ratio) and finds width and height by
+bisection on that sum (within 0.5 nm).
 
-    width  = w0 · √(ln ρ)                (the same expression as for the voxel)
-    height = 2 zR · √(ρ^(2/3) − 1)       (exponent 2/3, not 1/2: one sideways direction is integrated away)
+The Gaussian beam of module 3 gives width w0 · √(ln ρ) and height 2 zR · √(ρ^(2/3) − 1)
+(`optics().gauss.lineSize`); its far field shortens tall lines above ρ = 11.2.
 
-`optics().lineSize(ρ)` and `optics().lineDoseAt(ρ, y, z)`. Test group 3 compares these with the
-plain time sum Σ P² · dt · I² (relative difference 10⁻¹⁵ near the focus, below 2 · 10⁻⁴ at 2.5 µm
-above the line) and finds width and height by bisection on that sum.
-
-The height formula is exact while the line ends within 2 zR of its plane: up to ρ = 5^1.5 = 11.2.
-Above that the height is 2 · z with s(z) = ρ^(2/3), by bisection. ρ = 20: 1.87 µm instead of
-2.10 µm; ρ = 50: 2.09 µm instead of 2.95 µm. Up to ρ = 11.2 nothing changed, not by a nanometre.
-
-A remark on the shape. Above ρ = e^1.5 ≈ 4.5 the cross-section of a line is widest not at z = 0
-but above and below it (for a voxel above ρ = e² ≈ 7.4): the contours of a Gaussian beam get a
-waist. `width` is always the width at z = 0.
+A remark on the shape. Above ρ ≈ 45 the cross-section of a line is widest not at z = 0 but above
+and below it (the cone of light reaches the threshold off the plane first). `width` is always the
+width at z = 0.
 
 ### 4.4 A straight segment of finite length
 
-For a level segment from u₀ to u₁ along its direction, the dose at a point with along-track
-coordinate u and sideways distance d is exact:
+For a level segment from u₀ to u₁ along its direction, at a point with along-track coordinate u,
+sideways distance d and height z above the segment:
 
-    D = D_peak · s^(−3/2) · exp(−4 d² / (w0² s)) · ½ · [erf(2 (u₁ − u) / w) − erf(2 (u₀ − u) / w)],   w = w0 √s,   s = s(z)
+    D = D_peak · L̃(d, z) · ½ · [erf(2 (u₁ − u) / w_x) − erf(2 (u₀ − u) / w_x)],      w_x = (2 / √π) · lEff · L̃(d, z) / Pₑ(d, z)
 
-Two segments that meet end to end add up to the longer one without a seam. The error function
-comes from a table (4096 steps up to 4, linear interpolation, error about 10⁻⁷).
+The profile along the track is replaced by a Gaussian with the same integral (so that the middle
+of a long segment is exact) and the same peak. Pₑ is the point profile with its dark rings filled
+in (the largest P at that height at any distance ≥ d), so that w_x stays finite where P itself is
+0; inside the core Pₑ = P. Two segments that meet end to end add up to the longer one without a
+seam, because both use the same w_x at a cell. Near the ends the shape is an approximation: the
+largest error at the end of a recipe line is 0.5 % of its peak. The error function comes from a
+table (4096 steps up to 4, linear interpolation, error about 10⁻⁷).
 
 ### 4.5 A line that climbs
 
@@ -228,25 +277,30 @@ When the focus also moves in z there is no closed form. The time a point on a lo
 climbs at the angle θ spends in the focus, relative to a level line of the same speed, is
 G(θ) / G(0) with
 
-    G(θ) = ∫ s⁻² · exp(−4 x² cos² θ / s) dx,     s = s(z) at the height z = x · w0 · sin θ
+    G(θ) = ∫ P(|s| cos θ, s sin θ) ds      (s: path length through the centre of the focus)
 
-(x: path length in units of w0). G(0) = √π / 2; G(90°) = (zR / w0) · ∫ du / s² = 1.530 zR / w0.
-So the effective exposure time of **a vertical line is (2 / √π) · 1.530 · zR / w0 = 3.02 times**
-that of a level line at the same speed (reference objective; 3.10 for a Gaussian beam without
-the far field): the long focus overlaps itself for longer. For short exposures the dose grows by
-the same factor; with the floor of section 5.2 it grows by less (1.97 at 10 000 µm/s for IP-Dip),
-because a longer exposure needs more dose. `plan()` tabulates G in steps of 0.5° by Simpson's
-rule, multiplies the exposure time of a segment by it, and uses that for `ratio` and `state`.
-`width` and `height` of a climbing segment are the level-line formulas with this ratio: an
-approximation for drawing. The dose field is computed properly:
+G(0) = lEff; G(90°) = ∫ P(0, z) dz = 0.568 µm. So the effective exposure time of **a vertical line
+is 2.737 times** that of a level line at the same speed (reference objective; 3.018 with the
+Gaussian beam and its far field): the long focus overlaps itself for longer. For short exposures
+the dose grows by the same factor; with the floor of section 5.2 it grows by less (1.88 at
+10 000 µm/s for IP-Dip), because a longer exposure needs more dose. `plan()` tabulates G in steps
+of 0.5° by Simpson's rule (400 steps over the table), multiplies the exposure time of a segment by
+it, and uses that for `ratio` and `state`. `width` and `height` of a climbing segment are the
+level-line contour with this ratio: an approximation for drawing. The dose field is computed
+properly:
 
-* shallow (level step per 0.1 zR of height at least 0.25 w0): a staircase of level lines, each
-  0.1 zR high, written at the height of its middle with the formula of 4.4. Error below 0.5 % of
-  the peak dose of the line (measured 0.3 %).
-* steep, and curves made of pieces shorter than 0.5 w0: a row of exposures at rest, steps of at
-  most 0.5 w0 sideways and 0.4 zR in height, two per step (two-point Gauss rule; one when the
-  step is shorter than half of that), each lasting as long as the focus needs for its part of
-  the path. Measured error below 0.2 %.
+* **Gently sloping** (stairs at least 2 w0 long per 0.1 zR of height, that is below about 5°; w0
+  and zR are the Gaussian beam's lengths, used here as step sizes only): a staircase of level
+  lines, each 0.1 zR high, written at the height of its middle with the formula of 4.4. The
+  staircase leaves ripples off the line: a line climbing at 2° shows an error of 3 % of its peak
+  dose 0.23 µm beside it (1.1: 2.7 %), on the line itself much less.
+* **Steeper, and curves made of pieces shorter than 0.5 w0**: a row of exposures at rest with the
+  point profile P, steps of at most 0.5 w0 sideways and 0.4 zR in height, two per step (two-point
+  Gauss rule; one when the step is shorter than half of that), each lasting as long as the focus
+  needs for its part of the path. Measured error below 0.2 % of the peak (0.6 % for short slanted
+  pieces and corners). Version 1.1 used the staircase down to stairs of 0.25 w0; with the
+  diffraction focus the error-function ends of such short stairs gave errors near 1 % of the peak,
+  so they go to this row now.
 
 ### 4.6 Power that changes along a line
 
@@ -262,10 +316,12 @@ The resist hardens where the accumulated ratio reaches 1; below it nothing harde
 is given the way a user meets it: "with its own objective, a long level line at the reference
 speed just hardens at the threshold power". The dose of that line is the threshold dose
 
-    D_th = (2 P_th / (π w0h²))² · τ_ref,      τ_ref = (√π / 2) · w0h / v_ref
+    D_th = (P_th / aEff,h)² · τ_ref,      τ_ref = lEff,h / v_ref
 
-with P_th = `thresholdPercent` / 100 · 50 mW, v_ref = `referenceSpeed`, and w0h the w0 of the
-resist's own objective (`resist.objective`) in that resist. The percent values of the resist table
+with P_th = `thresholdPercent` / 100 · 50 mW, v_ref = `referenceSpeed`, and aEff,h and lEff,h those
+of the resist's own objective (`resist.objective`) in that resist (section 2.1). IP-Dip with the 63×:
+τ_ref = 20.76 µs (1.1: 21.09 µs). Because the threshold is set by a line of the home objective,
+every percentage of a level line with that objective is the same as in version 1.1 (section 13). The percent values of the resist table
 always refer to 50 mW; a machine with another reference power (`referencePowerMw`) delivers
 correspondingly less or more at the same percent.
 
@@ -292,7 +348,7 @@ as well. So the dose a pass needs grows with its exposure time τ:
     threshold power      P_th(τ)² = P_floor² + (P_th,ref² − P_floor²) · τ_ref / τ        (own objective)
 
 D_burn = D_th − I_floor² · τ_ref, so that the reference line of 5.1 still needs exactly D_th.
-I_floor = 2 P_floor / (π w0h²), P_floor = `floorPercent` / 100 · 50 mW. τ is (√π / 2) · w0 / v
+I_floor = P_floor / aEff,h, P_floor = `floorPercent` / 100 · 50 mW. τ is lEff / v
 for a level line, times G(θ) / G(0) for a climbing one (section 4.5), and the exposure time for a
 point. What the law does:
 
@@ -302,19 +358,21 @@ point. What the law does:
   writes or however long one exposes, and ρ saturates at (P / P_floor)²: exposing longer changes
   nothing any more. `plan()` notes point exposures longer than 10 τ_floor.
 * In between the threshold power rises with the speed more slowly than √v. With the teaching
-  values below, the reference speed lies in this crossover (τ_floor = 59 µs for IP-Dip, 20 µs for
-  IP-S; the reference lines last 21 µs and 7.4 µs).
+  values below, the reference speed lies in this crossover (τ_floor = 57.7 µs for IP-Dip, 20.2 µs
+  for IP-S; the reference lines last 20.8 µs and 7.5 µs).
 * The power always enters squared: twice the power, four times the ratio, at any exposure time.
 
 For another objective with the same resist the floor is an intensity, like the threshold:
 
-    ρ = (2 P / (π w0²))² · τ / (D_burn + I_floor² · τ)
+    ρ = (P / aEff)² · τ / (D_burn + I_floor² · τ)
 
-A wider focus needs more power for the same intensity: floor and threshold power go with w0².
+A wider focus needs more power for the same intensity: floor and threshold power go with aEff
+(25× against 63×: 3.013 times; with the Gaussian scaling rule of version 1.1 it was (1.4 / 0.8)² =
+3.06).
 
 **For one exposure this is exact** in the following sense. If the inflow is subtracted point by
 point, a resting exposure hardens where (I_peak² · I²(x) − I_floor²) · t ≥ D_burn. That is the
-surface ρ · I²(x) = 1 with the ρ above: module 3's voxel with ρ = (P / P_th(t))². A long exposure
+surface ρ · P(x) = 1 with the ρ above: the voxel of section 4.2 with ρ = (P / P_th(t))². A long exposure
 at a power just above the floor therefore gives a small voxel, not a huge one.
 
 **How the floor enters the accumulated dose of several exposures** is a choice, and the simplest
@@ -328,8 +386,9 @@ sum of all exposures at a point) delivers. The price of this choice:
   centre of a long exposure and zero a little outside the surface);
 * each pass is counted as if the inflow during the other passes did not exist. Passes below the
   floor power, which alone can never harden anything, still add their shares, so a pattern dense
-  enough hardens below the floor power in this model. The block of section 13 hardens from 18.5 %,
-  just above the floor of 18 %; with a finer hatching it would harden below it. A real resist
+  enough hardens below the floor power in this model. The middle of the block of section 13
+  hardens from 24 %, above the floor of 18 % (18.8 % with the focus of version 1.1); with a much
+  finer hatching it would harden below the floor. A real resist
   that follows the floor law would not do that. The model has no time between passes (section 6),
   so it cannot know how much inhibitor comes back between them. The model therefore depends on
   how a job is programmed: one exposure of 2 ms at 15 % (IP-Dip, 63×) stays at ρ = 0.67, two
@@ -343,7 +402,7 @@ sum of all exposures at a point) delivers. The price of this choice:
 **Playing a point exposure in time.** While a print is played (`addUntil(t)` part way through a
 point exposure of power P and time T), the share that has arrived after the time f·T is
 ρ(P, f·T) / ρ(P, T) of the whole, not the linear share f. So what is in at a moment depends only
-on the light up to that moment: a 60 % point sampled at 20 µs gives 2.83 × the threshold dose
+on the light up to that moment: a 60 % point sampled at 20 µs gives 2.86 × the threshold dose
 whether the exposure lasts 20 µs or 1 ms (before this, the 1 ms job gave 0.21). The shares add up
 to exactly ρ(P, T), so the end state is unchanged (test group "a point exposure played in time").
 Lines need no such correction: each part of a line is a short exposure of its own.
@@ -365,20 +424,20 @@ calibration (`data/gwl.json`). 18 % lets the marker voxel harden and puts the th
 ExposureTime 500, so the floor is below 40 %); 26 % is the same share of the threshold power as
 for IP-Dip.
 
-**What the model gives for real values** (`data/gwl.json`; test group 6 checks every line):
+**What the model gives for real values** (`data/gwl.json`; test group 7 checks every line):
 
 | real value | model |
 | --- | --- |
 | IP-Dip, threshold at 100 µm/s: 13.6 mW (one group, their machine) | 9.1 mW (18.3 %). With P² / v alone it was 1.75 mW (3.5 %) |
-| IP-Dip, marker voxel, 20 % for 250 ms | ρ = 1.23: a voxel of 109 nm × 277 nm. With P² · t alone it was ρ = 3870 and 0.68 µm × 6.5 µm |
+| IP-Dip, marker voxel, 20 % for 250 ms | ρ = 1.23: a voxel of 111 nm × 303 nm (1.1, Gaussian beam: 109 nm × 277 nm). With P² · t alone it was ρ = 3870 and 0.68 µm × 6.5 µm |
 | IP-Dip, starting recipe 40 % at 10 000 µm/s | ρ = 1.31, as before (the reference speed) |
 | IP-Dip, KIT job: 35 % and 40 % at 3 000 µm/s | window 24 % to 85 %; ρ = 2.06 and 2.69 |
-| IP-Dip, KIT springs: PulsedMode, 34.65 % for 0.1 ms | window 23 % to 85 %; ρ = 2.34 |
+| IP-Dip, KIT springs: PulsedMode, 34.65 % for 0.1 ms | window 23 % to 85 %; ρ = 2.35 (1.1: 2.34) |
 | IP-Dip, published sets 50 to 75 % at 10 000 to 20 000 µm/s | inside the window (46 % to 85 % at 20 000 µm/s) |
 | a hand-written pattern, 55 % at 1 000 µm/s (resist not named) | window 20 % to 85 %; ρ = 7.3 |
 | IP-S, starting recipe 70 % at 50 000 µm/s | ρ = 1.96 |
 | IP-S, 100 % at 60 000 µm/s | ρ = 3.49, below the damage limit of 120 % |
-| IP-S, marker voxel, 40 % for 500 ms | ρ = 2.37: 0.39 µm × 2.4 µm (EPFL table: below 0.6 µm × 3 µm). It was 1.4 µm × 47 µm |
+| IP-S, marker voxel, 40 % for 500 ms | ρ = 2.37: 0.40 µm × 2.35 µm (EPFL table: below 0.6 µm × 3 µm; 1.1: 0.39 µm × 2.41 µm). With P² · t alone it was 1.4 µm × 47 µm |
 | IP-S, dose test 20 / 40 / 60 % at 20 / 40 / 60 mm/s | straddles the threshold of a single line (37 % at 20 mm/s, 54 % at 60 mm/s) |
 
 Not inside the window of a single line, and not expected to be: the training jobs with a solid
@@ -397,35 +456,48 @@ threshold. This is all the model knows about proximity, and it is what makes clo
 (course modules 10 and 13).
 
 Two equal level lines in one plane, a distance d apart, each with ratio ρ: the dose halfway
-between them at z = 0 is 2 ρ exp(−d² / w0²). They merge when it reaches 1:
+between them at z = 0 is 2 ρ L̃(d/2, 0). They merge when it reaches 1:
 
-    d_merge = w0 · √(ln 2ρ)          (valid for ρ ≤ e^1.5 / 2 ≈ 2.24; above, they merge first above and below the plane)
+    2 ρ · L̃(d_merge / 2, 0) = 1
 
-`optics().mergeSpacing(ρ)`; at ρ = 1.5 it is 249 nm, although each line alone is only 152 nm wide.
-Test group 8 computes this spacing from the model and finds one hardened region 8 % below it and
-two 8 % above it. Whatever the dose, two such lines can only be separate if the sum of the two
-profiles has a dip at all, which needs d > w0 / √2 = 168 nm; the course quotes λ / (2 √2 NA) ≈
-200 nm for the same limit.
+`optics().mergeSpacing(ρ)` solves this by bisection; at ρ = 1.5 it is 242 nm (1.1: 249 nm),
+although each line alone is only 150 nm wide. More values: ρ = 1.21 (10 % above the threshold
+power): 218 nm; the recipe, ρ = 1.306: 227 nm; ρ = 2.1025 (45 % above): 275 nm. In the diffraction
+focus the largest dose halfway between the lines stays in their plane up to ρ ≈ 21 (tested at
+ρ = 2, 5, 10 and 20), so the formula holds there; with the Gaussian beam it held only up to
+ρ ≈ 2.24, and above that the lines merged first above and below their plane. Test group 9 computes
+the spacing from the model and finds one hardened region 8 % below it and two 8 % above it.
+Whatever the dose, two such lines can only be separate if the sum of the two profiles has a dip at
+all, which needs d > 169 nm (twice the inflection point of L̃; Gaussian beam: w0 / √2 = 168 nm);
+the course quotes λ / (2 √2 NA) ≈ 200 nm for the same limit.
 
-A filled volume, hatched with line distance h and slice distance Δz, collects in its middle about
+A filled volume, hatched with line distance h and slice distance Δz, collects on average
 
-    ρ_line · (√π w0 / (2 h)) · (2.459 zR / Δz)
+    ρ_line · V_P / (lEff · h · Δz),      V_P = ∫ P dV = 0.0293 µm³ (reference objective)
 
-(the dose of every line, integrated over its cross-section, spread over the cell h × Δz; 2.459 is
-the axial integral of section 2.2, π for a Gaussian beam without the far field). For h = 0.2 µm
-and Δz = 0.3 µm that is 3.6 times the dose of one line in a very large block (4.6 with the
-Gaussian beam), and 3.5 times in the small block of section 13 (3.9): a block hardens at a much
+(the dose of every line, integrated over its cross-section, ∫ L̃ dy dz = V_P / lEff = 0.141 µm²,
+spread over the cell h × Δz). For h = 0.2 µm and Δz = 0.3 µm that is 2.36 times the dose of one
+line in a very large block (4.59 with the Gaussian beam of module 3 without its far field, 3.60
+with it), so 3.08 threshold doses at the recipe. In the small block of section 13 the value on a
+line in the middle is 2.94 (default cut-off) to 3.17 (`cut: 0.0001`): a block hardens at a much
 lower power than a single line, and comes out larger than drawn.
 
-**What the far field of section 2.2 changed here, and what it did not.** Far from a line, one
-distant plane now gets up to 17 times less dose. But distant planes never carried much: of the
-π of the Gaussian beam, 2.21 comes from within 2 zR of the line, where the model is module 3's
-focus and was not touched, and 0.93 from beyond; the far field cut that 0.93 to 0.24. So the
-middle of a hatched block fell by a tenth (5.1 times the threshold before, 4.6 times now, section
-13), not by a factor. Between woodpile layers 0.2 to 0.5 µm apart (0.5 to 1.2 zR) nothing changed
-at all. What changed most is the reach: the top of a block, tall lines above ρ = 11, and the
-range over which layers feel each other (the dose of a recipe line falls below 1 % of the
-threshold 1.16 µm above it, before 2.07 µm).
+**What the diffraction focus changed here.** Version 1.1 used the Gaussian beam of module 3 up to
+2 zR from the focal plane and a widened beam beyond it. The diffraction focus carries much less
+dose away from its own plane: a plane 0.5 µm from the focal plane gets 0.154 of the summed squared
+intensity of the focal plane (1.1: 0.409). So the middle of a hatched block fell from 4.6 times
+the threshold with the focus of the previous version to 2.9 times now (section 13), and layers
+feel each other much less. Two hatched layers of recipe lines (0.2 µm apart, ρ = 1.306
+each), in the plane halfway between them, minimum to maximum across the hatch (test group 10):
+
+| layer distance | diffraction focus | version 1.1 |
+| --- | --- | --- |
+| 0.7 µm | 0.92 to 1.02 | 1.61 to 1.62 |
+| 1.0 µm | 0.40 to 0.42 | 1.13 |
+
+Such layers stop joining everywhere at 0.67 µm and do not touch at all from 0.71 µm (1.1: 1.10 µm).
+The dose of one recipe line falls below 1 % of the threshold 0.82 µm above it on its axis (1.1:
+1.16 µm; Gaussian beam without far field: 2.07 µm).
 
 **Left out here:** the part of the proximity effect that depends on time. E. H. Waller and G. von
 Freymann, "Spatio-Temporal Proximity Characteristics in 3D µ-Printing via Multi-Photon
@@ -444,10 +516,10 @@ Above a damage limit the resist boils: bubbles and micro-explosions (course modu
 used here is **a plain limit on the power of a single pass, the same at every speed and for every
 exposure time**:
 
-    a pass is over-exposed when   P > P_dmg · (w0 / w0h)²
+    a pass is over-exposed when   P > P_dmg · aEff / aEff,h
 
-P_dmg = `damagePercent` / 100 · 50 mW. The factor (w0 / w0h)² makes it a limit on the intensity
-when the resist is used with another objective than its own.
+P_dmg = `damagePercent` / 100 · 50 mW. The factor aEff / aEff,h (section 2.1) makes it a limit on
+the intensity when the resist is used with another objective than its own (1.1: (w0 / w0h)²).
 
 Why this rule: micro-explosions are set off by the intensity during a pass, not by the sum of
 doses of passes that are milliseconds or seconds apart, so the limit is on the power of the single
@@ -481,27 +553,29 @@ result: it is damaged, not gone.
     cell[a] = (box[1][a] − box[0][a]) / (dims[a] − 1)
 
 so `stage.isosurface(f.data, f.dims, 1, f.box)` draws what hardens. The samples are point values
-at the grid nodes, not averages over cells (test group 10).
+at the grid nodes, not averages over cells (test group 12).
 
 * **Cut-off.** A pass adds dose only where the dose of that whole pass is at least `cut` = 1 % of
-  the threshold dose (option `cut`). This bounds the work. The price: far tails of many passes
-  are not summed. With the far field of section 2.2 the cut-off is reached sooner and matters
-  less: a recipe line (ρ = 1.31) is cut 1.16 µm above and below its plane (2.07 µm with the
-  Gaussian beam) and at most 0.45 µm to the side (unchanged). For the block of section 13,
-  `cut: 0.001` raises the dose in the middle from 4.60 to 4.73 and moves the top surface up by
-  0.01 µm (before the far field: by 0.12 µm). For one straight pass the error is at most the
+  the threshold dose (option `cut`). For a level line this is decided on the dose of the whole
+  line, ρ · L̃, not on that of a piece of it. This bounds the work. The price: far tails of many
+  passes are not summed. A recipe line (ρ = 1.31) is cut at most 0.88 µm above and below its
+  plane (0.82 µm on its axis; 1.16 µm in version 1.1) and at most 0.42 µm to the side. For the
+  block of section 13, `cut: 0.001` raises the dose in the middle from 2.94 to 3.14 and moves the
+  top surface up by 0.02 µm (1.1: from 4.60 to 4.73, and 0.01 µm). Beyond the tables of section 2.2
+  nothing is added either, whatever the cut-off. For one straight pass the error is at most the
   cut-off. A curve is cut piece by piece: where the far tails of many pieces meet (above and
-  below the middle of a circle of 0.5 µm radius) up to 0.04 threshold doses are missing.
+  below the middle of a recipe circle of 0.5 µm radius in 40 pieces) 0.017 threshold doses are
+  missing (1.1: 0.013).
 * **Glass.** Layers below `substrateZ` (default 0; `null` switches this off) stay zero.
 * **Incremental.** `f.addUntil(t, budgetMs)` adds the exposure up to job time t and remembers how
   far it got; nothing is ever added twice. A segment that is being written at time t is added up
   to the place of the focus (exactly, for a level line: the error functions of section 4.4 join).
   With a budget the call returns `done: false` after about that many milliseconds and continues
   at the next call. Adding in slices gives the same field as adding at once (differences of
-  10⁻⁵, test group 11). A point exposure arrives along its response in time, not linearly
-  (section 5.2). To go back in time: `f.reset()`, then `addUntil` again. Because a pass
-  now reaches fewer layers, `addUntil` is about twice as fast as with the Gaussian beam
-  (section 15).
+  10⁻⁵, test group 13). A point exposure arrives along its response in time, not linearly
+  (section 5.2). To go back in time: `f.reset()`, then `addUntil` again. Each layer of a pass
+  costs one look-up in the tables of section 2.2 for its row of values; the time is about that of
+  version 1.1 (section 15).
 * **Resolution.** A line narrower than two cells is drawn badly and its volume is rough. The field
   says so: `f.resolved` is false and `f.finestLine` holds the width. With `{ box, maxCells }` the
   grid gets cells of one size sideways and 1.5 times that in z (`zStretch`), at most 160 samples a
@@ -580,8 +654,8 @@ source line it concerns):
 | higher than the piezo travels | warning | z > 300 µm, unless a z-drive move occurred |
 | beyond the working distance | warning | oil immersion only: z > 190 µm |
 | barely above the threshold | note | ratio between 1 and 1.12 |
-| weak passes at the same place | warning | two or more exposures below the threshold whose ends (or point) fall in the same cell of w0/4 and whose ratios add up to at least 1: the model hardens them together, also below the floor power, because the floor holds for one isolated exposure only (section 5.2) |
-| very long point exposure | note | longer than 10 τ_floor (0.59 ms for IP-Dip): exposing longer changes almost nothing, the power sets the size (section 5.2). This replaces the note "above 50 × threshold" |
+| weak passes at the same place | warning | two or more exposures below the threshold whose ends (or point) fall in the same cell of w0/4 (w0 of section 2.3, as a length scale) and whose ratios add up to at least 1: the model hardens them together, also below the floor power, because the floor holds for one isolated exposure only (section 5.2) |
+| very long point exposure | note | longer than 10 τ_floor (0.58 ms for IP-Dip): exposing longer changes almost nothing, the power sets the size (section 5.2). This replaces the note "above 50 × threshold" |
 | speed more than 10 × away from the reference speed | note | the threshold there comes from the law of section 5.2 with a teaching value in it; the note names it |
 | PiezoScanMode faster than 1000 µm/s | note | published piezo jobs use 100 to 450 µm/s (`data/gwl.json`) |
 | long print | note above 1 hour, warning above 24 hours | teaching values |
@@ -664,10 +738,11 @@ In one place, most important first:
    floor of a single pass (section 5.2). Between passes nothing happens: no time-dependent
    proximity (Waller and von Freymann 2016), no forgetting of small doses, and passes below the
    floor power still add up.
-2. **The real focus.** An interpolation between a Gaussian beam and the geometric cone instead
-   of a vector-diffraction focus (section 2.2): between 1 and 2 zR probably too much dose, far
-   away perhaps half of the real one, no side lobes, no aberrations from index mismatch, from
-   depth or away from the axis of the field, no dependence on polarisation.
+2. **The real focus.** A scalar Debye focus of an aplanatic lens with a uniformly lit pupil
+   (section 2): no polarisation (at high NA a real focus is wider in the direction of the
+   polarisation; how much is not computed here), no aberrations from index mismatch, from depth or away from the axis of the field,
+   no real filling of the pupil by the laser beam. Beyond the computed tables (63×: 2.1 µm to the
+   side, 3.2 µm along the axis) the focus is taken as zero.
 3. **The real law of reciprocity failure** (Yang et al. 2019 report three regimes; the model has
    a two-regime law with a teaching value for the floor): thresholds at speeds far from the
    reference speed are of the right order, not measured values (section 5.2).
@@ -682,25 +757,28 @@ In one place, most important first:
    interface finder, laser noise.
 7. **Development and drying.** Connectivity only: no partial dissolution, no capillary collapse,
    no real shrinkage (section 9).
-8. **Numerics.** The cut-off (section 8), a grid of point samples, the staircase for climbing
-   lines (section 4.5).
+8. **Numerics.** The tables of the focus and their extent (section 2.2), the cut-off (section 8),
+   a grid of point samples, the error-function ends of level pieces (section 4.4), the staircase
+   for climbing lines (section 4.5).
 
 ## 13. Numbers the model gives
 
-Reference objective, IP-Dip, level lines at 10 000 µm/s (window 35 % to 85 %); unchanged by the
-revision, because this is the reference speed and all four lines end within 2 zR:
+Reference objective, IP-Dip, level lines at 10 000 µm/s (window 35 % to 85 %). The ratios are
+those of version 1.1, because the threshold is set at this speed with this objective (section
+5.1); the sizes are the contours of the diffraction focus (version 1.1, Gaussian beam, in
+brackets):
 
 | LaserPower | ratio | line width × height |
 | --- | --- | --- |
-| 40 % | 1.31 | 123 nm × 367 nm |
-| 50 % | 2.04 | 201 nm × 649 nm |
-| 60 % | 2.94 | 247 nm × 853 nm |
-| 80 % | 5.22 | 306 nm × 1180 nm |
+| 40 % | 1.31 | 122 nm × 345 nm (123 × 367) |
+| 50 % | 2.04 | 197 nm × 559 nm (201 × 649) |
+| 60 % | 2.94 | 240 nm × 684 nm (247 × 853) |
+| 80 % | 5.22 | 294 nm × 840 nm (306 × 1180) |
 
-The threshold power of a level line against the speed (IP-Dip, 63×), before and after the
-revision; the damage limit is 85 % in every row now:
+The threshold power of a level line against the speed (IP-Dip, 63×), unchanged since version 1.1;
+the damage limit is 85 % in every row:
 
-| ScanSpeed | threshold now | threshold with P² / v alone | damage limit before |
+| ScanSpeed | threshold | threshold with P² / v alone | damage limit of version 1.0 |
 | --- | --- | --- | --- |
 | 100 µm/s | 18.3 % (9.1 mW) | 3.5 % (1.75 mW) | 54 % |
 | 1 000 µm/s | 20.3 % | 11.1 % | 68 % |
@@ -710,39 +788,59 @@ revision; the damage limit is 85 % in every row now:
 | 40 000 µm/s | 62.7 % | 70 % | 98 % |
 | 100 000 µm/s | 96.6 % | 111 % | 107 % |
 
-The window closes at 77 mm/s (before: 92 mm/s). A vertical line at 10 000 µm/s hardens from 25 %
-(before: 20 %).
+The window closes at 77 mm/s. A vertical line at 10 000 µm/s hardens from 25.6 % (1.1: 25.0 %):
+the diffraction focus is shorter, so a vertical line overlaps itself less (section 4.5).
 
-A block of 4 × 4 × 3 µm with the starting recipe (40 %, hatching 0.2 µm, slicing 0.3 µm), before
-the revision and after it:
+A block of 4 × 4 × 3 µm with the starting recipe (40 %, hatching 0.2 µm, slicing 0.3 µm, 21 lines
+of 4 µm in each of 11 layers):
 
-| | Gaussian beam, P² / v | now |
+| | Gaussian beam, P² / v (1.0) | version 1.1 | diffraction focus (1.2) |
+| --- | --- | --- | --- |
+| dose in the middle (default cut-off) | 5.1 times the threshold | 4.6 times the threshold | 2.94 times the threshold |
+| the same with `cut: 0.0001` | 5.16 | 4.75 | 3.17 |
+| lowest dose in a unit cell in the middle | – | 4.38 | 2.62 |
+| top surface above the last layer | 0.57 µm | 0.47 µm | 0.25 µm |
+| sides outside the last line | 0.19 µm | 0.17 µm | 0.12 µm |
+| the middle hardens from | 17.7 % | 18.8 % | 24.0 % |
+| the block stands on the substrate from | – | 24 % | 28 % |
+
+(A single line reaches 0.17 µm up and 0.06 µm sideways. Version 1.1's text gave 18.5 % for the
+middle; recomputed with the 1.1 code it is 18.8 %. "Stands" means that `develop()` keeps it: the
+bottom layer is written at z = 0, half in the glass, and below 28 % the lowest layers do not join
+to it.) The block now collects about two thirds of the dose it did, because the diffraction focus
+carries much less light to the layers above and below (section 6). At 24 % every single line is
+far below the threshold.
+
+The published woodpile of `data/gwl.json` (12 layers of rods 11 µm long, 0.6 µm apart, layers
+0.212 µm apart, alternately along x and y, every second pair shifted by 0.3 µm; written at
+10 000 µm/s), developed on a 61 × 61 × 61 grid over its middle:
+
+| LaserPower | version 1.2 | version 1.1 |
 | --- | --- | --- |
-| dose in the middle (default cut-off) | 5.1 times the threshold | 4.6 times the threshold |
-| the same with `cut: 0.0001` | 5.16 | 4.75 |
-| top surface above the last layer | 0.57 µm | 0.47 µm |
-| sides outside the last line | 0.19 µm | 0.17 µm |
-| the block hardens from | 17.7 % | 18.5 % |
+| below 31 % (1.1: 28 %) | nothing, or loose fragments | nothing, or loose fragments |
+| 31 % | an open lattice that stands, 20 % of the lattice volume hardened | (28 %: 41 %) |
+| 35 % | open, 44 % hardened | solid, 100 % |
+| 40 % | open, 73 % hardened | solid |
+| from about 47 % | solid (98 % and more) | from 33 % |
 
-(A single line would reach 0.18 µm up and 0.06 µm sideways.) The middle of the block changed by
-a tenth only: most of its dose comes from lines within 2 zR, where the focus is module 3's
-(section 6). At 18.5 % every single line is far below the threshold, and barely above the floor
-of section 5.2.
-
-The published woodpile of `data/gwl.json` (rods 0.6 µm apart, layers 0.212 µm apart, 12 layers):
-a solid block from about 33 % up, an open lattice between about 28 % and 32 %, loose fragments
-or nothing below (before the revision: solid from 32 %, open between 27 % and 30 %). All of that
-is under the 35 % at which a single rod hardens: the rods exist only because their neighbours
-help. The window of a dense 3D lattice is narrow in this model, and it probably lies lower than
-in reality (sections 2.2, 5.2 and 6).
+So with the diffraction focus the lattice stays open from 31 % to about 46 % (version 1.1: 28 % to
+32 %), a much wider window, and it reaches up past the 35 % at which a single rod hardens. Rods
+below 35 % exist only because their neighbours help. The window of a dense 3D lattice in this
+model still depends on the teaching values of section 5.2 and on a resist that never forgets
+(section 6).
 
 ## 14. The API
 
-    PrintSim.optics({ na, n, wavelength }) -> { w0, zR, halfAngle, na, n, wavelength, clamped,
+    PrintSim.optics({ na, n, wavelength }) -> { focusModel: "debye", halfAngle, na, n, wavelength, clamped,
+        k, lEff, aEff, fwhm { intensity { lateral, axial }, squared { lateral, axial } },
+        pointProfile(r, z), lineProfile(y, z), pointAxis, pointVolume, tableExtent { r, z },
         voxel(ratio) -> { width, length } | null,  lineSize(ratio) -> { width, height } | null,
         voxelDoseAt(ratio, r, z), lineDoseAt(ratio, y, z), mergeSpacing(ratio),
-        + spread(z) = (w(z) / w0)², reach(s) (its inverse, µm), farFactor (K), farStart, farWidth (in zR),
-          axialLine, axialPoint (section 2.2) }
+        axisReach(level, point), planeReach(level, z, point),
+        gauss: { focusModel: "gauss", w0, zR, voxel, lineSize, voxelDoseAt, lineDoseAt, mergeSpacing,
+                 spread, reach, farFactor, farStart, farWidth, axialLine, axialPoint, na, n, wavelength,
+                 clamped, halfAngle }  (section 2.3),
+        w0, zR, spread, reach, farFactor, farStart, farWidth, axialLine, axialPoint   (deprecated aliases of gauss.*) }
     PrintSim.objectives, PrintSim.resists, PrintSim.machine      the presets of section 11
     PrintSim.model({ objective, resist, referencePowerMw }) -> { optics, objective, resist,
         lineRatio(percent, speed, slopeDeg), dotRatio(percent, ms),
@@ -754,7 +852,7 @@ in reality (sections 2.2, 5.2 and 6).
         job = { segments, dots, timeline, duration, length, bounds, findings }                (the contract)
               + writeTime, counts { ok, under, over }, ratios { min, max }, meanDose, lowest,
                 fieldBox (a box for field(): the bounds with a margin, starting at the substrate),
-                objective, resist (keys), optics { w0, zR, halfAngle, na, n }, model
+                objective, resist (keys), optics { w0, zR, halfAngle, na, n, focusModel, fwhm, lEff }, model
     PrintSim.field(job, { box, cells } | { box, maxCells }) -> f        box defaults to job.fieldBox, maxCells to 864 000
         options: cut (0.01), substrateZ (0 | null), zStretch (1.5), maxSide (160)
         f.data, f.dims, f.box, f.cell, f.addUntil(t, budgetMs) -> { done, changed }, f.reset()
@@ -766,7 +864,12 @@ in reality (sections 2.2, 5.2 and 6).
     PrintSim.disclaimer, PrintSim.reference, PrintSim.calibrationMw, PrintSim.version
 
 Version 1.1 changed no name, argument or shape of version 1.0; the lines marked `+` are new
-fields. A resist object without `floorPercent` has no floor (pure dose = P² · t).
+fields. Version 1.2 keeps every name of 1.1: `voxel`, `lineSize`, `voxelDoseAt`, `lineDoseAt` and
+`mergeSpacing` of `optics()` now describe the diffraction focus, the Gaussian beam of 1.1 moved to
+`optics().gauss`, and `w0`, `zR` and the other names of the Gaussian beam stay on `optics()` as
+deprecated aliases (to be removed when no page uses them). `job.optics.w0` and `zR` are the
+Gaussian beam's lengths too. A resist object without `floorPercent` has no floor (pure dose =
+P² · t).
 
 An objective or a resist may be given as a key (`"63x"`, `"ip-dip"`), as a name, or as an object
 of the same shape as a preset.
@@ -791,45 +894,48 @@ only the line standing on the substrate was left.
 
 ## 15. Tests and measured times
 
-`node tools/lab/test-sim.js` runs 16 groups with node's `assert` and prints one line each:
-module 3's voxel numbers to the last digit, and its formulas exact up to 25 × (voxel) and 11.2 ×
-(line) the threshold; the scaling rule and the sources of the presets; the closed form of the
-line against the plain time sum; the far field (a normalised Gaussian in every plane, the summed
-dose against the uniform cone at ten heights, the block's middle); P² / v for short exposures;
-reciprocity failure (the threshold power over four decades of speed, and the real values of
-section 5.2 inside their windows); the dose field against the time sum for short, slanted,
-climbing and vertical lines, corners, curves and points; adding of doses and the merge spacing
-of two lines; development; the layout of the field; incremental adding; the timeline; the
-writing window and every finding; the report; a point exposure played in time (the same field at
-20 µs whether the job ends then or at 1 ms, and the warning for weak passes that add up at one
-place); the timings.
+`node tools/lab/test-sim.js` runs 18 groups with node's `assert` and prints one line each:
+module 3's Gaussian voxel numbers to the last digit (`optics().gauss`, with its formulas exact up
+to 25 × (voxel) and 11.2 × (line) the threshold); the diffraction focus against an independent
+quadrature written out in the test file (centre field, lEff, aEff, 17 sample points of P and L̃,
+FWHM, the sizes of section 2.4 to 1 nm, module 2's axis values, the table cache and its build
+time); other objectives and the sources of the presets; the line profile against the plain time
+sum; the far field of `gauss` and the hatched block; P² / v for short exposures; reciprocity
+failure (the threshold power over four decades of speed, and the real values of section 5.2
+inside their windows); the dose field against the time sum for short, slanted, climbing and
+vertical lines, corners, curves and points; adding of doses and the merge spacing of two lines;
+the diffraction focus in the model (the calibration kept, the recipe line, two hatched layers
+0.7 and 1 µm apart, the reach of a line); development; the layout of the field; incremental
+adding; the timeline; the writing window and every finding; the report; a point exposure played
+in time; the timings.
 
-What changed in the tests with version 1.1: the reference focus written out in the test file has
-the far field, and its time sum divides the dose of every pass by the dose that pass needs. The
-group "dose goes with P² / v" now uses a resist without a floor for the exact rule and checks
-the preset against (P / threshold power)². Expected numbers that changed with the physics: the
-threshold at 40 000 µm/s (63 % instead of 70 %), the damage limit (85 % at every speed), the
-speeds between which the window closes (60 and 90 mm/s instead of 80 and 120), vertical against
-level (3.02 without the floor instead of 3.10), the long point exposure (a note that exposing
-longer changes nothing, instead of "50 × the threshold"). Two groups are new (far field,
-reciprocity).
+What changed in the tests with version 1.2: the Gaussian reference of 1.1 stays for module 3 and
+`gauss`; a direct quadrature of the Debye integral is new (group 2), and so is the group on the
+diffraction focus in the model (group 10). Expected numbers that changed with the physics, each
+derived again in the test file: vertical against level 2.737 (3.018), the dot of 60 % for 20 µs
+2.859 (2.825), the recipe line 121.7 × 344.9 nm (123.0 × 367.3), the merge spacing at 1.5 × the
+threshold 242.2 nm (249.5), the middle of the block 2.94 (4.6), the marker voxel 111 × 303 nm
+(109 × 277), the factor between the objectives for floor and damage 3.013 (3.06), the reach of a
+recipe line 0.82 µm (1.16). In the timings test the woodpile's rods now run from −5.5 to 5.8 µm
+(before: to 5.5 µm): with the shorter diffraction focus the outermost shifted rods, which hung
+0.2 µm beyond the rods below them, no longer joined (the plain time sum agrees) and the job fell
+apart into loose pieces; the timings are for a structure that stands.
 
-Measured on the build machine (node 22, one core), with the Gaussian beam of version 1.0 on the
-same machine in brackets:
+Measured on the build machine (node 22, one core), version 1.1 on the same machine in brackets:
 
 | what | time |
 | --- | --- |
-| `plan()` for 200 000 segments | 0.10 to 0.20 s (the same) |
-| a 120 × 120 × 60 field of a woodpile with 2.1 mm of straight path | 0.05 to 0.09 s, depending on the dose (0.10 to 0.23 s) |
-| the same in slices of 8 ms | longest slice 8.1 ms |
-| `develop()` on that field | 0.02 s |
-| a field of 1.1 mm of gently climbing curve in 0.3 µm pieces | 0.22 s (0.49 s) |
-| a field of 0.11 mm of steep helix (climbing at 56°), 61 × 61 × 461 | 0.013 s (0.026 s) |
+| `plan()` for 200 000 segments | 0.11 to 0.20 s (0.11 to 0.18 s) |
+| a 120 × 120 × 60 field of a woodpile with 2.15 mm of straight path | 0.09 s (0.07 to 0.08 s) |
+| the same in slices of 8 ms | longest slice 8.2 ms (8.1 ms) |
+| `develop()` on that field | 0.013 to 0.016 s (0.017 to 0.020 s) |
+| a field of 1.1 mm of a curve climbing at 1° (radius 5 µm, 0.3 µm pieces), 120 × 120 × 60 | 0.12 s (0.07 s) |
+| a field of 0.11 mm of steep helix (radius 0.5 µm, climbing at 56°, 0.3 µm pieces), 61 × 61 × 461 | 0.063 s (0.066 s) |
+| building the tables for one half angle (section 2.2) | 0.01 to 0.03 s, once |
 
-The curve and the helix are not the jobs the first version timed (those were not kept), so
-compare each number only with the one in its brackets.
-
-Curves cost about 0.2 ms per micrometre of path at this resolution, five to ten
-times more than straight level lines: every short piece adds to all cells within 1.5 beam radii
-of its ends, and a steep line is a row of single exposures. A page should therefore always call
-`addUntil` with a budget.
+The curve and the helix are not the jobs version 1.1 timed (those were not kept); both versions
+were timed here on the same jobs. The gentle curve is slower than in 1.1 because pieces of 0.3 µm
+are now written as rows of exposures at rest (section 4.5). Curves cost about 0.1 ms per
+micrometre of path at this resolution, more than straight level lines: every short piece adds to
+all cells within reach of its ends, and a climbing line is a row of single exposures. A page
+should therefore always call `addUntil` with a budget.
