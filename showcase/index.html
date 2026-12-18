@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Showcase · Direct laser writing</title>
+<meta name="description" content="Structures made by direct laser writing in the groups of Georg von Freymann (RPTU) and Martin Wegener (KIT), redrawn as 3D models from the dimensions their papers state. Each model can be turned, comes with its quotes and its citation, and opens as a print job in the print lab.">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/library.css">
+<link rel="stylesheet" href="../assets/showcase.css">
+</head>
+<body>
+<header class="site"><a class="home" href="../index.html">Direct <span>Laser</span> Writing</a></header>
+<main class="library show">
+  <h1>Showcase</h1>
+  <p class="lead">Structures that two groups have made by direct laser writing: Georg von Freymann's at RPTU Kaiserslautern-Landau and Martin Wegener's at KIT. Each one is redrawn here as a 3D model from the dimensions its paper states. Turn it, read what it is for, and open it as a print job.</p>
+
+  <!-- The numbers in this block are written again from the data by assets/showcase.js, so they stay true when the data changes. -->
+  <div class="lib-about">
+    <div>
+      <h2>What is in it</h2>
+      <p><b data-n="models">16</b> models from <b data-n="papers">15</b> papers: <b data-n="rptu">10</b> of structures from the von Freymann group and <b data-n="kit">6</b> from the Wegener group. Every model is a script in the teaching language of the <a href="../lab/index.html">print lab</a>, so you can change it and print it again. A card shows a flat drawing of the lines the script writes; the model you open is the same job in the 3D simulator.</p>
+    </div>
+    <div>
+      <h2>How a model is made</h2>
+      <p>From numbers. A reader took the dimensions of <b data-n="structures">102</b> structures from the full text of <b data-n="read">52</b> papers, each with the sentence it stands in (see <a href="../dashboard/index.html">Data</a>). A model uses these stated dimensions and, for the layout, the reader's description of the structure. Every other length, and every power, is marked <i>chosen for the picture</i>, on the card and in the script. Where a real structure is too large to simulate, the model shows a section and says so.</p>
+    </div>
+    <div>
+      <h2>What it is not</h2>
+      <p>These are redrawings, simulated by a teaching model. They are not photographs, not the authors' design files and not their recipes, and no figure of a paper is copied. Only <b data-n="models">16</b> of the <b data-n="structures">102</b> structures could be modelled honestly; <a href="#missing">the reasons for the rest</a> are at the end of the page. No person has compared the models with the papers yet. Found a mistake? Please <a href="https://github.com/AlaaPh/Weihnachten/issues">open an issue in the repository</a>.</p>
+    </div>
+  </div>
+
+  <noscript><p class="lib-note">The models are built by a script, so this page needs JavaScript. The scripts of the models are in the file <code>assets/showcase-data.js</code> of the repository.</p></noscript>
+  <p class="lib-note" id="show-missing" hidden>A data file did not load (<code>data/facts.js</code>, <code>data/papers.js</code> or <code>assets/showcase-data.js</code>), so there is nothing to show. Open the page from a complete copy of the site.</p>
+
+  <section class="show-browse" id="models" aria-labelledby="models-h">
+    <h2 id="models-h">The models</h2>
+    <div class="lib-bar show-bar" id="bar">
+      <div class="lib-bar-row">
+        <label class="lib-search">
+          <span class="lib-sr">Search the models</span>
+          <input type="search" id="q" placeholder="Search name, purpose, author, journal, year" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+        </label>
+      </div>
+      <div class="show-filters" id="filters" aria-label="Filters">
+        <fieldset><legend>Group</legend><div class="lib-chips" id="f-group"></div></fieldset>
+        <fieldset><legend>Kind of structure</legend><div class="lib-chips" id="f-kind"></div></fieldset>
+      </div>
+      <div class="lib-bar-row lib-bar-status">
+        <p class="lib-count" id="count" role="status" aria-live="polite"></p>
+        <button type="button" class="lib-link" id="reset" hidden>Reset search and filters</button>
+      </div>
+    </div>
+
+    <article class="show-detail" id="detail" hidden aria-labelledby="detail-h" tabindex="-1"></article>
+
+    <ol class="show-grid" id="grid"></ol>
+    <div class="lib-empty" id="empty" hidden>
+      <h3>No model fits.</h3>
+      <p>Try a shorter search word, or <button type="button" class="lib-link" id="reset2">reset the search and the filters</button>.</p>
+    </div>
+  </section>
+
+  <section class="show-why" id="missing" aria-labelledby="missing-h">
+    <h2 id="missing-h">Why the other structures have no model</h2>
+    <p class="lib-rule" id="missing-lead">A model is only shown when the dimensions a paper states fix its shape well enough. The structures below were read from the papers too, but are not redrawn.</p>
+    <div id="missing-list"></div>
+  </section>
+</main>
+<footer class="site"><span>Showcase · part of the direct laser writing course</span><span><a href="../index.html#course">Course overview</a><a href="https://github.com/AlaaPh/Weihnachten">Source</a></span></footer>
+
+<script src="../assets/common.js"></script>
+<script src="../data/papers.js"></script>
+<script src="../data/facts.js"></script>
+<script src="../assets/stage3d.js"></script>
+<script src="../assets/lab/gwl.js"></script>
+<script src="../assets/lab/sim.js"></script>
+<script src="../assets/lab/player.js"></script>
+<script src="../assets/showcase-data.js"></script>
+<script src="../assets/showcase.js"></script>
+</body>
+</html>

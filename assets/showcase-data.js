@@ -70,7 +70,7 @@
     sim: { objective: "63x-dill", resist: "ip-dip" },
     view: { azimuth: 28, elevation: 24 },
     alt: "Eight layers of parallel rods on glass. The rods of the first layer run along x, those of the second diagonally, those of the third along y, those of the fourth along the other diagonal; then the sequence repeats. Seen from above the layers form a star-shaped lattice.",
-    script: gwl("Chiral woodpile, after Vaidya et al., Phys. Rev. Lett. 125, 253902 (2020)", [
+    script: gwl("Chiral woodpile, after Vaidya et al. (2020), doi:10.1103/physrevlett.125.253902", [
       "GalvoScanMode",
       "ContinuousMode",
       "PowerScaling 1.0",
@@ -170,19 +170,19 @@
       ["Direction of the gratings and of each layer of rods", "gratings along x; rods along y next to the gratings, along x next to the slab", "the order of the top layers is in a quote, the rest is not in the text read"],
       ["How the slab and the gratings join the rods", "they touch, without overlap", "not stated"],
       ["Lines per rod and passes", "2 lines 300 nm apart, 2 passes in height; grating bars 3 lines", "fills the stated cross-sections with lines of the simulator"],
-      ["Power and speed", "53 % at 10 000 µm/s", "a line about 0.2 × 0.7 µm in the simulator"],
+      ["Power and speed", "48 % at 10 000 µm/s", "a line about 0.2 × 0.6 µm in the simulator"],
     ],
     section: "A section: 6 × 6 µm of about 1 mm².",
     setup: ["machine", "resist", "configuration", "substrate", "scanning", "speed", "power", "development"],
     sim: { objective: "63x-dill", resist: "ip-dip" },
     view: { azimuth: 32, elevation: 16 },
     alt: "A tower of seven parts on glass: three tall bars of the lower grating, a layer of six rods across them, a layer of six rods at right angles, a solid plate, again two crossed layers of rods, and three short bars of the upper grating on top.",
-    script: gwl("Slab between two woodpile layers, after Cerjan et al., Sci. Adv. 7, eabk1117 (2021)", [
+    script: gwl("Slab between two woodpile layers, after Cerjan et al. (2021), doi:10.1126/sciadv.abk1117", [
       "GalvoScanMode",
       "ContinuousMode",
       "PowerScaling 1.0",
       "InvertZAxis 1            % dip-in, as in the paper",
-      "LaserPower 53            % CHOSEN: a line about 0.2 x 0.7 µm in the simulator",
+      "LaserPower 48            % CHOSEN: a line about 0.2 x 0.6 µm in the simulator",
       "ScanSpeed 10000          % CHOSEN (the paper: 20 mm/s)",
       "",
       "var $a = 1               % STATED: lattice constant, µm",
@@ -193,7 +193,7 @@
       "var $botH = 4 * $a       % STATED: lower grating, height 4 a  (bar width 0.8 a: three lines)",
       "var $hi = $n * $a / 2",
       "var $lo = -$hi",
-      "var $line = 0.7          % height of one line in the simulator at this power, µm",
+      "var $line = 0.6          % height of one line in the simulator at this power, µm",
       "var $z = 0",
       "var $c = 0",
       "var $base = 0",
@@ -303,7 +303,7 @@
     sim: { objective: "63x", resist: "ip-dip" },
     view: { azimuth: 30, elevation: 20 },
     alt: "Four thin spiral wires stand upright on glass at the corners of a square. Each makes two turns. Going around the square, every spiral starts a quarter turn later than the one before.",
-    script: gwl("Four silver helices in a square cell, after Waller and von Freymann, Light: Adv. Manuf. 2, 8 (2021)", [
+    script: gwl("Four silver helices in a square cell, after Waller et al. (2021), doi:10.37188/lam.2021.008", [
       "PiezoScanMode            % the paper moved the sample with piezo stages",
       "ContinuousMode",
       "PowerScaling 1.0",
@@ -376,7 +376,7 @@
     sim: { objective: "63x", resist: "ip-dip" },
     view: { azimuth: 24, elevation: 18 },
     alt: "A straight bar lies on glass. At each end it curves upward in a quarter circle and ends pointing straight up, about six micrometres above the glass.",
-    script: gwl("Waveguide with out-of-plane couplers, after Landowski et al., APL Photonics 2, 106102 (2017)", [
+    script: gwl("Waveguide with out-of-plane couplers, after Landowski et al. (2017), doi:10.1063/1.4994806", [
       "GalvoScanMode",
       "ContinuousMode",
       "PowerScaling 1.0",
@@ -423,7 +423,7 @@
     paper: "W2609416912",
     structure: "Helical waveguide array on a honeycomb lattice (strong-modulation set)",
     kinds: ["waveguide"],
-    what: "Thin waveguides that all wind as helices along the direction in which the light travels, standing on a honeycomb lattice. For light this is a Floquet topological insulator; one straight waveguide at the edge is a defect that the edge mode has to pass.",
+    what: "Thin waveguides that all wind as helices along the direction in which the light travels, standing on a honeycomb lattice. For light this is a Floquet topological insulator; one waveguide at the edge is made different on purpose: a defect, here a straight one.",
     uses: [
       { dim: 0, has: "a = 1.40 µm, R = 0.89 µm, Z = 85 µm, r = 0.49 µm", as: "the distance of neighbours, the radius and the pitch of the helix, and the radius of a waveguide" },
       { dim: 1, has: "5.5Z", as: "the real height (467 µm), of which the model shows the first quarter pitch" },
@@ -433,7 +433,7 @@
       "One waveguide at the zigzag edge is replaced by a defect; a straight waveguide is one of the defects made.",
     ],
     chosen: [
-      ["Size of the model", "24 waveguides, 21.25 µm high (a quarter of one pitch)", "the real sample is 5.5 pitches high: 467 µm, about 500 times the diameter of a waveguide"],
+      ["Size of the model", "24 waveguides, 21.25 µm high (a quarter of one pitch)", "the real sample is 5.5 pitches high: 467 µm, about 480 times the diameter of a waveguide"],
       ["Meaning of a", "the distance between nearest neighbours", "with r = 0.49 µm the waveguides would overlap if a were the lattice constant of the honeycomb"],
       ["Which waveguide is the defect", "one in the first row", "a zigzag edge, as in the description"],
       ["Lines per waveguide", "7: one in the middle and 6 on a ring of 0.36 µm radius", "fills a core about 0.98 µm across with lines of the simulator"],
@@ -445,7 +445,7 @@
     sim: { objective: "63x-dill", resist: "ip-dip" },
     view: { azimuth: 18, elevation: 14 },
     alt: "Twenty-four thin posts stand close together on glass, arranged in hexagons. All lean and bend slightly the same way, as the start of a long spiral. One post in the first row is straight.",
-    script: gwl("Helical waveguides on a honeycomb lattice, after Jörg et al., New J. Phys. 19, 083003 (2017)", [
+    script: gwl("Helical waveguides on a honeycomb lattice, after Jörg et al. (2017), doi:10.1088/1367-2630/aa7c82", [
       "GalvoScanMode",
       "ContinuousMode",
       "PowerScaling 1.0",
@@ -511,7 +511,7 @@
     paper: "W4417326929",
     structure: "Box potential",
     kinds: ["relief"],
-    what: "A flat square plateau of polymer, less than half a micrometre high, printed on the mirror of an optical micro-cavity. Where the polymer is, the cavity is optically longer, so the photons of a Bose-Einstein condensate are held in a box with steep walls.",
+    what: "A flat square plateau of polymer, less than half a micrometre high, printed on the mirror of an optical micro-cavity. It holds the photon gas of a Bose-Einstein condensate of light sideways in a box with steep walls.",
     uses: [
       { dim: 0, has: "10 µm", as: "the edge length of the plateau" },
       { dim: 1, has: "about 475 nm", as: "not a parameter: the model writes one layer of lines; how high it comes out is the simulator's prediction" },
@@ -527,7 +527,7 @@
     sim: { objective: "63x-dill", resist: "ip-dip" },
     view: { azimuth: 30, elevation: 32 },
     alt: "A thin square plate, ten micrometres on a side, lies flat on the substrate. It is made of one layer of 101 parallel lines.",
-    script: gwl("Box potential, after Schulz et al., arXiv:2510.21444 (2025)", [
+    script: gwl("Box potential, after Schulz et al. (2025), doi:10.48550/arxiv.2510.21444", [
       "PiezoScanMode            % STATED: the substrate is moved by piezo actuators only",
       "ContinuousMode",
       "PowerScaling 1.0",
@@ -558,7 +558,7 @@
     paper: "W4417326929",
     structure: "Double-well pillar pair",
     kinds: ["relief"],
-    what: "Two flat round pillars side by side on the cavity mirror. Each holds one mode of light; the closer they stand, the more easily a photon tunnels from one to the other.",
+    what: "Two flat round pillars side by side on the cavity mirror. Each holds one mode of light; the distance between their centres sets how strongly the two are coupled.",
     uses: [
       { dim: 0, has: "0.6 µm", as: "the radius of a pillar" },
       { dim: 1, has: "1.2 µm", as: "the distance at which the pillars touch; the model stands a little further apart" },
@@ -574,7 +574,7 @@
     sim: { objective: "63x-dill", resist: "ip-dip" },
     view: { azimuth: 20, elevation: 34 },
     alt: "Two flat round discs, each 1.2 micrometres across, lie next to each other on the substrate with a narrow gap between them.",
-    script: gwl("Double-well pillar pair, after Schulz et al., arXiv:2510.21444 (2025)", [
+    script: gwl("Double-well pillar pair, after Schulz et al. (2025), doi:10.48550/arxiv.2510.21444", [
       "PiezoScanMode            % STATED: the substrate is moved by piezo actuators only",
       "ContinuousMode",
       "PowerScaling 1.0",
@@ -634,7 +634,7 @@
     sim: { objective: "63x", resist: "ip-s" },
     view: { azimuth: 32, elevation: 26 },
     alt: "A flat square slab, fifty micrometres on a side and one micrometre high. One half of its top is half a micrometre higher than the other, with a straight step across the middle.",
-    script: gwl("Block with a step, after Enns et al., Light: Adv. Manuf. (2026)", [
+    script: gwl("Block with a step, after Enns et al. (2026), doi:10.37188/lam.2026.128", [
       "GalvoScanMode            % STATED: galvo mirrors sideways, piezo along z",
       "ContinuousMode",
       "PowerScaling 1.0",
@@ -698,7 +698,7 @@
     sim: { objective: "25x", resist: "ip-s" },
     view: { azimuth: 0, elevation: 50 },
     alt: "A flat ring, 120 micrometres across and 10 micrometres wide, lies on the surface. At the bottom a piece of the ring is missing, so that it looks like the letter C turned by a quarter turn.",
-    script: gwl("Ring of the fibre-tip antenna, after Dix et al., Rev. Sci. Instrum. 93, 095104 (2022)", [
+    script: gwl("Ring of the fibre-tip antenna, after Dix et al. (2022), doi:10.1063/5.0100330", [
       "GalvoScanMode",
       "ContinuousMode",
       "PowerScaling 1.0",
@@ -756,8 +756,8 @@
     setup: ["machine", "objective", "resist", "scanning", "speed", "power", "development"],
     sim: { objective: "63x", resist: "ip-dip" },
     view: { azimuth: 30, elevation: 34 },
-    alt: "A flat round disc, ten micrometres across and about half a micrometre high, lies on glass. It is made of fifty parallel lines of different length.",
-    script: gwl("Nickel microdot, after Kühl et al., ACS Appl. Mater. Interfaces (2026)", [
+    alt: "A flat round disc, ten micrometres across and about half a micrometre high, lies on glass. It is made of 49 parallel lines of different length.",
+    script: gwl("Nickel microdot, after Kühl et al. (2026), doi:10.1021/acsami.6c06845", [
       "GalvoScanMode            % the paper scans with galvo mirrors",
       "ContinuousMode",
       "PowerScaling 1.0",
@@ -773,8 +773,8 @@
       "var $lo = 0",
       "var $hi = 0",
       "",
-      "for $i = 0 to 2 * $r / $hatch",
-      "  set $y = -$r + $i * $hatch",
+      "for $i = 0 to 2 * $r / $hatch - 1",
+      "  set $y = -$r + ($i + 0.5) * $hatch",
       "  set $hi = sqrt(abs($r * $r - $y * $y))",
       "  set $lo = -$hi",
       "  if $hi > 0.1",
@@ -793,7 +793,7 @@
     paper: "W2852331378",
     structure: "Woodpile",
     kinds: ["photonic-crystal", "test"],
-    what: "Twelve layers of parallel rods, each layer at right angles to the one below. The paper prints this standard test structure from a new resist that can later be removed again, to see whether fine 3D lattices keep their shape.",
+    what: "Twelve layers of parallel rods, each layer at right angles to the one below. The paper prints this standard test structure from one of its resists that can be removed again chemically, to judge the shrinkage and the quality of the layers.",
     uses: [
       { dim: 0, has: "12", as: "the number of layers, and the footprint of 20 × 20 µm in the same quote" },
       { dim: 1, has: "800 nm", as: "the distance between the rods of a layer" },
@@ -809,7 +809,7 @@
     sim: { objective: "63x", resist: "ip-dip" },
     view: { azimuth: 34, elevation: 26 },
     alt: "A square lattice of thin rods on glass, twenty micrometres on a side: twelve layers, the rods of each layer crossing those of the layer below at right angles.",
-    script: gwl("Woodpile of twelve layers, after Gräfe et al., Nat. Commun. 9, 2788 (2018)", [
+    script: gwl("Woodpile of twelve layers, after Gräfe et al. (2018), doi:10.1038/s41467-018-05234-0", [
       "GalvoScanMode",
       "ContinuousMode",
       "PowerScaling 1.0",
@@ -873,7 +873,7 @@
     sim: { objective: "63x", resist: "ip-dip" },
     view: { azimuth: 30, elevation: 14 },
     alt: "A flat round disc, twenty micrometres across, sits like a table top on a round stem half as wide. The rim of the disc hangs free above the glass.",
-    script: gwl("Microdisc resonator on a stem, after Schell et al., Sci. Rep. 3, 1577 (2013)", [
+    script: gwl("Microdisc resonator on a stem, after Schell et al. (2013), doi:10.1038/srep01577", [
       "PiezoScanMode            % STATED: a piezo stage moves the sample",
       "ContinuousMode",
       "PowerScaling 1.0",
@@ -949,7 +949,7 @@
     sim: { objective: "63x", resist: "ip-dip" },
     view: { azimuth: 30, elevation: 30 },
     alt: "Two flat square blocks lie side by side on glass. On top of the left one all lines run the same way; in the right one the lines of each layer cross those of the layer below.",
-    script: gwl("Two ways to hatch a cube, after Zvagelsky et al., Light: Adv. Manuf. 3, 39 (2022)", [
+    script: gwl("Two ways to hatch a cube, after Zvagelsky et al. (2022), doi:10.37188/lam.2022.039", [
       "GalvoScanMode",
       "ContinuousMode",
       "PowerScaling 1.0",
@@ -1001,7 +1001,7 @@
     paper: "W2495124490",
     structure: "Resist cube for background-fluorescence test",
     kinds: ["test"],
-    what: "A solid cube of hardened resist on glass, without any emitters in it. The paper measures how much the polymer itself glows, to be sure that single-photon emitters built into such polymer can still be told apart from the background.",
+    what: "A solid cube of hardened resist on glass, without any emitters in it. The paper uses it as a reference, to measure how much the hardened resist itself glows compared with the glass.",
     uses: [
       { dim: 0, has: "5 um", as: "the side length of the cube" },
     ],
@@ -1016,7 +1016,7 @@
     sim: { objective: "63x", resist: "ip-dip" },
     view: { azimuth: 34, elevation: 24 },
     alt: "A solid cube, five micrometres on a side, stands on glass.",
-    script: gwl("A 5 µm cube of resist, after Shi et al., Sci. Rep. 6, 31135 (2016)", [
+    script: gwl("A 5 µm cube of resist, after Shi et al. (2016), doi:10.1038/srep31135", [
       "GalvoScanMode",
       "ContinuousMode",
       "PowerScaling 1.0",
@@ -1072,7 +1072,7 @@
     sim: { objective: "63x", resist: "ip-dip" },
     view: { azimuth: 24, elevation: 30 },
     alt: "Thirteen thin straight lines lie side by side on glass, each eight micrometres long, 0.4 micrometres from the next. They do not touch.",
-    script: gwl("Line grating, after Müller et al., Chem. Mater. 31, 1966 (2019)", [
+    script: gwl("Line grating, after Müller et al. (2019), doi:10.1021/acs.chemmater.8b04696", [
       "GalvoScanMode",
       "ContinuousMode",
       "PowerScaling 1.0",
@@ -1122,7 +1122,7 @@
     sim: { objective: "63x-dill", resist: "ip-dip" },
     view: { azimuth: 62, elevation: 14 },
     alt: "A long thin ribbon, one hundred micrometres long, spans freely between two small blocks. At one block the ribbon stands on its narrow edge; along its length it turns slowly, and at the other block it lies flat.",
-    script: gwl("Twisted waveguide, after Schumann et al., Light Sci. Appl. 3, e175 (2014)", [
+    script: gwl("Twisted waveguide, after Schumann et al. (2014), doi:10.1038/lsa.2014.56", [
       "GalvoScanMode",
       "ContinuousMode",
       "PowerScaling 1.0",
