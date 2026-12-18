@@ -9,7 +9,13 @@ every simplification, in the order a physicist would check them. The tests are i
 **What it is.** A teaching simulation with a threshold model: the Gaussian focus of course module 3,
 widened far from the focal plane to the light cone of the objective; dose = power² × time for
 short exposures, with a floor below which nothing hardens however long the exposure; doses add;
-resist hardens where the sum reaches a threshold. **What it is not.** It is not
+resist hardens where the sum reaches a threshold. **A known limit, said at the start:** the floor
+holds for one isolated exposure only. Separate passes each add their own share of the dose they
+need, with no time between them and no recovery of the inhibitor, so two or more passes below the
+floor power that fall on the same place can harden together, although one longer exposure with the
+same light would not (two 1 ms points at 15 % harden in the model, one 2 ms point at 15 % does
+not). `plan()` warns when weak passes add up like this (section 10). How much a real resist forgets
+between passes is not in this repository (sections 5.2 and 6). **What it is not.** It is not
 Nanoscribe's software (NanoWrite, DeScribe), it has no access to their models, and it does not
 predict a real print: the powers at which things harden or burn are teaching values, and several
 real effects are left out (section 12). `PrintSim.disclaimer` holds one sentence that says so;
@@ -325,7 +331,22 @@ sum of all exposures at a point) delivers. The price of this choice:
   enough hardens below the floor power in this model. The block of section 13 hardens from 18.5 %,
   just above the floor of 18 %; with a finer hatching it would harden below it. A real resist
   that follows the floor law would not do that. The model has no time between passes (section 6),
-  so it cannot know how much inhibitor comes back between them.
+  so it cannot know how much inhibitor comes back between them. The model therefore depends on
+  how a job is programmed: one exposure of 2 ms at 15 % (IP-Dip, 63×) stays at ρ = 0.67, two
+  exposures of 1 ms at the same place reach 1.31 and harden. `plan()` adds a warning when
+  exposures below the threshold fall on the same place and add up to more than the threshold
+  dose (section 10); `inspect()` repeats it and, with a developed field, names the point exposures
+  that hardened only together. A consistent floor for any history (a local net dose) or a plain
+  P² · t mode without a floor are possible replacements; each changes what modules 3, 8, 10 and 13
+  show, so they are a decision for the course, not made here.
+
+**Playing a point exposure in time.** While a print is played (`addUntil(t)` part way through a
+point exposure of power P and time T), the share that has arrived after the time f·T is
+ρ(P, f·T) / ρ(P, T) of the whole, not the linear share f. So what is in at a moment depends only
+on the light up to that moment: a 60 % point sampled at 20 µs gives 2.83 × the threshold dose
+whether the exposure lasts 20 µs or 1 ms (before this, the 1 ms job gave 0.21). The shares add up
+to exactly ρ(P, T), so the end state is unchanged (test group "a point exposure played in time").
+Lines need no such correction: each part of a line is a short exposure of its own.
 
 **The constants.**
 
@@ -477,7 +498,8 @@ at the grid nodes, not averages over cells (test group 10).
   to the place of the focus (exactly, for a level line: the error functions of section 4.4 join).
   With a budget the call returns `done: false` after about that many milliseconds and continues
   at the next call. Adding in slices gives the same field as adding at once (differences of
-  10⁻⁵, test group 11). To go back in time: `f.reset()`, then `addUntil` again. Because a pass
+  10⁻⁵, test group 11). A point exposure arrives along its response in time, not linearly
+  (section 5.2). To go back in time: `f.reset()`, then `addUntil` again. Because a pass
   now reaches fewer layers, `addUntil` is about twice as fast as with the Gaussian beam
   (section 15).
 * **Resolution.** A line narrower than two cells is drawn badly and its volume is rough. The field
@@ -508,8 +530,8 @@ that in a real resist it would not (ratio below 1.12, which is module 3's "80 nm
 reference objective).
 
 **Shrinkage is a display parameter only.** `resist.shrink` (0.07) is a teaching value inside the
-range the course gives, 5 to 10 %, up to about 20 % for weakly exposed parts (module 12; LaFratta
-and Baldacchini 2017). `PrintSim.shrunkBox(box, fraction, substrateZ)` returns the box of a
+range of the course: module 12 reports about 10 % for IP-Dip from the papers collected for the
+course (Frenzel et al. 2021), and more for weakly exposed parts (Qu et al. 2017). `PrintSim.shrunkBox(box, fraction, substrateZ)` returns the box of a
 field, made smaller uniformly around the middle of its foot on the substrate; pass it to
 `stage.isosurface` as bounds to draw the developed part smaller. Nothing in the model depends on
 it, and it does not show what module 12 teaches about an anchored base (which cannot shrink, so
@@ -558,6 +580,7 @@ source line it concerns):
 | higher than the piezo travels | warning | z > 300 µm, unless a z-drive move occurred |
 | beyond the working distance | warning | oil immersion only: z > 190 µm |
 | barely above the threshold | note | ratio between 1 and 1.12 |
+| weak passes at the same place | warning | two or more exposures below the threshold whose ends (or point) fall in the same cell of w0/4 and whose ratios add up to at least 1: the model hardens them together, also below the floor power, because the floor holds for one isolated exposure only (section 5.2) |
 | very long point exposure | note | longer than 10 τ_floor (0.59 ms for IP-Dip): exposing longer changes almost nothing, the power sets the size (section 5.2). This replaces the note "above 50 × threshold" |
 | speed more than 10 × away from the reference speed | note | the threshold there comes from the law of section 5.2 with a teaching value in it; the note names it |
 | PiezoScanMode faster than 1000 µm/s | note | published piezo jobs use 100 to 450 µm/s (`data/gwl.json`) |
@@ -568,7 +591,8 @@ source line it concerns):
 title, text, line }]`. It also says what is good (all doses inside the window, with the size of a
 line; the structure stands on the substrate), counts loose parts and traces them to the source
 lines that wrote them (the exposures whose middle lies in a washed cell), names damaged polymer,
-and points out the proximity effect when lines that are too weak alone hardened together.
+and points out the proximity effect when lines that are too weak alone hardened together, and the
+same for point exposures ("Weak exposures that add up").
 
 ## 11. Presets, and where their numbers come from
 
@@ -580,18 +604,20 @@ for this simulation, not measured.
 | key | NA | immersion | n | field | working distance | origin |
 | --- | --- | --- | --- | --- | --- | --- |
 | `63x` | 1.4 | oil | 1.52 | 200 µm | 190 µm | NA, field and 190 µm: `data/gwl.json` (EPFL CMi; Bunea et al., Micro 1, 164 (2021)) and course module 9; n: the course's reference |
-| `63x-dill` | 1.4 | dip-in | 1.52 | 200 µm | 360 µm | 360 µm: `data/facts.json` (Schulz et al., arXiv:2510.21444) |
+| `63x-dill` | 1.4 | dip-in | 1.52 | 200 µm | 360 µm | 360 µm: `data/facts.json` (Schulz et al., arXiv:2510.21444, the working distance of their objective); that it is the distance from lens to focus in dip-in use is the course's reading |
 | `25x` | 0.8 | dip-in | 1.48 | 400 µm | 380 µm | NA and field: `data/gwl.json`; 380 µm and 1.48: not read at the source |
 
 `objective.n` is the index of the immersion medium (for dip-in: of the resist the objective is
 usually used with); the focus itself is computed with the index of the resist chosen (section 3).
-The working distance limits the height of a print in oil immersion only.
+The working distance limits the height of a print in oil immersion only. In dip-in writing other
+limits remain: the travel of the stage (the piezo moves 300 µm in z, `data/gwl.json`; beyond that the
+microscope z-drive and stitching), the supply of resist and the mechanical clearance.
 
 Where the four numbers stand that the first version took from a web search summary:
 
 | number | status |
 | --- | --- |
-| 360 µm, working distance of the 63× in dip-in use | in `data/facts.json`: Schulz et al., arXiv:2510.21444, section 2.4, "which in our case is 360 µm (Plan-Apochromat 63×/1.4 Oil DIC, Zeiss)" |
+| 360 µm, working distance of the 63× | in `data/facts.json`: Schulz et al., arXiv:2510.21444, section 2.4, "which in our case is 360 µm (Plan-Apochromat 63×/1.4 Oil DIC, Zeiss)". The quote does not say whether it is meant for dip-in or for immersion use (the paper uses both); the preset takes it as the distance in dip-in writing, which is our reading |
 | 1.52, index of IP-Dip | in `data/facts.json`: "IP-DIP by Nanoscribe GmbH, n = 1.52" (Sci. Rep. 5, 13129 (2015)) and "(IP-DIP, Nanoscribe GmbH) (n = 1.52)" (Phys. Rev. Lett. 125, 253902 (2020)). Neither quote names the wavelength |
 | 380 µm, working distance of the 25× | **not read at the source.** From a web search summary of the EPFL CMi equipment page on 17 December 2026; not in `data/gwl.json`, not in `data/facts.json` |
 | 1.48, index of IP-S | **not read at the source.** From the same search summary (EPFL CMi, Utah Nanofab); not in `data/gwl.json`, not in `data/facts.json` |
@@ -765,7 +791,7 @@ only the line standing on the substrate was left.
 
 ## 15. Tests and measured times
 
-`node tools/lab/test-sim.js` runs 15 groups with node's `assert` and prints one line each:
+`node tools/lab/test-sim.js` runs 16 groups with node's `assert` and prints one line each:
 module 3's voxel numbers to the last digit, and its formulas exact up to 25 × (voxel) and 11.2 ×
 (line) the threshold; the scaling rule and the sources of the presets; the closed form of the
 line against the plain time sum; the far field (a normalised Gaussian in every plane, the summed
@@ -774,7 +800,9 @@ reciprocity failure (the threshold power over four decades of speed, and the rea
 section 5.2 inside their windows); the dose field against the time sum for short, slanted,
 climbing and vertical lines, corners, curves and points; adding of doses and the merge spacing
 of two lines; development; the layout of the field; incremental adding; the timeline; the
-writing window and every finding; the report; the timings.
+writing window and every finding; the report; a point exposure played in time (the same field at
+20 µs whether the job ends then or at 1 ms, and the warning for weak passes that add up at one
+place); the timings.
 
 What changed in the tests with version 1.1: the reference focus written out in the test file has
 the far field, and its time sum divides the dose of every pass by the dose that pass needs. The

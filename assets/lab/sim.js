@@ -129,7 +129,7 @@
         na: "data/gwl.json, typical_values: 63x/1.40",
         n: "dip-in: the resist is the immersion medium; the number is that of IP-Dip (1.52: data/facts.json)",
         field: "data/gwl.json: 200 µm (EPFL CMi)",
-        workingDistance: "360 µm: data/facts.json (Schulz et al., arXiv:2510.21444, section 2.4: the working distance of their Plan-Apochromat 63×/1.4 Oil DIC used for dip-in writing). In dip-in writing it does not limit the height."
+        workingDistance: "360 µm: data/facts.json (Schulz et al., arXiv:2510.21444, section 2.4: the working distance they give for their Plan-Apochromat 63×/1.4 Oil DIC, Zeiss). The stored quote does not say whether it is meant for dip-in or for immersion use; taking it as the distance from lens to focus in dip-in writing is the course's reading. In dip-in writing the working distance does not limit the height; the travel of the stage (piezo 300 µm in z, data/gwl.json), the supply of resist and mechanical clearance still do."
       }
     },
     "25x": {
@@ -159,7 +159,7 @@
         floorPercent: "teaching value between two real values: a job hardens a marker voxel in IP-Dip at LaserPower 20 in 250 ms, so the floor is below 20 %; one group measured a threshold of 13.6 mW (20 % of 68 mW; 27 % of 50 mW) at 100 µm/s, where the model now gives 9.1 mW (both in data/gwl.json)",
         damagePercent: "teaching value: the damage limit of the gauge in course module 4 (85 %); published jobs print at up to 75 % at this speed (data/gwl.json)",
         damageExponent: "0: a teaching rule, the damage power does not depend on speed or exposure time. No data in this repository supports a dependence",
-        shrink: "teaching value inside the course's range of 5 to 10 % (module 12, LaFratta and Baldacchini 2017); display only",
+        shrink: "teaching value, a little below the about 10 % that course module 12 reports for IP-Dip from the papers collected for the course (Frenzel et al. 2021); display only",
         recipe: "data/gwl.json: EPFL CMi and Cornell CNF"
       }
     },
@@ -178,7 +178,7 @@
         floorPercent: "teaching value: the same share of the threshold power as for IP-Dip (about half). The only real value that bounds it: a job hardens a marker voxel in IP-S at LaserPower 40 in 500 ms (data/gwl.json), so the floor is below 40 %",
         damagePercent: "teaching value, set above 100 % because a published job prints IP-S at 100 % and 60000 µm/s (data/gwl.json, Christ et al. 2025)",
         damageExponent: "0: a teaching rule, the damage power does not depend on speed or exposure time. No data in this repository supports a dependence",
-        shrink: "teaching value inside the course's range of 5 to 10 % (module 12); display only",
+        shrink: "teaching value, the same as for IP-Dip; course module 12 reports about 10 % for IP-Dip and more for weakly exposed parts; display only",
         recipe: "data/gwl.json: EPFL CMi and Cornell CNF"
       }
     }
@@ -379,7 +379,10 @@
 
   /* ------------------------------------------------------------------------------- plan --- */
 
-  var OPS = 12;   // packed exposure: ax ay az bx by bz t0 t1 qraw kind over ratio
+  // packed exposure: ax ay az bx by bz t0 t1 qraw kind over ratio mw sec
+  // (mw, sec: the power and the duration of a point exposure, so that playing it follows the
+  // response of the resist in time; 0 for a line)
+  var OPS = 14;
   var GAUSS2 = 0.5 / Math.sqrt(3);   // the two points of Gauss's rule, as a fraction of a step from its middle
   var KIND_LINE = 0, KIND_DOT = 1;
 
@@ -444,6 +447,21 @@
     var fieldR2 = obj.field ? obj.field * obj.field / 4 : Infinity, range = mach.piezoRange;
     var wd = obj.immersion === "oil" && obj.workingDistance ? obj.workingDistance : Infinity;
     var vRef = res.referenceSpeed;
+    // exposures below the threshold, gathered by the place they hit: separate passes at one place add
+    // up in this model (MODEL.md, section 5), so weak passes can harden together there
+    var spots = {}, spotQ = 0.25 * w0;
+    function spotKey(a, b) {
+      var A = Math.round(a[0] / spotQ) + "," + Math.round(a[1] / spotQ) + "," + Math.round(a[2] / spotQ);
+      if (!b) return A;
+      var B = Math.round(b[0] / spotQ) + "," + Math.round(b[1] / spotQ) + "," + Math.round(b[2] / spotQ);
+      return A < B ? A + ";" + B : B + ";" + A;                      // the same line written either way
+    }
+    function addSpot(key, ratio, power, line) {
+      var sp = spots[key];
+      if (!sp) sp = spots[key] = { n: 0, sum: 0, first: ratio, power: power, lines: [] };
+      sp.n++; sp.sum += ratio;
+      if (line != null && sp.lines.length < 4 && sp.lines.indexOf(line) < 0) sp.lines.push(line);
+    }
     var lastTau = -1, lastLimit = Infinity;
     function limitMw(tau) {
       if (tau !== lastTau) { lastTau = tau; lastLimit = M.damageMw(tau); }
@@ -517,7 +535,10 @@
               }
               var isOver = P > limit, zlo = saz < sbz ? saz : sbz, zhi = saz < sbz ? sbz : saz;
               if (isOver) { state = "over"; nOver++; over.add(line, { power: P / refMw * 100, limit: limit / refMw * 100, speed: v }); }
-              else if (ratio < 1) { state = "under"; nUnder++; under.add(line, { ratio: ratio, power: P / refMw * 100, speed: v, slope: gg, tau: tau }); }
+              else if (ratio < 1) {
+                state = "under"; nUnder++; under.add(line, { ratio: ratio, power: P / refMw * 100, speed: v, slope: gg, tau: tau });
+                addSpot(spotKey([sax, say, saz], [sbx, sby, sbz]), ratio, P / refMw * 100, line);
+              }
               else { state = "ok"; nOk++; if (ratio < 1.12) weak.add(line, ratio); }
               if (ratio >= 1) {
                 if (zlo - height / 2 < lowest) { lowest = zlo - height / 2; lowestLine = line; }
@@ -534,6 +555,7 @@
               var k = nOps * OPS;
               ops[k] = sax; ops[k + 1] = say; ops[k + 2] = saz; ops[k + 3] = sbx; ops[k + 4] = sby; ops[k + 5] = sbz;
               ops[k + 6] = t; ops[k + 7] = t + segT; ops[k + 8] = qraw; ops[k + 9] = KIND_LINE; ops[k + 10] = isOver ? 1 : 0; ops[k + 11] = ratio;
+              ops[k + 12] = 0; ops[k + 13] = 0;
               nOps++;
               t += segT; length += L * (f1 - f0);
             }
@@ -554,7 +576,10 @@
         if (dRatio > 1) { dw = w0 * Math.sqrt(Math.log(dRatio)); dl = 2 * op.reach(Math.sqrt(dRatio)); }
         var dOver = sec > 0 && dP > limitMw(sec);
         if (dOver) { dState = "over"; nOver++; over.add(line, { power: dP / refMw * 100, limit: limitMw(sec) / refMw * 100, ms: ms }); }
-        else if (dRatio < 1) { dState = "under"; nUnder++; under.add(line, { ratio: dRatio, power: dP / refMw * 100, ms: ms, tau: sec }); }
+        else if (dRatio < 1) {
+          dState = "under"; nUnder++; under.add(line, { ratio: dRatio, power: dP / refMw * 100, ms: ms, tau: sec });
+          if (dRatio > 0) addSpot(spotKey([px, py, pz]), dRatio, dP / refMw * 100, line);
+        }
         else { dState = "ok"; nOk++; if (dRatio < 1.12) weak.add(line, dRatio); }
         if (sec > 10 * floorTime) longDot.add(line, ms);
         if (dRatio >= 1) {
@@ -571,6 +596,7 @@
         var kd = nOps * OPS;
         ops[kd] = px; ops[kd + 1] = py; ops[kd + 2] = pz; ops[kd + 3] = px; ops[kd + 4] = py; ops[kd + 5] = pz;
         ops[kd + 6] = t; ops[kd + 7] = t + sec; ops[kd + 8] = dRatio; ops[kd + 9] = KIND_DOT; ops[kd + 10] = dOver ? 1 : 0; ops[kd + 11] = dRatio;
+        ops[kd + 12] = dP; ops[kd + 13] = sec;
         nOps++;
         if (sec > 0) { timeline.push({ t0: t, t1: t + sec, kind: "write", event: ei, line: line }); writeTime += sec; }
         t += sec;
@@ -623,8 +649,9 @@
     if (noSpeed.n) find("error", noSpeed, plural(noSpeed.n, "path") + " without a scan speed" + where(noSpeed) + ": they cannot be written.", "Set ScanSpeed before the first Write.");
     if (over.n) {
       var of = over.first;
-      find("error", over, plural(over.n, "exposure") + " above the damage limit" + where(over) + ": " + fmt(of.power) + " % where the resist boils above about " +
-        fmt(of.limit) + " %" + (of.speed ? " at " + fmt(of.speed, 0) + " µm/s" : " for an exposure of " + fmt(of.ms) + " ms") + ". Bubbles and micro-explosions would destroy the structure there.",
+      find("error", over, plural(over.n, "exposure") + " above the damage limit of the model" + where(over) + ": " + fmt(of.power) + " % where the model counts the resist as damaged above about " +
+        fmt(of.limit) + " %" + (of.speed ? " at " + fmt(of.speed, 0) + " µm/s" : " for an exposure of " + fmt(of.ms) + " ms") + ". That limit is a teaching value, not a measurement: a real resist boils at some power, " +
+        "with bubbles and micro-explosions that destroy the structure, but at which power depends on the resist, the machine and the speed.",
         "Lower LaserPower to about " + fmt(of.limit * 0.9, 0) + " %, a tenth below that limit of " + fmt(of.limit) + " %, to stay clear of it. To keep the dose, " + (of.speed ? "write more slowly: the dose goes with power² ÷ speed." : "expose longer: the dose goes with power² × time."));
     }
     if (under.n) {
@@ -644,6 +671,21 @@
         (dense ? "; it hardens only where neighbours add enough dose (here the lines are close: the developed view shows whether they harden together)." :
           all ? "." : "; it hardens only where neighbours add enough dose."), need);
     }
+    // weak passes that fall on one place and add up to more than the threshold dose there
+    var together = new Tally(), worst = null, nTogether = 0;
+    for (key in spots) {
+      var sp = spots[key];
+      if (sp.n < 2 || sp.sum < 1) continue;
+      nTogether += sp.n;
+      for (i = 0; i < sp.lines.length; i++) together.add(sp.lines[i]);
+      if (!worst || sp.sum > worst.sum) worst = sp;
+    }
+    together.n = nTogether;                                // where() reads the number of exposures
+    if (worst) find("warning", together, plural(together.n, "exposure") + " below the threshold fall on the same place" + where(together) + ". Each alone gets too little dose (the first " +
+      fmt(worst.first) + " × the threshold dose), but in this model separate passes simply add up: together they get about " + fmt(worst.sum) + " × and harden there" +
+      (worst.power < floorPc ? ", although their power (" + fmt(worst.power) + " %) is below the floor of about " + fmt(floorPc) + " %, where one exposure never hardens however long it lasts" : "") +
+      ". The floor of the model holds for one isolated exposure only; whether a real resist adds separate passes like this is not in the model (MODEL.md, section 5).",
+      "To harden a spot, give it one exposure above the threshold rather than counting on repeated weak passes.");
     if (glass.n && glass.n === nExp) find("warning", glass, "Everything is written below the interface, inside the glass" + where(glass) + ": there is no resist there, nothing hardens.",
       "z = 0 is the surface of the substrate; z grows into the resist. Start the first layer at z = 0, or a little below it so that it is anchored.");
     else if (glass.n) find("note", glass, plural(glass.n, "exposure") + where(glass) + " lie" + (glass.n === 1 ? "s" : "") + " entirely below the interface, inside the glass: nothing hardens there. " +
@@ -713,6 +755,8 @@
       if (list[i][1]) {
         ops[k] = ops[k + 3] = s.at[0]; ops[k + 1] = ops[k + 4] = s.at[1]; ops[k + 2] = ops[k + 5] = s.at[2];
         ops[k + 8] = s.ratio; ops[k + 9] = KIND_DOT;
+        ops[k + 12] = num(s.power, 0) / 100 * M.referencePowerMw;
+        ops[k + 13] = s.exposure > 0 ? s.exposure / 1000 : Math.max(0, num(s.t1, 0) - num(s.t0, 0));
       } else {
         var dx = s.b[0] - s.a[0], dy = s.b[1] - s.a[1], dz = s.b[2] - s.a[2], L = Math.sqrt(dx * dx + dy * dy + dz * dz);
         ops[k] = s.a[0]; ops[k + 1] = s.a[1]; ops[k + 2] = s.a[2]; ops[k + 3] = s.b[0]; ops[k + 4] = s.b[1]; ops[k + 5] = s.b[2];
@@ -841,10 +885,21 @@
       }
     }
 
+    // The share of a point exposure that has arrived after the fraction f of its time. The dose
+    // ratio of a resting exposure is not linear in time (MODEL.md, section 5: the dose it needs
+    // grows with its time), so the share follows ratioAt(P, f T) / ratioAt(P, T): what is in at a
+    // moment depends only on the light up to that moment, not on how long the exposure will last.
+    // The shares add up to exactly 1, so the end state does not change.
+    function dotShare(k, f) {
+      if (f <= 0) return 0;
+      if (f >= 1) return 1;
+      var P = ops[k + 12], T = ops[k + 13], whole = P > 0 && T > 0 ? M.ratioAt(P, T) : 0;
+      return whole > 0 ? M.ratioAt(P, f * T) / whole : f;
+    }
     // the part [f0, f1] of exposure number n
     function addPart(n, f0, f1) {
       var k = n * OPS, q = ops[k + 8];
-      if (ops[k + 9] === KIND_DOT) { stampDot(ops[k], ops[k + 1], ops[k + 2], q * (f1 - f0), q, false); return; }
+      if (ops[k + 9] === KIND_DOT) { stampDot(ops[k], ops[k + 1], ops[k + 2], q * (dotShare(k, f1) - dotShare(k, f0)), q, false); return; }
       var ax = ops[k], ay = ops[k + 1], az = ops[k + 2], ddx = ops[k + 3] - ax, ddy = ops[k + 4] - ay, ddz = ops[k + 5] - az;
       var Lh = Math.sqrt(ddx * ddx + ddy * ddy), L = Math.sqrt(Lh * Lh + ddz * ddz);
       if (!(L > 0)) return;
@@ -1048,7 +1103,7 @@
   /* ---------------------------------------------------------------------------- inspect --- */
 
   var TITLES = [
-    [/damage limit/, "Over-exposed"], [/below the threshold/, "Below the threshold"], [/Everything is written below/, "Written into the glass"], [/inside the glass/, "First layers in the glass"],
+    [/fall on the same place/, "Weak passes that add up"], [/damage limit/, "Over-exposed"], [/below the threshold/, "Below the threshold"], [/Everything is written below/, "Written into the glass"], [/inside the glass/, "First layers in the glass"],
     [/does not touch the substrate/, "Not anchored"], [/writing field/, "Outside the writing field"], [/piezo stage/, "Outside the piezo range"],
     [/piezo can travel/, "Too tall for the piezo"], [/working distance/, "Beyond the working distance"], [/barely above/, "Fragile lines"],
     [/exposing longer changes almost nothing/, "Very long point exposures"], [/ten times away/, "Far from the calibrated speed"], [/PiezoScanMode/, "Fast for the piezo"],
@@ -1113,7 +1168,8 @@
         if (s.washedParts > 0) add("warning", "Loose parts", plural(s.washedParts, "part") + " (" + fmt(s.washedVolume) + " µm³) hardened without any connection to the substrate. " +
           (s.washedParts === 1 ? "It is" : "They are") + " washed away in the developer." + looseText.replace("They were", s.washedParts === 1 ? "It was" : "They were"), loose.length ? loose[0] : null);
       }
-      if (s.overVolume > 0) add("error", "Damaged polymer", fmt(s.overVolume) + " µm³ were hardened by over-exposed passes: in a real print that polymer is rough, full of bubbles or torn apart.", null);
+      if (s.overVolume > 0) add("error", "Damaged polymer", fmt(s.overVolume) + " µm³ were hardened by passes above the damage limit of the model (a teaching value, not a measurement). " +
+        "Polymer written above the real damage power of a resist is rough, full of bubbles or torn apart; where that power lies depends on the resist, the machine and the speed.", null);
       // lines that are too weak alone but stand inside hardened polymer: the proximity effect at work
       if (c.under && f && s.keptVolume > 0) {
         var saved = 0, tried = 0, firstLine = null, segs = job.segments, step = Math.max(1, (segs.length / 20000) | 0);
@@ -1125,8 +1181,19 @@
           tried++;
           if (developed.kept[at] > 0) { saved++; if (firstLine === null) firstLine = g.line; }
         }
+        var dSaved = 0, dTried = 0, dFirst = null;
+        for (i = 0; i < job.dots.length; i++) {
+          var dd = job.dots[i];
+          if (dd.state !== "under") continue;
+          var dAt = f.indexAt(dd.at[0], dd.at[1], dd.at[2]);
+          if (dAt < 0) continue;
+          dTried++;
+          if (developed.kept[dAt] > 0) { dSaved++; if (dFirst === null) dFirst = dd.line; }
+        }
         if (saved > 0) add("note", "Proximity effect", (tried === saved ? "The lines that are below the threshold on their own" : "About " + Math.round(100 * saved / tried) + " % of the lines that are below the threshold on their own") +
           " hardened all the same: their neighbours added the missing dose. A dense pattern needs less power than a single line.", firstLine);
+        if (dSaved > 0) add("note", "Weak exposures that add up", (dTried === dSaved ? "The point exposures that are below the threshold on their own" : plural(dSaved, "point exposure") + " of the " + dTried + " below the threshold on their own") +
+          " hardened all the same: other passes at or near the same place added the missing dose. The model simply adds separate passes; its floor holds for one isolated exposure only (MODEL.md, section 5).", dFirst);
       }
       if (f && f.resolved === false) add("note", "Coarse 3D view", "The finest line (" + fmtLen(f.finestLine) + ") is narrower than two cells of the simulated volume (" + fmtLen(Math.max(f.cell[0], f.cell[1])) +
         " each): the 3D view and the volumes are rough. Simulate a smaller region to see single lines properly.", null);

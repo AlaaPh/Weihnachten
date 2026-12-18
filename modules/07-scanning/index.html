@@ -201,7 +201,7 @@
     const G = MODES.galvo, P = MODES.piezo, sg = jobs.galvo.job.segments[0], sp = jobs.piezo.job.segments[0];
     const optical = (P.power * P.power / P.speed) / (G.power * G.power / G.speed);        // power² × time, time ∝ 1 / speed
     let text = " The piezo job uses " + P.power + "\u00a0% laser power instead of " + G.power + "\u00a0%: its focus stays " +
-      Math.round(G.speed / P.speed) + " times longer on every spot. Both powers are chosen to suit the model resist of the simulator, with its teaching values; they are not a recipe for a real machine (module 4).";
+      Math.round(G.speed / P.speed) + " times longer on every spot. Both powers suit the model resist of the simulator, whose limits are teaching values: they are not a recipe for a real machine (module 4).";
     const el = $("fine-power");
     el.dataset.optical = optical;
     el.dataset.galvo = sg ? sg.ratio : "";

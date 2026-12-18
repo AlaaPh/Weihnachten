@@ -24,7 +24,7 @@
     <canvas id="scene" style="height:440px"></canvas>
     <div class="controls">
       <button data-play>Pause</button>
-      <label>Stage error <input id="err" type="range" min="0" max="3" step="0.1" value="1.5">
+      <label>Shift between blocks <input id="err" type="range" min="0" max="3" step="0.1" value="1.5">
         <span id="err-val">1.5&nbsp;&micro;m</span></label>
       <label>Overlap <input id="ov" type="range" min="0" max="6" step="0.5" value="1">
         <span id="ov-val">1.0&nbsp;&micro;m</span></label>
@@ -37,9 +37,10 @@
       <span>Overlap: <b id="r-ov">–</b></span>
       <span>Gap with no material: <b id="r-gap">–</b></span>
       <span>Borders with a gap: <b id="r-open">–</b></span>
+      <span>Design lines outside every field: <b id="r-cover">–</b></span>
       <span id="r-result"></span>
     </p>
-    <p class="fineprint">To scale, the stage error included: on the whole pattern a micrometre is hard to see, so use the close-up. Each bar is drawn 1.5 µm wide and high and stands for many passes of the focus. The picture stays with the sample: in the machine the scan field stays under the objective and the stage moves the sample. In which direction each block misses is chosen for the picture; the slider sets how far the two blocks at the worst border are pulled apart.</p>
+    <p class="fineprint">To scale, the stage error included: on the whole pattern a micrometre is hard to see, so use the close-up. Each bar is drawn 1.5 µm wide and high and stands for many passes of the focus. The picture stays with the sample: in the machine the scan field stays under the objective and the stage moves the sample. In which direction each block misses is chosen for the picture; the slider sets how far the two blocks at the worst border are pulled apart, relative to each other. The tilt of the borders, 12°, and the ring of the design are chosen for the picture.</p>
   </div>
 
   <h2>How it works</h2>
@@ -47,8 +48,17 @@
     The focus can only be steered over a limited area: the galvo scan field or the piezo range
     covers tens to a few hundred micrometres. Larger designs are cut into blocks, written one
     after another, with a move of the motorised stage between them. And no stage moves
-    perfectly: after each step the sample sits about a micrometre off target (a typical
-    repeatability is ±1.5&nbsp;µm), in a different direction every time.
+    perfectly: after each move the sample lands a little off target, in a different direction
+    every time. The manual of one alignment system gives the stage repeatability as better than
+    1.5&nbsp;&micro;m: an upper bound for that machine, not a typical value for all.
+  </p>
+  <p>
+    Two kinds of error are easy to mix up. The <i>absolute</i> error is how far one block lands
+    from where it should be. The <i>relative</i> error is how far two neighbouring blocks are
+    shifted against each other, and only that one shows at a border: if both blocks miss by the
+    same amount in the same direction, they still meet exactly; if they miss in opposite
+    directions, the shift can be up to twice the error of one move. Slow drift, for example from
+    temperature, adds a part that grows during the job instead of jumping at each move.
   </p>
   <p>
     The error shows up where one block meets the next: a line continued into the next block
@@ -60,11 +70,13 @@
     The fixes come in the slicing step. <i>Overlap</i> the blocks by a few micrometres: while the
     error stays smaller than the overlap, the second pass lands on written material — no gap, and
     the step hides inside a line wider than the error. <i>Tilt</i> the block borders, so no single
-    straight seam crosses the part. Where that is not enough, the machine finds alignment marks, or the block written before, with its camera and corrects the offset before each block; that brings the error down to about 100&nbsp;nm.
+    straight seam crosses the part. Where that is not enough, the machine finds alignment marks, or the block written before, with its camera and corrects the offset before each block; how much error is left then depends on the machine, the marks and how well the camera finds them.
   </p>
   <p>
-    In the picture: a 120&nbsp;&micro;m pattern in four 60&nbsp;&micro;m fields, written in
-    serpentine order. The square frame is the scan field; with a stage error it lands misaligned.
+    In the picture: a 100&nbsp;&micro;m pattern in four 60&nbsp;&micro;m fields, written in
+    serpentine order. The fields together are larger than the design, so that even with tilted
+    borders every corner of the design lies inside a field. The square frame is the scan field;
+    with a stage error it lands misaligned.
     In the overlap the bars are written twice, and there the step between two blocks shows.
     Everything is drawn to scale, the error included: the close-up shows the worst border.
   </p>
@@ -73,25 +85,29 @@
   <ul class="keypoints">
     <li>Scan field and piezo range are limited; large structures are split into blocks, and the
       stage moves between them.</li>
-    <li>Every move of the motorised stage is off by about a micrometre: at block borders that becomes steps, gaps and one long weak seam.</li>
+    <li>Every move of the motorised stage lands a little off target (one manual: better than 1.5&nbsp;µm). At a border what counts is the shift of the two blocks against each other: it makes steps, gaps and one long weak seam.</li>
     <li>Overlap each border by more than the error: no gap, and the step hides in the line
       width.</li>
     <li>Tilted block borders break the straight seam into small staggered steps.</li>
-    <li>Alignment marks, found again before each block, correct what is left.</li>
+    <li>The fields must cover the whole design, tilted borders included.</li>
+    <li>Alignment marks, found again before each block, correct most of what is left; how much depends on the machine.</li>
   </ul>
 </main>
 <footer class="site">Task T15 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
 <script src="../../assets/common.js"></script>
 <script src="../../assets/stage3d.js"></script>
 <script>
-// A 120 µm pattern written in four 60 µm scan fields, with a move of the stage between them.
+// A 100 µm pattern written in four 60 µm scan fields, with a move of the stage between them.
 // Every block after a move lands a little off target; overlap and tilted borders are the fixes.
 // A print job cannot show this (the simulator of the print lab has a perfect stage), so the scene
 // is made by hand on the 3D stage. Lengths in micrometres, to scale, the error included.
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const SIZE = 120, BLOCK = 60;             // the design and one scan field (the text of the page)
+  // the design and one scan field (the text of the page). The design is small enough that the four fields, turned by
+  // the tilt, still cover it: SIZE / 2 * (cos + sin of the tilt) = 59.3 µm < BLOCK. coverage() checks this live.
+  const SIZE = 100, BLOCK = 60;
+  const RING = 36;                          // the radius of the ring of the design: chosen for the picture
   const BAR = 1.5;                          // width and height of a drawn bar: chosen for the picture
   const TILT = 12 * Math.PI / 180;          // the angle of tilted borders: chosen for the picture
   const WRITE = 2.2, MOVE = 0.7, HOLD = 3.4, STEP = WRITE + MOVE, END = 4 * STEP, CYCLE = END + HOLD;
@@ -112,14 +128,17 @@
     // across each border: how far the two blocks were pulled apart (negative: pushed together), minus the overlap
     const gaps = BORDERS.map(function (b) { return ((MISS[b[1]][0] - MISS[b[0]][0]) * b[2][0] + (MISS[b[1]][1] - MISS[b[0]][1]) * b[2][1]) * err - ov; });
     const worst = Math.max.apply(null, gaps);
-    return { err: err, ov: ov, tilt: tilt, tilted: tiltIn.checked, gaps: gaps, gap: Math.max(0, worst), spare: Math.max(0, -worst), open: gaps.filter(function (g) { return g > 1e-9; }).length };
+    const st = { err: err, ov: ov, tilt: tilt, tilted: tiltIn.checked, gaps: gaps, gap: Math.max(0, worst), spare: Math.max(0, -worst), open: gaps.filter(function (g) { return g > 1e-9; }).length };
+    st.uncovered = coverage(st);
+    return st;
   }
   function verdict(st) {
     let text;
-    if (st.err === 0) text = "No stage error: the borders cannot be seen, with or without overlap.";
+    if (st.err === 0) text = "No shift between the blocks: the borders cannot be seen, with or without overlap.";
     else if (st.gap > 1e-9) text = "The error is larger than the overlap: a gap of " + um(st.gap) + " with no material stays open at the worst border.";
     else text = "The overlap is at least as large as the error: no gap. At the borders the bars are written twice, and the step between the blocks lies inside that doubled material.";
     if (st.err > 0) text += st.tilted ? " The tilted borders cross every bar at another place." : " The straight borders run along the bars: one long seam.";
+    if (st.uncovered > 1e-6) text += " But " + um(st.uncovered) + " of the design's lines lie outside every field and are not written at all.";
     return text;
   }
 
@@ -127,8 +146,8 @@
   const turn = (p, a) => [p[0] * Math.cos(a) - p[1] * Math.sin(a), p[0] * Math.sin(a) + p[1] * Math.cos(a)];
   function landing(b, st) { return turn([MISS[b][0] * st.err, MISS[b][1] * st.err], st.tilt); }
   function centre(b, st) { return turn([CENTER[b][0] * BLOCK / 2, CENTER[b][1] * BLOCK / 2], st.tilt); }
-  // the part of the segment p → q that lies in the block's region (a square of BLOCK + overlap), or null
-  function clip(p, q, b, st) {
+  // the part of the segment p → q that lies in the block's region (a square of BLOCK + overlap), as [t0, t1], or null
+  function span(p, q, b, st) {
     const half = (BLOCK + st.ov) / 2, c = [CENTER[b][0] * BLOCK / 2, CENTER[b][1] * BLOCK / 2];
     const a = turn(p, -st.tilt), z = turn(q, -st.tilt);
     let t0 = 0, t1 = 1;
@@ -140,6 +159,13 @@
       t0 = Math.max(t0, u0); t1 = Math.min(t1, u1);
       if (t0 >= t1) return null;
     }
+    return [t0, t1];
+  }
+  // the same part as two points, ready to draw
+  function clip(p, q, b, st) {
+    const s = span(p, q, b, st);
+    if (!s) return null;
+    let t0 = s[0], t1 = s[1];
     // a drawn bar ends in a round cap of half its width: where the border cuts it, the bar is drawn
     // shorter by that much, so that the material ends at the border and a small gap stays visible
     const cap = BAR / 2 / Math.hypot(q[0] - p[0], q[1] - p[1]);
@@ -148,13 +174,32 @@
     if (t0 >= t1) return null;
     return [[p[0] + (q[0] - p[0]) * t0, p[1] + (q[1] - p[1]) * t0], [p[0] + (q[0] - p[0]) * t1, p[1] + (q[1] - p[1]) * t1]];
   }
-  // the design: bars 8 µm apart, one bar across them, one ring. Lines that have to cross the borders.
+  // the design: bars 8 µm apart (none on a border), one bar across them, one ring. Lines that have to cross the borders.
   const DESIGN = [];
-  for (let x = -SIZE / 2 + 4; x < SIZE / 2; x += 8) DESIGN.push([[x, -SIZE / 2], [x, SIZE / 2]]);
+  for (let x = -SIZE / 2 + 6; x < SIZE / 2; x += 8) DESIGN.push([[x, -SIZE / 2], [x, SIZE / 2]]);
   DESIGN.push([[-SIZE / 2, 0], [SIZE / 2, 0]]);
   for (let i = 0; i < 120; i++) {
     const u = i / 120 * 2 * Math.PI, v = (i + 1) / 120 * 2 * Math.PI;
-    DESIGN.push([[44 * Math.cos(u), 44 * Math.sin(u)], [44 * Math.cos(v), 44 * Math.sin(v)]]);
+    DESIGN.push([[RING * Math.cos(u), RING * Math.sin(u)], [RING * Math.cos(v), RING * Math.sin(v)]]);
+  }
+  // How much of the design's lines (in µm) no field reaches: for every segment the union of the parts the four
+  // blocks write, before the drawn caps are taken off. Zero for this layout; it would show any cut a change makes.
+  function coverage(st) {
+    let missing = 0;
+    DESIGN.forEach(function (seg) {
+      const parts = [];
+      for (let b = 0; b < 4; b++) { const s = span(seg[0], seg[1], b, st); if (s) parts.push(s); }
+      parts.sort(function (a, b) { return a[0] - b[0]; });
+      let covered = 0, from = 0, to = 0, open = false;
+      parts.forEach(function (s) {
+        if (open && s[0] <= to) { to = Math.max(to, s[1]); return; }
+        if (open) covered += to - from;
+        from = s[0]; to = s[1]; open = true;
+      });
+      if (open) covered += to - from;
+      missing += (1 - covered) * Math.hypot(seg[1][0] - seg[0][0], seg[1][1] - seg[0][1]);
+    });
+    return missing;
   }
 
   let stage = null, kit = null, first = [0, 0, 0, 0, 0], view = "whole";
@@ -175,7 +220,7 @@
     return st;
   }
   // the worst border, where the ring crosses it: the place of the close-up
-  function closeUp(st) { const p = turn([0, -44], st.tilt); return [p[0], p[1], 0]; }
+  function closeUp(st) { const p = turn([0, -RING], st.tilt); return [p[0], p[1], 0]; }
   function look(jump) {
     if (!stage) return;
     const st = state();
@@ -193,11 +238,12 @@
     $("r-ov").textContent = um(st.ov);
     $("r-gap").textContent = st.gap > 1e-9 ? um(st.gap) : "none";
     $("r-open").textContent = st.open + " of " + BORDERS.length;
+    $("r-cover").textContent = st.uncovered > 1e-6 ? um(st.uncovered) : "none";
     const result = $("r-result");
-    result.textContent = verdict(st); result.dataset.gap = st.gap.toFixed(3); result.dataset.open = st.open;
+    result.textContent = verdict(st); result.dataset.gap = st.gap.toFixed(3); result.dataset.open = st.open; result.dataset.uncovered = st.uncovered.toFixed(3);
     if (!stage) return;
-    stage.describe("A pattern of bars and a ring, " + SIZE + " µm across, written in four scan fields of " + BLOCK + " µm with " + (st.tilted ? "tilted" : "straight") +
-      " borders. Stage error " + um(st.err) + ", overlap " + um(st.ov) + ". " + verdict(st));
+    stage.describe("A pattern of bars and a ring, " + SIZE + " µm across, written in four scan fields of " + BLOCK + " µm with " + (st.tilted ? "tilted borders (" + Math.round(TILT * 180 / Math.PI) + "°)" : "straight borders") +
+      ". Shift between blocks " + um(st.err) + ", overlap " + um(st.ov) + ". " + verdict(st));
     if (jump === true) {
       if (stage.time % CYCLE < END) stage.setTime(stage.time - (stage.time % CYCLE) + END);   // the finished pattern at once; then the story plays again
       if (view === "close") look(false);

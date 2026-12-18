@@ -130,6 +130,12 @@ const MODULES = {
         check(where, "Play pressed while the dry cubes rest starts the drying within 1.5 s", /dry: shrunk by 12 %/.test(moved.before) && /drying: shrunk by/.test(moved.after) && moved.state === "playing", moved);
         if (run.reduced) await page.click(".animation [data-play]");            // back to the paused start of this layout
       }
+      // shrinkage is calibrated at a fixed resist, dose and geometry, not measured once; the percentages are sourced or marked as chosen
+      const words12 = await page.evaluate(() => document.querySelector("main").textContent.replace(/\s+/g, " "));
+      check(where, "the text does not promise that one measurement corrects the design, and says what calibration is held fixed", !/measure it once|repeats well|predictable, so it can be designed away/.test(words12) &&
+        /fixed resist, dose and geometry/.test(words12) && /calibrate on shapes like the real part/.test(words12) && /sideways and along the axis separately/.test(words12), words12.slice(0, 400));
+      check(where, "no unsourced range of percentages; the slider's limits and start value are called chosen for the picture", !/typically 5 to\s*10|5–10 %|about 20 percent/.test(words12) &&
+        /from 0 to 20\s*%; these limits and its start value of 12\s*% are chosen for the picture/.test(words12) && /Frenzel et al\. 2021/.test(words12), words12.match(/shrinkage\. How much[^]*?picture\./));
       // the box answers to the keyboard
       await page.focus("#prescale"); await page.keyboard.press("Space");
       check(where, "the pre-scale box is ticked with the space bar", near(num(await text(page, "r-written")), side / 0.88, 0.0051), await text(page, "r-written"));
@@ -145,6 +151,7 @@ const MODULES = {
       const cases = [                       // spacing nm, power in % of the threshold power, wavelength nm, NA
         [260, 110, 780, 1.4], [150, 110, 780, 1.4], [400, 140, 780, 1.4], [100, 95, 780, 1.4], [400, 95, 780, 1.4],
         [300, 110, 1000, 1.0], [300, 120, 520, 1.4], [600, 110, 1100, 0.8], [200, 105, 780, 1.2],
+        [190, 97, 780, 1.4],                // below lambda / (2 sqrt2 NA) and still apart: neither line alone hardens (astra-6, finding 8)
       ];
       for (const [pitch, power, wl, na] of cases) {
         await slide(page, "pitch", pitch); await slide(page, "power", power); await slide(page, "wavelength", wl); await slide(page, "na", na);
@@ -178,12 +185,18 @@ const MODULES = {
         // the numbers of the simulator
         const width = await text(page, "r-width");
         if (sim.width == null) check(w, "below the threshold power a line alone does not harden", /too little/.test(width) && power < 100, width);
-        else check(w, "width and height of one line = PrintSim.optics(...).lineSize(ratio)", near(num(width), sim.width, 1.01) && near(num(width.split(",")[1]), sim.height, 1.01), [width, sim.width, sim.height]);
+        else {
+          check(w, "width and height of one line = PrintSim.optics(...).lineSize(ratio)", near(num(width), sim.width, 1.01) && near(num(width.split(",")[1]), sim.height, 1.01), [width, sim.width, sim.height]);
+          // the lines are written at the height of the job; only the part above the glass exists (astra-6, finding 10)
+          const above = Math.min(sim.height, Math.max(0, sim.z * 1000 + sim.height / 2));
+          check(w, "the height is called the height in free resist, and the part above the glass = job height + half of it", /tall in free resist/.test(width) && near(num((width.match(/,\s*(\d+) nm of it above the glass/) || [])[1]), above, 1.01), [width, above]);
+        }
         check(w, "dose between the lines = the two line doses of PrintSim added", near(num(await text(page, "r-mid")), sim.mid, 0.0051 + sim.mid * 0.002), [await text(page, "r-mid"), sim.mid]);
         // the spacing at which the two merge: w0 sqrt(ln 2 ratio), with the focus of PrintSim.optics for the sliders' values
         const merge = await page.evaluate(([wl, na, ratio, resist]) => { const op = PrintSim.optics({ na: na, n: PrintSim.resists[resist].n, wavelength: wl / 1000 }); return 1000 * op.w0 * Math.sqrt(Math.log(2 * ratio)); }, [wl, na, sim.ratio, link.resist]);
         check(w, "the merge spacing shown = w0 sqrt(ln(2 x ratio)), and the verdict agrees with it", near(num(await text(page, "r-merge")), merge, 1.01) && (Math.abs(pitch - merge) < 1.5 || (pitch < merge) === (sim.pieces === 1)), [await text(page, "r-merge"), merge, sim.pieces]);
         check(w, "merged or apart, as the dose between the lines says", +(await data(page, "r-result", "pieces")) === sim.pieces, [await data(page, "r-result", "pieces"), sim.pieces, await text(page, "r-result")]);
+        if (sim.pieces === 2) check(w, "two lines apart that neither would harden alone: the verdict says they have no margin, and only then", /neither line alone would harden/.test(await text(page, "r-result")) === (sim.width == null), await text(page, "r-result"));
         check(w, "the note about the lab's machine appears only for another machine", ((await text(page, "lab-note")).length > 20) === !sim.labMachine, await text(page, "lab-note"));
         if (run.webgl) {
           await named(page, w, pitch + " nm apart, at " + (power / 100).toFixed(2) + " times the threshold power, with " + wl + " nm light and NA " + na.toFixed(2));
@@ -203,8 +216,12 @@ const MODULES = {
       check(where, "and two lines a little further apart than that stay apart", (await data(page, "r-result", "pieces")) === "2", await text(page, "r-result"));
       // more power, and the lines merge sooner: what the text says about 1.45 x and 280 nm is what the page shows
       const story = await page.evaluate(() => document.querySelector("main").textContent.replace(/\s+/g, " "));
-      const told = story.match(/reached only just above the threshold; with more power the lines merge sooner\. Try ([\d.]+) × the threshold: lines (\d+) nm apart merge/);
-      check(where, "the text says that the smallest distance holds only just above the threshold, and names a setting to try", !!told && /only just above the threshold/.test(await page.evaluate(() => document.querySelector(".keypoints").textContent)), story.slice(-900, -500));
+      const told = story.match(/reached only near the threshold; with more power the lines merge sooner\. Try ([\d.]+) × the threshold: lines (\d+) nm apart merge/);
+      check(where, "the text says that the smallest distance holds only near the threshold, and names a setting to try", !!told && /reached only near the threshold and with little process margin/.test(await page.evaluate(() => document.querySelector(".keypoints").textContent)), story.slice(-900, -500));
+      // lambda / (2 sqrt2 NA) is a reference of this model, not a universal limit; STED is one way below it (astra-6, finding 8)
+      check(where, "the smallest distance is a reference of the model, slightly closer is possible in a marginal window, STED is one way", /In this threshold model two lines stay separate/.test(story) && /not a hard limit/.test(story) &&
+        /neither line would harden alone/.test(story) && /One way to go clearly below it is borrowed from STED/.test(story) && !/Going below that takes a trick/.test(story), story.slice(1200, 2600));
+      check(where, "the fine print says that the lower half of each line lies in the glass", /lower half of each line lies in the glass/.test(await text(page, "fineprint")));
       if (told) {
         const mergeLow = num(await text(page, "r-merge"));                       // at 1.04 x, set above
         await slide(page, "power", Math.round(+told[1] * 100)); await slide(page, "pitch", +told[2]);
@@ -285,6 +302,10 @@ const MODULES = {
           check(w, "the picture carries a scale bar", /\d+\s*(nm|µm|mm)/.test(scale), scale);
         }
       }
+      // ---- printing in place removes assembly, not the need to centre on the fibre core (astra-6, finding 13)
+      const words14 = await page.evaluate(() => document.querySelector("main").textContent.replace(/\s+/g, " "));
+      check(where, "the text never says a printed fibre lens needs no alignment, and says it is centred on the core", !/no alignment/i.test(words14) && /core is found first, and the lens is written centred on it/.test(words14) &&
+        /must still be centred on the fibre core/.test(await page.evaluate(() => document.querySelector(".keypoints").textContent)), words14.match(/Micro-optics[^]*?core[^.]*\./));
       // ---- the pull slider of the lattice (the last button pressed)
       const w = where + " lattice";
       await keyboard(page, w, "pull", "pull-val");
@@ -314,6 +335,16 @@ const MODULES = {
     async controls(page, where, run) {
       await keyboard(page, where, "err", "err-val");
       await keyboard(page, where, "ov", "ov-val");
+      // the layout of the text: a design of D µm in four fields of B µm, borders tilted by the angle of the fine print. Turned by
+      // that angle, the corner of the design reaches D / 2 (cos + sin) from the middle; the 2 x 2 fields reach B (astra-6, finding 5)
+      const words15 = await page.evaluate(() => document.querySelector("main").textContent.replace(/\s+/g, " "));
+      const fine15 = await page.evaluate(() => document.querySelector(".animation .fineprint").textContent);
+      const layout = words15.match(/a (\d+) µm pattern in four (\d+) µm fields/), tiltDeg = +(fine15.match(/tilt of the borders, (\d+)°/) || [])[1];
+      const reach = layout ? +layout[1] / 2 * (Math.cos(tiltDeg * Math.PI / 180) + Math.sin(tiltDeg * Math.PI / 180)) : NaN;
+      check(where, "the four fields of the text cover the design of the text, with the borders tilted", !!layout && tiltDeg > 0 && reach <= +layout[2], [layout && layout[0], tiltDeg, reach]);
+      // absolute against relative error; the 1.5 µm is the bound of one manual (data/gwl.json); no unsourced 100 nm (astra-6, finding 14)
+      check(where, "the text tells absolute from relative error and gives 1.5 µm only as one manual's bound", /absolute/.test(words15) && /relative/.test(words15) && /better than 1\.5 µm/.test(words15) &&
+        !/typical repeatability|about 100 nm|off by about a micrometre/.test(words15), words15.slice(0, 300));
       for (const tilt of [false, true]) {
         await tick(page, "tilt", tilt);
         for (const [err, ov] of [[1.5, 1], [0, 0], [0, 3], [3, 0], [1, 2], [2, 2], [2.5, 0.5], [0.5, 6]]) {
@@ -329,9 +360,11 @@ const MODULES = {
           check(w, "borders with a gap: at least one exactly when there is a gap, never all four", gap > 0 ? open >= 1 && open < 4 : open === 0, open);
           check(w, "\"n of 4\" shown agrees", num(await text(page, "r-open")) === open && /of 4/.test(await text(page, "r-open")));
           const result = await text(page, "r-result");
-          check(w, "the sentence says gap, no gap or no error", err === 0 ? /No stage error/.test(result) : gap > 0 ? /a gap of/.test(result) : /no gap/.test(result), result);
+          check(w, "the sentence says gap, no gap or no shift", err === 0 ? /No shift between the blocks/.test(result) : gap > 0 ? /a gap of/.test(result) : /no gap/.test(result), result);
+          // the fields cover the whole design, tilted or not: the live coverage check finds nothing missing (astra-6, finding 5)
+          check(w, "no line of the design lies outside every field", (await text(page, "r-cover")) === "none" && parseFloat(await data(page, "r-result", "uncovered")) === 0 && !/outside every field/.test(result), [await text(page, "r-cover"), await data(page, "r-result", "uncovered")]);
           check(w, "the sentence names the borders as they are", err === 0 || (tilt ? /tilted borders/.test(result) : /straight borders/.test(result)), result);
-          if (run.webgl) await named(page, w, (tilt ? "tilted" : "straight") + " borders. Stage error " + err.toFixed(1) + " µm, overlap " + ov.toFixed(1) + " µm");
+          if (run.webgl) await named(page, w, (tilt ? "tilted borders (" + tiltDeg + "°)" : "straight borders") + ". Shift between blocks " + err.toFixed(1) + " µm, overlap " + ov.toFixed(1) + " µm");
         }
       }
       await page.focus("#tilt"); await page.keyboard.press("Space");

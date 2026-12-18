@@ -42,9 +42,13 @@
   <p>
     A written structure is a soft, solvent-swollen gel long before it is a finished solid.
     During development the liquid that did not cross-link is washed out, and during drying the
-    remaining polymer network contracts further. The result is <b>shrinkage</b>: typically 5 to
-    10 percent for common acrylate resists and up to about 20 percent, most of all for weakly
-    exposed parts, where the network is loose.
+    remaining polymer network contracts further. The result is <b>shrinkage</b>. How much depends on the resist, the dose and
+    the shape. Papers collected for this course report, for example, about 10&nbsp;percent in every
+    direction for IP-Dip (Frenzel et al. 2021: 10&nbsp;% along the axis, 9.9&nbsp;% sideways),
+    about 10&nbsp;percent for a woodpile in a silane resist (Gr&auml;fe et al. 2018), and about
+    49&nbsp;percent for a soft liquid-crystal ink (Hsu et al. 2022). Weakly exposed parts, where
+    the network is loose, shrink more than strongly exposed ones (Qu et al. 2017). The slider runs
+    from 0 to 20&nbsp;%; these limits and its start value of 12&nbsp;% are chosen for the picture.
   </p>
   <p>
     What shrinkage does depends on how the part is held. A part that is free to move shrinks the
@@ -55,7 +59,11 @@
     right cube shows.
   </p>
   <p>
-    The good news is that shrinkage is predictable, so it can be designed away. CAD programs can
+    At a fixed resist, dose and geometry, shrinkage can be measured and compensated. It is not
+    one number per resist: it changes with the dose, the shape, how the part is held and how it
+    was developed and dried. So it is calibrated on test parts shaped like the real one, measured
+    more than once, sideways and along the axis separately, and the corrected design is printed
+    and measured again. CAD programs can
     <i>pre-scale</i> a part (draw it larger) or <i>pre-distort</i> it (tilt the walls outward so
     they stand straight after drying). Raising the dose tightens the network and shrinks less, and
     support struts hold delicate walls while drying. In the animation: at 12&nbsp;% the anchored
@@ -66,12 +74,12 @@
 
   <h2>Key points</h2>
   <ul class="keypoints">
-    <li>Written polymer shrinks during development and drying: typically 5–10 %, up to about 20 % for weakly exposed parts.</li>
+    <li>Written polymer shrinks during development and drying. How much depends on resist, dose and shape: about 10 % in several papers, far more in a soft ink.</li>
     <li>Anchoring distorts: the base cannot shrink, so walls bow inward and profiles become
       trapezoids.</li>
     <li>Compensate by pre-scaling or pre-distorting the design, raising the dose, or adding
       supports.</li>
-    <li>The lower the dose, the more a part shrinks. For a given resist and dose the shrinkage repeats well: measure it once and correct the design.</li>
+    <li>The lower the dose, the more a part shrinks. At a fixed resist, dose and geometry, shrinkage can be measured and compensated: calibrate on shapes like the real part, repeat the measurement, and measure sideways and along the axis separately.</li>
   </ul>
 </main>
 <footer class="site">Task T12 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>

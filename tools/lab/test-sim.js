@@ -842,6 +842,69 @@ group("inspect: the print report in plain words", () => {
   return rep.length + " sentences for the over-exposed line";
 });
 
+group("a point exposure played in time follows the response of the resist; weak passes at one place are named", () => {
+  // Astra 6, finding 1: what is in at a moment depends only on the light up to that moment
+  const M = S.model({});
+  const box = [[-1, -1, -1], [1, 1, 1]], cells = [21, 21, 21];
+  const short = S.plan(toEvents([{ at: [0, 0, 0], power: 60, ms: 0.02 }]), {});
+  const long = S.plan(toEvents([{ at: [0, 0, 0], power: 60, ms: 1 }]), {});
+  const fs = S.field(short, { box, cells }), fl = S.field(long, { box, cells });
+  fs.addUntil(20e-6); fl.addUntil(20e-6);
+  const want = M.dotRatio(60, 0.02);
+  rel(fs.sample(0, 0, 0), want, 1e-5, "the job that ends at 20 µs");
+  rel(fl.sample(0, 0, 0), want, 1e-5, "the job that ends at 1 ms, sampled at 20 µs");
+  // the whole field is the same, not only the centre
+  // (where the short job is cut off at 1 % of the threshold dose, the longer one may still add a little:
+  // the cut-off belongs to the whole exposure; inside it both agree)
+  let worst = 0, outside = 0;
+  for (let i = 0; i < fs.data.length; i++) {
+    if (fs.data[i] > 0) worst = Math.max(worst, Math.abs(fs.data[i] - fl.data[i]));
+    else outside = Math.max(outside, fl.data[i]);
+  }
+  assert.ok(worst < 1e-5 * want, "equal histories give equal fields (difference " + worst + ")");
+  assert.ok(outside <= fs.cut * 1.0001, "beyond the cut-off at most the cut-off (" + outside + ")");
+  // the end state is unchanged: the parts add up to the whole exposure
+  const parts = S.field(long, { box, cells });
+  for (let n = 1; n <= 37; n++) parts.addUntil(long.duration * n / 37);
+  fl.addUntil(Infinity);
+  rel(fl.sample(0, 0, 0), M.dotRatio(60, 1), 1e-5, "the whole exposure");
+  let worst2 = 0;
+  for (let i = 0; i < fl.data.length; i++) worst2 = Math.max(worst2, Math.abs(fl.data[i] - parts.data[i]));
+  assert.ok(worst2 < 1e-4, "37 steps in time give the same end state (difference " + worst2 + ")");
+  // and a job rebuilt without its packed exposures (opsOf) plays the same way
+  const copy = Object.assign({}, long), fc = S.field(copy, { box, cells });
+  fc.addUntil(20e-6);
+  rel(fc.sample(0, 0, 0), want, 1e-5, "a rebuilt job");
+  // weak passes at one place: one 2 ms exposure at 15 % stays liquid, two of 1 ms harden in the model,
+  // and plan and inspect say so (the floor holds for one isolated exposure only)
+  const one = S.plan(toEvents([{ at: [0, 0, 0], power: 15, ms: 2, line: 3 }]), {});
+  const two = S.plan(toEvents([{ at: [0, 0, 0], power: 15, ms: 1, line: 3 }, { at: [0, 0, 0], power: 15, ms: 1, line: 4 }]), {});
+  assert.ok(!one.findings.some((x) => /same place/.test(x.message)), "one exposure: nothing adds");
+  const tw = two.findings.find((x) => /fall on the same place/.test(x.message));
+  assert.ok(tw && tw.level === "warning" && /source lines 3, 4/.test(tw.message) && /below the floor/.test(tw.message) && /one isolated exposure/.test(tw.message), JSON.stringify(two.findings));
+  const ft = S.field(two, { box, cells }); ft.addUntil(Infinity);
+  assert.ok(ft.sample(0, 0, 0) > 1, "the two passes harden together in the model");
+  // the numbers MODEL.md quotes for this (the top of the file and section 5.2)
+  close(one.dots[0].ratio, 0.67, 0.005, "one 2 ms point at 15 %"); close(ft.sample(0, 0, 0), 1.31, 0.005, "two 1 ms points at 15 %");
+  close(want, 2.83, 0.005, "60 % at 20 µs"); close(M.dotRatio(60, 1) * 0.02, 0.21, 0.005, "the old linear share of the 1 ms job");
+  const rep = S.inspect(two, S.develop(ft));
+  assert.ok(rep.some((x) => x.title === "Weak passes that add up" && x.level === "warning"), "inspect names it");
+  assert.ok(rep.some((x) => x.title === "Weak exposures that add up"), "and the developed view confirms it");
+  // the same line written twice below the threshold, once each way
+  const lines = S.plan(toEvents([{ a: [-2, 0, 0], b: [2, 0, 0], power: powerFor(0.7), speed: 10000, line: 5 }, { a: [2, 0, 0], b: [-2, 0, 0], power: powerFor(0.7), speed: 10000, line: 6 }]), {});
+  assert.ok(lines.findings.some((x) => /fall on the same place/.test(x.message) && !/below the floor/.test(x.message)), "two weak lines on one path");
+  // Astra 6, findings 3 and 11: the damage limit is the model's, and the 360 µm is read as the course reads it
+  const over = S.plan(toEvents([{ a: [-3, 0, 0], b: [3, 0, 0], power: 95, speed: 10000 }]), {});
+  const of = over.findings.find((x) => /damage limit/.test(x.message));
+  assert.ok(/damage limit of the model/.test(of.message) && /teaching value/.test(of.message) && /depends on the resist, the machine and the speed/.test(of.message), of.message);
+  const fo = S.field(over, { cells: [81, 21, 31] }); fo.addUntil(Infinity);
+  const dmg = S.inspect(over, S.develop(fo)).find((x) => x.title === "Damaged polymer");
+  assert.ok(dmg && /teaching value/.test(dmg.text) && !/in a real print that polymer is/.test(dmg.text), dmg && dmg.text);
+  const wd = S.objectives["63x-dill"].sources.workingDistance;
+  assert.ok(!/used for dip-in writing/.test(wd) && /course's reading/.test(wd) && /300 µm/.test(wd), wd);
+  return "60 % dot at 20 µs: " + fl.data.length + " samples equal, centre " + want.toFixed(3) + " × threshold";
+});
+
 group("timings: plan for 200 000 segments, a 120 × 120 × 60 field of 2 mm of path, develop", () => {
   // 200 000 segments in 2000 polylines
   const events = [];

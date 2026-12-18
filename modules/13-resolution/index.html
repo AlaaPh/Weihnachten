@@ -38,7 +38,7 @@
       <span id="r-result"></span>
     </p>
     <canvas id="chart" style="height:250px"></canvas>
-    <p class="fineprint" id="fineprint">The chart is a cut across the two lines at the height of the glass surface. Line sizes and doses are computed by the simulator of the print lab, a threshold model; the two widths with a formula are the formulas of the text. The laser power is counted from the threshold power of the line. For another wavelength or objective the simulator scales the focus with λ ÷ NA and the power is set to stay the same factor above the threshold: where the threshold of a real resist lies at another wavelength is not in the model. <span id="lab-note"></span></p>
+    <p class="fineprint" id="fineprint">The chart is a cut across the two lines at the height of the glass surface. The lines are written with the focus on the glass surface, so the lower half of each line lies in the glass, where nothing hardens; the readout gives the height in free resist and the part above the glass. Line sizes and doses are computed by the simulator of the print lab, a threshold model; the two widths with a formula are the formulas of the text. The laser power is counted from the threshold power of the line. For another wavelength or objective the simulator scales the focus with λ ÷ NA and the power is set to stay the same factor above the threshold: where the threshold of a real resist lies at another wavelength is not in the model. <span id="lab-note"></span></p>
   </div>
 
   <h2>How it works</h2>
@@ -61,11 +61,14 @@
     be written less than 100&nbsp;nm wide by staying close to the threshold. Two neighbouring
     lines are a different matter: the resist adds up the light of both exposures, the part below
     the threshold included, so their skirts fill the gap between them (the proximity effect of
-    <a href="../10-proximity-dose/index.html">module 10</a>). For two-photon exposure the
-    smallest distance is about λ&nbsp;/&nbsp;(2&nbsp;√2&nbsp;NA): roughly 200&nbsp;nm sideways at
-    780&nbsp;nm and NA&nbsp;1.4, and about 2.5 times more along the optical axis. Going below
-    that takes a trick borrowed from STED microscopy: a second laser that switches the resist
-    off around the focus.
+    <a href="../10-proximity-dose/index.html">module 10</a>). In this threshold model two lines
+    stay separate down to about the width of the squared focus, λ&nbsp;/&nbsp;(2&nbsp;√2&nbsp;NA):
+    roughly 200&nbsp;nm sideways at 780&nbsp;nm and NA&nbsp;1.4, and about 2.5 times more along
+    the optical axis. That is a useful reference, not a hard limit: slightly closer is possible in
+    a narrow window just below the threshold of one line, where neither line would harden alone
+    and the two hold up only with each other's dose, a margin a real process cannot rely on. One
+    way to go clearly below it is borrowed from STED microscopy: a second laser that switches the
+    resist off around the focus.
   </p>
   <p>
     In the animation the focus writes two lines side by side, as a real print job, and the chart
@@ -73,7 +76,7 @@
     square and is narrower. Each line hardens only where its dose is above the threshold: turn the
     power down towards the threshold and a single line gets as narrow as you like. Now bring the
     two lines together: long before they touch, the dose between them reaches the threshold and
-    they harden as one. That smallest distance of about 200&nbsp;nm is reached only just above
+    they harden as one. That smallest distance of about 200&nbsp;nm is reached only near
     the threshold; with more power the lines merge sooner. Try 1.45&nbsp;× the threshold: lines
     280&nbsp;nm apart merge, and the readout shows the distance below which they do. Turn the
     wavelength down or the NA up, and the focus and that smallest distance shrink together.
@@ -84,7 +87,7 @@
     <li>The diffraction-limited spot is about λ / (2 NA): ~280 nm for 780 nm at NA 1.4.</li>
     <li>Two-photon absorption narrows the effective spot by about √2.</li>
     <li>Threshold writing lets single features be smaller than the focal spot.</li>
-    <li>Resolution, the smallest distance between two lines, stays limited by diffraction: about λ / (2 √2 NA), roughly 200 nm here, and only just above the threshold. With more power the lines merge at a larger distance.</li>
+    <li>Resolution, the smallest distance between two lines that stay separate, is set by diffraction: in this model about λ / (2 √2 NA), roughly 200 nm here, reached only near the threshold and with little process margin. With more power the lines merge at a larger distance.</li>
   </ul>
 </main>
 <footer class="site">Task T13 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
@@ -163,7 +166,9 @@
     const alone = (x) => Math.max(one(x, 0), one(x, 1));
     // the light of one focus: the intensity, whose square the dose follows (same peak as the dose of the first line)
     const light = (x) => ratio * Math.sqrt(op.lineDoseAt(1, (x + pitch / 2) / 1000, 0));
-    return { m: m, text: text, result: result, job: job, op: op, pitch: pitch, factor: +powerIn.value / 100, ratio: ratio, size: size,
+    // the lines are written at the height of the job's points; the part of a line below the glass surface (z < 0) does not exist
+    const z = seg[0].a[2] * 1000, above = size ? Math.min(size.height * 1000, Math.max(0, z + size.height * 500)) : 0;
+    return { m: m, text: text, result: result, job: job, op: op, pitch: pitch, factor: +powerIn.value / 100, ratio: ratio, size: size, above: above,
       // the spacing below which the dose halfway between the lines reaches the threshold (MODEL.md, section 6:
       // right for a dose ratio up to 2.24; the slider ends at 1.45 times the threshold power, a ratio of 2.10)
       merge: op.mergeSpacing(ratio) * 1000,
@@ -175,7 +180,8 @@
   function verdict(s) {
     const n = s.pieces.length;
     if (!n) return "Nothing hardens: the dose stays below the threshold everywhere.";
-    if (n === 2) return "Two separate lines, each " + nm(s.pieces[0][1] - s.pieces[0][0]) + " wide, with " + nm(s.pieces[1][0] - s.pieces[0][1]) + " of liquid resist between them.";
+    if (n === 2) return "Two separate lines, each " + nm(s.pieces[0][1] - s.pieces[0][0]) + " wide, with " + nm(s.pieces[1][0] - s.pieces[0][1]) + " of liquid resist between them" +
+      (s.size ? "." : ", held up only by each other's dose: neither line alone would harden, so this has no margin.");
     return "One line, " + nm(s.pieces[0][1] - s.pieces[0][0]) + " wide: the two have merged" +
       (s.size ? (s.size.width * 1000 < s.pitch ? ", although each alone would be only " + nm(s.size.width * 1000) + " wide." : ".") : ", and neither alone would harden at all.");
   }
@@ -202,7 +208,7 @@
     $("r-spot").textContent = nm(s.spot);
     $("r-two").textContent = nm(s.two);
     $("r-angle").textContent = Math.round(s.angle) + "°";
-    $("r-width").textContent = s.size ? nm(s.size.width * 1000) + " wide, " + nm(s.size.height * 1000) + " tall" : "too little dose to harden";
+    $("r-width").textContent = s.size ? nm(s.size.width * 1000) + " wide, " + nm(s.size.height * 1000) + " tall in free resist, " + nm(s.above) + " of it above the glass" : "too little dose to harden";
     $("r-mid").textContent = fix(s.mid);
     $("r-merge").textContent = nm(s.merge);
     const text = verdict(s), result = $("r-result");
