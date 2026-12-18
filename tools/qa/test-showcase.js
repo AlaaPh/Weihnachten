@@ -371,6 +371,7 @@ const expectIds = (group, kind, q) => E.filter(e => {
       return { out, bg, still, gl: window.__gl() };
     });
     eq(fit.out, [], width + ' px, ' + scheme + ': the model, its tables and the cards fit the window');
+    eq(await page.evaluate(() => Array.from(document.querySelectorAll('#detail .show-table-wrap')).filter(w => w.scrollWidth > w.clientWidth + 1).length), 0, width + ' px, ' + scheme + ': no table is cut off');
     ok(/gradient/.test(fit.still), width + ' px, ' + scheme + ': the stills sit on the dark stage');
     ok(fit.gl.shown === 1 && fit.gl.live === 1, width + ' px, ' + scheme + ': one WebGL context', fit.gl);
     await ctx.close();

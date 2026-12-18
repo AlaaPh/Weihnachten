@@ -68,9 +68,9 @@
 .show-described ul{margin:0 0 4px;padding-left:20px;font-size:15px;line-height:1.55}
 .show-described .show-small{margin-bottom:6px}
 .show-table-wrap{overflow-x:auto;margin:0 0 4px}
-.show-table{width:100%;border-collapse:collapse;font-size:14.5px;line-height:1.45}
+.show-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14.5px;line-height:1.45;overflow-wrap:anywhere}
 .show-table th,.show-table td{padding:8px 12px 8px 0;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
-.show-table thead th{padding-top:0;font:500 12px/1.4 var(--mono);color:var(--mute);white-space:nowrap}
+.show-table thead th{padding-top:0;font:500 12px/1.4 var(--mono);color:var(--mute)}
 .show-table tbody th{font-weight:500;width:36%;min-width:7em}
 .show-table .use{display:block;margin-top:3px;color:var(--mute);font-size:13.5px;line-height:1.45}
 .show-pick{font-weight:500}
