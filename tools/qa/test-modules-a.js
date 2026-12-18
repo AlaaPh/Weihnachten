@@ -371,7 +371,7 @@ async function module04(browser) {
   check("m04: at 20 % nothing is left after development", await page.evaluate(() => window.DLWModule.player.developed.stats.keptVolume === 0));
   // every line the page calls written must stand on the glass: a line that floats is washed away (module 11)
   const lost = [];
-  for (let power = Math.ceil((await simOf(45)).win.threshold); power <= 100; power++) {
+  for (let power = Math.floor((await simOf(45)).win.threshold) + 1; power <= 100; power++) {
     await slide(page, "power", power);
     const said = await text(page, "note"), d = await develops(page, await page.evaluate(() => window.DLWModule.script));
     if (/^Below/.test(said) || !(d.keptVolume > 0) || d.washedParts !== 0) lost.push([power, said.slice(0, 20), d]);
@@ -439,6 +439,8 @@ async function module05(browser) {
 async function labLinks(browser) {
   for (const key of Object.keys(OTHERS)) {
     const v = await open(browser, key), page = v.page;
+    // these pages draw by hand and do not load the interpreter or the simulator: the test brings what is missing
+    for (const [name, file] of [["GWL", "gwl.js"], ["PrintSim", "sim.js"]]) if (!(await page.evaluate((name) => !!window[name], name))) await page.addScriptTag({ path: path.join(ROOT, "assets", "lab", file) });
     const lab = await labJob(page);
     check(key + ": the script of the lab link runs without errors or warnings", lab.ok && lab.problems.length === 0 && lab.segments + lab.dots > 0, lab.problems);
     const d = await page.evaluate(([objective, resist, script]) => {

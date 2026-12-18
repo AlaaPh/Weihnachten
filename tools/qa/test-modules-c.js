@@ -1,5 +1,6 @@
 // The 3D animations of course modules 12, 13, 14 and 15: every page from disk, wide and narrow,
 // light and dark, with reduced motion and with WebGL taken away.
+// Also one question about module 10 (the rest of it: test-modules-b.js): lines apart at the glass, joined above it.
 //
 //     node tools/qa/test-modules-c.js            all four modules
 //     node tools/qa/test-modules-c.js 13         only the modules whose folder name contains "13"

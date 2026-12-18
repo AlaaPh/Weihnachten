@@ -611,6 +611,7 @@
       this.script = text; this.result = result;
       if (result && result.ok === false) {
         const problem = (result.problems || []).filter(function (p) { return p.level === "error"; })[0] || { level: "error", line: null, message: "The script could not be run.", hint: "" };
+        if (this.stage) { this.stage.dispose(); this.stage = null; }      // no picture beside an error
         this._problem(problem);
         this._emit("error", problem);
         return this;

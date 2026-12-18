@@ -334,7 +334,23 @@ const FLOATING = "LaserPower 50\nScanSpeed 10000\n-2.5 1 1.5\n2.5 1 1.5\nWrite\n
       out.label = idle.canvas.getAttribute("aria-label"); out.role = idle.canvas.getAttribute("role");
       // one player loads job after job: every stage it drops gives its WebGL context back
       const many = await PrintLab.player(box("many"), { script: LINE, height: 120, controls: [] });
-      for (let i = 0; i < 18; i++) await many.load(LINE.replace("50", String(40 + i)));
+      // ... and it keeps its stage from job to job: a new stage would mean a new WebGL context and every shader compiled again
+      await wait(() => many.stage && many.stage._shown);
+      const first = many.stage, gl = first.renderer.getContext(), counts = [];
+      let made = 0; const create = Stage3D.create; Stage3D.create = function () { made++; return create.apply(this, arguments); };
+      out.sameStage = true;
+      for (let i = 0; i < 18; i++) {
+        await many.load(LINE.replace("50", String(40 + i)));
+        out.sameStage = out.sameStage && many.stage === first && many.stage.renderer.getContext() === gl;
+        if (i % 4 === 1) {
+          await many.setPhase("developed");
+          await wait(() => !(many.stage._trash || []).length, 4000);
+          const info = many.stage.renderer.info;
+          counts.push([many.stage.scene.children.length, info.programs.length, info.memory.geometries, many.stage._labels.length]);
+        }
+      }
+      Stage3D.create = create;
+      out.made = made; out.counts = counts; out.power = many.job.segments[0].power;
       await wait(() => many.stage && many.stage._shown);
       out.manyAlive = !!many.stage && many.stage.webgl === true && !many.stage.renderer.getContext().isContextLost();
       out.idleAlive = !!idle.stage && idle.stage.webgl === true && !idle.stage.renderer.getContext().isContextLost();
@@ -343,6 +359,8 @@ const FLOATING = "LaserPower 50\nScanSpeed 10000\n-2.5 1 1.5\n2.5 1 1.5\nWrite\n
     check("a job that exposes nothing: the clock reads 0 s, never an exponent", /^job clock 0 s of 0 s$/.test(r.clock) && !/e-\d/.test(r.clock + r.value + r.small), r);
     check("the canvas is a named image that tells the keys", r.role === "img" && /print job/.test(r.label || "") && /Arrow keys turn it/.test(r.label || ""), r.label);
     check("18 jobs loaded one after the other: both players keep their WebGL context", r.manyAlive && r.idleAlive, r);
+    check("a new job on the same player uses its stage again: no new stage, the same WebGL context", r.sameStage === true && r.made === 0 && Math.abs(r.power - 57) < 1e-6, [r.sameStage, r.made, r.power]);
+    check("job after job nothing piles up on the stage: objects, shader programs, geometries and labels stay the same", r.counts.length >= 4 && r.counts.every((c) => JSON.stringify(c) === JSON.stringify(r.counts[0])) && r.counts[0][1] > 0, r.counts);
     check("no 'Too many active WebGL contexts' warning, no console errors", !warnings.some((w) => /Too many active WebGL contexts|Stage3D/.test(w)) && errors.length === 0, warnings.concat(errors).slice(0, 4));
     await page.close();
   }
