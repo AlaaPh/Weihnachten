@@ -132,6 +132,8 @@
     ".pl-caption{margin:10px 6px 2px;font-size:13.5px;line-height:1.5;color:var(--mute,#9ba2c4);max-width:none}",
     ".pl-caption:empty{display:none}",
     ".pl-caption small{display:block;font-size:12.5px;opacity:.85;margin-top:2px}",
+    ".pl-verdict{margin:0;padding:8px 12px 9px;border-top:1px solid rgba(143,151,255,.28);font-size:13.5px;line-height:1.45;color:var(--ink,#eceef8);color-scheme:dark}",
+    ".pl-verdict[hidden]{display:none}",
     ".pl-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}",
     ".pl :focus-visible{outline:2px solid var(--laser,#ff2e5f);outline-offset:2px}",
   ].join("\n");
@@ -466,6 +468,7 @@
     box: "auto", maxCells: 400000,
     halo: true,                    // the dose view also shows a clear shell at half the threshold dose
     labels: true, caption: "", openHref: null,
+    verdict: "auto",               // the page's result line, repeated under the picture when it would be off screen
     still: "developed",            // what is shown under reduced motion: the finished print
   };
   const MODES = ["writing", "dose", "developed"];
@@ -510,6 +513,9 @@
       this.hudSmall = el("small", "", this.hud);
       this.hudKey = el("div", "pl-key", this.hud);
       this.msg = el("div", "pl-msg", view); this.msg.hidden = true;
+      // the page's result line, repeated right under the picture when the page puts it too far below
+      // to be seen together with the picture (narrow screens); a copy for the eye, so it is hidden from screen readers
+      this.verdict = el("p", "pl-verdict", view); this.verdict.hidden = true; this.verdict.setAttribute("aria-hidden", "true");
 
       const has = function (name) { return (o.controls || []).indexOf(name) >= 0; };
       const controls = this.controls = el("div", "controls", root);
@@ -556,9 +562,52 @@
         if (e.key === " " || e.key === "k") { e.preventDefault(); if (this.playing) this.pause(); else this.play(); }
       });
       if ("ResizeObserver" in window) {
-        this._ro = new ResizeObserver(() => { root.classList.toggle("pl-narrow", view.clientWidth < 520); });
-        this._ro.observe(view);
+        this._ro = new ResizeObserver(() => { root.classList.toggle("pl-narrow", view.clientWidth < 520); this._fitVerdict(); });
+        this._ro.observe(view); this._ro.observe(box);
       }
+      on(window, "resize", () => this._fitVerdict());
+      this._watchVerdict();
+    }
+
+    /* ---- the page's result line under the picture ---- */
+    _verdictSource() {
+      const v = this.options.verdict;
+      if (!v) return null;
+      if (typeof v === "object" && v.nodeType === 1) return v;
+      const sel = v === "auto" ? "[data-verdict], #r-result, #voxel-state" : String(v);
+      let found = null;
+      try { found = this.box.querySelector(sel) || (v === "auto" ? null : document.querySelector(sel)); } catch (e) { found = null; }
+      return found && !this.root.contains(found) ? found : null;
+    }
+    _watchVerdict() {
+      const src = this._verdictSource();
+      if (!src) return;
+      this._verdictSrc = src;
+      if ("MutationObserver" in window) {
+        this._mo = new MutationObserver(() => this._fitVerdict());
+        this._mo.observe(src, { childList: true, characterData: true, subtree: true });
+      }
+      this._fitVerdict();
+    }
+    // Shown only when the picture and the page's own line cannot be on screen together: the span from
+    // the top of the picture to the bottom of the line is taller than the window below a sticky header.
+    _fitVerdict() {
+      const src = this._verdictSrc, line = this.verdict;
+      if (!src || !line || this._disposed) return;
+      const text = (src.textContent || "").replace(/\s+/g, " ").trim();
+      if (line.textContent !== text) line.textContent = text;
+      line.hidden = true;
+      let show = false;
+      if (text && src.getClientRects().length) {
+        const v = this.view.getBoundingClientRect(), r = src.getBoundingClientRect();
+        const head = document.querySelector("header.site");
+        const pos = head ? getComputedStyle(head).position : "";
+        const top = head && (pos === "sticky" || pos === "fixed") ? head.getBoundingClientRect().height : 0;
+        const span = Math.max(v.bottom, r.bottom) - Math.min(v.top, r.top);
+        show = span + 8 > window.innerHeight - top;
+      }
+      line.hidden = !show;
+      this.root.classList.toggle("pl-has-verdict", show);
     }
 
     /* ---- events ---- */
@@ -1272,6 +1321,7 @@
       if (this.paths) { this.paths.dispose(); this.paths = null; }
       if (this.stage) { this.stage.dispose(); this.stage = null; }
       if (this._ro) this._ro.disconnect();
+      if (this._mo) this._mo.disconnect();
       this._off.forEach(function (off) { off(); });
       this.root.remove();
       if (this._made) this._made.remove();
