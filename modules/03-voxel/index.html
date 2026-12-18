@@ -31,23 +31,26 @@
     received enough <b>dose</b> to polymerize, and that volume depends on how much light you
     put in. With two-photon absorption the dose grows with the <b>square</b> of the laser power
     and in proportion to the exposure time: dose&nbsp;∝&nbsp;P²&nbsp;·&nbsp;t. Doubling the power
-    does as much as four times the exposure time. This simple rule holds best for short exposures; over long ones real resists deviate from it (Yang et al. 2019, in the sources on the home page), and so does the resist model behind the picture: the chart shows both, solid and dashed. On this page the two already differ at the shortest exposure and drift far apart over long ones. How early and how strongly the model bends away from the rule is set by one value chosen for the model, its floor power, and not by a measurement: the gap between the solid and the dashed curves belongs to the model, it is not a measured property of the resist. The line under the picture gives both doses at your setting. The times here are those of writing: when lines are written, a spot is exposed for well under a millisecond.
+    does as much as four times the exposure time. This simple rule holds best for short exposures; over long ones real resists deviate from it (Yang et al. 2019, in the sources on the home page), and so does the resist model behind the picture: the chart shows both, solid and dashed. In the model the resist recovers while it is exposed: fresh inhibitor flows in at a steady rate and cancels part of the dose, so a longer exposure needs more dose in all, and below one power, the floor power, the light never gets ahead of the recovery and nothing hardens, however long the exposure lasts. On this page the two already differ at the shortest exposure and drift far apart over long ones. How early and how strongly the model bends away from the rule is set by one value chosen for the model, its floor power, and not by a measurement: the gap between the solid and the dashed curves belongs to the model, it is not a measured property of the resist. The line under the picture gives both doses at your setting. The times here are those of writing: when lines are written, a spot is exposed for well under a millisecond.
   </p>
   <p>
     Below a threshold dose <b>nothing hardens at all</b>: the resist there stays liquid and is
     washed away during development. When you raise power or time past the threshold, a voxel
     appears and at first grows quickly; then the growth slows down, because the dose falls off
-    steeply away from the centre of the focus. In the simplest model the width grows only with
+    steeply away from the centre of the focus. In the simplest model, a Gaussian beam, the width grows only with
     the square root of the logarithm of the dose, d&nbsp;=&nbsp;w₀&nbsp;·&nbsp;√ln(D/D<sub>th</sub>),
-    which is what the animation draws. The length grows faster than the width, so a strongly exposed voxel is more stretched. Try it: turn the power down to see the voxel vanish.
+    and the length as 2z<sub>R</sub>&nbsp;·&nbsp;√(√(D/D<sub>th</sub>)&nbsp;−&nbsp;1), faster than the width, so in this model a strongly exposed voxel is more stretched. The chart draws these formulas. Try it: turn the power down to see the voxel vanish.
   </p>
   <p>
-    The voxel is an <b>ellipsoid</b>, not a sphere. Diffraction limits how tightly light can be
+    The picture above is a print job computed by the simulator of the print lab, and the simulator does not use the Gaussian beam: it computes the focus that diffraction gives behind the objective (a scalar Debye integral). Near the threshold, from <span id="near-from">1.1</span> to <span id="near-to">2</span> times the threshold dose, the Gaussian formulas give the width within <span id="near-width">2&nbsp;%</span> of the diffracted focus, but a voxel up to <span id="near-length">10&nbsp;%</span> shorter; at five times the threshold dose the formula's voxel is already <span id="far-length">14&nbsp;%</span> too long. In the diffracted focus the voxel stays about <span id="aspect">2.7</span> times longer than wide at every dose. The line under the picture gives both sizes at your setting.
+  </p>
+  <p>
+    The voxel is roughly an <b>ellipsoid</b>, not a sphere. Diffraction limits how tightly light can be
     focused: sideways to about half a wavelength divided by the NA. Along the optical axis the
     focus is longer, because the light arrives from one side only, inside the cone of the
     objective, and not from all directions. The higher the NA, the wider that cone and the less
     stretched the focus. The solid volume copies the shape: at NA&nbsp;1.4 a voxel written with a dose from just above the threshold to about five times the threshold is roughly
-    100 to 300&nbsp;nm across but 300 to 900&nbsp;nm long. The more strongly it is exposed, the more stretched it is: in the model behind the picture about 2.5 to 4 times longer than wide, and the largest voxel of the sliders below the damage limit measures about <span id="largest">0.4 × 1.6&nbsp;µm</span>. That damage limit is a teaching rule of the model: above a fixed laser power it counts the resist as damaged, whatever the exposure time. The script puts the focus a little less than half a voxel length above the glass, so that the voxel stands on the glass and is not washed away in development; when you change power or time it moves the focus with the size of the voxel. The line under the picture gives the height of the focus and how much of the voxel stands above the glass. The picture is to scale and keeps its scale while you move the sliders, so the voxel
+    100 to 300&nbsp;nm across but 300 to 800&nbsp;nm long. The Gaussian formulas of the chart make it more stretched the more strongly it is exposed, from <span id="gauss-aspect">2.5 to 4</span> times longer than wide over these sliders; in the diffracted focus of the picture the largest voxel of the sliders below the damage limit measures about <span id="largest">0.4 × 1.1&nbsp;µm</span>. That damage limit is a teaching rule of the model: above a fixed laser power it counts the resist as damaged, whatever the exposure time. The script puts the focus a little less than half a voxel length above the glass, so that the voxel stands on the glass and is not washed away in development; when you change power or time it moves the focus with the size of the voxel. The line under the picture gives the height of the focus and how much of the voxel stands above the glass. The picture is to scale and keeps its scale while you move the sliders, so the voxel
     really grows and shrinks; the chart below it gives both sizes against the exposure time.
   </p>
 
@@ -55,8 +58,9 @@
   <ul class="keypoints">
     <li>A voxel is the solid volume that one exposure hardens; its size follows the dose, which for two-photon absorption is power² × time. The rule holds best for short exposures; over long ones resists deviate from it.</li>
     <li>Below a threshold dose nothing hardens. Above it the voxel grows, but slowly: its width only with the square root of the logarithm of the dose. Its length grows faster.</li>
-    <li>Light comes from one side only, so the focus is longer along the optical axis: the voxel is an ellipsoid, roughly three times longer than wide, and more stretched the more strongly it is exposed.</li>
-    <li>At NA 1.4 a voxel written near the threshold dose or a few times above it measures about 100–300 nm across and 300–900 nm along the axis, drawn to scale in the animation; strongly over-exposed voxels are larger.</li>
+    <li>Light comes from one side only, so the focus is longer along the optical axis: the voxel is roughly an ellipsoid, nearly three times longer than wide.</li>
+    <li>At NA 1.4 a voxel written near the threshold dose or a few times above it measures about 100–300 nm across and 300–800 nm along the axis, drawn to scale in the animation; strongly over-exposed voxels are larger.</li>
+    <li>The Gaussian formulas are a good guide near the threshold; the print lab computes the diffracted focus, which differs from them most at high doses.</li>
   </ul>
 </main>
 <footer class="site">Task T03 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
@@ -71,11 +75,15 @@
 // rewrite LaserPower and ExposureTime of the script. The 3D picture is the print player
 // (assets/lab/PLAYER.md), the chart is the size of the voxel against the exposure time
 // (assets/PLOT.md). Every number comes from the simulator at run time (PrintSim,
-// assets/lab/MODEL.md): the threshold model of Serbin et al., Optics Letters 28, 301 (2003),
+// assets/lab/MODEL.md). The chart draws the threshold model of Serbin et al., Optics Letters 28,
+// 301 (2003), for a Gaussian beam (PrintSim.optics(...).gauss, MODEL.md, section 2.3),
 //     width = w0 * sqrt( ln(ratio) )          length = 2 * zR * sqrt( sqrt(ratio) - 1 )
-// with ratio = dose / dose needed. For short exposures the ratio goes with power squared times
-// time; for long ones the resist preset needs more dose (MODEL.md, section 5.2), so the voxel
-// stops growing. The powers are those of a teaching model, not of a real print.
+// with ratio = dose / dose needed. The print job of the picture, the voxel of the readout and the
+// largest voxel of the text come from the simulator's own focus, the scalar Debye focus
+// (optics.voxel, MODEL.md, section 2.1); the text gives how far the two differ, computed here.
+// For short exposures the ratio goes with power squared times time; for long ones the resist
+// recovers during the exposure (the net dose, MODEL.md, sections 5.2 and 5.3), so the voxel stops
+// growing. The powers are those of a teaching model, not of a real print.
 (function () {
   const OBJECTIVE = "63x", RESIST = "ip-dip";
   const box = document.getElementById("stage");
@@ -92,18 +100,40 @@
   const optics = model.optics;
   const ratioOf = (power, us) => model.dotRatio(power, us / 1000);                                        // the model: dose / dose needed
   const simpleOf = (power, us) => model.dotK * Math.pow(power / 100 * model.referencePowerMw, 2) * us * 1e-6;   // dose = P² · t alone
-  const sizeOf = (ratio) => optics.voxel(ratio);                                                          // { width, length } in µm, or null
+  const sizeOf = (ratio) => optics.voxel(ratio);                    // the simulator's voxel (diffracted focus): { width, length } in µm, or null
+  const formulaOf = (ratio) => optics.gauss.voxel(ratio);           // the Gaussian formulas of the text and the chart
   const preset = PrintSim.resists[RESIST];                         // the floor power and the damage limit: teaching values of the model
   const gapAt = (us) => simpleOf(50, us) / ratioOf(50, us);        // how far the rule lies above the model: the same at every power
   const CAPTION = { hard: "One exposure at rest: the focus does not move, and a single voxel hardens, taller than wide.",
     none: "One exposure at rest: the focus does not move, and nothing hardens: the dose stays below the threshold.",
-    more: " Dose: the surface on which the dose reaches the threshold, and around it the shell at half the threshold dose." };
-  // the largest voxel the sliders give below the damage limit, for the text
+    more: " Dose: the surface inside which the resist hardens, and around it the shell where it has half the net dose it needs (its light minus what it recovered)." };
+  // for the text: the largest voxel the sliders give below the damage limit, the aspect ratios of
+  // both foci over the sliders, and how far the Gaussian formulas lie from the diffracted focus
   (function () {
-    let best = null;
-    for (let power = 0; power <= Math.min(Number(powerSlider.max), preset.damagePercent); power++) { const v = sizeOf(ratioOf(power, T_MAX)); if (v && (!best || v.length > best.length)) best = v; }
-    const span = document.getElementById("largest");
-    if (best && span) span.textContent = best.width.toFixed(1) + " \u00d7 " + best.length.toFixed(1) + "\u00a0µm";
+    const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+    let best = null, aspect = [Infinity, 0], gauss = [Infinity, 0];
+    for (let power = 0; power <= Math.min(Number(powerSlider.max), preset.damagePercent); power++) {
+      for (let step = 0; step <= Number(timeSlider.max); step++) {
+        const ratio = ratioOf(power, microseconds(step)), v = sizeOf(ratio), f = formulaOf(ratio);
+        if (!v || !(v.width > 0)) continue;
+        if (!best || v.length > best.length) best = v;
+        aspect = [Math.min(aspect[0], v.length / v.width), Math.max(aspect[1], v.length / v.width)];
+        gauss = [Math.min(gauss[0], f.length / f.width), Math.max(gauss[1], f.length / f.width)];
+      }
+    }
+    if (best) set("largest", best.width.toFixed(1) + " \u00d7 " + best.length.toFixed(1) + "\u00a0µm");
+    set("aspect", aspect[0].toFixed(1) === aspect[1].toFixed(1) ? aspect[0].toFixed(1) : aspect[0].toFixed(1) + " to " + aspect[1].toFixed(1));
+    set("gauss-aspect", gauss[0].toFixed(1) + " to " + gauss[1].toFixed(1));
+    // near the threshold: the dose ratios NEAR[0] to NEAR[1], in small steps
+    const NEAR = [1.1, 2], FAR = 5;
+    let dw = 0, dl = 0;
+    for (let ratio = NEAR[0]; ratio <= NEAR[1] + 1e-9; ratio += 0.01) {
+      const v = sizeOf(ratio), f = formulaOf(ratio);
+      dw = Math.max(dw, Math.abs(f.width / v.width - 1)); dl = Math.max(dl, 1 - f.length / v.length);
+    }
+    set("near-from", String(NEAR[0])); set("near-to", String(NEAR[1]));
+    set("near-width", Math.ceil(100 * dw) + "\u00a0%"); set("near-length", Math.round(100 * dl) + "\u00a0%");
+    set("far-length", Math.round(100 * (formulaOf(FAR).length / sizeOf(FAR).length - 1)) + "\u00a0%");
   })();
 
   function script(power, us, z) {
@@ -130,10 +160,10 @@
   function plan(text) { return PrintSim.plan(GWL.run(text).events, { objective: OBJECTIVE, resist: RESIST }); }
 
   // ---- the chart: both sizes against the exposure time, at the power of the slider
-  const curve = (power, ratio, key) => (us) => { const s = sizeOf(ratio(power, us)); return s ? s[key] * 1000 : NaN; };
+  const curve = (power, ratio, key) => (us) => { const s = formulaOf(ratio(power, us)); return s ? s[key] * 1000 : NaN; };
   const plot = Plot.create("#chart", {
     x: { label: "Exposure time", unit: "µs", min: T_MIN, max: T_MAX, log: true },
-    y: { label: "Size of the voxel", unit: "nm", min: 0, max: 2000 },
+    y: { label: "Size of the voxel, Gaussian formulas", short: "Size of the voxel", unit: "nm", min: 0, max: 2000 },
     height: 320,
   });
   plot.curve(curve(60, simpleOf, "length"), { name: "length-rule", label: "length with dose = P^2 · t alone", short: "P^2 · t alone", color: "polymer", dash: true, width: 1.5, opacity: 0.75, glow: false })
@@ -150,18 +180,20 @@
     const z = guess ? Math.max(0.05, Math.round(420 * guess.length) / 1000) : 0.2;
     const text = script(power, us, z), job = plan(text), dot = job.dots[0];
     const hard = dot.state !== "under" && dot.width > 0, simple = simpleOf(power, us);
+    const formula = hard ? formulaOf(dot.ratio) : null;             // the chart's markers sit on its curves: the Gaussian formulas at the dose of the job
     out.power.textContent = power + "\u00a0% \u00b7 " + (Math.round(power * model.referencePowerMw) / 100) + "\u00a0mW";
     out.time.textContent = us + "\u00a0µs";
     plot.set("length", curve(power, ratioOf, "length"), { animate }).set("width", curve(power, ratioOf, "width"), { animate })
         .set("length-rule", curve(power, simpleOf, "length"), { animate }).set("width-rule", curve(power, simpleOf, "width"), { animate })
-        .set("dot-length", [us, hard ? dot.length * 1000 : 0], { animate, hidden: !hard, label: hard ? nm(dot.length) : "" })
-        .set("dot-width", [us, hard ? dot.width * 1000 : 0], { animate, hidden: !hard, label: hard ? nm(dot.width) : "" });
+        .set("dot-length", [us, hard ? formula.length * 1000 : 0], { animate, hidden: !hard, label: hard ? nm(formula.length) : "" })
+        .set("dot-width", [us, hard ? formula.width * 1000 : 0], { animate, hidden: !hard, label: hard ? nm(formula.width) : "" });
     if (hard) {
       // the script sets the focus a little less than half a voxel length above the glass: the part below the surface is not polymer
       // the part in the glass is the rounded length minus the rounded part above it, so that the two shown add up to the length shown
       const focusZ = dot.at[2], above = Math.min(dot.length, Math.max(0, focusZ + dot.length / 2));
       const sunk = (Math.round(dot.length * 1000) - Math.round(above * 1000)) / 1000;
       out.sizes.textContent = "dose " + dot.ratio.toFixed(2) + "\u00a0\u00d7 threshold \u00b7 voxel " + nm(dot.width) + " wide, " + nm(dot.length) + " long \u00b7 " + (dot.length / dot.width).toFixed(1) + " times longer than wide"
+        + " (diffracted focus; the Gaussian formulas of the chart give " + Math.round(formula.width * 1000) + " \u00d7 " + nm(formula.length) + ")"
         + " \u00b7 focus set " + nm(focusZ) + " above the glass, so " + nm(above) + " of the voxel stands above it and " + nm(sunk) + " lies in the glass";
       out.state.textContent = dot.state === "over"
         ? "Above the damage limit of the model: above " + preset.damagePercent + "\u00a0% power it counts the resist as damaged, whatever the exposure time. That is a teaching rule."
@@ -180,7 +212,7 @@
     out.gwl.textContent = text;
     out.link.href = "../../lab/index.html#script=" + toBase64Url(text) + "&objective=" + OBJECTIVE + "&resist=" + RESIST;
     plot.describe("Width and length of the voxel against the exposure time, from " + T_MIN + " to " + T_MAX + " microseconds on a logarithmic axis, at " + power +
-      " percent laser power. Solid: the resist model, in which the voxel stops growing for long exposures. Dashed: dose equal to power squared times time alone. " +
+      " percent laser power, from the Gaussian formulas. Solid: the dose of the resist model, in which the voxel stops growing for long exposures. Dashed: dose equal to power squared times time alone. " +
       "At " + us + " microseconds: " + out.sizes.textContent + ".");
     wanted = text;
     if (event) { clearTimeout(timer); timer = setTimeout(load, 170); }      // the 3D picture follows when the slider rests

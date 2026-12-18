@@ -53,13 +53,20 @@
     the layers get smaller as the cone narrows. In every layer the laser writes an outline (the
     contour) first, then fills it with a hatch. The two sliders let you explore the trade-off: thick
     layers and wide hatch are fast but rough; thin layers and tight hatch are slow but smooth. There
-    is a limit to "fast": the layers join only while the dose that all lines together leave between
-    them stays above the threshold. That depends on the hatch as well as on the layer thickness and
-    on how tall one line is: with a close hatch the doses of many lines add up between two layers,
-    so on this page even layers further apart than one line is tall can join, and loose layers,
-    which the developer washes away, appear only when both spacings are wide.<span id="focus-note"> The simulator
-    probably overstates this adding up along the beam (in z), so a real print would come apart
-    earlier than the picture does.</span>
+    is a limit to "fast". The lines are written one after another, milliseconds apart, and the
+    resist of the simulator forgets a dose that did not harden it within about
+    <span id="t-forget">58&nbsp;µs</span> (a rate chosen for the model, set by the floor power of
+    module 3). So in the simulator the doses of separate lines do not add up: resist hardens only
+    where one line alone hardens it, a band of <span id="t-line">122 × 344&nbsp;nm</span>
+    (width × height) around the path of the line. Lines join only where these bands overlap.
+    Lines of one layer that are closer than one line is wide make a solid layer; lines further
+    apart stand as walls with gaps between them. And the layers join only while they are closer
+    than one line is tall, <span id="t-tall">344&nbsp;nm</span> at this recipe: layers 1&nbsp;µm
+    apart come apart, and the developer washes the loose layers away. In a real resist a line
+    written shortly after its neighbour can come out wider (module 10); the simulator leaves this
+    out, so only a test print can tell where a real print joins. The simulator also says only
+    whether the parts touch, not how firmly they hold together: whether a layer stays on the one
+    below through development and drying is not in the model.
   </p>
 
   <h2>Key points</h2>
@@ -86,23 +93,20 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const OBJECTIVE = "63x", RESIST = "ip-dip";
-  const POWER = 40;                                           // percent: the starting recipe of the simulator for this resist
+  const POWER = 40, SPEED = 10000;                            // percent, µm/s: the starting recipe of the simulator for this resist
   const RADIUS = 1.8, HEIGHT = 2.4, FIRST = 0.1;              // µm: the cone, and the height of the first layer
   const DRAWN = Math.PI * RADIUS * RADIUS * HEIGHT / 3;       // µm³: the volume of the cone as drawn
   const box = $("job"), knobs = $("knobs"), thickIn = $("thick"), hatchIn = $("hatch");
-  // Is the focus of the simulator still the Gaussian beam of module 3 near the focal plane
-  // (spread s = 1 + (z / zR)², checked at two heights)? An independent calculation of the diffracted
-  // focus (a scalar Debye integral, assets/lab/MODEL.md section 2.2) found far less dose between layers than that Gaussian gives; the
-  // warning below names it only while the simulator uses the Gaussian, so it stays true if the
-  // model of the focus is ever changed.
-  const GAUSSIAN = (function () {
-    const op = PrintSim.model({ objective: OBJECTIVE, resist: RESIST }).optics;
-    return Math.abs(op.spread(op.zR) - 2) < 1e-9 && Math.abs(op.spread(op.zR / 2) - 1.25) < 1e-9;
-  })();
-  const FOCUS_NOTE = GAUSSIAN
-    ? "the focus of the simulator is the Gaussian beam of module 3, and an independent calculation of the diffracted focus (in the notes on the print lab's model, MODEL.md, the section on the focus far from the focal plane) puts the dose between layers much lower than that beam does. So at settings like these a real print could come apart where the model joins the layers; only a test print can tell."
-    : "how far apart layers can be and still join depends on the exact shape of the focus along the beam, so only a test print can tell whether a real print joins them as well.";
-  $("focus-note").textContent = " Take this with care: " + FOCUS_NOTE;
+  // What the text says, from the simulator: how fast its resist forgets a dose that did not harden it
+  // (the floor time, a teaching value: assets/lab/MODEL.md, section 5.3), and the size of one line of
+  // this recipe (the contour of its net dose). Lines written milliseconds apart do not add up in the
+  // model, so layers join only where one line reaches the next.
+  const MODEL = PrintSim.model({ objective: OBJECTIVE, resist: RESIST });
+  const LINE = MODEL.lineSize(POWER, SPEED, 0), CENTRE = MODEL.lineNet(POWER, SPEED, 0);
+  const forget = MODEL.floorTime * 1e6;
+  $("t-forget").textContent = (forget >= 10 ? Math.round(forget) : forget.toFixed(1)) + "\u00a0µs";
+  $("t-line").textContent = LINE ? Math.round(LINE.width * 1000) + " × " + Math.round(LINE.height * 1000) + "\u00a0nm" : "–";
+  $("t-tall").textContent = LINE ? Math.round(LINE.height * 1000) + "\u00a0nm" : "–";
 
   // ---- the job
   function script(slice, hatch) {
@@ -112,7 +116,7 @@
       "ContinuousMode",
       "PowerScaling 1.0",
       "LaserPower " + POWER,
-      "ScanSpeed 10000",
+      "ScanSpeed " + SPEED,
       "var $slice = " + slice + "      % layer thickness: the distance between two layers, in micrometres",
       "var $hatch = " + hatch + "      % hatch spacing: the distance between two lines of the fill",
       "var $height = " + HEIGHT,
@@ -187,22 +191,28 @@
     job.segments.forEach((g) => { heights[g.a[2].toFixed(4)] = 1; strokes[g.event] = (strokes[g.event] || 0) + 1; });
     Object.keys(strokes).forEach((k) => { if (strokes[k] === 1) lines++; });
     const first = job.segments[0];
-    return { slice, hatch, job, layers: Object.keys(heights).length, lines, line: first ? PrintSim.model({ objective: OBJECTIVE, resist: RESIST }).lineSize(first.power, first.speed, 0) : null };
+    return { slice, hatch, job, layers: Object.keys(heights).length, lines, line: first ? MODEL.lineSize(first.power, first.speed, 0) : null };
   }
   function verdict() {
     if (!result) return "Working out what the developer leaves …";
     const st = result.stats, share = Math.round(100 * st.keptVolume / DRAWN);
-    const tall = now.line ? Math.round(now.line.height * 1000) : 0;
+    const wide = now.line ? Math.round(now.line.width * 1000) : 0, tall = now.line ? Math.round(now.line.height * 1000) : 0;
+    const size = wide + " × " + tall + " nm";
     let text = st.keptVolume > 0 ? "After development " + st.keptVolume.toFixed(1) + " µm³ of polymer stand on the glass, " + share + " % of the cone as drawn (" + DRAWN.toFixed(1) + " µm³). "
       : "After development nothing stands on the glass. ";
+    // the causes, as the simulator has them: lines written milliseconds apart do not add up, so lines join only where they overlap
     if (st.washedParts > 0) text += st.washedParts + (st.washedParts === 1 ? " loose piece is" : " loose pieces are") + " washed away: with layers " + um(now.slice, 1) +
-      " apart and lines " + um(now.hatch, 2) + " apart the dose between the layers stays below the threshold (one line alone is " + tall + " nm tall).";
-    else if (st.keptVolume > DRAWN) text += "It is one solid piece, and larger than drawn: the doses of close lines add up.";
-    else if (st.keptVolume > 0) text += "It is one piece, but with less polymer than the drawn cone: the lines are too far apart to fill it.";
-    if (st.keptVolume > 0 && st.washedParts === 0 && now.slice * 1000 > tall) text += " The layers are further apart than one line is tall (" + tall +
-      " nm) and still join in the model, because the doses of the lines add up between them. But " + FOCUS_NOTE;
-    if (result.peak > 0) text += " The highest dose in the job is " + result.peak.toFixed(1) + " times the threshold dose" +
-      (st.keptVolume > DRAWN ? ": the doses of close lines add up (module 10), so in the model a fill this dense would harden with less than the " + POWER + " % laser power of this recipe." : ".");
+      " apart and lines " + um(now.hatch, 2) + " apart " + (now.slice * 1000 > tall
+        ? "the layers are further apart than one line is tall (" + tall + " nm), so no line of a layer touches a line of the layer below."
+        : "some parts of the cone touch no line below them. Lines join only where they overlap (one line alone is " + size + "), and the outline of each layer lies inside the outline below it.");
+    else if (st.keptVolume > DRAWN) text += "It is one solid piece, and larger than drawn: every line hardens a band of " + size + " around its path, so the outermost lines stick out beyond the drawn surface.";
+    else if (st.keptVolume > 0) text += "It is one piece, but with less polymer than the drawn cone: " + (now.hatch * 1000 > wide
+      ? "the lines of a layer are further apart than one line is wide (" + wide + " nm), so they stand as walls with gaps between them, each wall on the one below."
+      : "the lines do not fill it.");
+    // the highest net dose: one line alone reaches CENTRE; more only where the focus came back before the resist had forgotten
+    if (result.peak > 0) text += " The highest net dose in the job is " + result.peak.toFixed(1) + " times what the resist needs to harden" +
+      (result.peak > CENTRE + 0.05 ? ", more than the middle of one line alone (" + CENTRE.toFixed(1) + "): there the focus passed the same spot again before the resist had forgotten the first pass."
+        : " (the middle of one line alone reaches " + CENTRE.toFixed(1) + ").");
     return text;
   }
   // what stays after development: the dose field of the whole job, filled in slices so that the page stays smooth
@@ -216,7 +226,7 @@
       result = PrintSim.develop(field);
       let peak = 0; const data = field.data;
       for (let i = 0; i < data.length; i++) if (data[i] > peak) peak = data[i];
-      result.peak = peak;                                     // the highest dose of the job, in units of the threshold dose
+      result.peak = peak;                                     // the highest net dose of the job, in units of the net dose that hardens
       say();
     })();
   }

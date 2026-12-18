@@ -222,7 +222,9 @@ async function module03(browser) {
   // what the simulator says for a power in percent and an exposure time in µs: asked through the model, not through a script
   const simOf = (power, us) => page.evaluate(([objective, resist, power, us]) => {
     const S = window.PrintSim, m = S.model({ objective, resist }), ratio = m.dotRatio(power, us / 1000), size = m.optics.voxel(ratio), win = m.dotWindow(us / 1000), r = S.resists[resist];
-    return { ratio, size, win, mw: power / 100 * S.machine.referencePowerMw, w0: m.optics.w0, zR: m.optics.zR, threshold: r.thresholdPercent, floor: r.floorPercent, speed: r.referenceSpeed };
+    // size: the simulator's voxel (the diffracted focus); gauss: the Gaussian beam of the formulas the page teaches
+    return { ratio, size, win, mw: power / 100 * S.machine.referencePowerMw, w0: m.optics.gauss.w0, zR: m.optics.gauss.zR, gaussLength: ratio > 1 ? m.optics.gauss.voxel(ratio).length : 0,
+      threshold: r.thresholdPercent, floor: r.floorPercent, tauRef: m.tauRef };
   }, [OBJECTIVE, RESIST, power, us]);
   const usOf = (step) => Number((2 * Math.pow(10, step / 10)).toPrecision(2));           // the logarithmic slider: 2 µs times ten per ten steps
   const cases = [[60, 10], [30, 10], [60, 16], [20, 27], [100, 27], [90, 4], [0, 10], [37, 10]];
@@ -233,11 +235,14 @@ async function module03(browser) {
     check(label + ": power in percent and in milliwatts, exposure time in µs", num(shown.power, /^(\d+) %/) === power && near(num(shown.power, /([0-9.]+) mW/), sim.mw, 0.006) && num(shown.time, /^([0-9.]+) µs/) === us, shown);
     check(label + ": the dose shown is PrintSim's ratio", near(num(shown.sizes, /dose ([0-9.]+) × threshold/), sim.ratio, 0.0051), [shown.sizes, sim.ratio]);
     if (sim.size) {
-      // width = w0 sqrt(ln ratio), computed here; the length from PrintSim (the formula 2 zR sqrt(sqrt(ratio) - 1) holds up to ratio 25)
-      const width = sim.w0 * Math.sqrt(Math.log(sim.ratio)), length = sim.ratio <= 25 ? 2 * sim.zR * Math.sqrt(Math.sqrt(sim.ratio) - 1) : sim.size.length;
+      // the voxel shown is the simulator's (the diffracted focus of the picture); beside it the Gaussian formulas of the chart,
+      // width = w0 sqrt(ln ratio) and length = 2 zR sqrt(sqrt(ratio) - 1), computed here (up to ratio 25; beyond it PrintSim's gauss.voxel)
+      const width = sim.w0 * Math.sqrt(Math.log(sim.ratio)), length = sim.ratio <= 25 ? 2 * sim.zR * Math.sqrt(Math.sqrt(sim.ratio) - 1) : sim.gaussLength;
       const w = num(shown.sizes, /voxel (\d+) nm wide/), l = num(shown.sizes, /(\d+) nm long/);
-      check(label + ": width and length are those of the threshold model", near(w, width * 1000, 0.51) && near(l, length * 1000, 0.51) && near(length, sim.size.length, 1e-6) && l > w, [shown.sizes, width, length]);
-      check(label + ": the aspect ratio shown is length / width", near(num(shown.sizes, /([0-9.]+) times longer/), length / width, 0.051), shown.sizes);
+      check(label + ": width and length are the simulator's voxel, taller than wide", near(w, sim.size.width * 1000, 0.51) && near(l, sim.size.length * 1000, 0.51) && l > w, [shown.sizes, sim.size]);
+      check(label + ": the aspect ratio shown is length / width", near(num(shown.sizes, /([0-9.]+) times longer/), sim.size.length / sim.size.width, 0.051), shown.sizes);
+      check(label + ": beside it, the Gaussian formulas of the chart", near(num(shown.sizes, /formulas of the chart give (\d+) ×/), width * 1000, 0.51) && near(num(shown.sizes, /formulas of the chart give \d+ × (\d+) nm/), length * 1000, 0.51) && near(length, sim.gaussLength, 1e-6), [shown.sizes, width, length]);
+      const markers = await page.evaluate(() => { const p = window.DLWModule.plot; return [p.get ? null : null]; });
       // the focus height the page chose, and the part of the voxel above the glass (Astra 6, finding 10): from the job of the page's script
       const job = await page.evaluate(([objective, resist]) => { const d = window.PrintSim.plan(window.GWL.run(window.DLWModule.script).events, { objective, resist }).dots[0]; return { z: d.at[2], length: d.length }; }, [OBJECTIVE, RESIST]);
       const above = Math.min(job.length, Math.max(0, job.z + job.length / 2));

@@ -163,11 +163,23 @@ const MODULES = {
     await keyboard(page, where, "thick", "thick-val");
     await keyboard(page, where, "hatch", "hatch-val");
     let lastLength = null;
-    // the focus of the page's simulator: still the Gaussian beam of module 3 near the focal plane? (s = 1 + (z / zR)²)
-    const gaussian = await page.evaluate(() => { const op = PrintSim.model({ objective: "63x", resist: "ip-dip" }).optics; return Math.abs(op.spread(op.zR) - 2) < 1e-9 && Math.abs(op.spread(op.zR / 2) - 1.25) < 1e-9; });
-    const note = await text(page, "focus-note");
-    check(where, "the text warns that the diffracted focus gives much less dose between layers, while the simulator uses the Gaussian beam", gaussian ? /independent calculation of the diffracted focus \(in the notes on the print lab's model, MODEL\.md, the section on the focus far from the focal plane\) puts the dose between layers much lower/.test(note) && /could come apart where the model joins/.test(note) : /only a test print/.test(note) && !/diffracted/.test(note), note);
-    check(where, "the warning carries no number of the model", !/\d/.test(note.replace(/module 3/, "")), note);
+    // the text: the resist of the simulator forgets (floor time), so separate lines do not add up and layers join only
+    // while they are closer than one line is tall. Every number is the simulator's, computed here.
+    const told = await page.evaluate(() => {
+      const m = PrintSim.model({ objective: "63x", resist: "ip-dip" }), line = m.lineSize(40, 10000, 0);
+      return { forget: m.floorTime * 1e6, width: line.width * 1000, height: line.height * 1000, memory: m.memory,
+        spans: ["t-forget", "t-line", "t-tall"].map((id) => document.getElementById(id).textContent),
+        body: document.querySelector("main").innerText };
+    });
+    check(where, "the simulator's resist forgets (memory \"recover\"), as the text assumes", told.memory === "recover", told.memory);
+    check(where, "the time in which the resist forgets = PrintSim floorTime", num(told.spans[0]) === Math.round(told.forget) && /µs/.test(told.spans[0]), [told.spans[0], told.forget]);
+    check(where, "the size of one line in the text = PrintSim lineSize (net contour) at the recipe", told.spans[1].split("×").map(num).join() === [Math.round(told.width), Math.round(told.height)].join(), [told.spans[1], told.width, told.height]);
+    check(where, "the layer distance up to which layers join = the height of one line", num(told.spans[2]) === Math.round(told.height), [told.spans[2], told.height]);
+    check(where, "the text says that separate lines do not add up in the model, at a chosen rate, and that layers 1 µm apart come apart",
+      /forgets a dose that did not harden it/.test(told.body) && /chosen for the model/.test(told.body) && /doses of separate lines do not add up/.test(told.body) &&
+      /join only while they are closer\s+than one line is tall/.test(told.body) && /layers 1\s*µm\s+apart come apart/.test(told.body) && told.height < 1000, told.body.slice(0, 300));
+    check(where, "the text says what the model leaves out, and that it is about touching, not holding", /only a test print/.test(told.body) && /not how firmly they hold together/.test(told.body) && /module 10/.test(told.body));
+    check(where, "the old warning (the model overstates the dose between layers) is gone", !/overstates/.test(told.body) && !/Take this with care/.test(told.body) && !/doses of (the |close )?lines add up/.test(told.body));
     for (const [slice, hatch] of [[0.3, 0.2], [0.3, 0.4], [1, 0.5], [0.2, 0.1], [1, 0.2]]) {
       await slide(page, "thick", slice); await slide(page, "hatch", hatch);
       const w = where + " slice " + slice + " hatch " + hatch;
@@ -200,18 +212,25 @@ const MODULES = {
       check(w, "what is left after development = PrintSim.develop of the script", near(+res.kept, sim.stats.keptVolume, 1e-6) && +res.washed === sim.stats.washedParts, [res, sim.stats]);
       check(w, "the sentence carries the volume", res.text.indexOf(sim.stats.keptVolume.toFixed(1)) >= 0 || sim.stats.keptVolume === 0, res.text);
       if (slice === 1 && hatch === 0.5) check(w, "layers and lines both far apart: loose pieces are washed away", sim.stats.washedParts > 0 && slice > sim.first.height && /washed away/.test(res.text), res.text);
-      // the cause the sentence gives must be one the simulator supports: never the layer distance alone
-      check(w, "the sentence does not blame the layer distance alone for loose pieces", !/so they do not join/.test(res.text) && (sim.stats.washedParts === 0 || (res.text.indexOf("layers " + slice.toFixed(1) + " µm apart and lines " + hatch.toFixed(2) + " µm apart") >= 0)), res.text);
-      const joinsFar = sim.stats.washedParts === 0 && sim.stats.keptVolume > 0 && slice > sim.first.height;
-      check(w, "one piece although the layers are further apart than a line is tall: the sentence says why, and that a real print could come apart there",
-        !joinsFar || /still join in the model/.test(res.text) && (gaussian ? /independent calculation of the diffracted focus \(in the notes on the print lab's model, MODEL\.md, the section on the focus far from the focal plane\) puts the dose between layers much lower/.test(res.text) && /could come apart where the model joins/.test(res.text) : /only a test print/.test(res.text)), res.text);
-      if (slice === 1 && hatch === 0.2) check(w, "the case of the review (1 µm layers, 0.2 µm hatch) joins in the model, and the page warns about it", joinsFar && /could come apart|only a test print/.test(res.text), [sim.stats, res.text]);
+      // the cause the sentence gives must be the simulator's: separate lines do not add up, so lines join only where they overlap
+      const far = slice > sim.first.height;
+      check(w, "loose pieces: the sentence names both spacings and the cause (layers further apart than one line is tall, or parts that touch no line below)",
+        sim.stats.washedParts === 0 || res.text.indexOf("layers " + slice.toFixed(1) + " µm apart and lines " + hatch.toFixed(2) + " µm apart") >= 0 &&
+          (far ? res.text.indexOf("further apart than one line is tall (" + Math.round(sim.first.height * 1000) + " nm)") >= 0 : /touch no line below them/.test(res.text) && /join only where they overlap/.test(res.text)), res.text);
+      check(w, "layers further apart than one line is tall never stand as one piece (separate lines do not add up)", !(far && sim.stats.washedParts === 0 && sim.stats.keptVolume > 0), [sim.stats, sim.first.height]);
+      if (slice === 1) check(w, "layers 1 µm apart come apart, as the text says (the case of the review: 1 µm layers, 0.2 µm hatch, no longer joins)", sim.stats.washedParts > 0 && /washed away/.test(res.text), [sim.stats, res.text]);
+      check(w, "the sentence never says that the doses of lines add up", !/doses of (the |close )?lines add up/.test(res.text), res.text);
+      if (sim.stats.washedParts === 0 && sim.stats.keptVolume > 0 && sim.stats.keptVolume < Math.PI * R * R * H / 3 && hatch > sim.first.width)
+        check(w, "one piece with gaps: the lines are further apart than one line is wide and stand as walls", res.text.indexOf("further apart than one line is wide (" + Math.round(sim.first.width * 1000) + " nm)") >= 0 && /walls with gaps/.test(res.text), res.text);
       const peak = await page.evaluate(() => { const a = document.getElementById("lab-link").getAttribute("href").split("#")[1].split("&")[0].slice(7).replace(/-/g, "+").replace(/_/g, "/");
         const script = new TextDecoder().decode(Uint8Array.from(atob(a + "===".slice((a.length + 3) % 4)), (c) => c.charCodeAt(0)));
         const job = PrintSim.plan(GWL.run(script).events, { objective: "63x", resist: "ip-dip" }), f = PrintSim.field(job, { box: job.fieldBox, maxCells: 400000, maxSide: 400 });
         f.addUntil(Infinity, 1e9); let m = 0; for (const v of f.data) if (v > m) m = v; return m; });
-      check(w, "the highest dose of the job is shown, as PrintSim's field gives it", near(num((res.text.match(/highest dose in the job is ([0-9.]+) times/) || [])[1]), peak, 0.051) && near(+res.peak, peak, 1e-6), [res.text.slice(-200), peak]);
-      check(w, "larger than drawn: the sentence says that the fill is over-exposed for this power", !(sim.stats.keptVolume > Math.PI * R * R * H / 3) || /harden with less than the \d+ % laser power/.test(res.text), res.text);
+      check(w, "the highest net dose of the job is shown, as PrintSim's field gives it", near(num((res.text.match(/highest net dose in the job is ([0-9.]+) times what the resist needs/) || [])[1]), peak, 0.051) && near(+res.peak, peak, 1e-6), [res.text.slice(-260), peak]);
+      const centre = await page.evaluate(() => PrintSim.model({ objective: "63x", resist: "ip-dip" }).lineNet(40, 10000, 0));
+      check(w, "the middle of one line alone is given as PrintSim lineNet, and a higher peak is explained", res.text.indexOf("middle of one line alone " + (peak > centre + 0.05 ? "(" : "reaches ") + centre.toFixed(1)) >= 0 &&
+        (peak > centre + 0.05) === /passed the same spot again before the resist had forgotten/.test(res.text), [res.text.slice(-260), peak, centre]);
+      check(w, "larger than drawn: the sentence says the outer lines stick out (not that a dense fill needs less power)", !(sim.stats.keptVolume > Math.PI * R * R * H / 3) || /stick out beyond the drawn surface/.test(res.text) && !/harden with less than/.test(res.text), res.text);
       if (lastLength != null && slice === 0.3) check(w, "a wider hatch needs less line length", sim.length < lastLength);
       lastLength = sim.length;
       await named(page, w, layers + " layers", run.webgl);
