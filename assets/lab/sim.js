@@ -1,7 +1,8 @@
 /* PrintSim: the physics of a simulated print.
  *
  * From a list of exposures (the events of the GWL interpreter, assets/lab/gwl.js) to the
- * accumulated two-photon dose in space, to what hardens, to what survives development.
+ * net two-photon dose in space (the light, less what the resist forgets), to what hardens, to what
+ * survives development.
  * Pure logic: no DOM, typed arrays, the same file runs in a page (window.PrintSim) and in node.
  *
  * This is a TEACHING simulation with a threshold model. It is not Nanoscribe's software and it
@@ -1028,7 +1029,7 @@
         (keep ? "" : ", all within " + (span < 1e-3 ? fmt(span * 1e6, 0) + " µs" : fmtTime(span))) + ". Each alone gets too little dose (the first " +
         fmt(worst.first) + " × the threshold dose), but together they reach " + fmt(worst.peak) + " × the net dose needed and harden there: " +
         (keep ? "in this model the resist keeps the net dose of every pass (the part of its light above the floor) and never forgets it (memory \"keep\", MODEL.md, section 5.3)." :
-          "the resist keeps a net dose and forgets it at the floor rate, one threshold dose in about " + forget + ", so exposures that follow each other that closely add up (MODEL.md, section 5.3)."),
+          "the resist keeps a net dose and forgets it at the floor rate (all of the dose needed to harden in about " + forget + "), so exposures that follow each other that closely add up (MODEL.md, section 5.3)."),
         "To harden a spot, give it one exposure above the threshold rather than counting on repeated weak passes.");
     }
     if (glass.n && glass.n === nExp) find("warning", glass, "Everything is written below the interface, inside the glass" + where(glass) + ": there is no resist there, nothing hardens.",
@@ -1157,10 +1158,11 @@
     var gx0 = box[0][0], gy0 = box[0][1], gz0 = box[0][2];
     var dx = (box[1][0] - gx0) / (nx - 1), dy = (box[1][1] - gy0) / (ny - 1), dz = (box[1][2] - gz0) / (nz - 1);
     var nCells = nx * ny * nz, data = new Float32Array(nCells), overMask = null;
-    // The state of the resist at every sample (section 5.3): X the net dose now (burn doses), tLast the
+    // The state of the resist at every sample (section 5.3): X the net dose now (burn doses; double
+    // precision, so that a pass added in hundreds of slices sums to what it gives at once), tLast the
     // job time (s) X refers to, lastOp the exposure that touched it last (number + 1). With memory
-    // "keep" nothing is forgotten and the peak is the net dose itself: data alone is enough.
-    var X = keep ? data : new Float32Array(nCells), tLast = keep ? null : new Float64Array(nCells), lastOp = keep ? null : new Int32Array(nCells);
+    // "keep" nothing is forgotten and the peak is the net dose itself: X alone is enough.
+    var X = new Float64Array(nCells), tLast = keep ? null : new Float64Array(nCells), lastOp = keep ? null : new Int32Array(nCells);
     if (!keep) tLast.fill(-Infinity);
     var cut = pos(o.cut, 0.01);
     var subZ = o.substrateZ === null ? -Infinity : num(o.substrateZ, 0);
@@ -1178,7 +1180,9 @@
     // the exposure being added (set by addPart): its number + 1, the start of its run, its centre rate
     // (burn doses per second), and for a row of resting exposures (a line that is not level) its start
     // point, unit direction, speed, start time and the length of the window of its centre
-    var opId = 0, opRun = 0, opAc = 0, opAx = 0, opAy = 0, opAz = 0, opEx = 0, opEy = 0, opEz = 0, opV = 1, opT0 = 0, opTauE = 0, dotStart = 0;
+    var opId = 0, opRun = 0, opAc = 0, opAx = 0, opAy = 0, opAz = 0, opEx = 0, opEy = 0, opEz = 0, opV = 1, opT0 = 0, opTauE = 0, dotStart = 0, opIN = 1;
+    // 1 / aspect² of the focus (length over width of P at half its height), for the peak rate along a line
+    var aspect = op.fwhm.squared.axial / op.fwhm.squared.lateral, opIA2 = 1 / (aspect * aspect);
 
     // One window of light at the sample c: the dose dD (burn doses) arrives at the constant rate a
     // (burn doses per second), so it lasts dD / a, from the time start on. tc: within one run, a window
@@ -1187,7 +1191,7 @@
     // at the rate a - floor rate during it, never below 0.
     function hit(c, dD, a, start, tc) {
       var dt = dD / a, x;
-      if (keep) { x = dD - fb * dt; if (x > 0) data[c] += x; return; }
+      if (keep) { x = dD - fb * dt; if (x > 0) { X[c] += x; data[c] = X[c]; } return; }
       x = X[c];
       if (a <= fb && x === 0) return;                      // nothing there, and this light cannot add any
       var tl = tLast[c], ta;
@@ -1277,7 +1281,8 @@
         var zh = Math.abs(gz0 + k * dz - zs) * kz, iR = rowsAt(zh, level, false);
         if (iR < 0) continue;
         // R: where the dose of the whole line falls below the cut-off, sideways. Ra: the margin beyond
-        // the two ends of this stretch, 1.5 times the widest w_x, where the error function has run out.
+        // the two ends of this stretch, 2 times the widest w_x, where the error function (its table ends
+        // at 4) is exactly 1: stretches then tile the line exactly.
         var R = (iR + 1) * th / ks, wTop = 0;
         for (var g = 0; g <= iR + 2; g++) {
           var Lg = rowL[g + 1], wg = Lg > 0 && rowE[g + 1] > 0 ? 2 / SQRT_PI * lEff * Lg / rowE[g + 1] : wMax;
@@ -1285,7 +1290,7 @@
           rowW[g + 1] = 2 / wg;
           if (g <= iR + 1 && wg > wTop) wTop = wg;
         }
-        var Ra = 1.5 * wTop;
+        var Ra = 2 * wTop;
         var jA = Math.max(0, Math.ceil((ylo - Ra - gy0) / dy)), jB = Math.min(ny - 1, Math.floor((yhi + Ra - gy0) / dy));
         var iA = Math.max(0, Math.ceil((xlo - Ra - gx0) / dx)), iB = Math.min(nx - 1, Math.floor((xhi + Ra - gx0) / dx));
         if (jA > jB || iA > iB) continue;
@@ -1356,10 +1361,15 @@
               hit(row + i, opAc * v * dur, opAc * v, dotStart, 0);
               continue;
             }
-            var wx = gx0 + i * dx - opAx, sAl = wx * opEx + cy * opEy + cz * opEz;
+            // the peak rate along the line: the larger of the envelope of P at the closest point and at the
+            // point closest in a metric where the focus is round (z shrunk by its aspect, section 5.3)
+            var wx = gx0 + i * dx - opAx, wh = wx * opEx + cy * opEy, sAl = wh + cz * opEz, sAn = (wh + cz * opEz * opIA2) * opIN;
             var ox = wx - sAl * opEx, oy = cy - sAl * opEy, oz = cz - sAl * opEz;
             var pe = envAt(Math.sqrt(ox * ox + oy * oy) * ks, (oz < 0 ? -oz : oz) * kz);
-            hit(row + i, opAc * v * dur, opAc * (pe > v ? pe : v), opT0 + sAl / opV - opTauE / 2, opTauE);
+            ox = wx - sAn * opEx; oy = cy - sAn * opEy; oz = cz - sAn * opEz;
+            var pa = envAt(Math.sqrt(ox * ox + oy * oy) * ks, (oz < 0 ? -oz : oz) * kz);
+            if (pa > pe) pe = pa;
+            hit(row + i, opAc * v * dur, opAc * (pe > v ? pe : v), opT0 + sAn / opV - opTauE / 2, opTauE);
           }
           if (iA <= iB) touched = true;
         }
@@ -1402,6 +1412,7 @@
         var two = Lh / N > 0.25 * w0 || Math.abs(ddz) / N > 0.2 * zR, per = two ? 2 : 1;
         var peak = ops[k + 11] > 0 ? ops[k + 11] : q, g, lo, hi, part;
         opAx = ax; opAy = ay; opAz = az; opEx = ddx / L; opEy = ddy / L; opEz = ddz / L; opV = V; opT0 = t0;
+        opIN = 1 / (opEx * opEx + opEy * opEy + opEz * opEz * opIA2);
         opTauE = tau0 / V * (level ? 1 : slopeFactor(M.slopeTable, Math.abs(ddz) / L));
         m0 = Math.floor(f0 * N + 1e-9); m1 = Math.ceil(f1 * N - 1e-9);
         for (m = m0; m < m1; m++) for (g = 0; g < per; g++) {
@@ -1493,7 +1504,8 @@
       /** empty the field: the next addUntil starts from job time 0 */
       reset: function () {
         data.fill(0);
-        if (!keep) { X.fill(0); tLast.fill(-Infinity); lastOp.fill(0); }
+        X.fill(0);
+        if (!keep) { tLast.fill(-Infinity); lastOp.fill(0); }
         if (overMask) overMask.fill(0);
         cur = 0; frac = 0; f.time = 0;
       },
@@ -1606,6 +1618,8 @@
   function inspect(job, developed) {
     var out = [], c = job.counts || { ok: 0, under: 0, over: 0 }, nSeg = job.segments.length, nDot = job.dots.length, nExp = nSeg + nDot;
     var M = job.model || model({ objective: job.objective, resist: job.resist }), op = M.optics;
+    var keep = (developed && developed.field && developed.field.memory ? developed.field.memory : M.memory) === "keep";
+    var forget = isFinite(M.floorTime) ? fmt(M.floorTime * 1e6, 0) + " µs" : null;
     function add(level, title, text, line) { out.push({ level: level, title: title, text: text, line: line == null ? null : line }); }
 
     if (nExp) {
@@ -1678,15 +1692,23 @@
           dTried++;
           if (developed.kept[dAt] > 0) { dSaved++; if (dFirst === null) dFirst = dd.line; }
         }
-        if (saved > 0) add("note", "Proximity effect", (tried === saved ? "The lines that are below the threshold on their own" : "About " + Math.round(100 * saved / tried) + " % of the lines that are below the threshold on their own") +
-          " hardened all the same: their neighbours added the missing dose. A dense pattern needs less power than a single line.", firstLine);
+        var lineWho = tried === saved ? "The lines that are below the threshold on their own" : "About " + Math.round(100 * saved / tried) + " % of the lines that are below the threshold on their own";
+        if (saved > 0 && keep) add("note", "Proximity effect", lineWho +
+          " hardened all the same: their neighbours added the missing net dose (in this model the resist keeps the net dose of every pass). A dense pattern needs less power than a single line.", firstLine);
+        else if (saved > 0) add("note", "Weak lines in hardened polymer", lineWho + " lie in polymer that hardened all the same: other exposures hardened it" +
+          (forget ? ", or passes followed each other there within about " + forget + ", before the resist forgot their light" : "") + ". Lines written separately do not add up in this model (MODEL.md, section 5.3).", firstLine);
         if (dSaved > 0) add("note", "Weak exposures that add up", (dTried === dSaved ? "The point exposures that are below the threshold on their own" : plural(dSaved, "point exposure") + " of the " + dTried + " below the threshold on their own") +
-          " hardened all the same: other passes at or near the same place added the missing dose. The model simply adds separate passes; its floor holds for one isolated exposure only (MODEL.md, section 5).", dFirst);
+          " hardened all the same: " + (keep ? "the model keeps the net dose of every pass, and those at or near the same place added the missing part." :
+            "they followed each other at or near the same place" + (forget ? " within about " + forget : "") + ", so their net doses added up before the resist forgot them, or other exposures hardened the polymer there.") +
+          " (MODEL.md, section 5.3)", dFirst);
       }
       if (f && f.resolved === false) add("note", "Coarse 3D view", "The finest line (" + fmtLen(f.finestLine) + ") is narrower than two cells of the simulated volume (" + fmtLen(Math.max(f.cell[0], f.cell[1])) +
         " each): the 3D view and the volumes are rough. Simulate a smaller region to see single lines properly.", null);
     }
-    add("note", "About this simulation", disclaimer + " Doses of separate exposures simply add up; diffusion in the resist, heat and the chemistry of the resist are left out.", null);
+    var memo = !forget ? " The resist has no floor here: the dose of every exposure adds up, and a point hardens where the sum reaches what it needs." :
+      keep ? " The resist keeps a net dose at each point: light adds to it, the inflow of fresh inhibitor takes away a part at the floor rate while the light lasts, and the net dose of every pass (the part of its light above the floor) is kept and never forgotten (memory \"keep\"). A point hardens the first time its net dose reaches what it needs." :
+        " The resist keeps a net dose at each point: light adds to it, and while it is above zero it falls at the rate the floor power sets, as fresh inhibitor flows in. A point hardens the first time its net dose reaches what it needs. So the resist forgets a net dose below what it needs within about " + forget + ", and exposures add only when they follow each other that closely.";
+    add("note", "About this simulation", disclaimer + memo + " Diffusion over larger distances, heat and the chemistry of the resist are left out.", null);
     return out;
   }
 

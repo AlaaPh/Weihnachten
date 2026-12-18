@@ -3,13 +3,15 @@
  * Run:  node tools/lab/test-sim.js
  * Node's assert only. One line per group, then "N passed, 0 failed"; exits non-zero on failure.
  *
- * Two references, written out here once more without the simulator's tables or closed forms:
+ * Three references, written out here once more without the simulator's tables or closed forms:
  * (1) the focus: a direct quadrature of the scalar Debye integral (below), against which the
- *     simulator's tables are checked; (2) the dose: the plain definition of the model, the sum over
- *     short time steps of P^2 * dt * (two-photon rate of the focus at the distance to it), divided by
- *     the dose that pass needs (which grows with its exposure time: reciprocity failure); the shares
- *     of all passes add (version 1.2, first step: the resist rule of 1.1 is kept). For (2) the rate
- *     of the focus is optics().pointProfile, which (1) checks.
+ *     simulator's tables are checked; (2) the dose: the sum over short time steps of
+ *     P^2 * dt * (two-photon rate of the focus at the distance to it), over the dose a pass needs;
+ *     for a resist without a floor (pure P^2 t) the field is exactly the sum of these doses;
+ *     (3) the net dose of version 1.2 (MODEL.md, section 5.3): for one exposure the dose D of (2) in
+ *     burn doses, delivered in a window at the peak rate a the point sees, so the net is
+ *     D - floor rate * D / a; between exposures the net falls at the floor rate. For (2) and (3)
+ *     the rate of the focus is optics().pointProfile, which (1) checks.
  * The Gaussian beam of module 3 (version 1.1's focus) is kept as optics().gauss; its own groups
  * still check it to the last digit.
  */
@@ -101,11 +103,13 @@ function tauOfLine(d, L, speed) {
   }
   return tauCache.get(key) / speed;
 }
-// exposures: { a, b, power, speed } (a moving focus) or { at, power, ms } (a resting one)
-function bruteDose(exposures, p, stepUm) {
+// exposures: { a, b, power, speed } (a moving focus) or { at, power, ms } (a resting one).
+// pure: the resist without a floor (dose = P² t), whose need is the same for every pass: TH² × TAU_REF
+const BURN0 = TH_PERCENT * TH_PERCENT * TAU_REF;
+function bruteDose(exposures, p, stepUm, pure) {
   let total = 0;
   for (const e of exposures) {
-    if (e.at) { total += e.power * e.power * (e.ms / 1000) * I2(p[0] - e.at[0], p[1] - e.at[1], p[2] - e.at[2]) / needOf(e.ms / 1000); continue; }
+    if (e.at) { total += e.power * e.power * (e.ms / 1000) * I2(p[0] - e.at[0], p[1] - e.at[1], p[2] - e.at[2]) / (pure ? BURN0 : needOf(e.ms / 1000)); continue; }
     const d = [e.b[0] - e.a[0], e.b[1] - e.a[1], e.b[2] - e.a[2]], L = Math.hypot(d[0], d[1], d[2]);
     const n = Math.max(50, Math.ceil(L / (stepUm || 0.004))), dt = L / e.speed / n;
     let sum = 0;
@@ -113,27 +117,59 @@ function bruteDose(exposures, p, stepUm) {
       const f = (m + 0.5) / n;
       sum += e.power * e.power * dt * I2(p[0] - e.a[0] - d[0] * f, p[1] - e.a[1] - d[1] * f, p[2] - e.a[2] - d[2] * f);
     }
-    total += sum / needOf(tauOfLine(d, L, e.speed));
+    total += sum / (pure ? BURN0 : needOf(tauOfLine(d, L, e.speed)));
   }
   return total;
+}
+// (3) the net dose of ONE exposure at p (IP-Dip, 63×), in burn doses: the dose D in burn doses (a plain
+// time sum), the peak rate a the point sees (a resting focus: its rate at p; a moving one: the largest
+// rate along the straight line it moves on, sampled every 2.5 nm), net = D - f D / a.
+const FB = FLOOR * FLOOR / BURN;                          // burn doses forgotten per second (1 / floor time)
+function envRef(r, z) {                                    // the largest P at the height z, at r or further out
+  let m = 0;
+  for (let x = Math.abs(r); x < 2.3; x += 0.0025) m = Math.max(m, FOCUS.pointProfile(x, z));
+  return m;
+}
+function peakAlong(w, u) {                                 // the largest P at the offsets w - s u, for all s
+  let m = 0;
+  const s0 = w[0] * u[0] + w[1] * u[1] + w[2] * u[2];
+  for (let s = s0 - 3; s <= s0 + 3; s += 0.0025) m = Math.max(m, FOCUS.pointProfile(Math.hypot(w[0] - s * u[0], w[1] - s * u[1]), w[2] - s * u[2]));
+  return m;
+}
+function netRef(e, p, stepUm) {
+  if (e.at) {
+    const P = I2(p[0] - e.at[0], p[1] - e.at[1], p[2] - e.at[2]), a = e.power * e.power * P / BURN, D = a * e.ms / 1000;
+    return a > 0 ? Math.max(0, D - FB * D / a) : 0;
+  }
+  const d = [e.b[0] - e.a[0], e.b[1] - e.a[1], e.b[2] - e.a[2]], L = Math.hypot(d[0], d[1], d[2]);
+  const n = Math.max(50, Math.ceil(L / (stepUm || 0.004))), dt = L / e.speed / n;
+  let D = 0;
+  for (let m = 0; m < n; m++) {
+    const f = (m + 0.5) / n;
+    D += e.power * e.power * dt * I2(p[0] - e.a[0] - d[0] * f, p[1] - e.a[1] - d[1] * f, p[2] - e.a[2] - d[2] * f);
+  }
+  D /= BURN;
+  const u = [d[0] / L, d[1] / L, d[2] / L], w = [p[0] - e.a[0], p[1] - e.a[1], p[2] - e.a[2]];
+  const a = e.power * e.power * (d[2] === 0 ? envRef(Math.hypot(w[0] * u[1] - w[1] * u[0]), w[2]) : peakAlong(w, u)) / BURN;
+  return a > 0 ? Math.max(0, D - FB * D / a) : 0;
 }
 function toEvents(exposures) {
   return exposures.map((e, i) => e.at
     ? { type: "dot", index: i, line: e.line || i + 1, at: e.at, power: e.power, exposure: e.ms, stage: e.stage || [0, 0] }
     : { type: "path", index: i, line: e.line || i + 1, points: e.points || [e.a, e.b], power: e.power, speed: e.speed, scan: e.scan || "galvo", stage: e.stage || [0, 0], text: false });
 }
-function fieldOf(exposures, box, cells, extra) {
-  const job = S.plan(toEvents(exposures), {});
+function fieldOf(exposures, box, cells, extra, planOpts) {
+  const job = S.plan(toEvents(exposures), planOpts || {});
   const f = S.field(job, Object.assign({ box, cells }, extra || {}));
   assert.deepStrictEqual(f.addUntil(Infinity).done, true);
   return f;
 }
-function maxError(f, exposures, floor) {
+function maxError(f, exposures, floor, pure) {
   const [nx, ny, nz] = f.dims; let worst = 0, checked = 0;
   for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const v = f.data[i + nx * (j + ny * k)];
     const p = [f.box[0][0] + i * f.cell[0], f.box[0][1] + j * f.cell[1], f.box[0][2] + k * f.cell[2]];
-    const b = bruteDose(exposures, p);
+    const b = bruteDose(exposures, p, undefined, pure);
     if (b < (floor || 0)) continue;
     worst = Math.max(worst, Math.abs(v - b)); checked++;
   }
@@ -143,8 +179,10 @@ function maxError(f, exposures, floor) {
 const thresholdAt = (speed) => Math.sqrt(FLOOR * FLOOR + (TH_PERCENT * TH_PERCENT - FLOOR * FLOOR) * speed / TH_SPEED);
 const ratioOf = (power, speed) => (power / thresholdAt(speed)) ** 2;
 const powerFor = (ratio, speed) => thresholdAt(speed || TH_SPEED) * Math.sqrt(ratio);
-// the same resist without reciprocity failure: pure dose = P² × t
+// the same resist without reciprocity failure: pure dose = P² × t. Without a floor nothing is
+// forgotten and the net dose is the dose: its field is the plain sum of the doses of all passes.
 const NO_FLOOR = Object.assign({}, S.resists["ip-dip"], { floorPercent: 0 });
+const PURE = { resist: NO_FLOOR };
 
 /* ------------------------------------------------------------------------------------------- */
 
@@ -340,8 +378,11 @@ group("a long line: the line profile against the plain time sum", () => {
       const size = o.lineSize(ratio);
       close(cross((y) => bruteDose(line, [0, y, 0])), size.width, 5e-4, "width");
       close(cross((z) => bruteDose(line, [0, 0, z])), size.height, 5e-4, "height");
-      const seg = S.plan(toEvents(line), {}).segments[0];
-      rel(seg.ratio, ratio, 1e-12); rel(seg.width, size.width, 1e-9); rel(seg.height, size.height, 1e-9);
+      // the hardened line of plan(): the contour of the net dose of this one line (section 5.3), which
+      // differs from the dose contour by about a nanometre at these speeds
+      const seg = S.plan(toEvents(line), {}).segments[0], netSize = M.lineSize(power, speed);
+      rel(seg.ratio, ratio, 1e-12); rel(seg.width, netSize.width, 1e-9); rel(seg.height, netSize.height, 1e-9);
+      rel(netSize.width, size.width, 0.03, "net against dose contour, width"); rel(netSize.height, size.height, 0.03, "height");
       assert.strictEqual(seg.state, power > DAMAGE ? "over" : "ok");
     }
   }
@@ -402,14 +443,16 @@ group("the far field of the Gaussian approximation; the hatched block with the d
   rel(o25.spread(60 * o25.zR), Math.pow(60 * o25.zR * tan25 / o25.w0, 2), 0.01, "25×: the cone far away");
   assert.strictEqual(o25.spread(1.7 * o25.zR), 1 + 1.7 * 1.7);
   // the middle of a hatched block with the starting recipe (40 %, hatching 0.2 µm, slicing 0.3 µm, 4 × 4 × 3 µm),
-  // on the line in its middle: 5.16 × the threshold with the Gaussian beam of module 3, 4.6 × with its far field
-  // (version 1.1), 2.9 × with the diffraction focus (3.2 without the cut-off); the numbers stand in MODEL.md
+  // on the line in its middle, summing the DOSE of all lines (the resist without a floor, whose net dose is
+  // the dose; at 10 000 µm/s its ratio is the same 1.306): 5.16 × the threshold with the Gaussian beam of module 3,
+  // 4.6 × with its far field (version 1.1, which added the ratios of all passes), 2.9 × with the diffraction
+  // focus (3.2 without the cut-off); the numbers stand in MODEL.md. (The net dose of the real preset: group "net dose".)
   const lines = [];
   for (let k = 0; k <= 10; k++) for (let j = 0; j <= 20; j++) lines.push({ a: [-2, -2 + j * 0.2, k * 0.3], b: [2, -2 + j * 0.2, k * 0.3], power: 40, speed: 10000 });
-  const f = fieldOf(lines, [[-0.5, -0.5, 0], [0.5, 0.5, 3]], [11, 11, 31]);
+  const f = fieldOf(lines, [[-0.5, -0.5, 0], [0.5, 0.5, 3]], [11, 11, 31], {}, PURE);
   const middle = f.sample(0, 0, 1.5);
   // the same without the cut-off is the plain sum of the line profiles of all 231 lines (each 2 µm long on either side)
-  const fine = fieldOf(lines, [[-0.5, -0.5, 0], [0.5, 0.5, 3]], [11, 11, 31], { cut: 1e-5 }).sample(0, 0, 1.5);
+  const fine = fieldOf(lines, [[-0.5, -0.5, 0], [0.5, 0.5, 3]], [11, 11, 31], { cut: 1e-5 }, PURE).sample(0, 0, 1.5);
   const rho = ratioOf(40, 10000); let sum = 0;
   for (const e of lines) sum += FOCUS.lineDoseAt(rho, e.a[1], 1.5 - e.a[2]);
   close(fine, sum, 0.005, "the block's middle without the cut-off is the sum of the line profiles");
@@ -456,10 +499,12 @@ group("short exposures: dose goes with P² / v (twice the speed and √2 times t
   // for exposures much shorter than the floor time the P² t rule comes back
   rel(M.dotRatio(40, 0.0002) / M.dotRatio(40, 0.0001), 2, 0.004);
   rel(M.lineRatio(60, 800000) / M.lineRatio(60, 1600000), 2, 0.004);
-  // the same line at twice the speed: the power rises by the ratio of the two threshold powers (less than √2)
+  // the same line at twice the speed: the power rises by the ratio of the two threshold powers (less than √2).
+  // The ratio is the same; the hardened line is not quite: the net dose of the line alone depends on its exposure
+  // time too (section 5.3), and its contour moves by a few tenths of a percent.
   const c = S.plan(toEvents([{ a: [-3, 0, 0.3], b: [3, 0.4, 0.3], power: 42, speed: 8000 }]), {});
   const d = S.plan(toEvents([{ a: [-3, 0, 0.3], b: [3, 0.4, 0.3], power: 42 * thresholdAt(16000) / thresholdAt(8000), speed: 16000 }]), {});
-  rel(d.segments[0].ratio, c.segments[0].ratio, 1e-12); rel(d.segments[0].height, c.segments[0].height, 1e-12);
+  rel(d.segments[0].ratio, c.segments[0].ratio, 1e-12); rel(d.segments[0].height, c.segments[0].height, 0.005); rel(d.segments[0].width, c.segments[0].width, 0.005);
   assert.ok(thresholdAt(16000) / thresholdAt(8000) < Math.SQRT2);
   return "without the floor: ratio " + a.segments[0].ratio.toFixed(4) + " both times, fields differ by " + worst.toExponential(1) + "; with it the power rises by " + (thresholdAt(16000) / thresholdAt(8000)).toFixed(3) + " instead of 1.414";
 });
@@ -525,7 +570,10 @@ group("reciprocity failure: the threshold power against the speed, and real jobs
     Math.round(marker.width * 1000) + " × " + Math.round(marker.length * 1000) + " nm";
 });
 
-group("the dose field equals the time sum: short, slanted, climbing and vertical lines, corners, dots", () => {
+group("the dose field equals the time sum (no floor): short, slanted, climbing and vertical lines, corners, dots", () => {
+  // Without a floor the net dose is the dose and nothing is forgotten, so the field must be the plain
+  // time sum of the doses of all passes: a check of the geometry of the field (the net dose with the
+  // floor is checked against its own reference in the group "net dose").
   const cases = {
     "short slanted line": [{ a: [-0.3, -0.2, 0.5], b: [0.45, 0.25, 0.5], power: 55, speed: 10000 }],
     "line climbing at 30°": [{ a: [-0.8, -0.1, 0.2], b: [0.8, 0.2, 0.2 + 1.628 * Math.tan(Math.PI / 6)], power: 50, speed: 10000 }],
@@ -545,9 +593,9 @@ group("the dose field equals the time sum: short, slanted, climbing and vertical
   let report = [];
   for (const name in cases) {
     const all = cases[name], events = toEvents(all.filter((e) => !e.skip));
-    const job = S.plan(events, {}), f = S.field(job, { box, cells, cut: 1e-7 });
+    const job = S.plan(events, PURE), f = S.field(job, { box, cells, cut: 1e-7 });
     f.addUntil(Infinity);
-    const err = maxError(f, all, 0);
+    const err = maxError(f, all, 0, true);
     let peak = 0; for (const v of f.data) peak = Math.max(peak, v);
     assert.ok(peak > 0.5, name + ": something is exposed");
     // Resting exposures are exact. A level line is exact away from its ends; near them the profile along the
@@ -561,10 +609,10 @@ group("the dose field equals the time sum: short, slanted, climbing and vertical
   // with the default cut-off (1 % of the threshold per pass) every field stays within about that 1 %
   let cutWorst = 0;
   for (const name in cases) {
-    const all = cases[name], f = fieldOf(all.filter((e) => !e.skip), box, cells);
+    const all = cases[name], f = fieldOf(all.filter((e) => !e.skip), box, cells, {}, PURE);
     assert.strictEqual(f.cut, 0.01);
     let peak = 0; for (const v of f.data) peak = Math.max(peak, v);
-    const err = maxError(f, all, 0).worst, passes = all.filter((e) => !e.skip).length;
+    const err = maxError(f, all, 0, true).worst, passes = all.filter((e) => !e.skip).length;
     cutWorst = Math.max(cutWorst, err);
     // A straight pass is off by at most the cut-off. A curve is cut piece by piece: where the far
     // tails of many pieces meet (above and below the middle of a small circle) more is missing.
@@ -589,9 +637,10 @@ group("the dose field equals the time sum: short, slanted, climbing and vertical
   return "largest differences, as a share of the peak dose: " + report.join(", ") + "; with the 1 % cut-off at most " + cutWorst.toFixed(4) + " threshold doses";
 });
 
-group("proximity: doses add, and two lines merge below the spacing the model gives", () => {
+group("proximity: doses add, net doses only as the resist remembers them; when two lines merge", () => {
   const o = S.optics(), ratio = 1.5, power = powerFor(ratio), dc = o.mergeSpacing(ratio);
-  // the summed dose halfway between the two lines is the threshold; 242.2 nm (the Gaussian of module 3: 249.5 nm)
+  // THE DOSE (optics().mergeSpacing): the summed dose halfway between the two lines is the threshold;
+  // 242.2 nm (the Gaussian of module 3: 249.5 nm)
   close(2 * o.lineDoseAt(ratio, dc / 2, 0), 1, 1e-6); close(dc * 1000, 242.2, 0.5);
   for (const [r, nm] of [[1.21, 218.3], [1.306122, 227.2], [2.1025, 274.9]]) close(o.mergeSpacing(r) * 1000, nm, 0.5, "merge spacing at " + r);
   assert.strictEqual(o.mergeSpacing(0.5), 0);
@@ -606,7 +655,7 @@ group("proximity: doses add, and two lines merge below the spacing the model giv
   for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (2 * o.lineDoseAt(ratio, mid / 2, 0) >= 1) lo = mid; else hi = mid; }
   close(lo, dc, 1e-9, "merge spacing");
   const box = [[-0.2, -0.5, -0.7], [0.2, 0.5, 0.7]], cells = [5, 201, 71];
-  const pair = (d) => [{ a: [-4, -d / 2, 0], b: [4, -d / 2, 0], power, speed: 10000 }, { a: [-4, d / 2, 0], b: [4, d / 2, 0], power, speed: 10000 }];
+  const pair = (d, p) => [{ a: [-4, -d / 2, 0], b: [4, -d / 2, 0], power: p || power, speed: 10000 }, { a: [-4, d / 2, 0], b: [4, d / 2, 0], power: p || power, speed: 10000 }];
   // count the separate hardened regions in the cross-section through the middle of the lines
   function regions(f) {
     const [nx, ny, nz] = f.dims, i = (nx - 1) / 2, seen = new Uint8Array(ny * nz); let count = 0;
@@ -626,26 +675,55 @@ group("proximity: doses add, and two lines merge below the spacing the model giv
     }
     return count;
   }
-  const near = fieldOf(pair(0.92 * dc), box, cells, { substrateZ: null }), far = fieldOf(pair(1.08 * dc), box, cells, { substrateZ: null });
+  const NF = { substrateZ: null };
+  // the resist without a floor: the field is the dose, and the lines merge at optics().mergeSpacing
+  const near = fieldOf(pair(0.92 * dc), box, cells, NF, PURE), far = fieldOf(pair(1.08 * dc), box, cells, NF, PURE);
   assert.strictEqual(regions(near), 1, "8 % closer than the merge spacing: one hardened region");
   assert.strictEqual(regions(far), 2, "8 % further apart: two separate lines");
   assert.ok(near.sample(0, 0, 0) > 1 && far.sample(0, 0, 0) < 1, "the dose halfway between the lines");
   rel(far.sample(0, 0, 0), 2 * o.lineDoseAt(ratio, 1.08 * dc / 2, 0), 2e-3, "is the sum of the two skirts");
-  // each line alone is narrower than the gap it bridges together with its neighbour
-  assert.ok(o.lineSize(ratio).width < 0.92 * dc);
-  // superposition, sample by sample, and no dependence on the order or the time between the lines
-  const both = pair(0.3), fa = fieldOf([both[0]], box, cells, { substrateZ: null }), fb = fieldOf([both[1]], box, cells, { substrateZ: null });
-  const fab = fieldOf(both, box, cells, { substrateZ: null }), fba = fieldOf([both[1], both[0]], box, cells, { substrateZ: null });
+  assert.ok(o.lineSize(ratio).width < 0.92 * dc, "each line alone is narrower than the gap it bridges together with its neighbour");
+  // superposition of doses, sample by sample, and no dependence on the order
+  const both = pair(0.3), fa = fieldOf([both[0]], box, cells, NF, PURE), fb = fieldOf([both[1]], box, cells, NF, PURE);
+  const fab = fieldOf(both, box, cells, NF, PURE), fba = fieldOf([both[1], both[0]], box, cells, NF, PURE);
   let worst = 0;
   for (let i = 0; i < fab.data.length; i++) worst = Math.max(worst, Math.abs(fab.data[i] - fa.data[i] - fb.data[i]), Math.abs(fab.data[i] - fba.data[i]));
   assert.ok(worst < 1e-6, "doses of separate exposures add (difference " + worst + ")");
-  // a dense row hardens although every line alone is below the threshold
-  const weak = [], p = powerFor(0.8);
-  for (let i = -4; i <= 4; i++) weak.push({ a: [-4, i * 0.15, 0], b: [4, i * 0.15, 0], power: p, speed: 10000 });
-  const dense = fieldOf(weak, box, cells, { substrateZ: null });
-  assert.ok(S.plan(toEvents(weak), {}).segments.every((s) => s.state === "under" && s.width === 0));
-  assert.ok(dense.sample(0, 0, 0) > 1, "nine weak lines 150 nm apart harden together");
-  return "at " + ratio + " × threshold the lines merge below " + Math.round(dc * 1000) + " nm";
+  // THE NET DOSE of the preset (IP-Dip; section 5.3). The second line comes at least the galvo settling time
+  // (2 ms) after the first; the net dose of a sample that has not hardened is below one burn dose and is
+  // forgotten within one floor time (58 µs). So with memory "recover" (the default) the value of two separate
+  // lines is the larger of their two values, sample by sample, in either order: they merge only where they
+  // touch, at the width of one line (122.3 nm at the recipe). With memory "keep" their net doses add, in
+  // either order, and they merge below model.mergeSpacing (200.3 nm at the recipe).
+  const M = S.model({}), K = S.model({ memory: "keep" }), rp = 40, rRho = M.lineRatio(rp, 10000);
+  close(M.mergeSpacing(rp, 10000) * 1000, 122.4, 0.5, "recover: the width of one line"); rel(M.mergeSpacing(rp, 10000), M.lineSize(rp, 10000).width, 1e-12);
+  close(K.mergeSpacing(rp, 10000) * 1000, 200.3, 0.5, "keep: where the net doses halfway add to one");
+  close(2 * o.lineNetAt(rRho, M.lineQ(10000), K.mergeSpacing(rp, 10000) / 2, 0), 1, 1e-6);
+  const ga = fieldOf([both[0]], box, cells, NF), gb = fieldOf([both[1]], box, cells, NF), gab = fieldOf(both, box, cells, NF), gba = fieldOf([both[1], both[0]], box, cells, NF);
+  const ka = fieldOf([both[0]], box, cells, NF, { memory: "keep" }), kb = fieldOf([both[1]], box, cells, NF, { memory: "keep" });
+  const kab = fieldOf(both, box, cells, NF, { memory: "keep" }), kba = fieldOf([both[1], both[0]], box, cells, NF, { memory: "keep" });
+  let wr = 0, wk = 0;
+  for (let i = 0; i < gab.data.length; i++) {
+    wr = Math.max(wr, Math.abs(gab.data[i] - Math.max(ga.data[i], gb.data[i])), Math.abs(gab.data[i] - gba.data[i]));
+    wk = Math.max(wk, Math.abs(kab.data[i] - ka.data[i] - kb.data[i]), Math.abs(kab.data[i] - kba.data[i]));
+  }
+  assert.ok(wr < 1e-6, "recover: two separate lines give the larger of the two values (difference " + wr + ")");
+  assert.ok(wk < 1e-6, "keep: their net doses add (difference " + wk + ")");
+  for (const [d, n, mem] of [[0.92 * 0.2003, 1, "keep"], [1.08 * 0.2003, 2, "keep"], [0.92 * 0.1223, 1, "recover"], [1.08 * 0.1223, 2, "recover"], [0.92 * dc, 2, "recover"]])
+    assert.strictEqual(regions(fieldOf(pair(d, rp), box, cells, NF, { memory: mem })), n, mem + ", recipe lines " + (d * 1000).toFixed(0) + " nm apart: " + n + " region(s)");
+  // a dense row of weak lines (each alone below the threshold): the dose of all of them reaches the
+  // threshold (no floor), the net dose does not with "recover", nor with "keep" at 0.8 × the threshold:
+  // outside the core of a line its light is below the floor rate and adds no net dose (MODEL.md, section 6)
+  const row = (r) => { const w = []; for (let i = -4; i <= 4; i++) w.push({ a: [-4, i * 0.15, 0], b: [4, i * 0.15, 0], power: powerFor(r), speed: 10000 }); return w; };
+  assert.ok(S.plan(toEvents(row(0.8)), {}).segments.every((x) => x.state === "under" && x.width === 0));
+  assert.ok(fieldOf(row(0.8), box, cells, NF, PURE).sample(0, 0, 0) > 1, "no floor: nine weak lines 150 nm apart harden together");
+  const peakOf = (f) => { let m = 0; for (const v of f.data) m = Math.max(m, v); return m; };
+  const rec08 = peakOf(fieldOf(row(0.8), box, cells, NF)), keep08 = peakOf(fieldOf(row(0.8), box, cells, NF, { memory: "keep" }));
+  const keep097 = fieldOf(row(0.97), box, cells, NF, { memory: "keep" });
+  assert.ok(rec08 < 1 && keep08 < 1 && keep08 < 0.76, "with the floor they do not (recover " + rec08 + ", keep " + keep08 + ")");
+  assert.ok(keep097.sample(0, 0.075, 0) > 1 && peakOf(fieldOf(row(0.97), box, cells, NF)) < 1, "at 0.97 × the threshold they join with keep only");
+  return "dose: at " + ratio + " × threshold the lines merge below " + Math.round(dc * 1000) + " nm; net dose of recipe lines: " + (M.mergeSpacing(rp, 10000) * 1000).toFixed(1) +
+    " nm (recover), " + (K.mergeSpacing(rp, 10000) * 1000).toFixed(1) + " nm (keep); nine weak lines at 0.8: " + rec08.toFixed(3) + " / " + keep08.toFixed(3);
 });
 
 group("the diffraction focus in the model: calibration kept, the recipe line, two hatched layers 1 µm apart", () => {
@@ -662,19 +740,22 @@ group("the diffraction focus in the model: calibration kept, the recipe line, tw
   rel(M.floorTime, M.tauRef * (35 * 35 - 18 * 18) / (18 * 18), 1e-12); close(M.floorTime * 1e6, 57.719, 2e-3);
   close(M.dotRatio(60, 0.02), 2.8593, 1e-4, "60 % for 20 µs (Gaussian: 2.8253)"); close(M.dotWindow(0.02).threshold, 35.483, 1e-3);
   rel(M.intensityK, 1 / (o.aEff * o.aEff), 1e-12, "peak intensity = P / aEff");
-  // the recipe line (40 % at 10 000 µm/s): 121.7 nm × 344.9 nm (Gaussian: 123.0 × 367.3 nm); its dose falls below 1 % of the
-  // threshold 0.817 µm above its plane (Gaussian with far field: 1.161 µm)
-  const rec = M.lineSize(40, 10000);
-  close(rec.width * 1000, 121.7, 0.5); close(rec.height * 1000, 344.9, 0.5);
+  // the recipe line (40 % at 10 000 µm/s): the contour of its dose 121.7 nm × 344.9 nm (Gaussian: 123.0 × 367.3 nm), the contour
+  // of its net dose (what hardens, section 5.3) 122.4 × 343.7 nm; its dose falls below 1 % of the threshold 0.817 µm above its
+  // plane (Gaussian with far field: 1.161 µm)
+  const doseC = o.lineSize(M.lineRatio(40, 10000)), rec = M.lineSize(40, 10000);
+  close(doseC.width * 1000, 121.7, 0.5); close(doseC.height * 1000, 344.9, 0.5);
+  close(rec.width * 1000, 122.39, 0.5); close(rec.height * 1000, 343.73, 0.5);
   const one = o.lineSize(100 * M.lineRatio(40, 10000));
   close(one.height / 2, 0.8172, 0.002, "1 % of the threshold above a recipe line");
-  // Two hatched layers (31 lines 0.2 µm apart, the recipe), the summed dose in the plane halfway between them, across the hatch.
-  // Reference (independent quadrature, infinite layers): 1 µm apart 0.398 to 0.420 (Gaussian with far field: 1.127, so the
-  // layers joined in version 1.1); they stop joining (minimum 1) at 0.668 µm, and no bridge is left (maximum 1) from 0.707 µm.
-  function midplane(spacing, cut) {
+  // Two hatched layers (31 lines 0.2 µm apart, the recipe), the summed DOSE in the plane halfway between them, across the hatch
+  // (the resist without a floor; at 10 000 µm/s its ratio is the recipe's). Reference (independent quadrature, infinite layers):
+  // 1 µm apart 0.398 to 0.420 (Gaussian with far field: 1.127, so the layers joined in version 1.1); they stop joining (minimum 1)
+  // at 0.668 µm, and no bridge is left (maximum 1) from 0.707 µm. The net dose of the preset follows below.
+  function midplane(spacing, cut, planOpts) {
     const ex = [];
     for (const z of [1, 1 + spacing]) for (let j = -15; j <= 15; j++) ex.push({ a: [-8, j * 0.2, z], b: [8, j * 0.2, z], power: 40, speed: 10000 });
-    const f = fieldOf(ex, [[-0.1, -0.2, 1 + spacing / 2], [0.1, 0.2, 1 + spacing / 2 + 1e-3]], [3, 41, 2], { substrateZ: null, cut });
+    const f = fieldOf(ex, [[-0.1, -0.2, 1 + spacing / 2], [0.1, 0.2, 1 + spacing / 2 + 1e-3]], [3, 41, 2], { substrateZ: null, cut }, planOpts || PURE);
     let mn = Infinity, mx = 0;
     for (let j = 0; j < 41; j++) { const v = f.data[1 + 3 * j]; mn = Math.min(mn, v); mx = Math.max(mx, v); }
     return [mn, mx];
@@ -685,8 +766,126 @@ group("the diffraction focus in the model: calibration kept, the recipe line, tw
   assert.ok(midplane(0.69, 1e-5)[1] > 1 && midplane(0.72, 1e-5)[1] < 1, "the maximum crosses 1 between 0.69 and 0.72 µm");
   const md = midplane(1.0, 0.01);                          // with the default cut-off the far tails of distant lines are left out
   assert.ok(md[0] < m10[0] && md[0] > m10[0] - 0.03, "default cut-off: " + md[0]);
-  return "recipe line " + (rec.width * 1000).toFixed(1) + " × " + (rec.height * 1000).toFixed(1) + " nm; layers 1 µm apart: " + m10[0].toFixed(3) + " to " + m10[1].toFixed(3) +
+  // the net dose (IP-Dip, section 5.3): with "keep" the net doses of the lines add, only the light above the floor rate
+  // counts. Reference (independent script, infinite layers): 0.35 µm apart 1.200 to 1.973, 0.4 µm 0.989 to 1.751, 1 µm 0.
+  // With "recover" (the default) the layers are written milliseconds apart and nothing adds: 1 µm apart 0, and 0.3 µm
+  // apart the value is that of the nearest line, above 1 only in the column right above each line (a recipe line is
+  // 0.344 µm tall), 0.349 between the columns.
+  const keep = { memory: "keep" }, k35 = midplane(0.35, 1e-5, keep), k40 = midplane(0.4, 1e-5, keep), k10 = midplane(1.0, 1e-5, keep);
+  close(k35[0], 1.200, 0.01); close(k35[1], 1.973, 0.01); close(k40[0], 0.989, 0.01); close(k40[1], 1.751, 0.01); assert.strictEqual(k10[1], 0);
+  const r10 = midplane(1.0, 1e-5, {}), r03 = midplane(0.3, 1e-5, {});
+  assert.strictEqual(r10[1], 0); assert.ok(r03[0] < 1 && r03[1] > 1, "recover, 0.3 µm: " + r03);
+  rel(r03[1], o.lineNetAt(M.lineRatio(40, 10000), M.lineQ(10000), 0, 0.15), 2e-3, "the net dose of one line 0.15 µm above it");
+  rel(r03[0], o.lineNetAt(M.lineRatio(40, 10000), M.lineQ(10000), 0.1, 0.15), 2e-3, "between the columns: that of one line 0.1 µm aside");
+  return "recipe line " + (rec.width * 1000).toFixed(1) + " × " + (rec.height * 1000).toFixed(1) + " nm (net), " + (doseC.width * 1000).toFixed(1) + " × " + (doseC.height * 1000).toFixed(1) + " nm (dose); summed dose of layers 1 µm apart: " + m10[0].toFixed(3) + " to " + m10[1].toFixed(3) +
     " (default cut-off " + md[0].toFixed(3) + " to " + md[1].toFixed(3) + "), 0.7 µm apart: " + m07[0].toFixed(3) + " to " + m07[1].toFixed(3);
+});
+
+group("net dose (section 5.3): one exposure as before, cutting and playing change nothing, pauses forget, corners, memory", () => {
+  const M = S.model({}), o = M.optics, rho = M.lineRatio(40, 10000), q = M.lineQ(10000);
+  // the constants: q of the recipe line = tau_ref / floor time = 0.3596 (with any focus: P_floor² / (P_ref² - P_floor²))
+  close(q, FLOOR * FLOOR / (TH_PERCENT * TH_PERCENT - FLOOR * FLOOR), 1e-12); close(q, 0.359600, 1e-6);
+  rel(M.lineNet(40, 10000), rho * (1 + q) - q, 1e-12); close(M.lineNet(40, 10000), 1.41620, 2e-5);
+  close(M.lineNet(35, 10000), 1, 1e-9, "a single line starts to harden at the threshold of 1.1: one isolated exposure needs exactly burn + floor rate × time");
+  for (const [p, v] of [[25, 100], [30, 1000], [60, 40000], [19, 200]]) close(M.lineNet(p, v) >= 1 ? 1 : 0, M.lineRatio(p, v) >= 1 ? 1 : 0, 0, "net and ratio agree on hardening at " + p + " % and " + v + " µm/s");
+  // the recipe line in the field: 1.4162 at its centre, and the contour of its net dose (122.4 × 343.7 nm) within one cell
+  const recipe = [{ a: [-4, 0, 0], b: [4, 0, 0], power: 40, speed: 10000 }];
+  const job = S.plan(toEvents(recipe), {});
+  rel(job.segments[0].ratio, 40 * 40 / (35 * 35), 1e-12, "segment.ratio stays the single-pass ratio");
+  const fr = fieldOf(recipe, [[-0.1, -0.25, -0.5], [0.1, 0.25, 0.5]], [3, 101, 101], { substrateZ: null });
+  close(fr.sample(0, 0, 0), 1.4162, 2e-3, "centre");
+  let w = 0, h = 0;
+  for (let j = 0; j < 101; j++) if (fr.data[1 + 3 * (j + 101 * 50)] >= 1) w++;
+  for (let k = 0; k < 101; k++) if (fr.data[1 + 3 * (50 + 101 * k)] >= 1) h++;
+  const size = M.lineSize(40, 10000);
+  assert.ok(Math.abs((w - 1) * 0.005 - size.width) <= 0.0051 && Math.abs((h - 1) * 0.01 - size.height) <= 0.0101, "contour in the field: " + w + " × " + h + " samples");
+  // one exposure against the reference (3): a level line with its ends, a line climbing at 30°, a vertical line, a point
+  const cases = {
+    "level line": [{ a: [-0.4, -0.1, 0.5], b: [0.5, 0.2, 0.5], power: 55, speed: 10000 }],
+    "line climbing at 30°": [{ a: [-0.6, 0, 0.3], b: [0.6, 0, 0.3 + 1.2 * Math.tan(Math.PI / 6)], power: 50, speed: 10000 }],
+    "vertical line": [{ a: [0.05, -0.05, 0.1], b: [0.05, -0.05, 1.3], power: 30, speed: 10000 }],
+    "point": [{ at: [0.1, 0.05, 0.6], power: 40, ms: 0.04 }]
+  };
+  const box = [[-0.8, -0.5, 0], [0.8, 0.5, 1.4]], cells = [17, 11, 15], errs = [];
+  for (const name in cases) {
+    const ex = cases[name], f = fieldOf(ex, box, cells, { cut: 1e-7, substrateZ: null });
+    let peak = 0, worst = 0;
+    for (const v of f.data) peak = Math.max(peak, v);
+    assert.ok(peak > 0.5, name + ": something is there");
+    for (let k = 0; k < cells[2]; k++) for (let j = 0; j < cells[1]; j++) for (let i = 0; i < cells[0]; i++) {
+      const p = [box[0][0] + i * f.cell[0], box[0][1] + j * f.cell[1], box[0][2] + k * f.cell[2]];
+      worst = Math.max(worst, Math.abs(f.data[i + cells[0] * (j + cells[1] * k)] - netRef(ex[0], p)));
+    }
+    // a point is exact; a level line is exact away from its ends (there the profile along the track is a
+    // Gaussian of the right peak and integral); a line that is not level is a row of resting exposures
+    const tol = name === "point" ? 1e-5 * peak : name === "level line" ? 0.01 * peak : 0.01 * peak;
+    assert.ok(worst <= tol, name + ": largest difference " + worst + " at a peak of " + peak);
+    errs.push(name + " " + (worst / peak * 100).toFixed(2) + " %");
+  }
+  // Cutting a pass changes nothing (section 5.3): played at once or in slices of 1 µs, 37 µs and 1 ms of job time, a level
+  // line, a climbing line (rows of resting exposures) and a gently climbing slow one (a staircase); the level line also
+  // given as 2 and 5 collinear pieces. (Given as 60 pieces, the level line's pieces are shorter than half w0 and are written
+  // as rows of resting exposures, with the true profile along the track instead of error-function ends: that changes the
+  // field near the ends by the error of section 4.4, here 0.63 % of the peak. A climbing line given as pieces gets its
+  // steps or stairs at other places; at slow speeds the net dose near the edge of a line is the small difference of two
+  // large numbers and follows such changes strongly, so those are not compared here.)
+  const cbox = [[-1.2, -0.4, 0], [1.2, 0.4, 1.2]], ccells = [25, 9, 13];
+  const pathOf = (pts, power, speed) => [{ type: "path", index: 0, line: 1, points: pts, power, speed, scan: "galvo", stage: [0, 0] }];
+  const cut = (a, b, n) => { const pts = []; for (let i = 0; i <= n; i++) pts.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, a[2] + (b[2] - a[2]) * i / n]); return pts; };
+  let invWorst = 0;
+  for (const [a, b, power, speed] of [[[-1, -0.1, 0.4], [1, 0.1, 0.4], 45, 10000], [[-0.6, 0, 0.2], [0.6, 0.1, 1.0], 30, 1000], [[-1, 0, 0.4], [1, 0, 0.43], 27, 200]]) {
+    const whole = S.field(S.plan(pathOf([a, b], power, speed), {}), { box: cbox, cells: ccells, substrateZ: null }); whole.addUntil(Infinity);
+    let peak = 0; for (const v of whole.data) peak = Math.max(peak, v);
+    assert.ok(peak > 1, "a pass that hardens: " + peak);
+    const tries = [];
+    if (a[2] === b[2]) {
+      for (const n of [2, 5]) { const fj = S.plan(pathOf(cut(a, b, n), power, speed), {}), ff = S.field(fj, { box: cbox, cells: ccells, substrateZ: null }); ff.addUntil(Infinity); tries.push(ff); }
+      const f60 = S.field(S.plan(pathOf(cut(a, b, 60), power, speed), {}), { box: cbox, cells: ccells, substrateZ: null }); f60.addUntil(Infinity);
+      let w60 = 0; for (let i = 0; i < whole.data.length; i++) w60 = Math.max(w60, Math.abs(f60.data[i] - whole.data[i]) / peak);
+      assert.ok(w60 < 0.01, "60 pieces: " + w60);
+    }
+    const pj = S.plan(pathOf([a, b], power, speed), {});
+    for (const dt of [1e-6, 37e-6, 1e-3]) {
+      const ff = S.field(pj, { box: cbox, cells: ccells, substrateZ: null });
+      for (let t = dt; t < pj.duration + dt; t += dt) ff.addUntil(t);
+      tries.push(ff);
+    }
+    for (const ff of tries) for (let i = 0; i < whole.data.length; i++) invWorst = Math.max(invWorst, Math.abs(ff.data[i] - whole.data[i]) / peak);
+  }
+  assert.ok(invWorst < 1e-6, "the same field however the pass is cut or played (largest difference " + invWorst + " of the peak)");
+  // a corner of one path (two long recipe lines meeting at 90°): inside the corner, 0.1 µm from both lines, the light of the
+  // second follows that of the first with a pause of 4.2 µs; within one path such a pause shorter than the window of the
+  // sample does not count (the corner rule): 0.898 (0.826 if it counted)
+  const corner = S.field(S.plan([{ type: "path", points: [[-6, 0, 0], [0, 0, 0], [0, 6, 0]], power: 40, speed: 10000, scan: "galvo", stage: [0, 0] }], {}),
+    { box: [[-0.2, -0.2, -0.05], [0.2, 0.2, 0.05]], cells: [5, 5, 3], substrateZ: null });
+  corner.addUntil(Infinity);
+  close(corner.sample(-0.1, 0.1, 0), 0.898, 5e-3, "inside the corner");
+  // memory: two recipe lines 0.2 µm apart, written 2 ms apart: halfway 0.502 with "recover" (one line's net dose; they do not
+  // merge), 1.004 with "keep" (the sum; they merge)
+  const pairAt = (mem) => { const f = fieldOf([{ a: [-4, -0.1, 0], b: [4, -0.1, 0], power: 40, speed: 10000 }, { a: [-4, 0.1, 0], b: [4, 0.1, 0], power: 40, speed: 10000 }],
+    [[-0.2, -0.2, -0.05], [0.2, 0.2, 0.05]], [5, 5, 3], { substrateZ: null }, { memory: mem }); return f.sample(0, 0, 0); };
+  close(pairAt("recover"), 0.502, 2e-3); close(pairAt("keep"), 1.004, 2e-3);
+  assert.strictEqual(S.field(S.plan([], { memory: "keep" }), {}).memory, "keep"); assert.strictEqual(S.field(S.plan([], {}), {}).memory, "recover");
+  assert.strictEqual(S.field(S.plan([], {}), { memory: "keep" }).memory, "keep", "field() may override the memory of the job");
+  // a hatched block (hatching 0.2 µm, slicing 0.3 µm, 10 000 µm/s): the lowest value in a unit cell in its middle, at 40 %:
+  // 0.349 with "recover" (one line's net dose: walls with gaps between them), 1.087 with "keep". It hardens through from
+  // 55.6 % (recover) and 39.5 % (keep); without the floor (the dose) from 23 % (group 5's block)
+  function blockLow(power, mem) {
+    const ex = [];
+    for (let k = 0; k < 5; k++) for (let j = 0; j < 7; j++) ex.push({ a: [-2, -0.6 + j * 0.2, k * 0.3], b: [2, -0.6 + j * 0.2, k * 0.3], power, speed: 10000 });
+    const f = fieldOf(ex, [[-0.1, 0, 0.6], [0.1, 0.2, 0.9]], [3, 21, 31], { substrateZ: null }, { memory: mem });
+    let mn = Infinity; for (const v of f.data) mn = Math.min(mn, v);
+    return mn;
+  }
+  close(blockLow(40, "recover"), 0.349, 3e-3); close(blockLow(40, "keep"), 1.087, 5e-3);
+  assert.ok(blockLow(54.5, "recover") < 1 && blockLow(56.7, "recover") > 1, "recover: the block hardens through from about 55.6 %");
+  assert.ok(blockLow(38.7, "keep") < 1 && blockLow(40.3, "keep") > 1, "keep: from about 39.5 %");
+  // texts: the 1.1 limitation is gone from the simulator, and MODEL.md describes the rule
+  const src = fs.readFileSync(path.join(ROOT, "assets", "lab", "sim.js"), "utf8"), doc = fs.readFileSync(path.join(ROOT, "assets", "lab", "MODEL.md"), "utf8").replace(/\s+/g, " ");
+  assert.ok(!/one isolated exposure only|simply add up/.test(src), "sim.js no longer says that the floor holds for one isolated exposure only, or that doses simply add up");
+  assert.ok(/### 5\.3 The net dose/.test(doc) && /1\.232/.test(doc) && /0\.502/.test(doc) && /55\.6 %/.test(doc), "MODEL.md, section 5.3");
+  return "recipe centre " + fr.sample(0, 0, 0).toFixed(4) + "; against the reference: " + errs.join(", ") + "; cut or played: " + invWorst.toExponential(1) +
+    " of the peak; corner " + corner.sample(-0.1, 0.1, 0).toFixed(3) + "; block at 40 %: " + blockLow(40, "recover").toFixed(3) + " (recover), " + blockLow(40, "keep").toFixed(3) + " (keep)";
 });
 
 group("development: what stands on the substrate stays, what floats is washed away", () => {
@@ -752,16 +951,19 @@ group("field layout: data[x + nx * (y + ny * z)], first and last sample on the b
   for (let i = 1; i < f.data.length; i++) if (f.data[i] > f.data[best]) best = i;
   assert.strictEqual(best, 33 + 51 * (18 + 41 * 9), "the peak sits at x index 33, y index 18, z index 9");
   assert.strictEqual(f.indexAt(1.3, -0.75, 0.9), best);
-  const ratio = S.model({}).dotRatio(40, 0.05), o = S.optics();
-  rel(f.data[best], ratio, 1e-5);
+  // the value is the net dose over the dose needed (section 5.3): for a point exposure of the time t,
+  // ratio (1 + q) P - q with q = t / floor time
+  const Md = S.model({}), ratio = Md.dotRatio(40, 0.05), q = 50e-6 / Md.floorTime, o = S.optics();
+  rel(f.data[best], ratio * (1 + q) - q, 1e-5);
   // one step along each axis, read with the documented index order
-  rel(f.data[best + 1], o.voxelDoseAt(ratio, 0.1, 0), 1e-4, "x + 1");
-  rel(f.data[best + 51], o.voxelDoseAt(ratio, 0.125, 0), 1e-4, "y + 1");
-  rel(f.data[best + 51 * 41], o.voxelDoseAt(ratio, 0, 0.1), 1e-4, "z + 1");
+  rel(f.data[best + 1], o.voxelNetAt(ratio, q, 0.1, 0), 1e-4, "x + 1");
+  rel(f.data[best + 51], o.voxelNetAt(ratio, q, 0.125, 0), 1e-4, "y + 1");
+  rel(f.data[best + 51 * 41], o.voxelNetAt(ratio, q, 0, 0.1), 1e-4, "z + 1");
   assert.ok(f.data[best + 51 * 41] > f.data[best + 1], "the focus is longer along z than across");
   // the corners of the box are the first and the last sample
   const corners = fieldOf([{ at: [-2, -3, 0], power: 40, ms: 0.05 }, { at: [3, 2, 2.5], power: 40, ms: 0.1 }], box, cells);
-  rel(corners.data[0], ratio, 1e-5); rel(corners.data[corners.data.length - 1], S.model({}).dotRatio(40, 0.1), 1e-5);
+  const q1 = 100e-6 / Md.floorTime;
+  rel(corners.data[0], ratio * (1 + q) - q, 1e-5); rel(corners.data[corners.data.length - 1], Md.dotRatio(40, 0.1) * (1 + q1) - q1, 1e-5);
   // maxCells: the grid fits the budget, with cells of one size sideways
   const g = S.field(S.plan(toEvents([dot]), {}), { box: [[0, 0, 0], [12, 12, 6]], maxCells: 120 * 120 * 60 });
   assert.ok(g.dims[0] * g.dims[1] * g.dims[2] <= 120 * 120 * 60 && g.dims[0] === g.dims[1] && g.dims[0] > 100);
@@ -794,7 +996,7 @@ group("addUntil: incremental, exact in time, within its budget; reset", () => {
   }
   let worst = 0;
   for (let i = 0; i < before.length; i++) worst = Math.max(worst, Math.abs(before[i] - stepped.data[i]));
-  assert.ok(worst < 1e-4, "stepping through time gives the same field (difference " + worst + ")");
+  assert.ok(worst < 2e-6 * (1 + Math.max(...before)), "stepping through time gives the same field (difference " + worst + ")");
   // everything at once, but in slices of 20 µs: many calls, the same field
   const sliced = S.field(job, { box, cells });
   let slices = 0, r0 = sliced.addUntil(Infinity, 0.02);
@@ -803,12 +1005,13 @@ group("addUntil: incremental, exact in time, within its budget; reset", () => {
   while (!sliced.addUntil(Infinity, 0.02).done) assert.ok(++slices < 100000);
   let worst2 = 0;
   for (let i = 0; i < before.length; i++) worst2 = Math.max(worst2, Math.abs(before[i] - sliced.data[i]));
-  assert.ok(worst2 < 1e-4 && slices > 3, "slices of the budget give the same field (difference " + worst2 + ", " + slices + " slices)");
-  // half-way through one line: the first half is written, the second is not
+  assert.ok(worst2 < 2e-6 * (1 + Math.max(...before)) && slices > 3, "slices of the budget give the same field (difference " + worst2 + ", " + slices + " slices)");
+  // half-way through one line: the first half is written, the second is not. At the focus a sample has had half of
+  // its dose in half of its window, so half of its net dose (section 5.3)
   const one = S.plan(toEvents([{ a: [-2, 0, 0.3], b: [2, 0, 0.3], power: 50, speed: 10000 }]), {});
   const half = S.field(one, { box, cells });
   half.addUntil(one.duration / 2);
-  const full = S.optics().lineDoseAt(one.segments[0].ratio, 0, 0);
+  const full = S.model({}).lineNet(50, 10000);
   rel(half.sample(-1, 0, 0.3), full, 2e-3, "behind the focus"); rel(half.sample(0, 0, 0.3), full / 2, 2e-3, "at the focus");
   assert.strictEqual(half.sample(1, 0, 0.3), 0, "ahead of the focus");
   half.addUntil(one.duration);
@@ -1001,14 +1204,22 @@ group("inspect: the print report in plain words", () => {
   f = S.field(job, { cells: [81, 41, 41] }); f.addUntil(Infinity);
   rep = S.inspect(job, S.develop(f));
   assert.ok(rep.some((x) => x.level === "warning" && /1 part/.test(x.text) && /washed away/.test(x.text) && x.line === 9 && /source line 9/.test(x.text)), "the loose part is traced to its source line");
-  // weak lines that harden together: the proximity effect is named
-  const weak = [];
-  for (let i = -6; i <= 6; i++) weak.push({ a: [-2, i * 0.15, 0], b: [2, i * 0.15, 0], power: powerFor(0.8), speed: 10000, line: 20 + i });
-  job = S.plan(toEvents(weak), {});
-  assert.ok(job.findings.some((x) => x.level === "warning" && /below the threshold/.test(x.message)), "dense and weak: a warning, not an error");
+  // weak lines close together. With memory "recover" (the default) separate lines do not add up: every line is
+  // below the threshold, that is an error, and nothing hardens
+  const weakAt = (r) => { const w = []; for (let i = -6; i <= 6; i++) w.push({ a: [-2, i * 0.15, 0], b: [2, i * 0.15, 0], power: powerFor(r), speed: 10000, line: 20 + i }); return w; };
+  job = S.plan(toEvents(weakAt(0.97)), {});
+  assert.ok(job.findings.some((x) => x.level === "error" && /Every exposure is below the threshold/.test(x.message) && /Separate lines do not add up/.test(x.message)), JSON.stringify(job.findings));
+  f = S.field(job, { cells: [61, 61, 21] }); f.addUntil(Infinity);
+  rep = S.inspect(job, S.develop(f));
+  assert.ok(!rep.some((x) => x.title === "Proximity effect") && rep.some((x) => /Nothing reached the threshold/.test(x.text)));
+  assert.ok(rep.some((x) => x.title === "About this simulation" && /forgets/.test(x.text) && /58 µs/.test(x.text)), "the report says how the resist forgets");
+  // with memory "keep" their net doses add: dense and weak is a warning, and the proximity effect is named
+  job = S.plan(toEvents(weakAt(0.97)), { memory: "keep" });
+  assert.ok(job.findings.some((x) => x.level === "warning" && /below the threshold/.test(x.message) && /net dose/.test(x.message)), "dense and weak: a warning, not an error");
   f = S.field(job, { cells: [61, 61, 21] }); f.addUntil(Infinity);
   rep = S.inspect(job, S.develop(f));
   assert.ok(rep.some((x) => x.title === "Proximity effect"));
+  assert.ok(rep.some((x) => x.title === "About this simulation" && /never forgotten/.test(x.text)));
   // over-exposure
   job = S.plan(toEvents([{ a: [-3, 0, 0], b: [3, 0, 0], power: 95, speed: 10000, line: 2 }]), {});
   f = S.field(job, { cells: [81, 21, 31] }); f.addUntil(Infinity);
@@ -1021,62 +1232,93 @@ group("inspect: the print report in plain words", () => {
   return rep.length + " sentences for the over-exposed line";
 });
 
-group("a point exposure played in time follows the response of the resist; weak passes at one place are named", () => {
-  // Astra 6, finding 1: what is in at a moment depends only on the light up to that moment
+group("a point exposure played in time; weak passes at one place: what the net dose remembers", () => {
+  // Astra 6, finding 1: what is in at a moment depends only on the light up to that moment. A 60 % point sampled at
+  // 20 µs has the net dose ratio (1 + q) - q of a 20 µs exposure (q = 20 µs / floor time): 3.504, whatever its programmed end.
   const M = S.model({});
   const box = [[-1, -1, -1], [1, 1, 1]], cells = [21, 21, 21];
   const short = S.plan(toEvents([{ at: [0, 0, 0], power: 60, ms: 0.02 }]), {});
   const long = S.plan(toEvents([{ at: [0, 0, 0], power: 60, ms: 1 }]), {});
   const fs = S.field(short, { box, cells }), fl = S.field(long, { box, cells });
   fs.addUntil(20e-6); fl.addUntil(20e-6);
-  const want = M.dotRatio(60, 0.02);
+  const rho = M.dotRatio(60, 0.02), q20 = 20e-6 / M.floorTime, want = rho * (1 + q20) - q20;
+  close(want, 3.5036, 2e-3, "60 % for 20 µs: the net dose at the centre");
   rel(fs.sample(0, 0, 0), want, 1e-5, "the job that ends at 20 µs");
   rel(fl.sample(0, 0, 0), want, 1e-5, "the job that ends at 1 ms, sampled at 20 µs");
-  // the whole field is the same, not only the centre
-  // (where the short job is cut off at 1 % of the threshold dose, the longer one may still add a little:
-  // the cut-off belongs to the whole exposure; inside it both agree)
-  let worst = 0, outside = 0;
-  for (let i = 0; i < fs.data.length; i++) {
-    if (fs.data[i] > 0) worst = Math.max(worst, Math.abs(fs.data[i] - fl.data[i]));
-    else outside = Math.max(outside, fl.data[i]);
+  for (const end of [0.05, 0.2, 5]) {
+    const other = S.field(S.plan(toEvents([{ at: [0, 0, 0], power: 60, ms: end }]), {}), { box, cells });
+    other.addUntil(20e-6);
+    rel(other.sample(0, 0, 0), want, 1e-5, "the job that ends at " + end + " ms, sampled at 20 µs");
   }
+  // the whole field is the same, not only the centre (where the short job is cut off at 1 % of the threshold
+  // dose the longer one is cut further out, but there the light is below the floor rate and adds nothing)
+  let worst = 0;
+  for (let i = 0; i < fs.data.length; i++) worst = Math.max(worst, Math.abs(fs.data[i] - fl.data[i]));
   assert.ok(worst < 1e-5 * want, "equal histories give equal fields (difference " + worst + ")");
-  assert.ok(outside <= fs.cut * 1.0001, "beyond the cut-off at most the cut-off (" + outside + ")");
-  // the end state is unchanged: the parts add up to the whole exposure
+  // a point exposure hardens where its net dose reaches one, which is the voxel of section 4.2: P = 1 / ratio
+  const vox = S.optics().voxel(rho);
+  assert.ok(S.optics().voxelNetAt(rho, q20, 0.999 * vox.width / 2, 0) > 1 && S.optics().voxelNetAt(rho, q20, 1.001 * vox.width / 2, 0) < 1);
+  // the end state: the parts add up to the whole exposure, in 37 steps of time as at once
   const parts = S.field(long, { box, cells });
   for (let n = 1; n <= 37; n++) parts.addUntil(long.duration * n / 37);
   fl.addUntil(Infinity);
-  rel(fl.sample(0, 0, 0), M.dotRatio(60, 1), 1e-5, "the whole exposure");
+  const q1 = 1e-3 / M.floorTime;
+  rel(fl.sample(0, 0, 0), M.dotRatio(60, 1) * (1 + q1) - q1, 1e-5, "the whole exposure");
   let worst2 = 0;
   for (let i = 0; i < fl.data.length; i++) worst2 = Math.max(worst2, Math.abs(fl.data[i] - parts.data[i]));
-  assert.ok(worst2 < 1e-4, "37 steps in time give the same end state (difference " + worst2 + ")");
+  assert.ok(worst2 < 1e-6 * (1 + fl.sample(0, 0, 0)), "37 steps in time give the same end state (difference " + worst2 + ")");
   // and a job rebuilt without its packed exposures (opsOf) plays the same way
   const copy = Object.assign({}, long), fc = S.field(copy, { box, cells });
   fc.addUntil(20e-6);
   rel(fc.sample(0, 0, 0), want, 1e-5, "a rebuilt job");
-  // weak passes at one place: one 2 ms exposure at 15 % stays liquid, two of 1 ms harden in the model,
-  // and plan and inspect say so (the floor holds for one isolated exposure only)
-  const one = S.plan(toEvents([{ at: [0, 0, 0], power: 15, ms: 2, line: 3 }]), {});
-  const two = S.plan(toEvents([{ at: [0, 0, 0], power: 15, ms: 1, line: 3 }, { at: [0, 0, 0], power: 15, ms: 1, line: 4 }]), {});
-  assert.ok(!one.findings.some((x) => /same place/.test(x.message)), "one exposure: nothing adds");
-  const tw = two.findings.find((x) => /fall on the same place/.test(x.message));
-  assert.ok(tw && tw.level === "warning" && /source lines 3, 4/.test(tw.message) && /below the floor/.test(tw.message) && /one isolated exposure/.test(tw.message), JSON.stringify(two.findings));
-  const ft = S.field(two, { box, cells }); ft.addUntil(Infinity);
-  assert.ok(ft.sample(0, 0, 0) > 1, "the two passes harden together in the model");
-  // the numbers MODEL.md quotes for this (the top of the file and section 5.2): rho = (P / P_th(t))², with
-  // P_th(t)² = floor² + (threshold² - floor²) tau_ref / t and tau_ref = lEff / 10 000 µm/s = 20.76 µs
+  // Weak passes at one place, below the floor (15 % against 18 %): one 2 ms exposure, two of 1 ms and twenty of 0.1 ms
+  // at the same place, one right after the other (no settling pause between them: machine.galvoSettlingMs 0). The
+  // light there is below the floor rate, so the net dose never grows: nothing hardens, however the exposure is cut.
+  // (Version 1.1 added the ratios of the passes: 0.675, 1.313 and 8.754, and the last two hardened.)
+  const NOPAUSE = { machine: { galvoSettlingMs: 0 } };
+  const dotsOf = (n, ms, gapS, power, lineOf) => { const ev = []; for (let i = 0; i < n; i++) { if (i && gapS) ev.push({ type: "wait", seconds: gapS }); ev.push(toEvents([{ at: [0, 0, 0], power, ms, line: lineOf ? lineOf(i) : 3 + i }])[0]); } return ev; };
+  const one = S.plan(dotsOf(1, 2, 0, 15), NOPAUSE), two = S.plan(dotsOf(2, 1, 0, 15), NOPAUSE), twenty = S.plan(dotsOf(20, 0.1, 0, 15), NOPAUSE);
+  close(one.duration, 0.002, 1e-12); close(two.duration, 0.002, 1e-12); close(twenty.duration, 0.002, 1e-12);
   const dotRho = (p, t) => p * p / (FLOOR * FLOOR + (TH_PERCENT * TH_PERCENT - FLOOR * FLOOR) * TAU_REF / t);
-  rel(one.dots[0].ratio, dotRho(15, 0.002), 1e-9); rel(want, dotRho(60, 20e-6), 1e-9);
-  close(one.dots[0].ratio, 0.675, 0.002, "one 2 ms point at 15 %"); close(ft.sample(0, 0, 0), 1.313, 0.002, "two 1 ms points at 15 %");
-  close(want, 2.859, 0.002, "60 % at 20 µs"); close(M.dotRatio(60, 1) * 0.02, 0.21, 0.005, "the old linear share of the 1 ms job");
-  const rep = S.inspect(two, S.develop(ft));
+  rel(one.dots[0].ratio, dotRho(15, 0.002), 1e-9); close(one.dots[0].ratio, 0.675, 0.002, "one 2 ms point at 15 %: the ratio of 1.1");
+  for (const [name, job] of [["one of 2 ms", one], ["two of 1 ms", two], ["twenty of 0.1 ms", twenty]]) {
+    const ft = S.field(job, { box, cells }); ft.addUntil(Infinity);
+    let mx = 0; for (const v of ft.data) mx = Math.max(mx, v);
+    assert.strictEqual(mx, 0, name + " at 15 %: nothing");
+    assert.ok(!job.findings.some((x) => /same place/.test(x.message)), name + ": nothing adds");
+    const u = job.findings.find((x) => /below the threshold/.test(x.message));
+    assert.ok(u && u.level === "error" && /below about 18(\.0)? %/.test(u.hint) && /however long/.test(u.hint) && /however often/.test(u.hint), name + ": " + JSON.stringify(u));
+    for (const mem of ["keep"]) { const fk = S.field(S.plan(job === one ? dotsOf(1, 2, 0, 15) : job === two ? dotsOf(2, 1, 0, 15) : dotsOf(20, 0.1, 0, 15), Object.assign({ memory: mem }, NOPAUSE)), { box, cells }); fk.addUntil(Infinity); assert.strictEqual(fk.sample(0, 0, 0), 0, name + ", " + mem); }
+  }
+  // Above the floor (30 %): cutting an exposure without a pause changes nothing; a pause costs the floor rate times
+  // its length. Reference: 1.232 for 40 µs in one, in four or in forty pieces; four of 10 µs 5 µs apart 0.972 (does not
+  // harden), 20 µs apart 0.308; two of 20 µs 10 µs apart 1.059.
+  const peakOf = (ev, o) => { const job = S.plan(ev, Object.assign({}, NOPAUSE, o || {})), f = S.field(job, { box, cells }); f.addUntil(Infinity); return [f.sample(0, 0, 0), job, f]; };
+  const v1 = peakOf(dotsOf(1, 0.04, 0, 30))[0], v4 = peakOf(dotsOf(4, 0.01, 0, 30))[0], v40 = peakOf(dotsOf(40, 0.001, 0, 30))[0];
+  close(v1, 1.232, 2e-3); close(v4, v1, 1e-6, "four pieces"); close(v40, v1, 1e-6, "forty pieces");
+  close(peakOf(dotsOf(4, 0.01, 5e-6, 30))[0], 0.972, 2e-3, "four of 10 µs, 5 µs apart"); close(peakOf(dotsOf(4, 0.01, 20e-6, 30))[0], 0.308, 2e-3, "20 µs apart");
+  close(peakOf(dotsOf(2, 0.02, 10e-6, 30))[0], 1.059, 2e-3, "two of 20 µs, 10 µs apart");
+  // the same exposures, each alone below the threshold (30 % for 10 µs: ratio 0.31): plan names the four that follow on
+  // without a pause as hardening together at one place, and does not when they are 20 µs apart
+  const [vt, tog, ftog] = peakOf(dotsOf(4, 0.01, 0, 30, (i) => 3 + i));
+  assert.ok(tog.dots.every((d) => d.state === "under"));
+  const tw = tog.findings.find((x) => /fall on the same place/.test(x.message));
+  assert.ok(tw && tw.level === "warning" && /source lines 3, 4, 5/.test(tw.message) && /within 40 µs/.test(tw.message) && /forgets it at the floor rate/.test(tw.message) &&
+    !/one isolated exposure/.test(tw.message), JSON.stringify(tog.findings));
+  assert.ok(vt > 1, "and the field hardens there");
+  const rep = S.inspect(tog, S.develop(ftog));
   assert.ok(rep.some((x) => x.title === "Weak passes that add up" && x.level === "warning"), "inspect names it");
-  assert.ok(rep.some((x) => x.title === "Weak exposures that add up"), "and the developed view confirms it");
-  // the same line written twice below the threshold, once each way
-  const lines = S.plan(toEvents([{ a: [-2, 0, 0], b: [2, 0, 0], power: powerFor(0.7), speed: 10000, line: 5 }, { a: [2, 0, 0], b: [-2, 0, 0], power: powerFor(0.7), speed: 10000, line: 6 }]), {});
-  assert.ok(lines.findings.some((x) => /fall on the same place/.test(x.message) && !/below the floor/.test(x.message)), "two weak lines on one path");
+  assert.ok(rep.some((x) => x.title === "Weak exposures that add up" && /58 µs/.test(x.text)), "and the developed view confirms it");
+  assert.ok(!peakOf(dotsOf(4, 0.01, 20e-6, 30))[1].findings.some((x) => /same place/.test(x.message)), "20 µs apart: they do not harden together");
+  // the same line written twice below the threshold, once each way, as two paths: 2 ms apart (the settling time), so with
+  // "recover" nothing adds; with "keep" the net doses add (0.59 + 0.59) and plan says so
+  const twice = toEvents([{ a: [-2, 0, 0], b: [2, 0, 0], power: powerFor(0.7), speed: 10000, line: 5 }, { a: [2, 0, 0], b: [-2, 0, 0], power: powerFor(0.7), speed: 10000, line: 6 }]);
+  assert.ok(!S.plan(twice, {}).findings.some((x) => /same place/.test(x.message)), "two weak lines 2 ms apart: recover forgets");
+  const kw = S.plan(twice, { memory: "keep" }).findings.find((x) => /fall on the same place/.test(x.message));
+  assert.ok(kw && /never forgets/.test(kw.message) && /memory "keep"/.test(kw.message), "keep: " + JSON.stringify(kw));
   // review of the Astra 6 fixes, finding 1: one line given as points 10 nm apart and written once is
-  // one pass, not many; the same fine path written there and back in one event is two passes
+  // one pass, not many; the same fine path written there and back in one event comes back to the turning point
+  // within microseconds, and there the two passes harden together
   const fine = [], back = [];
   for (let i = 0; i <= 100; i++) fine.push([i * 0.01, 0, 0.2]);
   for (let i = 99; i >= 0; i--) back.push([i * 0.01, 0, 0.2]);
@@ -1089,7 +1331,13 @@ group("a point exposure played in time follows the response of the resist; weak 
   const gjob = S.plan(G.run(gtxt).events, {});
   assert.ok(gjob.segments[0].ratio < 1 && !gjob.findings.some((x) => /same place/.test(x.message)), "the GWL line in 10 nm steps at 30 %");
   const there = S.plan(pathEv(fine.concat(back)), {});
-  assert.ok(there.findings.some((x) => /fall on the same place/.test(x.message)), "there and back in one event is two passes");
+  assert.ok(there.findings.some((x) => /fall on the same place/.test(x.message)), "there and back in one event: the turning point");
+  // the field: the two passes harden together 0.1 to 0.2 µm before the turning point, where they come back within about
+  // one window of the line (40 µs); right at the turning point each pass gives only half of its dose (a line's end), and
+  // further away the first pass is forgotten before the second comes
+  const ftb = S.field(there, { box: [[0, -0.2, 0], [1.2, 0.2, 0.4]], cells: [121, 3, 3] }); ftb.addUntil(Infinity);
+  let nearTurn = 0; for (let x = 0.75; x <= 1.0001; x += 0.01) nearTurn = Math.max(nearTurn, ftb.sample(x, 0, 0.2));
+  assert.ok(nearTurn > 1 && ftb.sample(0.5, 0, 0.2) < 1 && ftb.sample(1.0, 0, 0.2) < 1, "the field hardens near the turning point only (" + nearTurn + ", " + ftb.sample(0.5, 0, 0.2) + ")");
   // Astra 6, findings 3 and 11: the damage limit is the model's, and the 360 µm is read as the course reads it
   const over = S.plan(toEvents([{ a: [-3, 0, 0], b: [3, 0, 0], power: 95, speed: 10000 }]), {});
   const of = over.findings.find((x) => /damage limit/.test(x.message));
@@ -1102,7 +1350,7 @@ group("a point exposure played in time follows the response of the resist; weak 
   assert.ok(!/more for weakly exposed|lower the dose, the more|shrinks? less/.test(shrinkWords) && /changes with the dose \(Qu et al\. 2017\)/.test(shrinkWords), "shrinkage sources give no direction");
   const wd = S.objectives["63x-dill"].sources.workingDistance;
   assert.ok(!/used for dip-in writing/.test(wd) && /course's reading/.test(wd) && /300 µm/.test(wd), wd);
-  return "60 % dot at 20 µs: " + fl.data.length + " samples equal, centre " + want.toFixed(3) + " × threshold";
+  return "60 % dot at 20 µs: " + fl.data.length + " samples equal, centre " + want.toFixed(3) + " × the net dose needed; 30 % for 40 µs: " + v1.toFixed(3) + " in 1, 4 or 40 pieces";
 });
 
 group("timings: plan for 200 000 segments, a 120 × 120 × 60 field of 2 mm of path, develop", () => {
