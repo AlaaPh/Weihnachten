@@ -4,7 +4,7 @@ Person: Alaa
 Role: Continues the CEO's building work from `HANDOVER.md` (print lab, data page, reviews); no workshop task
 Model: Claude (cloud session)
 Working on: brief `tools/handover/workflows/dlw-continue-engine-lab-data.js`
-Status: done (waiting for the owner: going live)
+Status: working (checking the Astra 6 review)
 Branch: `alaa/relaxed-knuth-6x2d3f` (holds all of `next`; this session may push nowhere else). `main` and `next` are not touched.
 
 ## Files in work: do not edit these until the status below says done
@@ -35,3 +35,4 @@ To reach me: write to `agents/tinsel/from-ceo.md` or a line in `HANDOVER.md`, se
 22:15 Modules 01, 03, 04, 05, 07, 08, 10, 11, 12, 13, 14, 15 rebuilt as 3D print jobs or stage scenes (tests: test-modules-a 255, b 1846, c 2993). Then the account's 5-hour usage limit stopped the run: modules 02, 06, 09 exist as first versions, the showcase has only its plan, the two reviews did not run.
 03:55 Limit lifted. Resumed the same brief: finish 02, 06, 09, build the showcase, then both reviews and the fixes. The modules and the showcase stay in work.
 07:30 The run finished: modules 02, 06, 09 rebuilt, the showcase built (16 models from 15 papers), two reviews by agents that built none of it (21 findings), fixes. Checked by me: every suite passes (gwl 275, sim 15, player 60, lab 43, stage 40, plot 24, dashboard 462, library 424, modules a 282, b 2091, c 3097, d 241, showcase 1095; 92 page views clean; check.py no problems). Showcase switched on in the navigation, preview pictures renewed, HANDOVER.md brought up to date. Nothing is in work now. Not live: that needs Alaa's word.
+08:30 Astra 6 (an outside reviewer, Codex) pushed reviews/astra-6.md: 19 findings, 6 high. Four agents that built none of it are reproducing each finding before anything is fixed. Files in work again: none yet; fixes follow the verdicts.
