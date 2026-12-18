@@ -146,6 +146,7 @@
     const hero = canvas.getBoundingClientRect(), box = anchor.getBoundingClientRect();
     const ax = box.left - hero.left, ay = box.top - hero.top, aw = box.width, ah = box.height;
     const s = Math.min((aw - 20) / (2 * R), (ah - 44) / (FILM * COS + 2 * R * SIN + 1.7));
+    if (!(s > 0)) return;                                     // no room yet (the layout is still settling): no frame
     const cx = ax + aw / 2, baseY = ay + 16 + (FILM * COS + R * SIN) * s;
     if (dragging === null && !still) spin += (time - lastTime) * 0.1;   // it turns slowly by itself
     lastTime = time;

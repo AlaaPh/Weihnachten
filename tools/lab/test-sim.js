@@ -1399,5 +1399,51 @@ group("timings: plan for 200 000 segments, a 120 × 120 × 60 field of 2 mm of p
   return "plan " + tPlan.toFixed(0) + " ms; field " + tField.toFixed(0) + " ms (" + slices + " slices of 8 ms, longest " + longest.toFixed(1) + " ms); develop " + tDev.toFixed(0) + " ms";
 });
 
+// code review of 1.2, finding 10: the cells an over-exposed line damages are the ones it hardens by itself, the contour of
+// its net dose (segment.width and height), not that of its dose; at 100 µm/s the two differ by 67 nm in height
+group("over-exposure: the damaged cells of a slow line follow the net-dose contour of the segment", () => {
+  const ev = [{ type: "path", index: 0, line: 1, points: [[-0.6, 0, 1.0], [0.6, 0, 1.0]], power: 89.3, speed: 100, scan: "galvo", stage: [0, 0], text: false }];
+  const job = S.plan(ev, { objective: "63x", resist: "ip-dip" }), sg = job.segments[0];
+  assert.strictEqual(sg.state, "over");
+  const M = S.model({ objective: "63x", resist: "ip-dip" }), dose = M.optics.lineSize(sg.ratio);
+  assert.ok(dose.height - sg.height > 0.04, "the dose and net-dose contours no longer differ here: adapt this test");
+  const f = S.field(job, { box: [[-0.2, -0.3, 0.3], [0.2, 0.3, 1.7]], cells: [5, 61, 141], substrateZ: null });
+  f.addUntil(Infinity, Infinity);
+  const [nx, ny, nz] = f.dims; let ys = 0, zs = 0;
+  for (let j = 0; j < ny; j++) if (f.over[2 + nx * (j + ny * 70)]) ys++;
+  for (let k = 0; k < nz; k++) if (f.over[2 + nx * (30 + ny * k)]) zs++;
+  close(zs * f.cell[2], sg.height, 0.021, "height of the damaged region");
+  close(ys * f.cell[1], sg.width, 0.021, "width of the damaged region");
+  return "damaged " + (ys * f.cell[1]).toFixed(2) + " × " + (zs * f.cell[2]).toFixed(2) + " µm; segment " + sg.width.toFixed(3) + " × " + sg.height.toFixed(3) + " µm (dose contour " + dose.height.toFixed(3) + " tall)";
+});
+
+// code review of 1.2, finding 2: with the net dose the size of a line costs about 0.06 ms, and on a curve the ratio of
+// every segment differs by rounding, so plan() of curved jobs had become 10 to 100 times slower. Sizes are remembered.
+group("timings: the size of a line is remembered (same numbers, a copy each time); plan of a 4000-segment helix is quick", () => {
+  const o = S.objectives["63x"], op = S.optics({ na: o.na, n: o.n, wavelength: S.machine.wavelength });
+  const M = S.model({ objective: "63x", resist: "ip-dip" }), rho = M.lineRatio(46, 10000, 0), q = M.lineQ(10000, 0);
+  const a = op.lineSize(rho, q), b = op.lineSize(rho, q);
+  assert.ok(a !== b && a.width === b.width && a.height === b.height, "lineSize does not return equal copies");
+  a.width = 99;
+  assert.strictEqual(op.lineSize(rho, q).width, b.width, "a caller's change reached the remembered size");
+  // the remembered size is the computed one: a fresh optics() (an empty memory) gives the same numbers
+  const fresh = S.optics({ na: o.na, n: o.n, wavelength: S.machine.wavelength }).lineSize(rho, q);
+  assert.ok(fresh.width === b.width && fresh.height === b.height);
+  assert.strictEqual(op.lineSize(rho).width, S.optics({ na: o.na, n: o.n, wavelength: S.machine.wavelength }).lineSize(rho).width, "the dose contour (no q) changed");
+  // a steep helix, 4000 segments, every one with a slightly different ratio from rounding
+  const pts = [];
+  for (let i = 0; i <= 4000; i++) { const a2 = 2 * Math.PI * i / 48; pts.push([0.5 * Math.cos(a2), 0.5 * Math.sin(a2), 0.1 + 3 * i / 48]); }
+  const ev = [{ type: "path", index: 0, line: 1, points: pts, power: 50, speed: 10000, scan: "galvo", stage: [0, 0], text: false }];
+  S.plan(ev.map((e) => Object.assign({}, e, { points: e.points.slice(0, 50) })), { objective: "63x", resist: "ip-dip" });
+  const t0 = ms(), job = S.plan(ev, { objective: "63x", resist: "ip-dip" }), tPlan = ms() - t0;
+  assert.strictEqual(job.segments.length, 4000);
+  const ws = job.segments.map((g) => g.width);
+  assert.ok(Math.max.apply(null, ws) - Math.min.apply(null, ws) < 1e-9, "the segments of one helix got different sizes");
+  const want = M.optics.lineSize(job.segments[0].ratio, M.lineQ(10000, Math.atan2(3 / 48, 2 * Math.PI * 0.5 / 48) * 180 / Math.PI));
+  assert.ok(Math.abs(ws[0] - want.width) < 1e-6, "the helix's line is " + ws[0] + " µm wide, lineSize gives " + want.width);
+  assert.ok(tPlan < 100, "plan of the helix took " + tPlan.toFixed(0) + " ms (with the memory about 5 ms, without it about 220 ms)");
+  return "plan of 4000 helix segments " + tPlan.toFixed(0) + " ms";
+});
+
 console.log(passed + " passed, " + failed + " failed");
 process.exit(failed ? 1 : 0);

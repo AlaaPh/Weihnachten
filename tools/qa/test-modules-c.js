@@ -237,6 +237,33 @@ const MODULES = {
         check(w, "the magnified cut is an image named after this state, to a scale, readable in size", cut.role === "img" && cut.name.indexOf(pitch + " nm apart") >= 0 && cut.scale > 0 && cut.h >= 170 && cut.h <= 301 && cut.w > 250, cut);
         check(w, "the cut's caption gives the gap of the verdict, or says merged / nothing hardens", +res.pieces === 2 ? near(+gapSaid, +res.gap, 1) : +res.pieces === 1 ? /merged/.test(cut.title) : /nothing hardens/.test(cut.title), [cut.title, res.gap, res.pieces]);
         check(w, "the cut's caption gives the net dose halfway of the readout", cut.title.indexOf("net dose halfway " + (await text(page, "r-net"))) >= 0, [cut.title, await text(page, "r-net")]);
+        // the drawing itself (code review of 1.2, finding 8): the accent colour of hardened resist must be on the canvas where
+        // the simulator says the resist hardened, and nowhere where it did not. Columns of pixels just above the glass, at both
+        // line centres and halfway between them, placed with the canvas's own scale (px per nm).
+        if (clear) {
+          const aboveNm = sim.width == null ? 0 : Math.min(sim.height, Math.max(0, sim.z * 1000 + sim.height / 2));
+          const px = await page.evaluate(([pitch, aboveNm]) => {
+            const c = document.getElementById("cut"), sc = +c.dataset.scale, dpr = c.width / c.clientWidth, w = c.clientWidth, gy = c.clientHeight - 30;
+            const acc = (Anim.color("--accent").match(/[\d.]+/g) || []).slice(0, 3).map(Number), g = c.getContext("2d");
+            // 3 to 8 px above the glass: below the labels the page writes over the cut (their halo reaches down to 10 px)
+            const share = (yNm) => {
+              let n = 0, hit = 0;
+              for (let zp = 3; zp <= 8; zp++) {
+                const d = g.getImageData(Math.round((w / 2 + yNm * sc) * dpr), Math.round((gy - zp) * dpr), 1, 1).data;
+                n++;
+                if (d[3] > 150 && Math.abs(d[0] - acc[0]) < 30 && Math.abs(d[1] - acc[1]) < 30 && Math.abs(d[2] - acc[2]) < 30) hit++;
+              }
+              return hit / n;
+            };
+            return { left: share(-pitch / 2), right: share(pitch / 2), mid: share(0), accent: acc, scale: sc, abovePx: aboveNm * sc };
+          }, [pitch, aboveNm]);
+          const gapNm = pitch - (sim.width || 0);
+          const want = pieces === 0 ? px.left === 0 && px.right === 0 && px.mid === 0
+            : px.abovePx < 12 ? true                               // too little of the line above the glass to sample
+            : pieces === 1 ? px.left > 0.5 && px.right > 0.5 && px.mid > 0
+            : px.left > 0.5 && px.right > 0.5 && (gapNm < 30 || px.mid === 0);
+          check(w, "the magnified cut draws hardened resist (accent colour) exactly where the simulator says it hardened", want, [pieces, aboveNm, gapNm, px]);
+        }
         check(w, "the note about the lab's machine appears only for another machine", ((await text(page, "lab-note")).length > 20) === !sim.labMachine, await text(page, "lab-note"));
         if (run.webgl) {
           await named(page, w, pitch + " nm apart, at " + (power / 100).toFixed(2) + " times the threshold power, with " + wl + " nm light and NA " + na.toFixed(2));

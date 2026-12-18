@@ -594,7 +594,7 @@
       const viewNote = $("detail-view");
       if (p.subBox) p.setPhase("dose");
       if (viewNote) {
-        viewNote.textContent = p.subBox ? "Shown in the Dose view, because this model is too large to simulate its development in full: the Developed view covers only the framed box." :
+        viewNote.textContent = p.subBox ? "Shown in the Dose view, because this model is too large to simulate in full. In both views only the framed box shows the computed surface; outside it every line is drawn as a tube with the cross-section it would have alone." :
           "Shown in the Developed view: the whole model is simulated, and this is what stays on the glass after development.";
         viewNote.hidden = false;
       }

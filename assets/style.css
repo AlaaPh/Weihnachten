@@ -121,8 +121,10 @@ footer.site span a+a{margin-left:18px}
   box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 40px 70px -42px rgba(10,13,45,.6)}
 .animation canvas,.animation svg{display:block;width:100%;height:auto;border-radius:12px}
 /* In a low window (a phone held sideways) the 3D stage of the print lab is capped, so that the
-   result line the player repeats under it (.pl-verdict) still fits on the screen with it. */
-@media (max-height:640px){.animation .pl-view canvas{max-height:max(180px,calc(100vh - 170px))}}
+   result line the player repeats under it (.pl-verdict) still fits on the screen with it; that copy
+   shows at most four lines there (the full line stays on the page, and the copy is hidden from screen readers). */
+@media (max-height:640px){.animation .pl-view canvas{max-height:max(170px,calc(100vh - 200px))}
+  .animation .pl-verdict:not([hidden]){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;overflow:hidden}}
 /* The corners of a viewfinder, and a soft shadow towards the edge of the view. */
 .animation::before{content:"";position:absolute;inset:7px;border-radius:14px;pointer-events:none;opacity:.55;--c:#7c86e0;
   background:linear-gradient(var(--c),var(--c)) 0 0/16px 1px,linear-gradient(var(--c),var(--c)) 0 0/1px 16px,

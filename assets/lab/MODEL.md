@@ -24,8 +24,12 @@ needs (section 5.3). **A known limit, said at the start:** the rate at which the
 the floor rate of section 5.2, a teaching value, not a measured time scale. With it (memory
 `"recover"`, the default) separate lines, which are written milliseconds apart, never add up to
 harden a point, so the model shows no proximity effect between lines; memory `"keep"` is the
-other extreme, in which the net dose of every pass is kept for ever (sections 5.3 and 6). How fast
-a real resist forgets is not in this repository. **What it is not.** It is not
+other extreme, in which the net dose of every pass is kept for ever (sections 5.3 and 6). No
+measured recovery time is in this repository, but the one related time scale in `data/` points the
+other way: Waller and von Freymann (2016) see the widening of a neighbouring line rise within a few
+milliseconds and fade within several hundred, 50 to several thousand times longer than the model's
+58 µs. So the default memory cannot show resolution as distinct from feature size (section 6).
+**What it is not.** It is not
 Nanoscribe's software (NanoWrite, DeScribe), it has no access to their models, and it does not
 predict a real print: the powers at which things harden or burn are teaching values, and several
 real effects are left out (section 12). `PrintSim.disclaimer` holds one sentence that says so;
@@ -73,9 +77,17 @@ feels is the square of the intensity, normalised to 1 in the centre:
     line profile       L̃(y, z) = ∫ P(√(x² + y²), z) dx / lEff,   L̃(0, 0) = 1   (a long level line along x)
     effective area     aEff = ∫ |E(r, 0)|² dA / |E(0, 0)|² = (9/4) · 2π (1 − cos α) / (k² (1 − cos^(3/2) α)²)
 
-aEff is the area by which the power has to be divided to get the intensity in the centre: I_peak =
-P / aEff (the closed form follows from Parseval's theorem over the pupil; the test compares it with
-the numerical integral). A long level line written at speed v gives its centre the dose of a
+aEff is the area by which the simulator divides the power to get the intensity in the centre:
+I_peak = P / aEff (the closed form follows from Parseval's theorem over the pupil; the test
+compares it with the numerical integral). Strictly, ∫ |E|² dA is not the power at high NA: the
+power through a plane is the z-flux ∫ Re(E* ∂E/∂z) / k dA, which for each plane wave of the pupil
+carries a factor cos ϑ. In this scalar model that gives π sin²α / (k² E(0, 0)²) = 0.0698 µm², a
+factor 2 / (1 + cos α) smaller (1.44 at NA 1.4, 1.09 for the 25× in IP-S), and the factor between
+the 25× and the 63× would be 3.99 instead of 3.013. The value above is kept because it lies close
+to the peak intensity per unit power of the vectorial (Richards-Wolf) focus for linear
+polarisation, π sin²α / (k² [∫ √t (1 + t) / 2 dt]²) over t from cos α to 1: 0.0946 µm² at NA 1.4
+and 0.3019 µm² for the 25× (against 0.1005 and 0.3028 here), a factor of 3.19 between them. The
+two agree to first order in (1 − cos α); polarisation itself is left out (section 12). A long level line written at speed v gives its centre the dose of a
 resting exposure of the time τ = lEff / v (section 4.3).
 
 For the reference objective, **NA 1.4 in a medium of index 1.52 at 780 nm**:
@@ -579,17 +591,21 @@ focus the largest dose halfway between the lines stays in their plane up to ρ �
 ρ ≈ 2.24, and above that the lines merged first above and below their plane. Test group 9 computes
 the spacing from the model and finds one hardened region 8 % below it and two 8 % above it.
 Whatever the dose, two such lines can only be separate if the sum of the two profiles has a dip at
-all, which needs d > 169 nm (twice the inflection point of L̃; Gaussian beam: w0 / √2 = 168 nm);
-the course quotes λ / (2 √2 NA) ≈ 200 nm for the same limit.
+all, which needs d > about 170 nm (twice the inflection point of L̃: 171.5 nm from a direct
+quadrature of the Debye integral, 169 nm from the simulator's interpolated table; Gaussian beam:
+w0 / √2 = 168 nm); the course quotes λ / (2 √2 NA) ≈ 200 nm for the same limit.
 
 A filled volume, hatched with line distance h and slice distance Δz, collects on average
 
-    ρ_line · V_P / (lEff · h · Δz),      V_P = ∫ P dV = 0.0293 µm³ (reference objective)
+    ρ_line · V_P / (lEff · h · Δz),      V_P = ∫ P dV = 0.0293 µm³ (reference objective, within the table)
 
 (the dose of every line, integrated over its cross-section, ∫ L̃ dy dz = V_P / lEff = 0.141 µm²,
-spread over the cell h × Δz). For h = 0.2 µm and Δz = 0.3 µm that is 2.36 times the dose of one
-line in a very large block (4.59 with the Gaussian beam of module 3 without its far field, 3.60
-with it), so 3.08 threshold doses at the recipe. In the small block of section 13 the value on a
+spread over the cell h × Δz). V_P is integrated over the simulator's table (r ≤ 2.1 µm,
+|z| ≤ 3.2 µm, `optics().pointVolume`), which is what the code uses; the far field beyond it adds
+about 3 % (0.0302 µm³ over all space, from an independent quadrature in the physics review of
+version 1.2). For h = 0.2 µm and Δz = 0.3 µm that is 2.36 times the dose of one line in a very
+large block within the table (2.43 over all space; 4.59 with the Gaussian beam of module 3 without
+its far field, 3.60 with it), so 3.08 threshold doses at the recipe (3.17 over all space). In the small block of section 13 the value on a
 line in the middle is 2.94 (default cut-off) to 3.17 (`cut: 0.0001`). Judged on this dose (the
 rule of version 1.1), a block hardens at a much lower power than a single line and comes out
 larger than drawn; judged on the net dose it does not, or much less (below).
@@ -634,9 +650,15 @@ The dose of one recipe line falls below 1 % of the threshold 0.82 µm above it o
   column right above each line and 0.349 between the columns.
 
 So with the default memory a dense pattern needs as much power as a single line, and two lines
-written separately can be resolved down to the width of one line. That is what this rule, with
-its teaching value for the recovery, says; it is not a statement about a real resist, which
-forgets on a time scale this repository does not hold (section 5.3).
+written separately merge only below the width of one line: in the simulator the merge spacing is
+the feature size again, so it cannot show resolution. That is what this rule, with its teaching
+value for the recovery (58 µs for IP-Dip), says; it is not a statement about a real resist. The
+one related measurement in `data/` is of times 50 to several thousand times longer: Waller and von
+Freymann (2016) see the widening of a neighbouring line rise within a few milliseconds and fade
+within several hundred, and the course pages in folders 10 and 13 (modules 11 and 14) write
+their lines about 3 ms apart (2.8 ms at their default settings), where that widening is largest. The course pages therefore give the merge spacing of the summed
+dose (`optics().mergeSpacing`) as the reference for resolution, and the simulator's as a property
+of the model.
 
 **Left out here:** the part of the proximity effect that depends on time and space together. E. H. Waller and G. von
 Freymann, "Spatio-Temporal Proximity Characteristics in 3D µ-Printing via Multi-Photon

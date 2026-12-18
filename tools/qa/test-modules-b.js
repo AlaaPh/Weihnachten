@@ -180,6 +180,12 @@ const MODULES = {
       /forgets a dose that did not harden it/.test(told.body) && /chosen for the model/.test(told.body) && /doses of separate lines do not add up/.test(told.body) &&
       /join only while they are closer\s+than one line is tall/.test(told.body) && /layers 1\s*µm\s+apart come apart/.test(told.body) && told.height < 1000, told.body.slice(0, 300));
     check(where, "the text says what the model leaves out, and that it is about touching, not holding", /only a test print/.test(told.body) && /not how firmly they hold together/.test(told.body) && /module 11/.test(told.body));
+    // physics and code review of 1.2: the default must not show a defective part, and the text says why the recommended
+    // starting hatch (data/gwl.json: slicing 0.3 µm, hatching 0.2 µm) stands apart in the simulator
+    const start = await page.evaluate(() => ({ hatch: +document.getElementById("hatch").value, slice: +document.getElementById("thick").value }));
+    check(where, "the default hatch is narrower than one line, so the default cone comes out solid in the simulator", start.hatch * 1000 < told.width && start.slice * 1000 < told.height, [start, told.width, told.height]);
+    check(where, "the text names the recommended starting values and says why their lines stand apart in the simulator",
+      /starting values for printing parts in IP-Dip/.test(told.body) && /layers 0\.3\s*µm and lines 0\.2\s*µm apart/.test(told.body) && /one line alone is narrower than 0\.2\s*µm/.test(told.body) && told.width < 200, told.body.slice(0, 300));
     check(where, "the old warning (the model overstates the dose between layers) is gone", !/overstates/.test(told.body) && !/Take this with care/.test(told.body) && !/doses of (the |close )?lines add up/.test(told.body));
     for (const [slice, hatch] of [[0.3, 0.2], [0.3, 0.4], [1, 0.5], [0.2, 0.1], [1, 0.2]]) {
       await slide(page, "thick", slice); await slide(page, "hatch", hatch);
@@ -222,7 +228,8 @@ const MODULES = {
       if (slice === 1) check(w, "layers 1 µm apart come apart, as the text says (the case of the review: 1 µm layers, 0.2 µm hatch, no longer joins)", sim.stats.washedParts > 0 && /washed away/.test(res.text), [sim.stats, res.text]);
       check(w, "the sentence never says that the doses of lines add up", !/doses of (the |close )?lines add up/.test(res.text), res.text);
       if (sim.stats.washedParts === 0 && sim.stats.keptVolume > 0 && sim.stats.keptVolume < Math.PI * R * R * H / 3 && hatch > sim.first.width)
-        check(w, "one piece with gaps: the lines are further apart than one line is wide and stand as walls", res.text.indexOf("further apart than one line is wide (" + Math.round(sim.first.width * 1000) + " nm)") >= 0 && /walls with gaps/.test(res.text), res.text);
+        check(w, "one piece with gaps: the lines are further apart than one line is wide and stand as walls; at the recommended hatch or closer the sentence says a real resist can join them",
+          res.text.indexOf("further apart than one line is wide (" + Math.round(sim.first.width * 1000) + " nm)") >= 0 && /walls with gaps/.test(res.text) && /In a real resist lines this close can join/.test(res.text) === (hatch <= 0.2), res.text);
       const peak = await page.evaluate(() => { const a = document.getElementById("lab-link").getAttribute("href").split("#")[1].split("&")[0].slice(7).replace(/-/g, "+").replace(/_/g, "/");
         const script = new TextDecoder().decode(Uint8Array.from(atob(a + "===".slice((a.length + 3) % 4)), (c) => c.charCodeAt(0)));
         const job = PrintSim.plan(GWL.run(script).events, { objective: "63x", resist: "ip-dip" }), f = PrintSim.field(job, { box: job.fieldBox, maxCells: 400000, maxSide: 400 });

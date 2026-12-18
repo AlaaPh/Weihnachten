@@ -402,8 +402,9 @@ A picture of the course is a scientific illustration. These rules are not negoti
      yet on the home page's list "Where the numbers come from": write "estimated" beside it. Use
      it wherever a dose or an intensity is drawn (the Gaussian of an isosurface, example 2).
    * **A hardened line as the course draws it**: 0.26 µm wide and 0.62 µm tall at NA 1.4, the
-     default of `stage.lines` and of the glow of `stage.laser`, the same numbers as in modules 1
-     and 14 and on the home page. It is a drawing value **without a measured source**: it lies
+     default of `stage.lines` and of the glow of `stage.laser`, the same numbers as on the home
+     page (`assets/home.js`); the course modules (1 and 15 included) now take their line sizes from
+     the simulator (`PrintSim`). It is a drawing value **without a measured source**: it lies
      inside "about 0.2 × 0.6 µm" (`AGENTS.md`) and close to the full width at 1/e of the formula
      above (0.26 × 0.63 µm), and it is not a width at half maximum. What really hardens depends on
      how far the dose is above the threshold (module 4), so never present 0.26 × 0.62 µm as
@@ -417,8 +418,12 @@ A picture of the course is a scientific illustration. These rules are not negoti
    of the cone (in reality thousands of times weaker than the focus; here it fades gently so that
    it can be seen), and the thickness of a `fade` substrate (a cover slip is 170 µm thick). Say so
    in the caption when it matters.
-6. **Dose adds up.** Neighbouring exposures add their doses; the hardened volume is where the sum
-   exceeds the threshold (`stage.isosurface`). Do not draw merged lines as two overlapping rods.
+6. **Draw what the simulator's field hardens (net dose ≥ 1).** The hardened volume is where the
+   net dose of `PrintSim.field` reaches 1 (`stage.isosurface`; `assets/lab/MODEL.md`, section 5.3).
+   With the default memory the resist forgets a line within tens of microseconds, so lines written
+   milliseconds apart do not add their doses and join only where they overlap; draw merged lines
+   as one solid, not as two overlapping rods. Net doses add only while the resist remembers them
+   (exposures tens of microseconds apart), or always with memory `"keep"`.
 7. The laser is the only red thing. Latent polymer is faint, because its refractive index differs
    from the liquid's by a few hundredths only.
 

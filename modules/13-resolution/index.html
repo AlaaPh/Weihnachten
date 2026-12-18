@@ -384,7 +384,7 @@
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
     const f = s.field, ny = f.dims[1], nz = f.dims[2], Y0 = f.box[0][1] * 1000, Y1 = f.box[1][1] * 1000, Z1 = f.box[1][2] * 1000;
     const dyN = (Y1 - Y0) / (ny - 1), dzN = Z1 / (nz - 1);
-    const ink = Anim.color("--ink"), mute = Anim.color("--mute"), laser = Anim.color("--laser"), lineC = Anim.color("--line"), stage = "rgba(10,13,27,0.85)";
+    const ink = Anim.color("--ink"), mute = Anim.color("--mute"), laser = Anim.color("--laser"), lineC = Anim.color("--line"), stage = "rgba(" + rgb("--stage").join(",") + ",0.85)";   // the halo behind labels: the stage colour
     // to scale: the same pixels per nm across and up; the glass surface near the bottom, room for the scale bar on top
     const glassH = GLASS, topRoom = ROOM, pad = PAD, gy = h - glassH;
     const sc = Math.min((w - 2 * pad) / (Y1 - Y0 + dyN), (gy - topRoom) / (Z1 + dzN / 2));

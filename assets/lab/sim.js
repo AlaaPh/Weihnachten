@@ -329,13 +329,23 @@
     }
     // the hardened cross-section of a long level line: ratio * Lt = 1 (q = 0, the contour of the
     // dose), or, with q, the contour of the net dose of the line alone (section 5.3)
+    // Remembered by (ratio, q): the contour of the net dose costs a row of the envelope per height
+    // step (about 0.06 ms), and pages and plan() ask for the same few lines again and again. A copy
+    // is returned, so a caller may change it.
+    var sizeMemo = new Map();
     function lineSize(ratio, q) {
       if (!(ratio > 1)) return null;
-      if (!(q > 0)) return { width: 2 * crossing(lr, 1 / ratio, stepR, rMax), height: 2 * crossing(lz, 1 / ratio, stepZ, zMax) };
-      return {
-        width: 2 * crossing(function (y) { return lineNetAt(ratio, q, y, 0); }, 1, stepR, rMax),
-        height: 2 * crossing(function (z) { return lineNetAt(ratio, q, 0, z); }, 1, stepZ, zMax)
-      };
+      var key = ratio + "," + (q > 0 ? q : 0), got = sizeMemo.get(key);
+      if (!got) {
+        if (!(q > 0)) got = { width: 2 * crossing(lr, 1 / ratio, stepR, rMax), height: 2 * crossing(lz, 1 / ratio, stepZ, zMax) };
+        else got = {
+          width: 2 * crossing(function (y) { return lineNetAt(ratio, q, y, 0); }, 1, stepR, rMax),
+          height: 2 * crossing(function (z) { return lineNetAt(ratio, q, 0, z); }, 1, stepZ, zMax)
+        };
+        if (sizeMemo.size >= 4096) sizeMemo.clear();
+        sizeMemo.set(key, got);
+      }
+      return { width: got.width, height: got.height };
     }
     // the distance from the plane of a pass beyond which no part of it reaches level (line: Lt,
     // point: P), from the envelope of the table rows; a little generous (one row)
@@ -716,10 +726,14 @@
     var refMw = M.referencePowerMw, tau0 = M.tau0, table = M.slopeTable;
     var kI = M.intensityK, burn = M.burnDose, floorRate = M.floorRate, floorPc = M.floorPercent, floorTime = M.floorTime;
     var keep = M.memory === "keep", fb = floorRate > 0 ? 1 / floorTime : 0;   // burn doses forgotten per second
-    var lastSr = -1, lastSq = -1, lastS = null;
-    function lineSizeOf(ratio, q) {                            // most lines of a job have the same dose
-      if (ratio !== lastSr || q !== lastSq) { lastSr = ratio; lastSq = q; lastS = op.lineSize(ratio, q); }
-      return lastS;
+    // Most lines of a job have the same dose; on a curve the ratio of one helix differs only by
+    // rounding (1e-16), so lines are matched to 12 significant digits and the first one's size is
+    // used for all of them (the sizes then differ by less than 1e-12 µm).
+    var sizesSeen = new Map();
+    function lineSizeOf(ratio, q) {
+      var key = ratio.toPrecision(12) + "," + q.toPrecision(12), got = sizesSeen.get(key);
+      if (!got) { got = op.lineSize(ratio, q); sizesSeen.set(key, got); }
+      return got;
     }
     var mach = {}, key;
     for (key in machine) mach[key] = machine[key];
@@ -1451,9 +1465,14 @@
       if (!(ratio > 1)) return;
       if (!overMask) overMask = new Uint8Array(data.length);
       var dot = ops[k + 9] === KIND_DOT;
-      var size = dot ? op.voxel(ratio) : op.lineSize(ratio), rw = size.width / 2, rh = (dot ? size.length : size.height) / 2;
       var ax = ops[k], ay = ops[k + 1], az = ops[k + 2], ddx = ops[k + 3] - ax, ddy = ops[k + 4] - ay, ddz = ops[k + 5] - az;
-      var L = Math.sqrt(ddx * ddx + ddy * ddy + ddz * ddz), steps = Math.max(1, Math.ceil(L / (0.5 * Math.min(dx, dy, dz))));
+      var L = Math.sqrt(ddx * ddx + ddy * ddy + ddz * ddz);
+      // what the pass hardens by itself: the contour of its net dose, as segment.width and height give it
+      // (a dot: P >= 1 / ratio, the same for the dose and the net dose; a line: lineSize with its q)
+      var V = ops[k + 13] > 0 ? ops[k + 13] : ops[k + 7] > ops[k + 6] ? L / (ops[k + 7] - ops[k + 6]) : 0;
+      var qLine = !dot && V > 0 ? fb * tau0 / V * (ddz !== 0 && L > 0 ? slopeFactor(M.slopeTable, Math.abs(ddz) / L) : 1) : 0;
+      var size = dot ? op.voxel(ratio) : op.lineSize(ratio, qLine), rw = size.width / 2, rh = (dot ? size.length : size.height) / 2;
+      var steps = Math.max(1, Math.ceil(L / (0.5 * Math.min(dx, dy, dz))));
       for (var m = 0; m <= steps; m++) {
         var f = m / steps, cx = ax + ddx * f, cy = ay + ddy * f, cz = az + ddz * f;
         var kA = Math.max(kMin, Math.ceil((cz - rh - gz0) / dz)), kB = Math.min(nz - 1, Math.floor((cz + rh - gz0) / dz));

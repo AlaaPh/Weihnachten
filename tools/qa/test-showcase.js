@@ -317,7 +317,7 @@ const expectIds = (group, kind, q) => E.filter(e => {
       ok(d.mode === 'developed' && !d.openPlaying && (d.opened === 'dose' || !d.playing) && d.objective === e.sim.objective && d.resist === e.sim.resist, e.id + ': the player shows the finished print with the presets of the entry', [d.opened, d.mode, d.openPlaying, d.playing]);
       // owner's decision F7: a model whose development is simulated only in a framed box opens in the Dose view, and says why
       ok(d.opened === (d.subBox ? 'dose' : 'developed') && d.viewNote && !d.viewNote.hidden &&
-        (d.subBox ? /Shown in the Dose view, because this model is too large/.test(d.viewNote.text) : /Shown in the Developed view: the whole model is simulated/.test(d.viewNote.text)),
+        (d.subBox ? /Shown in the Dose view, because this model is too large/.test(d.viewNote.text) && /In both views only the framed box shows the computed surface/.test(d.viewNote.text) && !/Developed view covers only/.test(d.viewNote.text) : /Shown in the Developed view: the whole model is simulated/.test(d.viewNote.text)),
         e.id + ': opens in the ' + (d.subBox ? 'Dose' : 'Developed') + ' view and says so', [d.opened, d.subBox, d.viewNote]);
       if (!d.subBox && !WHOLE.has(e.id)) ok(false, e.id + ': developed in full in the page, but the fine grid in node could not resolve it; adapt the test');
       ok(d.canvasLabel.length > 20 && d.canvasWords === e.alt && d.tab === 0, e.id + ': the 3D picture has a name, the model in words as its description, and is a keyboard stop', [d.canvasLabel.slice(0, 60), d.canvasWords.slice(0, 40)]);

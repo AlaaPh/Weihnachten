@@ -22,7 +22,7 @@
   <div class="animation" id="job">
     <div class="controls" id="knobs">
       <label>Layer thickness <input id="thick" type="range" min="0.1" max="1.0" value="0.3" step="0.1"> <span id="thick-val">0.3&nbsp;µm</span></label>
-      <label>Hatch spacing <input id="hatch" type="range" min="0.1" max="0.5" value="0.2" step="0.05"> <span id="hatch-val">0.20&nbsp;µm</span></label>
+      <label>Hatch spacing <input id="hatch" type="range" min="0.1" max="0.5" value="0.1" step="0.05"> <span id="hatch-val">0.10&nbsp;µm</span></label>
       <a class="lab-link" id="lab-link" href="../../lab/index.html">Open this job in the print lab</a>
     </div>
     <p class="readout" id="readout">
@@ -60,7 +60,12 @@
     where one line alone hardens it, a band of <span id="t-line">122 × 344&nbsp;nm</span>
     (width × height) around the path of the line. Lines join only where these bands overlap.
     Lines of one layer that are closer than one line is wide make a solid layer; lines further
-    apart stand as walls with gaps between them. And the layers join only while they are closer
+    apart stand as walls with gaps between them. That is why the page starts with lines
+    0.1&nbsp;µm apart. Facilities recommend layers 0.3&nbsp;µm and lines 0.2&nbsp;µm apart as the
+    starting values for printing parts in IP-Dip with this objective, at this power and speed; in
+    the simulator those lines stand apart, because one line alone is narrower than 0.2&nbsp;µm. In
+    a real resist the light of neighbouring lines can add up while the resist still remembers it
+    (module 11), which the simulator, forgetting within microseconds, leaves out. And the layers join only while they are closer
     than one line is tall, <span id="t-tall">344&nbsp;nm</span> at this recipe: layers 1&nbsp;µm
     apart come apart, and the developer washes the loose layers away. In a real resist a line
     written shortly after its neighbour can come out wider (module 11); the simulator leaves this
@@ -207,7 +212,8 @@
         : "some parts of the cone touch no line below them. Lines join only where they overlap (one line alone is " + size + "), and the outline of each layer lies inside the outline below it.");
     else if (st.keptVolume > DRAWN) text += "It is one solid piece, and larger than drawn: every line hardens a band of " + size + " around its path, so the outermost lines stick out beyond the drawn surface.";
     else if (st.keptVolume > 0) text += "It is one piece, but with less polymer than the drawn cone: " + (now.hatch * 1000 > wide
-      ? "the lines of a layer are further apart than one line is wide (" + wide + " nm), so they stand as walls with gaps between them, each wall on the one below."
+      ? "the lines of a layer are further apart than one line is wide (" + wide + " nm), so they stand as walls with gaps between them, each wall on the one below." +
+        (now.hatch <= 0.2 + 1e-9 ? " In a real resist lines this close can join (see the text)." : "")
       : "the lines do not fill it.");
     // the highest net dose: one line alone reaches CENTRE; more only where the focus came back before the resist had forgotten
     if (result.peak > 0) text += " The highest net dose in the job is " + result.peak.toFixed(1) + " times what the resist needs to harden" +
