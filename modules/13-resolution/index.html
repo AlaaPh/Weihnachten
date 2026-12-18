@@ -276,6 +276,27 @@
     return out;
   }
 
+  // ---- where two lines merge in the simulator: the largest spacing at which what hardens at the glass is one piece.
+  // The resist adds the net doses of the lines (memory "fade", MODEL.md 5.3): where the second line passes, apart
+  // seconds after the first, it adds its net dose to what is left of the first one, memoryAfter(n1, apart) + n2, and
+  // hardening counts the peak. Every point across the lines is tested, not only the middle: the first line has faded
+  // a little, so the weakest point lies a little towards it. 0.5 nm steps; stretches narrower than 1 nm do not count.
+  function mergeOf(model, ratio, q, apart) {
+    const op = model.optics;
+    const netAt = (sp, y) => { const n1 = op.lineNetAt(ratio, q, y + sp / 2, 0); return Math.max(n1, model.memoryAfter(n1, apart) + op.lineNetAt(ratio, q, y - sp / 2, 0)); };
+    const pieces = (sp) => {
+      let n = 0, run = 0;
+      const end = sp / 2 + 0.6;
+      for (let y = -end; y <= end + 1e-9; y += 0.0005) { if (netAt(sp, y) >= 1) run++; else { if (run >= 3) n++; run = 0; } }
+      return n + (run >= 3 ? 1 : 0);
+    };
+    if (pieces(1e-6) !== 1) return 0;                                  // not even two lines on top of each other harden
+    let lo = 0, hi = 0.005;
+    while (pieces(hi) === 1) { lo = hi; hi += 0.005; if (hi > 3) return 3000; }
+    for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (pieces(mid) === 1) lo = mid; else hi = mid; }
+    return (lo + hi) / 2 * 1000;                                       // nm
+  }
+
   // ---- the numbers, from the model of the print lab
   function state() {
     const m = machine(), text = script();
@@ -305,7 +326,7 @@
       // two lines merge below this spacing: in the simulator (its resist adds the net doses of both lines, the first faded
       // over the time between them: memory "fade", MODEL.md 5.3), and if the resist added up all their light (MODEL.md,
       // section 6: the summed dose halfway reaches 1)
-      merge: model.mergeSpacing(seg[0].power, seg[0].speed, apart) * 1000, mergeSum: op.mergeSpacing(ratio) * 1000,
+      merge: mergeOf(model, ratio, q, apart), mergeSum: op.mergeSpacing(ratio) * 1000,
       apart: apart, kept: model.memoryAfter(1, apart),                  // the share of the first line's net dose left when the second comes
       field: field, net: net, netMid: net(0), lightPath: null,
       all: all, alone: alone, light: light, mid: all(0), pieces: pieces,
@@ -343,12 +364,13 @@
   const startJob = PrintSim.plan(GWL.run(script()).events, { objective: LAB, resist: RESIST }).segments;
   const GAP = startJob[1].t0 - startJob[0].t0;
   const NEAR = 1.04, TRY = 1.45;
-  const nearSize = labModel.lineSize(labThreshold * NEAR, SPEED), nearMerge = labModel.mergeSpacing(labThreshold * NEAR, SPEED, GAP) * 1000;
+  const labQ = labModel.lineQ(SPEED, 0), labMerge = (f) => mergeOf(labModel, labModel.lineRatio(labThreshold * f, SPEED, 0), labQ, GAP);
+  const nearSize = labModel.lineSize(labThreshold * NEAR, SPEED), nearMerge = labMerge(NEAR);
   $("t-near-factor").textContent = NEAR.toFixed(2);
   $("t-near-wide").textContent = nm(nearSize.width * 1000);
   $("t-near-merge").textContent = nm(nearMerge);
   $("t-near-gap").textContent = nm(nearMerge - nearSize.width * 1000);
-  const trySize = labModel.lineSize(labThreshold * TRY, SPEED), tryMerge = labModel.mergeSpacing(labThreshold * TRY, SPEED, GAP) * 1000;
+  const trySize = labModel.lineSize(labThreshold * TRY, SPEED), tryMerge = labMerge(TRY);
   const tryPitch = Math.floor((tryMerge - 3) / 10) * 10;                 // nm: the largest step of the slider clearly below the merge spacing
   const trySum = labModel.optics.mergeSpacing(labModel.lineRatio(labThreshold * TRY, SPEED, 0)) * 1000;
   $("t-try-factor").textContent = TRY.toFixed(2);

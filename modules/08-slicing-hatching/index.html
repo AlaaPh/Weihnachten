@@ -85,7 +85,7 @@
     <li>Hatching fills each layer with parallel lines, typically 0.1–0.5&nbsp;µm apart.</li>
     <li>Close spacing gives smooth surfaces but takes longer; wide spacing is faster but rougher.</li>
     <li>Each layer is written as an outline (contour) followed by the fill (hatch).</li>
-    <li>Neighbouring lines and layers join where their net doses add up while the resist still remembers them; in the simulator that memory fades over a chosen 300&nbsp;ms.</li>
+    <li>Neighbouring lines and layers join where their net doses add up while the resist still remembers them; in the simulator that memory fades with a memory time of <span id="k-mem">300&nbsp;ms</span>, a teaching value chosen inside the measured several hundred milliseconds.</li>
   </ul>
 </main>
 <footer class="site">Task T08 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
@@ -108,16 +108,20 @@
   const RADIUS = 1.8, HEIGHT = 2.4, FIRST = 0.1;              // µm: the cone, and the height of the first layer
   const DRAWN = Math.PI * RADIUS * RADIUS * HEIGHT / 3;       // µm³: the volume of the cone as drawn
   const box = $("job"), knobs = $("knobs"), thickIn = $("thick"), hatchIn = $("hatch");
-  // What the text says, from the simulator: how fast its resist forgets a dose that did not harden it
-  // (the floor time, a teaching value: assets/lab/MODEL.md, section 5.3), and the size of one line of
-  // this recipe (the contour of its net dose). Lines written milliseconds apart do not add up in the
-  // model, so layers join only where one line reaches the next.
+  // What the text says, from the simulator: the size of one line of this recipe (the contour of its net
+  // dose), and how long the resist remembers the net dose a line leaves (memory "fade": it fades between
+  // exposures with the memory time of the resist, a teaching value; assets/lab/MODEL.md, section 5.3). The
+  // times between lines and between layers, and what the net doses of two recipe lines add up to, are
+  // filled in below from the planned job of the starting recipe.
   const MODEL = PrintSim.model({ objective: OBJECTIVE, resist: RESIST });
   const LINE = MODEL.lineSize(POWER, SPEED, 0), CENTRE = MODEL.lineNet(POWER, SPEED, 0);
-  const forget = MODEL.floorTime * 1e6;
-  $("t-forget").textContent = (forget >= 10 ? Math.round(forget) : forget.toFixed(1)) + "\u00a0µs";
+  const RATIO = MODEL.lineRatio(POWER, SPEED, 0), Q = MODEL.lineQ(SPEED, 0);
+  const clock = (t) => (t >= 1 ? t.toFixed(2) + "\u00a0s" : t >= 0.01 ? Math.round(t * 1000) + "\u00a0ms" : (t * 1000).toFixed(1) + "\u00a0ms");
+  const pct = (v) => Math.round(v * 100) + "\u00a0%";
   $("t-line").textContent = LINE ? Math.round(LINE.width * 1000) + " × " + Math.round(LINE.height * 1000) + "\u00a0nm" : "–";
   $("t-tall").textContent = LINE ? Math.round(LINE.height * 1000) + "\u00a0nm" : "–";
+  $("t-mem").textContent = $("k-mem").textContent = clock(MODEL.memoryTime);
+  $("t-second").textContent = pct(MODEL.memoryAfter(1, 1));
 
   // ---- the job
   function script(slice, hatch) {
@@ -187,9 +191,33 @@
     if (!plans[key]) plans[key] = PrintSim.plan(GWL.run(script(slice, hatch)).events, { objective: OBJECTIVE, resist: RESIST });
     return plans[key];
   }
+  // Times in a planned job, from its clock. Every hatch line runs the same way, so a spot between two
+  // neighbouring lines of a layer is passed by the second line as long after the first as the two lines
+  // start apart; the middle of a line (x = 0) is used. neighbours: the middle value over all neighbouring
+  // hatch lines of one layer; above: from the line through the middle of the lowest layer to the one above it.
+  function times(job) {
+    const strokes = {}, hatch = [];
+    job.segments.forEach((g) => { (strokes[g.event] = strokes[g.event] || []).push(g); });
+    Object.keys(strokes).forEach((k) => { if (strokes[k].length === 1) hatch.push(strokes[k][0]); });
+    const mid = (g) => (g.t0 + g.t1) / 2, gaps = [], middles = [];
+    for (let i = 1; i < hatch.length; i++) if (Math.abs(hatch[i].a[2] - hatch[i - 1].a[2]) < 1e-9) gaps.push(mid(hatch[i]) - mid(hatch[i - 1]));
+    gaps.sort((a, b) => a - b);
+    hatch.forEach((g) => { if (Math.abs(g.a[1]) < 1e-9) middles.push(g); });
+    middles.sort((a, b) => a.a[2] - b.a[2]);
+    return { neighbours: gaps.length ? gaps[Math.floor(gaps.length / 2)] : null, above: middles.length > 1 ? mid(middles[1]) - mid(middles[0]) : null };
+  }
+  // the highest net dose halfway between two neighbouring lines, h µm apart, written gap seconds apart: the
+  // first leaves n there, of which memoryAfter(n, gap) is left when the second adds its own n
+  function together(h, gap) { const n = MODEL.optics.lineNetAt(RATIO, Q, h / 2, 0); return Math.max(n, MODEL.memoryAfter(n, gap) + n); }
   const HATCHES = [];
   for (let h = +hatchIn.min; h <= +hatchIn.max + 1e-9; h += +hatchIn.step) HATCHES.push(Math.round(h * 100) / 100);
   const lengths = (slice) => HATCHES.map((h) => [h, plan(slice, h).length]);
+  // the text: the starting recipe of data/gwl.json, layers 0.3 µm and lines 0.2 µm apart
+  const RECIPE = times(plan(0.3, 0.2));
+  $("t-gap").textContent = clock(RECIPE.neighbours);
+  $("t-sum").textContent = together(0.2, RECIPE.neighbours).toFixed(2);
+  $("t-layer").textContent = clock(RECIPE.above);
+  $("t-layer-left").textContent = pct(MODEL.memoryAfter(1, RECIPE.above));
 
   // ---- the numbers
   const um = (v, digits) => v.toFixed(digits) + " µm";
@@ -202,28 +230,39 @@
     job.segments.forEach((g) => { heights[g.a[2].toFixed(4)] = 1; strokes[g.event] = (strokes[g.event] || 0) + 1; });
     Object.keys(strokes).forEach((k) => { if (strokes[k] === 1) lines++; });
     const first = job.segments[0];
-    return { slice, hatch, job, layers: Object.keys(heights).length, lines, line: first ? MODEL.lineSize(first.power, first.speed, 0) : null };
+    const t = times(job);
+    return { slice, hatch, job, layers: Object.keys(heights).length, lines, line: first ? MODEL.lineSize(first.power, first.speed, 0) : null,
+      neighbours: t.neighbours, above: t.above, sum: t.neighbours == null ? 0 : together(hatch, t.neighbours) };
   }
   function verdict() {
     if (!result) return "Working out what the developer leaves …";
     const st = result.stats, share = Math.round(100 * st.keptVolume / DRAWN);
     const wide = now.line ? Math.round(now.line.width * 1000) : 0, tall = now.line ? Math.round(now.line.height * 1000) : 0;
-    const size = wide + " × " + tall + " nm";
+    const size = wide + " × " + tall + " nm", sum = now.sum.toFixed(2);
     let text = st.keptVolume > 0 ? "After development " + st.keptVolume.toFixed(1) + " µm³ of polymer stand on the glass, " + share + " % of the cone as drawn (" + DRAWN.toFixed(1) + " µm³). "
       : "After development nothing stands on the glass. ";
-    // the causes, as the simulator has them: lines written milliseconds apart do not add up, so lines join only where they overlap
+    // the causes, as the simulator has them: lines join where their net doses add up while the resist remembers them
+    const walls = now.sum < 1;
+    const layersApart = "between the layers soft seams stay: one line alone is only " + tall + " nm tall, and when a line is written above another, " +
+      (now.above ? clock(now.above) + " later, " + pct(MODEL.memoryAfter(1, now.above)) + " of the net dose below is left; " : "") + "together they do not reach what hardens everywhere.";
+    const gaps = (now.sum < 0.005 ? "halfway between two lines of a layer neither line leaves any net dose (there its light stays below the floor rate of module 3)"
+      : "halfway between two lines of a layer, written " + clock(now.neighbours) + " apart, their net doses add up to only " + sum + " (1 hardens)") + ", so they stand as walls with gaps between them";
     if (st.washedParts > 0) text += st.washedParts + (st.washedParts === 1 ? " loose piece is" : " loose pieces are") + " washed away: with layers " + um(now.slice, 1) +
-      " apart and lines " + um(now.hatch, 2) + " apart, " + (now.slice * 1000 > tall
-        ? "the layers are further apart than one line is tall (" + tall + " nm), so no line of a layer touches a line of the layer below."
-        : "some parts of the cone touch no line below them. Lines join only where they overlap (one line alone is " + size + "), and the outline of each layer lies inside the outline below it.");
-    else if (st.keptVolume > DRAWN) text += "It is one solid piece, and larger than drawn: every line hardens a band of " + size + " around its path, so the outermost lines stick out beyond the drawn surface.";
-    else if (st.keptVolume > 0) text += "It is one piece, but with less polymer than the drawn cone: " + (now.hatch * 1000 > wide
-      ? "the lines of a layer are further apart than one line is wide (" + wide + " nm), so they stand as walls with gaps between them, each wall on the one below." +
-        (now.hatch <= 0.2 + 1e-9 ? " In a real resist lines this close can join (see the text)." : "")
-      : "the lines do not fill it.");
-    // the highest net dose: one line alone reaches CENTRE; more only where the focus came back before the resist had forgotten
+      " apart and lines " + um(now.hatch, 2) + " apart, some parts of the cone are not joined to the layer below. " + (now.slice * 1000 > tall
+        ? "The layers are further apart than one line is tall (" + tall + " nm), and between them the net doses of the two layers do not add up to what hardens."
+        : "There the net doses of their lines do not reach those of the lines below.");
+    else if (st.keptVolume > 0) {
+      const out = st.keptVolume > DRAWN ? " Its outer lines stick out beyond the drawn surface: every line hardens a band of " + size + " around its path." : "";
+      if (!result.soft) text += (st.keptVolume > DRAWN ? "It is one solid piece, and larger than drawn." : "It is one solid piece.") + out;
+      else if (result.soft / result.inside < 0.01) text += "It is one piece, and almost solid: inside it " + result.soft + " of the " + result.inside +
+        " points the simulator samples stay just below what hardens (lowest " + result.low.toFixed(2) + "), small soft pockets. With these values the recipe sits right at the edge: " +
+        "halfway between two lines their net doses add up to " + sum + "." + out;
+      else text += "It is one piece, but not solid: inside it " + result.soft + " of the " + result.inside + " points the simulator samples stay soft, because " +
+        (walls ? gaps + ", each wall on the one below." : layersApart) + out;
+    }
+    // the highest net dose: one line alone reaches CENTRE; more where the net doses of neighbouring lines and layers add up
     if (result.peak > 0) text += " The highest net dose in the job is " + result.peak.toFixed(1) + " times what the resist needs to harden" +
-      (result.peak > CENTRE + 0.05 ? ", more than the middle of one line alone (" + CENTRE.toFixed(1) + "): there the focus passed the same spot again before the resist had forgotten the first pass."
+      (result.peak > CENTRE + 0.05 ? ", more than the middle of one line alone (" + CENTRE.toFixed(1) + "): there the net doses of neighbouring lines and layers add up."
         : " (the middle of one line alone reaches " + CENTRE.toFixed(1) + ").");
     return text;
   }
@@ -239,6 +278,15 @@
       let peak = 0; const data = field.data;
       for (let i = 0; i < data.length; i++) if (data[i] > peak) peak = data[i];
       result.peak = peak;                                     // the highest net dose of the job, in units of the net dose that hardens
+      // the inside of the cone, 0.35 µm in from its surface (the outermost lines harden a band around their paths) and
+      // above the lowest layer and below the narrow tip: the samples there that stay below what hardens
+      const [nx, ny, nz] = field.dims; let inside = 0, soft = 0, low = Infinity;
+      for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+        const x = field.box[0][0] + i * field.cell[0], y = field.box[0][1] + j * field.cell[1], z = field.box[0][2] + k * field.cell[2];
+        if (z < 0.25 || z > HEIGHT - 0.8 || Math.hypot(x, y) > RADIUS * (1 - z / HEIGHT) - 0.35) continue;
+        const v = data[i + nx * (j + ny * k)]; inside++; if (v < 1) soft++; if (v < low) low = v;
+      }
+      result.inside = inside; result.soft = soft; result.low = low;
       say();
     })();
   }
@@ -249,6 +297,10 @@
     out.dataset.kept = result ? result.stats.keptVolume : "";
     out.dataset.washed = result ? result.stats.washedParts : "";
     out.dataset.peak = result ? result.peak : "";
+    out.dataset.inside = result ? result.inside : "";
+    out.dataset.soft = result ? result.soft : "";
+    out.dataset.low = result ? result.low : "";
+    out.dataset.sum = now ? now.sum : "";
     name();
   }
 

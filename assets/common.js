@@ -51,7 +51,7 @@
     ["07-scanning", "Galvo or piezo: moving the focus", 2, "Moving mirrors or a moving sample: two ways to steer the focus."],
     ["08-slicing-hatching", "Slicing and hatching", 2, "How a 3D model becomes laser lines: layer by layer, line by line."],
     ["09-immersion", "Oil immersion, dip-in and air objectives", 2, "Three ways to bring the objective to the resist, and why oil helps."],
-    ["10-proximity-dose", "Dose and the proximity effect", 3, "How neighbouring exposures interact, and what the simulator leaves out."],
+    ["10-proximity-dose", "Dose and the proximity effect", 3, "How the doses of neighbouring lines add up while the resist remembers them."],
     ["11-development", "Development", 3, "Watch the unwritten resist wash away and the structure stand."],
     ["12-shrinkage", "Shrinkage and distortion", 3, "Why written structures shrink and distort while developing and drying."],
     ["13-resolution", "Resolution: how small can DLW go?", 4, "Play with wavelength and numerical aperture, then go below the focus size."],
