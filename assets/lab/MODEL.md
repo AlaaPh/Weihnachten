@@ -29,12 +29,13 @@ raises and the inflow of inhibitor lowers while the light lasts, and that fades 
 exposures; resist hardens where the net dose first reaches what it needs (section 5.3). **Known
 limits, said at the start:** the memory time of 300 ms is chosen, not measured for IP-Dip or IP-S:
 it lies inside the decay "within several hundreds of milliseconds" of one measurement in other
-resists (IP-L and IP-G; Waller and von Freymann 2016, `data/facts.json`). The same measurement
+resists (theirs include IP-L and IP-G; Waller and von Freymann 2016, `data/facts.json`). The same measurement
 saw the widening rise to its maximum within a few milliseconds and reach several micrometres; the
 model has neither: its memory is largest right after the light, and the net dose stays where the
 light fell (no diffusion, section 12). With this memory, lines written milliseconds apart add up
 almost fully (lines of one layer of a part), lines a second apart hardly at all, and the starting
-recipe (40 %, hatching 0.2 µm, slicing 0.3 µm) fills a solid part, just (section 6).
+recipe (40 %, hatching 0.2 µm, slicing 0.3 µm) fills a part almost solid: in the cone of course
+module 8 a few samples between the lowest layers stay just below what hardens (section 6).
 **What it is not.** It is not
 Nanoscribe's software (NanoWrite, DeScribe), it has no access to their models, and it does not
 predict a real print: the powers at which things harden or burn are teaching values, and several
@@ -593,7 +594,7 @@ are written a few milliseconds apart and their net doses add almost fully (99 % 
 a layer of a part takes tens to hundreds of milliseconds, so a layer adds to the next one less
 (a layer of 160 ms: 58 % is left); exposures a second apart hardly add (4 %). Two recipe lines
 0.2 µm apart, the second 3.6 ms after the first: halfway 0.998 (`"keep"` 1.004, `"recover"` 0.502);
-the same lines 1 s apart: 0.520. The starting recipe now fills solid parts, just (section 6). The
+the same lines 1 s apart: 0.520. The starting recipe now fills parts almost solid (section 6). The
 highest value of a point that has hardened carries over too, so the highest value in a field can be
 the sum of exposures written long apart; what hardens is not changed by that.
 
@@ -711,7 +712,7 @@ The dose of one recipe line falls below 1 % of the threshold 0.82 µm above it o
   39.5 % (`"keep"`) and 55.6 % (`"recover"`); with the rule of version 1.1 and the diffraction
   focus it hardened from 24 % (section 13). With `"fade"` the lines around the middle are written
   up to about 40 ms apart, which costs up to 13 % of their net doses.
-* **The starting recipe fills a solid part, just.** The cone of course module 8 (3.6 µm across,
+* **The starting recipe fills a part almost solid.** The cone of course module 8 (3.6 µm across,
   2.4 µm tall, its own GWL script: an outline and a hatch per layer) at 40 % and 10 000 µm/s,
   slicing 0.3 µm, hatching 0.2 µm, with `"fade"`: one piece on the glass, 110 % of the drawn
   volume; inside it (0.35 µm in from the surface) 34 of 16 152 samples stay just below the net dose

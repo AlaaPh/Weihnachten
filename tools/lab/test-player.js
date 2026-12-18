@@ -51,6 +51,10 @@ const FLOATING = "LaserPower 50\nScanSpeed 10000\n-2.5 1 1.5\n2.5 1 1.5\nWrite\n
       (src.match(stale) || doc.match(stale) || [""])[0]);
     check("Dose view words: the key says the shell is half the net dose that hardens", src.includes('"shell: half the net dose that hardens"'));
     check("Dose view words: the hint speaks of the net dose", /dose: "The surface inside which the net dose/.test(src));
+    // the owner's decision of 2026-12-18: the default memory is "fade" (300 ms, a teaching value); the guide must say so
+    const flat = doc.replace(/\s+/g, " ");
+    check("Dose view words: the guide names the default memory \"fade\" and its 300 ms as a teaching value",
+      /memory `"fade"` \(the default\)/.test(flat) && /300 ms \(a teaching value\)/.test(flat) && !/`"recover"` \(the default\)/.test(flat));
   }
 
   const browser = await chromium.launch();

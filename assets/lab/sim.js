@@ -472,7 +472,7 @@
         thresholdPercent: "teaching value: the threshold of the gauge in course module 4 (35 %), placed at the scan speed of the EPFL starting recipe",
         referenceSpeed: "data/gwl.json: starting values for 63x with IP-Dip are LaserPower 40, ScanSpeed 10000 (EPFL CMi, Cornell CNF)",
         floorPercent: "teaching value between two real values: a job hardens a marker voxel in IP-Dip at LaserPower 20 in 250 ms, so the floor is below 20 %; one group measured a threshold of 13.6 mW (20 % of 68 mW; 27 % of 50 mW) at 100 µm/s, where the model now gives 9.1 mW (both in data/gwl.json)",
-        memoryMs: "teaching value, chosen: 300 ms lies inside the 'several hundreds of milliseconds' of one measurement. Waller and von Freymann, Polymers 8, 297 (2016), data/facts.json, measured how a line written earlier widens a line written next to it later: 'we notice a quick rise to a maximum value within a few milliseconds (Figure 2b) and a slow decay within several hundreds of milliseconds' (their set-up, resists IP-L and IP-G, not IP-Dip or IP-S). The rise within a few milliseconds and the spread over micrometres (diffusion) are left out of the model. No measured memory time of IP-Dip is in this repository",
+        memoryMs: "teaching value, chosen: 300 ms lies inside the 'several hundreds of milliseconds' of one measurement. Waller and von Freymann, Polymers 8, 297 (2016), data/facts.json, measured how a line written earlier widens a line written next to it later: 'we notice a quick rise to a maximum value within a few milliseconds (Figure 2b) and a slow decay within several hundreds of milliseconds' (their set-up; their resists include IP-L and IP-G, not IP-Dip or IP-S). The rise within a few milliseconds and the spread over micrometres (diffusion) are left out of the model. No measured memory time of IP-Dip is in this repository",
         damagePercent: "teaching value: the damage limit of the gauge in course module 4 (85 %); published jobs print at up to 75 % at this speed (data/gwl.json)",
         damageExponent: "0: a teaching rule, the damage power does not depend on speed or exposure time. No data in this repository supports a dependence",
         shrink: "teaching value, a little below the about 10 % that course module 13 reports for IP-Dip from the papers collected for the course (Frenzel et al. 2021); display only",
@@ -493,7 +493,7 @@
         thresholdPercent: "teaching value, chosen so that the EPFL starting recipe (LaserPower 70 at ScanSpeed 50000) gives a line with twice the threshold dose",
         referenceSpeed: "data/gwl.json: starting values for 25x with IP-S are LaserPower 70, ScanSpeed 50000 (EPFL CMi, Cornell CNF)",
         floorPercent: "teaching value: the same share of the threshold power as for IP-Dip (about half). The only real value that bounds it: a job hardens a marker voxel in IP-S at LaserPower 40 in 500 ms (data/gwl.json), so the floor is below 40 %",
-        memoryMs: "teaching value, chosen: the same 300 ms as for IP-Dip, inside the 'several hundreds of milliseconds' of one measurement. Waller and von Freymann, Polymers 8, 297 (2016), data/facts.json, measured how a line written earlier widens a line written next to it later: 'we notice a quick rise to a maximum value within a few milliseconds (Figure 2b) and a slow decay within several hundreds of milliseconds' (their set-up, resists IP-L and IP-G, not IP-Dip or IP-S). No measured memory time of IP-S is in this repository",
+        memoryMs: "teaching value, chosen: the same 300 ms as for IP-Dip, inside the 'several hundreds of milliseconds' of one measurement. Waller and von Freymann, Polymers 8, 297 (2016), data/facts.json, measured how a line written earlier widens a line written next to it later: 'we notice a quick rise to a maximum value within a few milliseconds (Figure 2b) and a slow decay within several hundreds of milliseconds' (their set-up; their resists include IP-L and IP-G, not IP-Dip or IP-S). No measured memory time of IP-S is in this repository",
         damagePercent: "teaching value, set above 100 % because a published job prints IP-S at 100 % and 60000 µm/s (data/gwl.json, Christ et al. 2025)",
         damageExponent: "0: a teaching rule, the damage power does not depend on speed or exposure time. No data in this repository supports a dependence",
         shrink: "teaching value, the same as for IP-Dip; course module 13 reports about 10 % for IP-Dip; shrinkage changes with the dose; display only",
@@ -770,7 +770,8 @@
     // memory "fade" lets the net dose fall by e^(-gap / memoryTime), "recover" at the floor rate, "keep" not at all.
     // Without a floor nothing is forgotten in any memory: the net dose is then the dose.
     var fb = floorRate > 0 ? 1 / floorTime : 0, memTime = M.memoryTime;
-    var keep = M.memory === "keep" || !(fb > 0), fade = !keep && M.memory === "fade" && isFinite(memTime);
+    // (a resist without a memory time keeps its net dose for ever under "fade": that is "keep")
+    var keep = M.memory === "keep" || !(fb > 0) || (M.memory === "fade" && !isFinite(memTime)), fade = !keep && M.memory === "fade";
     // Most lines of a job have the same dose; on a curve the ratio of one helix differs only by
     // rounding (1e-16), so lines are matched to 12 significant digits and the first one's size is
     // used for all of them (the sizes then differ by less than 1e-12 µm).
@@ -1216,7 +1217,7 @@
     // net dose fades by e^(-gap / memoryTime) ("fade"), falls at the floor rate ("recover") or stays
     // ("keep"). Without a floor nothing is forgotten: the net dose is the dose.
     var fb = M.floorRate > 0 ? 1 / M.floorTime : 0, rateK = M.dotK, memTime = M.memoryTime;
-    var keep = memory === "keep" || !(fb > 0), fade = !keep && memory === "fade" && isFinite(memTime), invMem = fade ? 1 / memTime : 0;
+    var keep = memory === "keep" || !(fb > 0) || (memory === "fade" && !isFinite(memTime)), fade = !keep && memory === "fade", invMem = fade ? 1 / memTime : 0;
     // w0 and zR of the Gaussian approximation serve only as length scales for the steps below
     var w0 = op.gauss.w0, zR = op.gauss.zR;
     var src = o.box || job.fieldBox || job.bounds;
@@ -1745,7 +1746,7 @@
     var M = job.model || model({ objective: job.objective, resist: job.resist }), op = M.optics;
     var memory = developed && developed.field && developed.field.memory ? developed.field.memory : M.memory;
     var forget = isFinite(M.floorTime) ? fmt(M.floorTime * 1e6, 0) + " µs" : null;
-    var keep = memory === "keep", fade = memory === "fade" && !!forget && isFinite(M.memoryTime), fades = fade ? fmtTime(M.memoryTime) : "";
+    var keep = memory === "keep" || (memory === "fade" && !isFinite(M.memoryTime)), fade = memory === "fade" && !keep && !!forget, fades = fade ? fmtTime(M.memoryTime) : "";
     function add(level, title, text, line) { out.push({ level: level, title: title, text: text, line: line == null ? null : line }); }
 
     if (nExp) {
