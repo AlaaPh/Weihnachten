@@ -9,7 +9,7 @@
 .duo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:center}
 .duo>div{min-width:0}
 @media (max-width:900px){.duo{grid-template-columns:minmax(0,1fr)}}
-#voxel-state,#absorbed,#numbers,#scale-note{flex-basis:100%}
+#voxel-state,#absorbed,#local,#numbers,#scale-note{flex-basis:100%}
 #voxel-state{color:var(--ink)}
 #open-lab{font-size:14px;color:#eceef8;text-decoration:none;border-bottom:1px solid #5a63b8;padding-bottom:1px}
 #open-lab:hover{border-color:var(--laser)}
@@ -32,6 +32,7 @@
       <label>Numerical aperture <input id="na" type="range" min="0.8" max="1.4" value="1.4" step="0.05"> <span id="na-val">1.40</span></label>
       <span id="voxel-state" role="status"></span>
       <span id="absorbed"></span>
+      <span id="local"></span>
       <span id="numbers"></span>
       <span id="scale-note"></span>
       <details style="flex-basis:100%;font-size:13.5px;color:var(--mute)"><summary>What is simplified, and what is chosen for the picture</summary><p id="chosen" style="margin:8px 0 0"></p></details>
@@ -40,8 +41,8 @@
   </div>
 
   <h2>How it works</h2>
-  <p>A femtosecond laser (about 780&nbsp;nm wavelength, about 100&nbsp;fs pulses) is focused by a high-NA objective (NA about 1.4) into a liquid photoresist. Only in the focus is the light squeezed to a few hundred nanometres. The resist is transparent at 780&nbsp;nm &mdash; one photon cannot trigger the photo-initiator, which needs light of about 390&nbsp;nm. But if two 780&nbsp;nm photons arrive within a femtosecond of each other, together they carry the energy of one 390&nbsp;nm photon, and the molecule can absorb it.</p>
-  <p>That simultaneous arrival is the trick: two-photon absorption grows with the <em>square</em> of the intensity, I&sup2;. Halve the intensity and the effect drops to a quarter. The light power passes every plane of the cone unchanged, so one-photon absorption would happen everywhere the light goes &mdash; that is why a normal ultraviolet laser cannot write freely in 3D. The squaring behaves differently: the same power squeezed into a smaller spot gives more two-photon absorption. So the plot of what each plane of the resist absorbs is flat for one photon and rises only near the focus for two photons. In the picture every dot stands for a portion of absorbed light: the one-photon dots fill the whole cone inside the resist, the two-photon dots crowd into the focus. The picture is to scale: the cone at NA&nbsp;1.4 opens about 67° to each side. Move the <i>Numerical aperture</i> slider to see the rule behind that: a tighter focus needs a wider cone.</p>
+  <p>A femtosecond laser (about 780&nbsp;nm wavelength, about 100&nbsp;fs pulses) is focused by a high-NA objective (NA about 1.4) into a liquid photoresist. Only in the focus is the light squeezed to a few hundred nanometres. The resist is transparent at 780&nbsp;nm &mdash; one photon cannot trigger the photo-initiator, which needs light of about 390&nbsp;nm. But two 780&nbsp;nm photons absorbed at the same moment together supply the energy of one 390&nbsp;nm photon, and that can excite the molecule. This is a different process from absorbing one ultraviolet photon, with its own rules and its own strength, so the initiators for laser writing are chosen for strong two-photon absorption.</p>
+  <p>That simultaneous arrival is the trick: two-photon absorption grows with the <em>square</em> of the intensity, I&sup2;. Halve the intensity and the effect drops to a quarter. Two things must be kept apart here: the <em>local</em> intensity at one point, and the light a whole plane of the resist absorbs. The light power passes every plane of the cone unchanged, so with one photon every plane absorbs the same total amount. Locally the one-photon intensity is still highest in the focus, where the light is squeezed together, but along the beam it falls off only slowly. For a single spot that is not yet the problem. It becomes one as soon as many points are written, a layer or a 3D object: the planes above and below collect as much dose in total as the focal plane, and the resist out of focus hardens too. That is why a normal ultraviolet laser cannot write freely in 3D. The squaring behaves differently: the same power squeezed into a smaller spot gives more two-photon absorption. So the plot of what each plane of the resist absorbs is flat for one photon and rises only near the focus for two photons. In the picture every dot stands for a portion of absorbed light: the one-photon dots fill the whole cone inside the resist, the same number in every plane, the two-photon dots crowd into the focus. The line under the picture compares the local intensity on the axis, at a distance from the focus, with its value in the focus. The picture is to scale: the cone at NA&nbsp;1.4 opens about 67° to each side. Move the <i>Numerical aperture</i> slider to see the rule behind that: a tighter focus needs a wider cone.</p>
   <p>
     The resist hardens where it has absorbed enough: above a <b>threshold dose</b>, enough
     initiator molecules have been activated to link the resist into a solid network. With the
@@ -55,9 +56,9 @@
 
   <h2>Key points</h2>
   <ul class="keypoints">
-    <li>The resist is transparent at 780&nbsp;nm; only two photons together give the energy of one 390&nbsp;nm ultraviolet photon.</li>
+    <li>The resist is transparent at 780&nbsp;nm; two photons absorbed together supply the energy of one 390&nbsp;nm ultraviolet photon, in a process with its own rules and strength.</li>
     <li>Two-photon absorption grows with I&sup2; &mdash; strong in the focus, negligible outside it.</li>
-    <li>Every plane of the cone receives the same light power, so one-photon absorption would harden the whole light path.</li>
+    <li>Every plane of the cone absorbs the same total one-photon light. Locally the one-photon intensity still peaks in the focus, but when many points are written the resist above and below the focus collects as much dose as the focus itself.</li>
     <li>Above the threshold, I&sup2; hardens exactly one voxel per focus.</li>
     <li>Typical: about 780&nbsp;nm, about 100&nbsp;fs pulses, NA about 1.4; the voxel is a few hundred nanometres long.</li>
   </ul>
@@ -86,7 +87,8 @@
 //   the threshold and the size of the voxel: PrintSim.model(...).dotRatio and optics.voxel for the
 //     resist preset "ip-dip", asked at run time. The threshold power is a teaching value of that model;
 //   CHOSEN FOR THE PICTURE: the exposure time of 20 µs (the start value of module 3), the film
-//     thickness of 5 µm, the distance between the two beams, and 1500 dots per beam at full power.
+//     thickness of 5 µm, the distance between the two beams, 1500 dots per beam at full power, and
+//     the distance of 1 µm from the focus at which the line on local intensity compares the axis.
 // Simplified, and said on the page: the ultraviolet beam is drawn with the focus of the 780 nm beam
 // (a real 390 nm focus would be half as wide, by λ / (2 NA)), and the absorption is taken as weak,
 // so that the one-photon beam does not get weaker on its way through the film.
@@ -96,6 +98,7 @@
   const N_INDEX = OBJECTIVE.n, NA_REF = OBJECTIVE.na;
   const MS = 0.02;                                         // exposure time of the one exposure, in ms
   const FILM = 5, Z0 = FILM / 2, APART = 5.2, DOTS = 1500; // µm, µm, µm, dots per beam at full power
+  const AXIS = 1;                                          // µm: the distance from the focus of the line on local intensity (chosen)
   const powerIn = $("power"), naIn = $("na");
   const modelOf = (na) => PrintSim.model({ objective: Object.assign({}, OBJECTIVE, { na: na }), resist: RESIST });
   const REF = modelOf(NA_REF).optics;
@@ -117,7 +120,10 @@
     const ratio = model.dotRatio(power, MS), voxel = ratio >= 1 ? optics.voxel(ratio) : null;
     return { power, na, p, model, optics, ratio, voxel, threshold: model.dotWindow(MS).threshold, damage: model.dotWindow(MS).damage,
       half: optics.halfAngle, focusWidth: optics.w0 * Math.sqrt(2 * Math.LN2),          // the intensity at half its peak
-      one: Math.round(DOTS * p), two: Math.round(DOTS * p * p * filmSum(optics) / FILM_REF) };
+      one: Math.round(DOTS * p), two: Math.round(DOTS * p * p * filmSum(optics) / FILM_REF),
+      // on the axis, AXIS µm from the focus: the local intensity I ∝ 1 / w(z)² and its square, compared with the focus
+      // (the one-photon absorption of a whole plane is the same in every plane)
+      localOne: 1 / optics.spread(AXIS), localTwo: 1 / (optics.spread(AXIS) * optics.spread(AXIS)) };
   }
 
   // ---- the chart: what each plane of the film absorbs
@@ -147,7 +153,7 @@
   const nameOne = stage.label([-APART, 0, FILM], "", { leader: [-46, -36] }), nameTwo = stage.label([APART, 0, FILM], "", { leader: [46, -36] });
   function nameBeams() {                                   // short names where the long ones would lie on each other
     const wide = stage.canvas.clientWidth >= 520;
-    nameOne.set(wide ? "one photon: absorbed all along the cone" : "one photon"); nameTwo.set(wide ? "two photons: absorbed in the focus only" : "two photons");
+    nameOne.set(wide ? "one photon: the same total in every plane" : "one photon"); nameTwo.set(wide ? "two photons: absorbed in the focus only" : "two photons");
   }
   nameBeams(); window.addEventListener("resize", nameBeams);
   const voxelLabel = stage.label([APART, 0, Z0], "voxel", { leader: [40, 8], minWidth: 520 });
@@ -205,11 +211,13 @@
     const pct = (x) => (x * 100).toFixed(x < 0.1 ? 1 : 0) + "\u00a0%";
     $("absorbed").textContent = "Compared with full power: one-photon absorption " + pct(s.p) + " (it follows the power), two-photon absorption " + pct(s.p * s.p) + " (it follows the power squared). Dots shown: " + s.one + " and " + s.two + ".";
     $("voxel-state").textContent = s.voxel
-      ? "Two photons: the dose in the focus is " + s.ratio.toFixed(2) + " times the threshold. One voxel hardens, " + s.voxel.width.toFixed(2) + " × " + s.voxel.length.toFixed(2) + "\u00a0µm." + (s.power > s.damage ? " This is above the damage limit of the model (" + s.damage.toFixed(0) + "\u00a0% power): a real resist would be damaged (module 4)." : "") + " One photon: absorbed all along the cone, no single spot stands out."
+      ? "Two photons: the dose in the focus is " + s.ratio.toFixed(2) + " times the threshold. One voxel hardens, " + s.voxel.width.toFixed(2) + " × " + s.voxel.length.toFixed(2) + "\u00a0µm." + (s.power > s.damage ? " This is above the damage limit of the model (" + s.damage.toFixed(0) + "\u00a0% power), a teaching value: the model counts the resist as damaged there. Where a real resist is damaged depends on the resist, the machine and the speed (module 4)." : "") + " One photon: every plane absorbs the same total, so it builds up out of focus as soon as many points are written."
       : "Two photons: the dose in the focus is " + s.ratio.toFixed(2) + " times the threshold: below it, so nothing hardens anywhere in the beam.";
+    $("local").textContent = "On the axis, " + AXIS + "\u00a0µm from the focus (a distance chosen for this line), the local intensity is " + pct(s.localOne) + " of its value in the focus, its square " + pct(s.localTwo)
+      + ". Summed over the whole plane, the one-photon absorption there is the same as in the focal plane (the flat line of the chart).";
     $("numbers").textContent = "NA " + s.na.toFixed(2) + " · cone ±" + s.half.toFixed(0) + "° · focus " + (s.focusWidth * 1000).toFixed(0) + "\u00a0nm wide · threshold power " + s.threshold.toFixed(0) + "\u00a0% for this exposure";
     const d = $("numbers").dataset;
-    d.ratio = s.ratio; d.threshold = s.threshold; d.damage = s.damage; d.half = s.half; d.focus = s.focusWidth; d.one = s.one; d.two = s.two;
+    d.localOne = s.localOne; d.localTwo = s.localTwo; d.ratio = s.ratio; d.threshold = s.threshold; d.damage = s.damage; d.half = s.half; d.focus = s.focusWidth; d.one = s.one; d.two = s.two;
     d.width = s.voxel ? s.voxel.width : 0; d.length = s.voxel ? s.voxel.length : 0;
 
     const plane = planeOf(s.optics);
@@ -245,7 +253,7 @@
   tell();
   window.DLWModule = { stage: stage, plot: plot, script: SCRIPT, get state() { return now; }, get shown() { return { one: dotsOne.mesh ? dotsOne.mesh.count : 0, two: dotsTwo.mesh ? dotsTwo.mesh.count : 0, voxel: !!solid.visible }; },
     heights: () => ({ one: Array.from(HEIGHT.subarray(0, now.one)), two: Array.from(HEIGHT.subarray(DOTS, DOTS + now.two)) }),
-    data: { film: FILM, focusHeight: Z0, ms: MS, dots: DOTS, resist: RESIST, n: N_INDEX, end: T_EXPOSE } };
+    data: { film: FILM, focusHeight: Z0, ms: MS, dots: DOTS, resist: RESIST, n: N_INDEX, end: T_EXPOSE, axis: AXIS } };
 })();
 </script>
 </body>

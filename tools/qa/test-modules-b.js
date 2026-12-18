@@ -142,7 +142,19 @@ const MODULES = {
       check(w, "the piezo job stays inside the piezo range (no warning of PrintSim)", jobs.piezo.warnings.length === 0, jobs.piezo.warnings);
       const powers = (await text(page, "fineprint")).match(/piezo job uses (\d+)\s*% laser power instead of (\d+)\s*%: its focus stays (\d+) times longer/) || [];
       check(w, "the fine print says that the piezo job runs at another power, with the powers and speeds of the two scripts", +powers[1] === jobs.piezo.first.power && +powers[2] === jobs.galvo.first.power && +powers[3] === Math.round(jobs.galvo.first.speed / jobs.piezo.first.speed) && jobs.piezo.first.power !== jobs.galvo.first.power, powers);
+      // why the half power: power² × time gives the piezo job far more dose; the floor of the model resist (module 3) takes it back.
+      // Every number is computed here from the two scripts and the ratios PrintSim gives their segments.
+      const fine = await text(page, "fineprint"), G = jobs.galvo.first, P = jobs.piezo.first;
+      const optical = (P.power * P.power / P.speed) / (G.power * G.power / G.speed), need = optical * G.ratio / P.ratio;
+      const fmt = (v) => (v >= 10 ? String(Math.round(v)) : v.toFixed(1));
+      check(w, "the fine print gives the power² × time factor of the two scripts", fine.indexOf("Under power² × time alone the piezo job would get " + fmt(optical) + " times the dose of the galvo job") >= 0 && near(optical, 25, 1e-9), [optical, fine.slice(-700)]);
+      check(w, "the fine print gives how far over the dose it needs the piezo job would be without the floor", fine.indexOf("would then be " + fmt(optical * G.ratio) + " times over") >= 0, fine.slice(-700));
+      check(w, "the fine print gives how much more dose the model resist needs for the slow job (floor of module 3)", fine.indexOf("for the piezo job " + fmt(need) + " times as much") >= 0 && /floor power of module 3/.test(fine) && need > 1, [need, fine.slice(-700)]);
+      check(w, "the fine print gives the two ratios of the planned jobs", fine.indexOf("end up at " + G.ratio.toFixed(2) + " (galvo) and " + P.ratio.toFixed(2) + " (piezo) times the dose they need") >= 0, [G.ratio, P.ratio, fine.slice(-500)]);
+      check(w, "the fine print calls the powers model values and names the dose matrix of a real lab", /not a recipe for a real machine/.test(fine) && /dose matrix/.test(fine) && /grid of laser powers and speeds/.test(fine), fine.slice(-700));
     }
+    const body = await page.evaluate(() => document.querySelector("main").innerText);
+    check(where, "the text says that the piezo job still gets more dose under power² × time, and points under the picture", /dose grows with power² × time, so the piezo job still gets far more dose/.test(body) && /under the\s+picture/.test(body));
     await named(page, where, "80 µm across", true);          // the name is renewed without WebGL too (the stub keeps it)
   },
 
@@ -151,7 +163,12 @@ const MODULES = {
     await keyboard(page, where, "thick", "thick-val");
     await keyboard(page, where, "hatch", "hatch-val");
     let lastLength = null;
-    for (const [slice, hatch] of [[0.3, 0.2], [0.3, 0.4], [1, 0.5], [0.2, 0.1]]) {
+    // the focus of the page's simulator: still the Gaussian beam of module 3 near the focal plane? (s = 1 + (z / zR)²)
+    const gaussian = await page.evaluate(() => { const op = PrintSim.model({ objective: "63x", resist: "ip-dip" }).optics; return Math.abs(op.spread(op.zR) - 2) < 1e-9 && Math.abs(op.spread(op.zR / 2) - 1.25) < 1e-9; });
+    const note = await text(page, "focus-note");
+    check(where, "the text warns that the diffracted focus gives much less dose between layers, while the simulator uses the Gaussian beam", gaussian ? /independent calculation of the diffracted focus puts the dose between layers much lower/.test(note) && /could come apart where the model joins/.test(note) : /only a test print/.test(note) && !/diffracted/.test(note), note);
+    check(where, "the warning carries no number of the model", !/\d/.test(note.replace(/module 3/, "")), note);
+    for (const [slice, hatch] of [[0.3, 0.2], [0.3, 0.4], [1, 0.5], [0.2, 0.1], [1, 0.2]]) {
       await slide(page, "thick", slice); await slide(page, "hatch", hatch);
       const w = where + " slice " + slice + " hatch " + hatch;
       check(w, "the sliders show their numbers", num(await text(page, "thick-val")) === slice && num(await text(page, "hatch-val")) === hatch);
@@ -182,11 +199,13 @@ const MODULES = {
       const res = await page.evaluate(() => Object.assign({ text: document.getElementById("r-result").textContent }, document.getElementById("r-result").dataset));
       check(w, "what is left after development = PrintSim.develop of the script", near(+res.kept, sim.stats.keptVolume, 1e-6) && +res.washed === sim.stats.washedParts, [res, sim.stats]);
       check(w, "the sentence carries the volume", res.text.indexOf(sim.stats.keptVolume.toFixed(1)) >= 0 || sim.stats.keptVolume === 0, res.text);
-      if (slice === 1) check(w, "layers and lines both far apart: loose pieces are washed away", sim.stats.washedParts > 0 && slice > sim.first.height && /washed away/.test(res.text), res.text);
+      if (slice === 1 && hatch === 0.5) check(w, "layers and lines both far apart: loose pieces are washed away", sim.stats.washedParts > 0 && slice > sim.first.height && /washed away/.test(res.text), res.text);
       // the cause the sentence gives must be one the simulator supports: never the layer distance alone
       check(w, "the sentence does not blame the layer distance alone for loose pieces", !/so they do not join/.test(res.text) && (sim.stats.washedParts === 0 || (res.text.indexOf("layers " + slice.toFixed(1) + " µm apart and lines " + hatch.toFixed(2) + " µm apart") >= 0)), res.text);
-      check(w, "one piece although the layers are further apart than a line is tall: the sentence says why, and that the model overstates it",
-        !(sim.stats.washedParts === 0 && sim.stats.keptVolume > 0 && slice > sim.first.height) || /still join/.test(res.text) && /overstates/.test(res.text), res.text);
+      const joinsFar = sim.stats.washedParts === 0 && sim.stats.keptVolume > 0 && slice > sim.first.height;
+      check(w, "one piece although the layers are further apart than a line is tall: the sentence says why, and that a real print could come apart there",
+        !joinsFar || /still join in the model/.test(res.text) && (gaussian ? /independent calculation of the diffracted focus puts the dose between layers much lower/.test(res.text) && /could come apart where the model joins/.test(res.text) : /only a test print/.test(res.text)), res.text);
+      if (slice === 1 && hatch === 0.2) check(w, "the case of the review (1 µm layers, 0.2 µm hatch) joins in the model, and the page warns about it", joinsFar && /could come apart|only a test print/.test(res.text), [sim.stats, res.text]);
       const peak = await page.evaluate(() => { const a = document.getElementById("lab-link").getAttribute("href").split("#")[1].split("&")[0].slice(7).replace(/-/g, "+").replace(/_/g, "/");
         const script = new TextDecoder().decode(Uint8Array.from(atob(a + "===".slice((a.length + 3) % 4)), (c) => c.charCodeAt(0)));
         const job = PrintSim.plan(GWL.run(script).events, { objective: "63x", resist: "ip-dip" }), f = PrintSim.field(job, { box: job.fieldBox, maxCells: 400000, maxSide: 400 });
@@ -250,6 +269,23 @@ const MODULES = {
       seen[w] = Object.assign({ pv, text: res.text }, want);
       await named(page, w, pitch + " nm apart, at " + power + " %", run.webgl);
     }
+    // the time effect of diffusion: worded as Waller and von Freymann (2016) measured it (data/facts.json), and said plainly to be missing from the simulator
+    const body = await page.evaluate(() => document.querySelector("main").innerText);
+    check(where, "no claim about acrylate resists (not in the facts of Waller and von Freymann)", !/acrylate/i.test(body));
+    check(where, "the widening is largest a few milliseconds after the first line and fades within several hundred milliseconds, in radical-initiated IP-L and IP-G; hardly any in SU-8 50",
+      /Waller and von Freymann \(2016\)/.test(body) && /radical-initiated resists\s+IP-L and IP-G/.test(body) && /largest value within a few milliseconds/.test(body) && /several hundred milliseconds/.test(body) && /SU-8 50 they saw hardly any/.test(body), body.slice(0, 200));
+    check(where, "the page says the simulator only adds doses, so time and order change nothing", /only adds the doses of the lines, so the time between\s+two lines and their order change nothing/.test(body) && /does not contain/.test(body));
+    check(where, "the old wording (widest right after its neighbour) is gone", !/right after its neighbour/.test(body) && !/within milliseconds of its neighbour/.test(body));
+    // and the claim is true of the page's simulator: the same seven lines in reverse order, or with a pause after each, give the same dose
+    const same = await page.evaluate(() => {
+      const a = document.getElementById("lab-link").getAttribute("href").split("#")[1].split("&")[0].slice(7).replace(/-/g, "+").replace(/_/g, "/");
+      const script = new TextDecoder().decode(Uint8Array.from(atob(a + "===".slice((a.length + 3) % 4)), (c) => c.charCodeAt(0)));
+      const events = GWL.run(script).events, paths = events.filter((e) => e.type === "path");
+      const head = events.filter((e) => e.type !== "path");
+      const total = (evs) => { const job = PrintSim.plan(evs, { objective: "63x", resist: "ip-dip" }), f = PrintSim.field(job, { box: job.fieldBox, maxCells: 200000, maxSide: 200 }); f.addUntil(Infinity, 1e9); let t = 0; for (const v of f.data) t += v; return t; };
+      return [total(events), total(head.concat(paths.slice().reverse()))];
+    });
+    check(where, "the simulator gives the same dose for the lines in reverse order (no time or order effect, as the page says)", near(same[0], same[1], 1e-6 * same[0]), same);
     const s = Object.values(seen);
     check(where, "start: seven separate lines, and dose between them although nothing was written there", s[0].pieces === 7 && s[0].mid > 0.2 && s[0].mid < 1);
     check(where, "closer lines: more dose between them, one block; the dose of one line is unchanged", s[1].mid > 1 && s[1].pieces === 1 && near(s[1].ratio, s[0].ratio, 1e-12));
@@ -286,6 +322,13 @@ const MODULES = {
       const res = await page.evaluate(() => Object.assign({ text: document.getElementById("r-result").textContent, low: document.getElementById("r-foot").dataset.low }, document.getElementById("r-result").dataset));
       check(w, "what is left after development = PrintSim.develop of the script", near(+res.kept, sim.stats.keptVolume, 1e-6) && +res.washed === sim.stats.washedParts, [res, sim.stats]);
       if (want.width != null) check(w, "the foot of a line = height above the glass - half its height", near(+res.low, lift - want.height / 2000, 1e-9), [res.low, lift, want.height]);
+      // the height is that of free resist; beside it, the part above the glass (no polymer in the glass)
+      const above = await page.evaluate(() => ({ text: document.getElementById("r-above").textContent, value: document.getElementById("r-above").dataset.value, hidden: document.getElementById("r-above-wrap").hidden, shown: document.getElementById("r-above-wrap").offsetParent !== null }));
+      if (want.width != null && lift - want.height / 2000 < 0) {
+        const h = Math.max(0, Math.min(want.height, 1000 * lift + want.height / 2));
+        check(w, "the line reaches into the glass: the height above the glass is shown beside the full height (= height above the glass of the focus + half the height)",
+          !above.hidden && above.shown && num(above.text) === Math.round(h) && near(+above.value * 1000, h, 1e-6) && num(above.text) < Math.round(want.height), [above, h]);
+      } else check(w, "no part of the line in the glass (or nothing hardens): no separate height above the glass", above.hidden && !above.shown, above);
       seen.push({ power, lift, want, stats: sim.stats, text: res.text });
       await named(page, w, "at " + power + " % laser power", run.webgl);
     }

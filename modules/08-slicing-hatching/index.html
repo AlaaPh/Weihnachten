@@ -57,9 +57,9 @@
     them stays above the threshold. That depends on the hatch as well as on the layer thickness and
     on how tall one line is: with a close hatch the doses of many lines add up between two layers,
     so on this page even layers further apart than one line is tall can join, and loose layers,
-    which the developer washes away, appear only when both spacings are wide. The simulator
+    which the developer washes away, appear only when both spacings are wide.<span id="focus-note"> The simulator
     probably overstates this adding up along the beam (in z), so a real print would come apart
-    earlier than the picture does.
+    earlier than the picture does.</span>
   </p>
 
   <h2>Key points</h2>
@@ -90,6 +90,19 @@
   const RADIUS = 1.8, HEIGHT = 2.4, FIRST = 0.1;              // µm: the cone, and the height of the first layer
   const DRAWN = Math.PI * RADIUS * RADIUS * HEIGHT / 3;       // µm³: the volume of the cone as drawn
   const box = $("job"), knobs = $("knobs"), thickIn = $("thick"), hatchIn = $("hatch");
+  // Is the focus of the simulator still the Gaussian beam of module 3 near the focal plane
+  // (spread s = 1 + (z / zR)², checked at two heights)? An independent calculation of the diffracted
+  // focus (outside review, 2026) found far less dose between layers than that Gaussian gives; the
+  // warning below names it only while the simulator uses the Gaussian, so it stays true if the
+  // model of the focus is ever changed.
+  const GAUSSIAN = (function () {
+    const op = PrintSim.model({ objective: OBJECTIVE, resist: RESIST }).optics;
+    return Math.abs(op.spread(op.zR) - 2) < 1e-9 && Math.abs(op.spread(op.zR / 2) - 1.25) < 1e-9;
+  })();
+  const FOCUS_NOTE = GAUSSIAN
+    ? "the focus of the simulator is the Gaussian beam of module 3, and an independent calculation of the diffracted focus puts the dose between layers much lower than that beam does. So at settings like these a real print could come apart where the model joins the layers; only a test print can tell."
+    : "how far apart layers can be and still join depends on the exact shape of the focus along the beam, so only a test print can tell whether a real print joins them as well.";
+  $("focus-note").textContent = " Take this with care: " + FOCUS_NOTE;
 
   // ---- the job
   function script(slice, hatch) {
@@ -187,7 +200,7 @@
     else if (st.keptVolume > DRAWN) text += "It is one solid piece, and larger than drawn: the doses of close lines add up.";
     else if (st.keptVolume > 0) text += "It is one piece, but with less polymer than the drawn cone: the lines are too far apart to fill it.";
     if (st.keptVolume > 0 && st.washedParts === 0 && now.slice * 1000 > tall) text += " The layers are further apart than one line is tall (" + tall +
-      " nm) and still join, because the doses of the lines add up between them; the simulator probably overstates this along the beam, so a real print would come apart earlier.";
+      " nm) and still join in the model, because the doses of the lines add up between them. But " + FOCUS_NOTE;
     if (result.peak > 0) text += " The highest dose in the job is " + result.peak.toFixed(1) + " times the threshold dose" +
       (st.keptVolume > DRAWN ? ": the doses of close lines add up (module 10), so in the model a fill this dense would harden with less than the " + POWER + " % laser power of this recipe." : ".");
     return text;

@@ -181,7 +181,7 @@ async function module02(browser) {
     // the two-photon absorption of the whole film, Simpson's rule (the page uses the trapezoid rule with other steps)
     const sum = (o) => { const n = 2000, h = D.film / n; let s = 0; for (let i = 0; i <= n; i++) s += (i === 0 || i === n ? 1 : i % 2 ? 4 : 2) / (o.w0 * o.w0 * o.spread(-D.focusHeight + i * h)); return s * h / 3; };
     const inside = (o, a) => { const n = 400, h = 2 * a / n; let s = 0; for (let i = 0; i <= n; i++) s += (i === 0 || i === n ? 1 : i % 2 ? 4 : 2) / (o.w0 * o.w0 * o.spread(-a + i * h)); return s * h / 3; };
-    return { ratio, voxel, threshold: m.dotWindow(D.ms).threshold, w0: m.optics.w0, zR: m.optics.zR, n: preset.n, film: sum(m.optics) / sum(ref), nearFocus: inside(m.optics, m.optics.zR) / sum(m.optics) };
+    return { ratio, voxel, threshold: m.dotWindow(D.ms).threshold, damage: m.dotWindow(D.ms).damage, axis: 1 / m.optics.spread(D.axis), w0: m.optics.w0, zR: m.optics.zR, n: preset.n, film: sum(m.optics) / sum(ref), nearFocus: inside(m.optics, m.optics.zR) / sum(m.optics) };
   }, [power, na, D]);
   const read = () => page.evaluate(() => { const d = document.getElementById("numbers").dataset, o = {}; Object.keys(d).forEach((k) => { o[k] = Number(d[k]); }); return o; });
 
@@ -211,6 +211,30 @@ async function module02(browser) {
   await slide(page, "power", Math.floor(thr)); const below = await text(page, "voxel-state");
   await slide(page, "power", Math.ceil(thr)); const above = await text(page, "voxel-state");
   check("m02: one percent below the threshold power nothing hardens, one percent above a voxel does", /nothing hardens/.test(below) && /One voxel hardens/.test(above), [below, above]);
+
+  // local intensity is not the absorption of a plane (Astra 6, finding 6): on the axis the one-photon intensity falls
+  // away from the focus as 1 / w(z)², two-photon as its square, while every plane absorbs the same one-photon light
+  for (const na of [1.4, 1.0]) {
+    await slide(page, "power", 50); await slide(page, "na", na);
+    const m = await model(50, na), local = await text(page, "local"), d = await read();
+    check("m02 NA " + na + ": the local intensity on the axis, " + D.axis + " µm from the focus, is 1 / w(z)² of the model's beam, its square for two photons",
+      num(local, /^On the axis, ([0-9.]+) µm from the focus/) === D.axis && near(num(local, /intensity is ([0-9.]+) %/), 100 * m.axis, m.axis < 0.1 ? 0.051 : 0.51) && near(num(local, /its square ([0-9.]+) %/), 100 * m.axis * m.axis, m.axis * m.axis < 0.1 ? 0.051 : 0.51)
+      && near(d.localOne, m.axis, 1e-9) && m.axis < 1 && /the one-photon absorption there is the same as in the focal plane/.test(local), [local, m.axis]);
+  }
+  await slide(page, "na", 1.4); await slide(page, "power", 50);
+  {
+    const prose = plain(await page.evaluate(() => document.querySelector("main").textContent)).replace(/\s+/g, " "), state = await text(page, "voxel-state");
+    check("m02: the text no longer says that one-photon absorption hardens the whole light path; it gives the build-up when many points are written",
+      !/harden the whole light path/.test(prose) && !/no single spot stands out/.test(state) && /as soon as many points are written/.test(prose) && /when many points are written the resist above and below the focus collects as much dose as the focus itself/.test(prose)
+      && /builds up out of focus as soon as many points are written/.test(state), state);
+    check("m02: two 780 nm photons supply the energy of one 390 nm photon, in a process of its own (not the same absorption)",
+      /two photons absorbed together supply the energy of one 390 nm ultraviolet photon, in a process with its own rules and strength/.test(prose) && !/the molecule can absorb it/.test(prose), "");
+    const m = await model(100, 1.4);
+    await slide(page, "power", 100); const over = await text(page, "voxel-state");
+    check("m02: above the model's damage limit the words call it a teaching value and do not claim that a real resist is damaged there (finding 3)",
+      100 > m.damage && num(over, /damage limit of the model \(([0-9.]+) % power\)/) === Math.round(m.damage) && /teaching value/.test(over) && /depends on the resist, the machine and the speed/.test(over) && !/a real resist would be damaged/.test(over), over);
+    await slide(page, "power", 50);
+  }
 
   // the numerical aperture: cone, focus, and the threshold that follows
   for (const na of [1.4, 1.2, 1.0, 0.8]) {
@@ -344,7 +368,7 @@ async function module09(browser) {
   const S = await page.evaluate((naAir) => {
     const o = window.PrintSim.objectives, oil = o["63x"], dill = o["63x-dill"];
     const high = window.PrintSim.optics({ na: oil.na, n: oil.n }).voxel(2), air = window.PrintSim.optics({ na: naAir, n: oil.n }).voxel(2);
-    return { na: oil.na, n: oil.n, wd: oil.workingDistance, reach: dill.workingDistance, high, air };
+    return { na: oil.na, n: oil.n, wd: oil.workingDistance, reach: dill.workingDistance, high, air, piezo: window.PrintSim.machine.piezoRange };
   }, D.naAir);
   const MAX = { oil: S.wd, dip: Infinity, air: Infinity };
   check("m09: the start state already shows the point: oil immersion, stuck at the working distance", /^Oil immersion: the pillar stops at/.test(await text(page, "reached")) && num(await text(page, "reached"), /stops at (\d+) µm/) === S.wd && num(await text(page, "target-val"), /^(\d+) µm/) > S.wd);
@@ -392,6 +416,28 @@ async function module09(browser) {
     const tall = num(lab.script, /^0 0 ([1-9]\d*)$/m), beyond = lab.findings.filter((f) => /working distance/.test(f));
     check("m09 " + config + ": the line of the lab link is taller than the working distance; PrintSim " + (config === "dip" ? "accepts it with the dip-in objective" : "warns with the oil objective"),
       tall > S.wd && tall < S.reach + 1 && (config === "dip" ? beyond.length === 0 : beyond.length === 1), [tall, lab.findings]);
+  }
+  // working distance is not usable height (Astra 6, finding 11): no configuration claims that nothing limits the height
+  {
+    await page.click('#choice button[data-config="air"]'); await slide(page, "target", 360);
+    const air = await text(page, "reached"), airName = (await names(page))[0].name;
+    check("m09 air: the words do not say that nothing limits the height; the lens distance is the chosen one and the aberrations are named",
+      !/nothing limits/.test(air + airName) && /does not limit the height/.test(air) && /chosen for the picture/.test(air) && /aberrations/.test(air) && /aberrations/.test(airName), [air, airName]);
+    await page.click('#choice button[data-config="dip"]');
+    const tallest = await page.evaluate(() => Number(document.getElementById("target").max));
+    for (const want of [270, 360]) {
+      await slide(page, "target", want);
+      const dip = await text(page, "reached");
+      check("m09 dip " + want + " µm: the working distance does not limit the height, the piezo travel of PrintSim's machine (" + S.piezo + " µm) does" + (want > S.piezo ? ": the z-drive must take over" : ""),
+        num(dip, /about (\d+) µm in z/) === S.piezo && /working distance does not limit the height/.test(dip) && (want > S.piezo ? /beyond the piezo/.test(dip) && /z-drive/.test(dip) : !/beyond the piezo/.test(dip)), dip);
+    }
+    check("m09: the slider reaches beyond the piezo travel, so the z-drive sentence can be seen", tallest > S.piezo, tallest);
+    const prose = plain(await page.evaluate(() => document.querySelector("main").textContent)).replace(/\s+/g, " "), dipName = (await names(page))[0].name;
+    check("m09: the text and the key points give the other limits of dip-in writing, with the piezo travel of PrintSim's machine",
+      !/no substrate height limit/.test(prose) && !/nothing stops it/.test(dipName) && num(prose, /moves about (\d+) µm in z/) === S.piezo && /z-drive, with stitching/.test(prose) && /stage travel, the resist supply and the room around the objective/.test(prose), prose.slice(0, 80));
+    const chosen = await text(page, "chosen");
+    check("m09: the " + S.reach + " µm are the working distance one group gives (Schulz et al.), and its use as lens-to-focus distance is called our reading",
+      new RegExp(S.reach + " µm of resist between lens and focus: the working distance one group gives").test(chosen) && /Schulz et al\. 2025/.test(chosen) && /is our reading of the numbers; no source states it/.test(chosen) && !/as in dip-in use/.test(chosen), chosen);
   }
   // while it plays, the pillar grows and, in oil immersion, never passes the working distance
   await page.click('#choice button[data-config="oil"]'); await slide(page, "target", 360);

@@ -27,7 +27,7 @@
     </div>
     <p class="readout" id="readout">
       <span>Dose of one line: <b id="r-ratio">–</b> × the threshold dose</span>
-      <span>One line hardens <b id="r-size">–</b> (width × height)</span>
+      <span>One line hardens <b id="r-size">–</b> (width × height)<span id="r-above-wrap">, of which <b id="r-above">–</b> above the glass</span></span>
       <span id="r-foot"></span>
       <span id="r-result"></span>
     </p>
@@ -171,7 +171,7 @@
     y: { label: "Size of one line", unit: "nm", min: 0 },
   });
   plot.band(P0, limits.threshold, { name: "soluble", label: "stays soluble", color: "dose", opacity: 0.6 })
-      .curve(sizeAt("height"), { name: "height", label: "height", color: "teal", x0: limits.threshold })
+      .curve(sizeAt("height"), { name: "height", label: "height in free resist", color: "teal", x0: limits.threshold })
       .curve(sizeAt("width"), { name: "width", label: "width", color: "white", x0: limits.threshold })
       .hline(PITCH * 1000, { name: "pitch", label: "spacing of the lines, " + PITCH * 1000 + " nm" })
       .vline(limits.threshold, { name: "threshold", label: "threshold" })
@@ -184,6 +184,12 @@
     $("r-ratio").textContent = now.ratio.toFixed(2);
     $("r-size").textContent = now.size ? Math.round(now.size.width * 1000) + " × " + Math.round(now.size.height * 1000) + " nm" : "nothing";
     const low = now.size ? now.lift - now.size.height / 2 : null;      // the lowest point of a hardened line
+    // the height is that of the line in free resist; where its lower part falls into the glass, no polymer
+    // is there, so the part above the glass (from the glass surface to the top of the line) is given beside it
+    const above = now.size ? Math.max(0, Math.min(now.size.height, now.lift + now.size.height / 2)) : null;
+    $("r-above-wrap").hidden = !now.size || low >= 0;
+    $("r-above").textContent = above == null ? "–" : nm(above);
+    $("r-above").dataset.value = above == null ? "" : above;
     $("r-foot").textContent = !now.size ? "" : low <= 0 ? "The lines sit on the glass: the focus reaches " + nm(Math.min(-low, now.size.height)) + " below its surface." : "The lines end " + nm(low) + " above the glass.";
     $("r-foot").dataset.low = low == null ? "" : low;
     $("lab-link").href = labLink(script());
@@ -191,7 +197,8 @@
     develop();
     say();
     plot.describe("Width and height of one written line against the laser power at 10 mm/s. Below the threshold of " + Math.round(limits.threshold) +
-      " % nothing hardens. At " + now.power + " %: " + (now.size ? Math.round(now.size.width * 1000) + " nm wide and " + Math.round(now.size.height * 1000) + " nm tall." : "nothing hardens."));
+      " % nothing hardens. The height is that of a line in free resist. At " + now.power + " %: " + (now.size ? Math.round(now.size.width * 1000) + " nm wide and " + Math.round(now.size.height * 1000) + " nm tall" +
+      (low < 0 ? ", of which " + nm(above) + " above the glass at this height of the focus." : ".") : "nothing hardens."));
   }
 
   // ---- the 3D picture: the same job in the player of the print lab

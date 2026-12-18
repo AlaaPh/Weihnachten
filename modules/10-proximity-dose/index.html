@@ -34,7 +34,7 @@
       <span id="r-result"></span>
     </p>
     <canvas id="chart" style="height:250px"></canvas>
-    <p class="fineprint" id="fineprint">The chart is a cut across the seven lines at the height of the glass surface, computed by the simulator of the print lab. At a high dose two lines can join above that cut while they are still apart on it; the sentence above then says so. The simulator adds doses, whenever they were written; the slower effect of diffusing molecules is not in it. For a slow exposure it also lets the dose a line needs grow, so its number does not follow power² ÷ speed exactly.</p>
+    <p class="fineprint" id="fineprint">The chart is a cut across the seven lines at the height of the glass surface, computed by the simulator of the print lab. At a high dose two lines can join above that cut while they are still apart on it; the sentence above then says so. The simulator adds doses, whenever and in whatever order they were written; the time effect of diffusing molecules is not in it. For a slow exposure it also lets the dose a line needs grow, so its number does not follow power² ÷ speed exactly.</p>
   </div>
 
   <h2>How it works</h2>
@@ -50,12 +50,17 @@
   <p>
     That is the <b>proximity effect</b>. The middle of a pattern collects light from several
     neighbouring lines at once, so it crosses the threshold earlier and hardens wider than the
-    single line you drew. There is a second, slower contribution. The exposure leaves reactive
-    molecules behind and uses up dissolved oxygen, which normally stops the reaction, and both
-    spread by diffusion. A line written within milliseconds of its neighbour therefore comes out
-    wider than one written much later; in common acrylate resists this reaches over micrometres
-    and fades within a few hundred milliseconds. Heat is not the cause: in normal writing the
-    focus warms the resist by only a few kelvin. You cannot therefore set the dose line by
+    single line you drew. There is a second, slower contribution, which depends on time. The
+    exposure leaves reactive molecules (radicals) behind and uses up dissolved oxygen, which
+    normally stops the reaction, and both spread by diffusion. Waller and von Freymann (2016)
+    measured how much a freshly written line widens the next one in the radical-initiated resists
+    IP-L and IP-G. The widening rises to its largest value within a few milliseconds after the
+    first line and then fades within several hundred milliseconds; it reaches over several
+    micrometres, far beyond the focus. In the cation-initiated resist SU-8 50 they saw hardly any. How strong
+    the effect is depends on the resist, so no single number fits every formulation. Heat is not
+    the cause: in normal writing the focus warms the resist by only a few kelvin. The simulator
+    behind this page has none of this: it only adds the doses of the lines, so the time between
+    two lines and their order change nothing in the picture. You cannot therefore set the dose line by
     line: you set it for the pattern as a whole, and the denser the pattern, the lower the dose
     has to be.
   </p>
@@ -71,7 +76,7 @@
     <li>The dose one line delivers is power² × dwell time, because two photons are absorbed together: writing twice as fast halves it, doubling the power quadruples it. The dose a line needs to harden is not a fixed number in the simulator, so &ldquo;One line alone&rdquo; in the readout does not follow this rule exactly; the readout shows both numbers.</li>
     <li>A line's exposure spills sideways, so neighbouring doses overlap and add.</li>
     <li>Proximity effect: dense patterns harden earlier and wider than isolated lines.</li>
-    <li>Diffusing molecules add a time effect: a line written right after its neighbour comes out wider than one written later. Heat plays no part in normal writing.</li>
+    <li>Diffusing molecules add a time effect that this simulator does not contain: in radical-initiated resists a line written a few milliseconds after its neighbour widens most, one written several hundred milliseconds later hardly at all (Waller and von Freymann 2016). Heat plays no part in normal writing.</li>
     <li>Close spacing forces a lower dose, or the block swells and the gaps close.</li>
   </ul>
 </main>

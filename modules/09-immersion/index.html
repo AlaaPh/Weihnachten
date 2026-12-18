@@ -58,13 +58,20 @@
   <p>
     <b>Dip-in writing (DiLL).</b> The objective is lowered until its tip dips straight into the
     liquid resist, which then <i>is</i> the immersion medium. No glass window is needed, so opaque
-    substrates work, and when the structure grows the lens backs away with it.
+    substrates work, and when the structure grows the lens backs away with it. The working
+    distance then no longer limits the height, but other limits remain. The piezo stage of a
+    Photonic Professional GT moves about <span id="piezo">300&nbsp;µm</span> in z; taller parts
+    are written in blocks stacked with the microscope z-drive, with stitching where the blocks
+    meet. The drop of resist must still reach the lens, and the substrate and its holder must
+    leave room for the objective.
   </p>
   <p>
     <b>Air objective.</b> With air in between, the NA stays below 1, often far below: voxels are
     several times wider, much longer still, and lines are coarser. Not a fault: for large parts
     a big voxel covers more resist per pass and finishes faster. The picture shows the narrow
-    cone of such an objective and its long focus.
+    cone of such an objective and its long focus. Its lens stays far from the glass, so for the
+    pillars of this picture its working distance is not the limit; but the light crosses from
+    air into glass and resist, and the aberrations this brings grow with the depth of the focus.
   </p>
 
   <h2>Key points</h2>
@@ -72,7 +79,8 @@
     <li>Oil immersion: oil plus a glass window keep the high NA — fine voxels, but the working
       distance limits the height.</li>
     <li>Dip-in (DiLL): the objective dips into the resist itself; no glass needed, opaque
-      substrates work, no substrate height limit.</li>
+      substrates work, and the working distance does not limit the height. The stage travel,
+      the resist supply and the room around the objective still do.</li>
     <li>Air objectives: lower NA, larger voxels — often fastest for big parts.</li>
     <li>Pick by the part: fine and short → oil; tall or on opaque material → dip-in; large and
       quick → air.</li>
@@ -90,8 +98,12 @@
 //   NA 1.4, n = 1.52, working distance 190 µm of the 63x oil objective: PrintSim.objectives["63x"],
 //     read at run time (data/gwl.json, Bunea et al., Micro 1, 164 (2021); data/facts.json:
 //     "NA = 1.4; WD = 190 µm; Zeiss", doi 10.1002/admt.202200801). The text says "about 0.2 mm".
-//   360 µm between the front lens and the focus in dip-in use: PrintSim.objectives["63x-dill"]
-//     (data/facts.json: Schulz et al., arXiv:2510.21444).
+//   360 µm: PrintSim.objectives["63x-dill"]. It is the working distance one group gives for the
+//     Plan-Apochromat 63x/1.4 Oil DIC of their system (data/facts.json: Schulz et al., arXiv:2510.21444,
+//     section 2.4). They write with it both dip-in and through the substrate; the passage does not
+//     say that it is the distance from lens to focus in dip-in writing. The picture takes it so: our reading.
+//   The piezo range in z, about 300 µm, with the z-drive and stitching above it: PrintSim.machine.piezoRange
+//     (data/gwl.json, typical values "Height limits", EPFL CMi manual).
 //   170 µm cover slip: data/facts.json ("needs to be very thin (170 μm) due to the small free
 //     working distance of the focusing objective lens").
 //   The picture puts the 190 µm of oil behind the 170 µm of glass: 360 µm from the lens to the
@@ -107,6 +119,7 @@
   const O = PrintSim.objectives, OIL = O["63x"], DILL = O["63x-dill"];
   const N = OIL.n, NA_HIGH = OIL.na, WD = OIL.workingDistance, REACH = DILL.workingDistance;
   const SLIP = 170;
+  const PIEZO_Z = PrintSim.machine.piezoRange;                      // µm: the travel of the piezo stage in z (data/gwl.json)
   const NA_AIR = 0.5, AIR_WD = 2000, PILLAR = 140, BIG = 40;          // chosen for the picture
   const deg = (x) => (Math.asin(x) * 180) / Math.PI;
   const HALF_HIGH = deg(NA_HIGH / N), HALF_AIR = deg(NA_AIR), HALF_AIR_IN = deg(NA_AIR / N);
@@ -123,19 +136,21 @@
       describe: "Oil immersion. The objective looks up through a film of oil and a glass cover slip into a drop of resist. Its light cone opens " + HALF_HIGH.toFixed(0) + " degrees to each side. The pillar grows from the glass upwards and stops " + WD + " micrometres above it, when the front lens touches the cover slip." },
     dip: { title: "Dip-in", na: NA_HIGH, max: Infinity, objective: "63x-dill", focus: FOCUS_HIGH,
       view: { size: [2700, 1600], target: [0, 0, -380] },
-      numbers: "NA " + NA_HIGH + " · cone ±" + HALF_HIGH.toFixed(0) + "° in the resist (n = " + N + ") · two-photon focus (the squared intensity at half its peak) about " + size(FOCUS_HIGH) + " (estimate) · " + um(REACH) + " of resist between lens and focus, at every height",
-      describe: "Dip-in. The objective dips from below into the resist, which hangs from the substrate. The light cone opens " + HALF_HIGH.toFixed(0) + " degrees to each side. The pillar hangs from the substrate and grows downwards; the objective backs away as it grows, so nothing stops it." },
+      numbers: "NA " + NA_HIGH + " · cone ±" + HALF_HIGH.toFixed(0) + "° in the resist (n = " + N + ") · two-photon focus (the squared intensity at half its peak) about " + size(FOCUS_HIGH) + " (estimate) · " + um(REACH) + " of resist between lens and focus, at every height (our reading of a working distance, see below)",
+      describe: "Dip-in. The objective dips from below into the resist, which hangs from the substrate. The light cone opens " + HALF_HIGH.toFixed(0) + " degrees to each side. The pillar hangs from the substrate and grows downwards; the objective backs away as it grows, so the working distance does not stop it; the travel of the stage, the supply of resist and the room around the objective still limit it." },
     air: { title: "Air objective", na: NA_AIR, max: Infinity, objective: "63x", focus: FOCUS_AIR,
       view: { size: [3300, 3200], target: [0, 0, -1100] },
       numbers: "NA " + NA_AIR + " (chosen for the picture) · cone ±" + HALF_AIR.toFixed(0) + "° in air, ±" + HALF_AIR_IN.toFixed(0) + "° in glass and resist · two-photon focus (the squared intensity at half its peak) about " + size(FOCUS_AIR) + " (estimate): "
         + (FOCUS_AIR.width / FOCUS_HIGH.width).toFixed(1) + " times wider and " + (FOCUS_AIR.length / FOCUS_HIGH.length).toFixed(0) + " times longer than at NA " + NA_HIGH,
-      describe: "An air objective of numerical aperture " + NA_AIR + ", far below the cover slip. Its light cone opens " + HALF_AIR.toFixed(0) + " degrees to each side in air and only " + HALF_AIR_IN.toFixed(0) + " degrees inside the glass and the resist. The focus is several times wider and much longer than with the oil objective; nothing limits the height of the pillar." },
+      describe: "An air objective of numerical aperture " + NA_AIR + ", far below the cover slip. Its light cone opens " + HALF_AIR.toFixed(0) + " degrees to each side in air and only " + HALF_AIR_IN.toFixed(0) + " degrees inside the glass and the resist. The focus is several times wider and much longer than with the oil objective. Within the slider its distance of " + AIR_WD / 1000 + " millimetres, chosen for the picture, does not limit the height of the pillar; the aberrations of focusing from air into glass and resist, which grow with depth, are left out." },
   };
   const buttons = Array.from(document.querySelectorAll("#choice button"));
   const slider = $("target"), targetVal = $("target-val"), reached = $("reached"), numbers = $("numbers"), link = $("open-lab");
   $("scale-note").textContent = "To scale, with the scale bar. Not to scale: the glowing focus, drawn " + BIG + " times too large, and the brightness of the cone.";
+  $("piezo").textContent = um(PIEZO_Z);
   $("chosen").textContent = "The cover slip is " + SLIP + " µm thick; the picture puts the " + WD + " µm working distance of the oil objective behind it as oil, so the front lens is "
-    + (SLIP + WD) + " µm from the focus, as in dip-in use (our reading of the two numbers). Chosen for the picture, not read at a source: the shapes of the objectives, the pillar's width of "
+    + (SLIP + WD) + " µm from the focus. For dip-in the picture keeps " + REACH + " µm of resist between lens and focus: the working distance one group gives for the 63×/1.4 oil objective of their system (Schulz et al. 2025, arXiv:2510.21444), which they use both dip-in and through the substrate. "
+    + "That these distances are measured from the front lens to the focus, in oil behind glass and in resist, is our reading of the numbers; no source states it, and another objective, substrate or machine can differ. Chosen for the picture, not read at a source: the shapes of the objectives, the pillar's width of "
     + PILLAR + " µm, the size of the drop, and for the air objective its NA of " + NA_AIR + " and its distance of " + AIR_WD / 1000 + " mm. The sizes of the two foci are those of the squared intensity at half its peak, which is narrower than the focus of the light itself by about √2 (module 13); they are estimates by the scaling rule of the print lab's model, which is rough at low NA. Left out: the aberrations of a focus that crosses from air into glass and resist.";
 
   // the job of the link: one upright line, taller than the working distance of the oil objective.
@@ -229,8 +244,10 @@
     let text;
     if (config === "oil") text = want > c.max ? "Oil immersion: the pillar stops at " + um(h) + ", the working distance. " + um(want) + " were asked for, but the front lens has reached the cover slip."
       : "Oil immersion: " + um(h) + " written. " + um(c.max - h) + " are left before the front lens reaches the cover slip.";
-    else if (config === "dip") text = "Dip-in: " + um(h) + " written, hanging from the substrate. The objective backs away as the pillar grows, so the working distance does not limit the height.";
-    else text = "Air objective: " + um(h) + " written. The lens is far away and nothing limits the height; the price is the large focus.";
+    else if (config === "dip") text = "Dip-in: " + um(h) + " written, hanging from the substrate. The objective backs away as the pillar grows, so the working distance does not limit the height. "
+      + (h > PIEZO_Z ? "But this is beyond the piezo stage's travel of about " + um(PIEZO_Z) + " in z: the microscope z-drive must take over, with stitching where the blocks meet."
+        : "Other limits remain: the piezo stage moves about " + um(PIEZO_Z) + " in z, and the resist and the room around the objective must allow the height.");
+    else text = "Air objective: " + um(h) + " written. Within this slider the lens distance of " + AIR_WD / 1000 + "\u00a0mm, chosen for the picture, does not limit the height. The price is the large focus, and aberrations from focusing from air into glass and resist, which grow with depth (left out of the picture).";
     reached.textContent = text;
     reached.dataset.height = h;
     numbers.textContent = c.numbers;

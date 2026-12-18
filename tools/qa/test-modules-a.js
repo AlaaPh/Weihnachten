@@ -238,6 +238,12 @@ async function module03(browser) {
       const w = num(shown.sizes, /voxel (\d+) nm wide/), l = num(shown.sizes, /(\d+) nm long/);
       check(label + ": width and length are those of the threshold model", near(w, width * 1000, 0.51) && near(l, length * 1000, 0.51) && near(length, sim.size.length, 1e-6) && l > w, [shown.sizes, width, length]);
       check(label + ": the aspect ratio shown is length / width", near(num(shown.sizes, /([0-9.]+) times longer/), length / width, 0.051), shown.sizes);
+      // the focus height the page chose, and the part of the voxel above the glass (Astra 6, finding 10): from the job of the page's script
+      const job = await page.evaluate(([objective, resist]) => { const d = window.PrintSim.plan(window.GWL.run(window.DLWModule.script).events, { objective, resist }).dots[0]; return { z: d.at[2], length: d.length }; }, [OBJECTIVE, RESIST]);
+      const above = Math.min(job.length, Math.max(0, job.z + job.length / 2));
+      check(label + ": the readout gives the focus height of the job and the part of the voxel above the glass and in it",
+        near(num(shown.sizes, /focus set (\d+) nm above the glass/), job.z * 1000, 0.51) && near(num(shown.sizes, /so (\d+) nm of the voxel stands above it/), above * 1000, 0.51)
+        && near(num(shown.sizes, /and (\d+) nm lies in the glass/), (job.length - above) * 1000, 0.51) && above > 0 && above <= job.length, [shown.sizes, job]);
       const over = power > sim.win.damage;
       check(label + ": the words say " + (over ? "damaged" : "hardened"), over ? /damage/.test(shown.state) : /Above the threshold|Barely above/.test(shown.state), shown.state);
     } else {
@@ -285,6 +291,13 @@ async function module03(browser) {
     await slide(page, "power", 0); await playerShows(page);
     check("m03: the caption stays right after the player loaded the job", /nothing hardens/.test(await caption()) && /teaching simulation/i.test(await caption()), await caption());
   }
+  // the focus moves with the exposure, and the page says so (finding 10)
+  {
+    await slide(page, "power", 80); await slide(page, "exposure", 5); const short = num(await text(page, "sizes"), /focus set (\d+) nm/);
+    await slide(page, "exposure", 27); const long = num(await text(page, "sizes"), /focus set (\d+) nm/);
+    const prose = plain(await page.evaluate(() => document.querySelector("main").textContent)).replace(/\s+/g, " ");
+    check("m03: a longer exposure moves the focus higher, and the text says that the script moves the focus with the voxel", long > short && /it moves the focus with the size of the voxel/.test(prose) && /how much of the voxel stands above the glass/.test(prose), [short, long]);
+  }
   // the rule of the text: twice the power, four times the dose (at any exposure time)
   await slide(page, "exposure", 10); await slide(page, "power", 30); const d30 = num(await text(page, "sizes"), /dose ([0-9.]+)/);
   await slide(page, "power", 60); const d60 = num(await text(page, "sizes"), /dose ([0-9.]+)/);
@@ -322,7 +335,7 @@ async function module03(browser) {
 /* ---------------------------------------------------------------- module 4: the threshold --- */
 async function module04(browser) {
   const v = await open(browser, "m04"), page = v.page;
-  const SPEED = num((await labJob(page)).script, /ScanSpeed ([0-9.]+)/);
+  const SPEED = num((await labJob(page)).script, /ScanSpeed ([0-9.]+)/), Z = num((await labJob(page)).script, /^3 0 ([0-9.]+)$/m);
   const simOf = (power) => page.evaluate(([objective, resist, power, speed]) => {
     const S = window.PrintSim, m = S.model({ objective, resist });
     return { ratio: m.lineRatio(power, speed), size: m.lineSize(power, speed), next: m.lineSize(power + 1, speed), win: m.window(speed), mw: power / 100 * S.machine.referencePowerMw, w0: m.optics.w0 };
@@ -332,17 +345,26 @@ async function module04(browser) {
     const sim = await simOf(power), label = "m04 " + power + " %";
     const shown = { power: await text(page, "power-val"), note: await text(page, "note"), numbers: await text(page, "numbers"), window: await text(page, "window") };
     check(label + ": power in percent and milliwatts, and the dose of PrintSim", num(shown.power, /^(\d+) %/) === power && near(num(shown.power, /([0-9.]+) mW/), sim.mw, 0.006) && near(num(shown.numbers, /dose in the middle ([0-9.]+) ×/), sim.ratio, 0.0051), [shown, sim.ratio]);
+    check(label + ": the writing window is called the model's, teaching values that do not carry over between machines (finding 3)", /^writing window of the model at/.test(shown.window) && /teaching values, not a recipe/.test(shown.window) && /differs from machine to machine/.test(shown.window), shown.window);
     check(label + ": the writing window shown is PrintSim's at this speed", near(num(shown.window, /: ([0-9.]+) % to/), sim.win.threshold, 0.051) && near(num(shown.window, /to ([0-9.]+) %/), sim.win.damage, 0.051) && near(num(shown.window, /at ([0-9.]+) mm\/s/), SPEED / 1000), shown.window);
     const hard = power > sim.win.threshold && sim.size;
     if (hard) {
       const width = sim.w0 * Math.sqrt(Math.log(sim.ratio));                           // the formula of the text, computed here
       check(label + ": the line is as wide as w0 sqrt(ln ratio) and as tall as PrintSim says", near(num(shown.numbers, /line (\d+) nm wide/), width * 1000, 0.51) && near(num(shown.numbers, /(\d+) nm tall/), sim.size.height * 1000, 0.51) && sim.size.height > sim.size.width, [shown.numbers, width, sim.size]);
       const focus = sim.w0 * Math.sqrt(2 * Math.LN2), over = power > sim.win.damage;
-      if (over) check(label + ": above the damage limit the words say so", /^Above the damage limit/.test(shown.note), shown.note);
+      check(label + ": the height of the line in free resist and the part above the glass, from the focus height of the script (finding 10)",
+        Z > 0 && near(num(shown.numbers, /(\d+) nm tall in free resist/), sim.size.height * 1000, 0.51) && near(num(shown.numbers, /(\d+) nm of it above the glass/), Math.min(sim.size.height, Z + sim.size.height / 2) * 1000, 0.51), [shown.numbers, Z, sim.size.height]);
+      if (over) check(label + ": above the damage limit the words say so, as the model's limit, not as a fact about a real resist", /^Above the damage limit of the model/.test(shown.note) && /depends on the resist, the machine and the speed/.test(shown.note) && !/micro-explosions damage the resist/.test(shown.note), shown.note);
       else check(label + ": the share of the focus width is width / (w0 sqrt(2 ln 2))", /^Inside the writing window/.test(shown.note) && near(num(shown.note, /line is (\d+) %/), 100 * width / focus, 0.51) && near(num(shown.note, /focus is (\d+) nm/), focus * 1000, 0.51), [shown.note, width, focus]);
       if (power === 45) check(label + ": at the start setting the line is narrower than the focus", width < focus && num(shown.note, /line is (\d+) %/) < 100, shown.note);
       if (power < 100) check(label + ": one percent more power widens the line by what PrintSim says", near(num(shown.numbers, /more power: (\d+) nm wider/), (sim.next.width - sim.size.width) * 1000, 0.51), [shown.numbers, sim.next.width - sim.size.width]);
     } else check(label + ": below the threshold nothing is written", /^Below the threshold/.test(shown.note) && /no line/.test(shown.numbers), shown);
+  }
+  // the percentages are teaching values; what 100 % means is the model's reference power, and another system's differs
+  {
+    const prose = plain(await page.evaluate(() => document.querySelector("main").textContent)).replace(/\s+/g, " ");
+    const ref = await page.evaluate(() => window.PrintSim.machine.referencePowerMw);
+    check("m04: the text calls the percentages teaching values, gives the model's 100 % in mW and a measured other calibration", num(prose, /here 100 % stands for ([0-9.]+) mW/) === ref && /100 % is 68 mW/.test(prose) && /Schulz et al\. 2025/.test(prose) && /teaching values of the simulator/.test(prose) && /teaching values, not a recipe/.test(prose), ref);
   }
   // the point of the text: just above the threshold the width reacts strongly, far above it weakly
   await slide(page, "power", 37); const near1 = num(await text(page, "numbers"), /more power: (\d+) nm/);
@@ -460,7 +482,7 @@ async function labLinks(browser) {
       const over = await text(page, "voxel-state");
       await slide(page, "power", Math.floor(damage));
       const under = await text(page, "voxel-state");
-      check("m02: above the damage limit of the model the words say that a real resist would be damaged", /One voxel hardens/.test(over) && num(over, /damage limit of the model \(([0-9.]+) % power\)/) === Math.round(damage) && /would be damaged/.test(over), over);
+      check("m02: above the damage limit of the model the words name it as the model's teaching value, not as a fact about a real resist", /One voxel hardens/.test(over) && num(over, /damage limit of the model \(([0-9.]+) % power\)/) === Math.round(damage) && /model counts the resist as damaged/.test(over) && !/would be damaged/.test(over), over);
       check("m02: at the damage limit and below there is no such word", /One voxel hardens/.test(under) && !/damage/.test(under), under);
     }
     check(key + ": no console errors", v.log.length === 0, v.log);

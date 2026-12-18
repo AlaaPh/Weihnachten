@@ -57,13 +57,24 @@
     “the resist is damaged” is the <b>writing window</b> — in the chart the band between the
     two dashed lines, given in percent under the slider. Good writing stays inside it.
   </p>
+  <p>
+    The percentages on this page are teaching values of the simulator for the resist IP-Dip at
+    one speed, not a recipe. A percent of laser power is not even the same power on two
+    machines: here 100&nbsp;% stands for <span id="ref-mw">50&nbsp;mW</span>, while one group
+    states that on their system 100&nbsp;% is 68&nbsp;mW at the entrance pupil of the objective.
+    The same group found the threshold of IP-Dip at 20&nbsp;% in dip-in writing and at
+    35&nbsp;% when writing through the substrate (Schulz et al. 2025, arXiv:2510.21444). The
+    threshold also depends on the speed, the pulses, the optics and the shape of what is
+    written. On a real machine the writing window is found with a test series of powers and
+    speeds, written and inspected.
+  </p>
 
   <h2>Key points</h2>
   <ul class="keypoints">
     <li>The resist hardens only where the absorbed dose exceeds a threshold; below it stays liquid.</li>
     <li>The threshold cuts the profile of the focus: a line is only as wide as the tip above the threshold, so single features can be narrower than the diffraction limit.</li>
     <li>Just above the threshold the width reacts strongly to the laser power; far above it the width grows only slowly. How close two lines can be is a different question (module 13).</li>
-    <li>Too much power damages the resist (bubbles, micro-explosions); the band between threshold and damage is the writing window.</li>
+    <li>Too much power damages the resist (bubbles, micro-explosions); the band between threshold and damage is the writing window. Its percentages belong to one resist, machine and speed: those on this page are teaching values, not a recipe.</li>
   </ul>
 </main>
 <footer class="site">Task T04 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
@@ -78,7 +89,7 @@
 // is the print player (assets/lab/PLAYER.md), the chart is the dose across that line
 // (assets/PLOT.md). Every number comes from the simulator at run time (PrintSim, assets/lab/MODEL.md):
 // the threshold, the damage limit, the dose, the width and the height of the line. They are the
-// values of a teaching model, not of a real print; the caption of the picture says so.
+// values of a teaching model, not of a real print; the writing-window readout and the text say so.
 (function () {
   const OBJECTIVE = "63x", RESIST = "ip-dip", SPEED = 10000;      // µm/s: the reference speed of the resist preset
   // The focus runs 0.05 µm above the glass: lower than half the height of the thinnest line of this page
@@ -115,6 +126,7 @@
   function plan(text) { return PrintSim.plan(GWL.run(text).events, { objective: OBJECTIVE, resist: RESIST }); }
 
   const model = PrintSim.model({ objective: OBJECTIVE, resist: RESIST });
+  document.getElementById("ref-mw").textContent = (Math.round(model.referencePowerMw * 10) / 10) + "\u00a0mW";   // what 100 % means in this model
   const win = model.window(SPEED);                                 // threshold and damage limit, in percent
   const w0 = model.optics.w0 * 1000;                               // nm: 1/e² radius of the intensity across the beam
   const focus = model.optics.w0 * Math.sqrt(2 * Math.LN2);         // µm: the width of the focus at half its peak intensity
@@ -148,12 +160,14 @@
     } else {
       const next = power < 100 ? plan(script(power + 1)).segments[0] : null;
       out.note.textContent = line.state === "over"
-        ? "Above the damage limit: bubbles and micro-explosions damage the resist."
+        ? "Above the damage limit of the model: it counts the resist as damaged here. A real resist boils at some power, with bubbles and micro-explosions; at which power depends on the resist, the machine and the speed."
         : "Inside the writing window: the line is " + Math.round(100 * line.width / focus) + "\u00a0% of the focus wide (the focus is " + nm(focus) + " wide at half its peak intensity).";
-      out.numbers.textContent = dose + " \u00b7 line " + nm(line.width) + " wide, " + nm(line.height) + " tall" +
+      // the focus runs at the height of the line's centre: the part below the glass is not polymer
+      const above = Math.min(line.height, Math.max(0, line.a[2] + line.height / 2));
+      out.numbers.textContent = dose + " \u00b7 line " + nm(line.width) + " wide, " + nm(line.height) + " tall in free resist, " + nm(above) + " of it above the glass" +
         (next ? " \u00b7 1\u00a0% more power: " + Math.round((next.width - line.width) * 1000) + "\u00a0nm wider" : "");
     }
-    out.window.textContent = "writing window at " + SPEED / 1000 + "\u00a0mm/s: " + pc(win.threshold) + " to " + pc(win.damage);
+    out.window.textContent = "writing window of the model at " + SPEED / 1000 + "\u00a0mm/s: " + pc(win.threshold) + " to " + pc(win.damage) + " (teaching values, not a recipe: a percent of power differs from machine to machine)";
     out.gwl.textContent = text;
     out.link.href = "../../lab/index.html#script=" + toBase64Url(text) + "&objective=" + OBJECTIVE + "&resist=" + RESIST;
     const words = "One line written at " + power + " percent laser power. " + out.note.textContent + " " + out.numbers.textContent + ".";
@@ -170,7 +184,7 @@
 
   const made = PrintLab.player(box, {
     script: wanted, objective: OBJECTIVE, resist: RESIST, height: 360, controls: ["play", "time", "views"],
-    caption: "One line, 6 µm long, written on the glass: the focus runs 0.05 µm above it, so the lowest part of the line lies in the glass. Writing: the line with the cross-section its dose gives it. Dose: the surface on which the dose reaches the threshold. Developed: what stays on the glass.",
+    caption: "One line, 6 µm long, written on the glass: the focus runs 0.05 µm above it, so the lowest part of the line lies in the glass; the numbers below give how much of it stands above the glass. Writing: the line with the cross-section its dose gives it. Dose: the surface on which the dose reaches the threshold. Developed: what stays on the glass.",
   });
   if (box.lastElementChild.classList.contains("pl")) box.prepend(box.lastElementChild);   // the picture first, then the slider and the chart
   made.then(function (p) {

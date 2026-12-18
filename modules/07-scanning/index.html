@@ -63,7 +63,10 @@
     fine corrections, and a motorised stage for travel over millimetres or more. In the animation
     the pattern is identical in both modes, and so is the scale; what differs is the time,
     what moves, and the laser power: the slow piezo job gets half the power, because its focus
-    stays longer on every spot. Switch to the piezo: the written lines slide away as the stage carries the sample
+    stays longer on every spot. Half the power does not make up for a hundred times the time,
+    though: the dose grows with power² × time, so the piezo job still gets far more dose. Why it
+    does not over-expose in the simulator, and what a real lab does instead, is told under the
+    picture. Switch to the piezo: the written lines slide away as the stage carries the sample
     under the fixed focus. Then make the pattern larger: its corners leave the writing field of the
     objective, the ring around the optical axis. Out there the focus gets weaker and less sharp.
     The piezo stage still writes them well, because its beam never leaves the axis.
@@ -191,6 +194,28 @@
     return "Piezo: the light cone rests, the stage carries the sample under it. The stage travels up to " + RANGE + " µm, so the pattern fits" +
       (inside ? "." : ", also where the mirrors no longer reach.");
   }
+  // The two powers, and what the dose does with them. Every number is read from the scripts and from
+  // the two planned jobs: the ratio of a segment is the dose it delivers over the dose the resist of
+  // the simulator needs at that exposure time (power² × time over burn + floor × time, module 3).
+  function powers() {
+    const G = MODES.galvo, P = MODES.piezo, sg = jobs.galvo.job.segments[0], sp = jobs.piezo.job.segments[0];
+    const optical = (P.power * P.power / P.speed) / (G.power * G.power / G.speed);        // power² × time, time ∝ 1 / speed
+    let text = " The piezo job uses " + P.power + "\u00a0% laser power instead of " + G.power + "\u00a0%: its focus stays " +
+      Math.round(G.speed / P.speed) + " times longer on every spot. Both powers are chosen to suit the model resist of the simulator, with its teaching values; they are not a recipe for a real machine (module 4).";
+    const el = $("fine-power");
+    el.dataset.optical = optical;
+    el.dataset.galvo = sg ? sg.ratio : "";
+    el.dataset.piezo = sp ? sp.ratio : "";
+    if (!sg || !sp || !(sg.ratio > 0) || !(sp.ratio > 0)) return text;
+    const need = optical * sg.ratio / sp.ratio;            // how much more dose the model resist needs for the slow job
+    el.dataset.need = need;
+    const fmt = (v) => (v >= 10 ? Math.round(v) : v.toFixed(1)).toString();
+    text += " Under power² × time alone the piezo job would get " + fmt(optical) + " times the dose of the galvo job, and would then be " +
+      fmt(optical * sg.ratio) + " times over the dose it needs. But the resist of the simulator needs more dose when every spot is exposed for longer (the floor power of module 3): for the piezo job " +
+      fmt(need) + " times as much. So the two jobs end up at " + sg.ratio.toFixed(2) + " (galvo) and " + sp.ratio.toFixed(2) +
+      " (piezo) times the dose they need. A real resist is calibrated on its own machine with a dose matrix: the same test structure written at a grid of laser powers and speeds.";
+    return text;
+  }
   function show() {
     const size = +sizeIn.value;
     jobs = planAll(size);
@@ -208,8 +233,7 @@
     // the width of a line as the simulator gives it for the job that is shown, and the two powers
     const first = jobs[mode].job.segments[0];
     $("fine-line").textContent = first && first.width > 0 ? " (for this " + MODES[mode].name + " job the simulator gives lines " + Math.round(first.width * 1000) + "\u00a0nm wide)" : "";
-    $("fine-power").textContent = " The piezo job uses " + MODES.piezo.power + "\u00a0% laser power instead of " + MODES.galvo.power + "\u00a0%: its focus stays " +
-      Math.round(MODES.galvo.speed / MODES.piezo.speed) + " times longer on every spot.";
+    $("fine-power").textContent = powers();
     $("lab-link").href = labLink(script(mode, size));
     $("lab-link").textContent = "Open the " + MODES[mode].name + " job in the print lab";
     Object.keys(buttons).forEach((k) => buttons[k].setAttribute("aria-pressed", k === mode ? "true" : "false"));

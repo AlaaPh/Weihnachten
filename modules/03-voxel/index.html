@@ -47,7 +47,7 @@
     focus is longer, because the light arrives from one side only, inside the cone of the
     objective, and not from all directions. The higher the NA, the wider that cone and the less
     stretched the focus. The solid volume copies the shape: at NA&nbsp;1.4 a voxel written with a dose from just above the threshold to about five times the threshold is roughly
-    100 to 300&nbsp;nm across but 300 to 900&nbsp;nm long. The more strongly it is exposed, the more stretched it is: in the model behind the picture about 2.5 to 4 times longer than wide, and the largest voxel of the sliders below the damage limit measures about <span id="largest">0.4 × 1.6&nbsp;µm</span>. That damage limit is a teaching rule of the model: above a fixed laser power it counts the resist as damaged, whatever the exposure time. The picture is to scale and keeps its scale while you move the sliders, so the voxel
+    100 to 300&nbsp;nm across but 300 to 900&nbsp;nm long. The more strongly it is exposed, the more stretched it is: in the model behind the picture about 2.5 to 4 times longer than wide, and the largest voxel of the sliders below the damage limit measures about <span id="largest">0.4 × 1.6&nbsp;µm</span>. That damage limit is a teaching rule of the model: above a fixed laser power it counts the resist as damaged, whatever the exposure time. The script puts the focus a little less than half a voxel length above the glass, so that the voxel stands on the glass and is not washed away in development; when you change power or time it moves the focus with the size of the voxel. The line under the picture gives the height of the focus and how much of the voxel stands above the glass. The picture is to scale and keeps its scale while you move the sliders, so the voxel
     really grows and shrinks; the chart below it gives both sizes against the exposure time.
   </p>
 
@@ -157,7 +157,10 @@
         .set("dot-length", [us, hard ? dot.length * 1000 : 0], { animate, hidden: !hard, label: hard ? nm(dot.length) : "" })
         .set("dot-width", [us, hard ? dot.width * 1000 : 0], { animate, hidden: !hard, label: hard ? nm(dot.width) : "" });
     if (hard) {
-      out.sizes.textContent = "dose " + dot.ratio.toFixed(2) + "\u00a0\u00d7 threshold \u00b7 voxel " + nm(dot.width) + " wide, " + nm(dot.length) + " long \u00b7 " + (dot.length / dot.width).toFixed(1) + " times longer than wide";
+      // the script sets the focus a little less than half a voxel length above the glass: the part below the surface is not polymer
+      const focusZ = dot.at[2], above = Math.min(dot.length, Math.max(0, focusZ + dot.length / 2)), sunk = dot.length - above;
+      out.sizes.textContent = "dose " + dot.ratio.toFixed(2) + "\u00a0\u00d7 threshold \u00b7 voxel " + nm(dot.width) + " wide, " + nm(dot.length) + " long \u00b7 " + (dot.length / dot.width).toFixed(1) + " times longer than wide"
+        + " \u00b7 focus set " + nm(focusZ) + " above the glass, so " + nm(above) + " of the voxel stands above it and " + nm(sunk) + " lies in the glass";
       out.state.textContent = dot.state === "over"
         ? "Above the damage limit of the model: above " + preset.damagePercent + "\u00a0% power it counts the resist as damaged, whatever the exposure time. That is a teaching rule."
         : dot.width < 0.08
