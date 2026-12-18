@@ -93,7 +93,7 @@
   // dose is above the threshold (module 4). For NA 1.4 in n = 1.52 at 780 nm it gives
   // 0.22 x 0.53 um.
   // The default of stage.laser and of stage.lines, 0.26 x 0.62 um, is NOT this estimate: it is the
-  // size at which the course draws a hardened line at NA 1.4 (modules 1 and 14, the home page), a
+  // size at which the course draws a hardened line at NA 1.4 (modules 1 and 15, the home page), a
   // drawing value without a measured source. It lies inside "about 0.2 x 0.6 um" (AGENTS.md) and
   // close to the full width at 1/e of the same formula (0.26 x 0.63 um). Never call it a width at
   // half maximum.

@@ -6,7 +6,7 @@
 //   library/index.html#topic=metals&group=rptu&q=silver&module=10
 //   q        search text                       group    rptu | kit | both
 //   kind     core | made-with | context        topic    the topic with "-" for everything that is not a letter or digit
-//   module   1 to 18                           from, to years
+//   module   1 to 18, the course number        from, to years
 //   type     all | article | review | conference | book-chapter | preprint | dissertation
 //            (left out: journal articles and reviews)
 //   versions 1 = also show an entry that is another version (mostly the conference version) of a listed paper
@@ -27,6 +27,18 @@
   const PAPERS = DATA.papers;
   const BY_ID = new Map(PAPERS.map(function (p) { return [p.id, p]; }));
   const MODULES = (window.DLW && window.DLW.modules) || [];
+  // In data/papers.json a paper names its modules by the number of their folder (10 is
+  // modules/10-proximity-dose). The course numbers its modules by their order in assets/common.js,
+  // and the two differ (16-safety is module 7), so every number is turned into the module's
+  // course number here, once, before anything reads it. A number without a folder stays as it is.
+  if (MODULES.length) PAPERS.forEach(function (p) {
+    if (!Array.isArray(p.modules) || p._courseModules) return;
+    p.modules = p.modules.map(function (n) {
+      const m = MODULES.find(function (x) { return parseInt(x.folder, 10) === n; });
+      return m ? m.number : n;
+    });
+    p._courseModules = true;
+  });
   const CITED_AS_OF = "OpenAlex, December 2026";
   const CHUNK = 24; // entries put on the page at a time
 
@@ -921,7 +933,7 @@
   const linked = Boolean(address(state));
   render({});
   if (linked) {
-    // Someone followed a link to a view ("the papers behind module 10"): go to the list, and stay
+    // Someone followed a link to a view ("the papers behind module 11"): go to the list, and stay
     // there when the fonts arrive and move the text, unless the reader has moved already.
     let moved = false;
     ["wheel", "touchstart", "keydown", "pointerdown"].forEach(function (name) {

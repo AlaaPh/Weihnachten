@@ -1,4 +1,5 @@
-/* Tests of the course modules 2, 6 and 9 (their hand-made 3D scenes and controls) in headless
+/* Tests of the course modules in folders 02, 06 and 09 (modules 2, 6 and 10; the numbers below are
+ * folder numbers) (their hand-made 3D scenes and controls) in headless
  * Chromium, from file://.
  *
  *   node tools/qa/test-modules-d.js            (from any folder; needs playwright)

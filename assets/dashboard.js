@@ -539,14 +539,14 @@
   });
   CALCS.push({
     id: "resolution", title: "2. Resolution: how close two lines can be",
-    label: "formula of course module 13 · Fischer and Wegener, Laser Photonics Rev. 7, 22 (2013), as listed on the home page",
+    label: "formula of course module 14 · Fischer and Wegener, Laser Photonics Rev. 7, 22 (2013), as listed on the home page",
     formula: "width of the focus (FWHM)            ≈ λ / (2 NA)\nsmallest distance of two lines        ≈ λ / (2 √2 NA)        (two-photon exposure, sideways)" +
       (SIM ? "\nsimulator: two lines of dose ρ merge below d, where   2 ρ · L(d / 2, 0) = 1        (" + MODEL_DOC + ", section 6)" : ""),
     inputs: [
       { id: "r-wl", label: "Wavelength λ", unit: "nm", min: 200, max: 2000, step: 1 },
       { id: "r-na", label: "Numerical aperture NA", min: 0.1, max: 1.6, step: 0.01 },
     ].concat(SIM ? [{ id: "r-rho", label: "Simulator only: dose ÷ threshold of each line, ρ", min: 0.51, max: 20, step: 0.01 }] : []),
-    assume: "<b>Assumptions.</b> Resolution is the smallest distance at which two lines stay separate; it is not the width of one line, which can be far smaller near the threshold (feature size). The formula assumes that the resist adds the light of both exposures, so that this distance stays limited by diffraction. Along the optical axis the distance is larger: module 13 gives about 2.5 times more at 780 nm and NA 1.4, and this page has no formula for other values. " +
+    assume: "<b>Assumptions.</b> Resolution is the smallest distance at which two lines stay separate; it is not the width of one line, which can be far smaller near the threshold (feature size). The formula assumes that the resist adds the light of both exposures, so that this distance stays limited by diffraction. Along the optical axis the distance is larger: module 14 gives about 2.5 times more at 780 nm and NA 1.4, and this page has no formula for other values. " +
       (SIM ? "The simulator's rows are a different thing. The first is where the summed dose of two equal lines of dose ρ reaches the threshold halfway between them, in its diffraction focus (checked for the reference objective up to ρ = 20): what a resist that adds the light of both lines would do. The second is the width of one such line. With its default memory the simulator's resist forgets one line before the next is written (lines are milliseconds apart), so there two lines stay separate whenever they do not touch, down to about that width. That is a teaching rule, not a measurement (MODEL.md, sections 5.3 and 6)." : ""),
     compute: function (v) {
       const wl = +v["r-wl"], na = +v["r-na"];
@@ -682,7 +682,7 @@
   });
   if (SIM) CALCS.push({
     id: "field", title: "5. Writing field and stitching",
-    label: "field sizes: the simulator's objective presets · stage error: course module 15",
+    label: "field sizes: the simulator's objective presets · stage error: course module 16",
     formula: "largest square block inside a round field = field diameter / √2\nblocks along X = 1 + ⌈(X − block) / (block − overlap)⌉        the same along Y\nseams = (nx − 1) · ny + (ny − 1) · nx        stage moves = nx · ny − 1",
     inputs: [
       { id: "s-obj", label: "Objective", options: objectiveOptions, wide: true },
@@ -692,7 +692,7 @@
       { id: "s-overlap", label: "Overlap of neighbouring blocks", unit: "µm", min: 0, max: 1000, step: 0.1 },
       { id: "s-err", label: "Stage error at each move", unit: "µm", min: 0, max: 100, step: 0.1 },
     ],
-    assume: "<b>Assumptions.</b> The field of an objective is the diameter above which a structure is split, as the simulator's presets give it (not a hard limit); blocks are squares written one after another with a stage move between them. The stage error of 1.5 µm that stands here at first is the typical repeatability course module 15 gives; with alignment marks found before each block, module 15 gives about 100 nm. The 2 µm overlap is the starting value of module 15's picture, not a recommendation. Stage time uses the simulator's stage velocity (a value from job-file headers) for a straight move of one block pitch each.",
+    assume: "<b>Assumptions.</b> The field of an objective is the diameter above which a structure is split, as the simulator's presets give it (not a hard limit); blocks are squares written one after another with a stage move between them. The stage error of 1.5 µm that stands here at first is the typical repeatability course module 16 gives; with alignment marks found before each block, module 16 gives about 100 nm. The 2 µm overlap is the starting value of module 16's picture, not a recommendation. Stage time uses the simulator's stage velocity (a value from job-file headers) for a straight move of one block pitch each.",
     compute: function (v) {
       const o = SIM.objectives[v["s-obj"]], X = +v["s-x"], Y = +v["s-y"], b = +v["s-block"], ov = +v["s-overlap"], err = +v["s-err"];
       const fit = o.field / Math.SQRT2, pitch = b - ov;
@@ -718,8 +718,8 @@
         }
       }
       const say = !(pitch > 0) ? "The overlap must be smaller than the block." : n === 1 ? "The footprint fits into one block: no stitching, no seams."
-        : (err === 0 ? "Without a stage error the seams are invisible." : err <= ov ? "The error (" + fix(err, 1) + " µm) is not larger than the overlap (" + fix(ov, 1) + " µm): the second block lands on written material, so no gap opens; a step of up to the error remains at each seam (module 15)."
-          : "The error (" + fix(err, 1) + " µm) is larger than the overlap (" + fix(ov, 1) + " µm): a gap of missing material can open at a seam (module 15).") + widths;
+        : (err === 0 ? "Without a stage error the seams are invisible." : err <= ov ? "The error (" + fix(err, 1) + " µm) is not larger than the overlap (" + fix(ov, 1) + " µm): the second block lands on written material, so no gap opens; a step of up to the error remains at each seam (module 16)."
+          : "The error (" + fix(err, 1) + " µm) is larger than the overlap (" + fix(ov, 1) + " µm): a gap of missing material can open at a seam (module 16).") + widths;
       return { out: out, say: say, warn: b > fit + 1e-9 ? "A square block of " + fmtLen(b) + " does not fit into a round field of " + fmtLen(o.field) + ": its corners lie outside." : "",
         draw: { nx: nx, ny: ny, b: b, pitch: pitch, X: X, Y: Y }, sources: origins(o, [["field", "Field"]]) };
     },

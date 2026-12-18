@@ -561,7 +561,7 @@ milliseconds" (their set-up and resist). Neither memory reproduces that: it need
 ## 6. Proximity: doses add, net doses only while the resist remembers
 
 Doses of separate exposures add, whenever they were written. In version 1.1 that sum was compared
-with the threshold, and it was what made close lines merge (course modules 10 and 13). In version
+with the threshold, and it was what made close lines merge (course modules 11 and 14). In version
 1.2 the resist hardens on the net dose of section 5.3, and net doses add only as long as the resist
 remembers them. This section first gives the dose (the light, and what a resist without a floor
 would do), then the net dose.
@@ -748,16 +748,16 @@ with no connection), both in the layout of section 8, and `stats`: `keptVolume`,
 
 Left out: how strongly a part is attached (a contact of one cell holds as well as a wide foot),
 under-exposed polymer that is attacked by the developer, bath time, capillary forces during
-drying (course module 11). A line barely above the threshold stays in the model; `plan()` notes
+drying (course module 12). A line barely above the threshold stays in the model; `plan()` notes
 that in a real resist it would not (ratio below 1.12, which is module 3's "80 nm" criterion at the
 reference objective).
 
 **Shrinkage is a display parameter only.** `resist.shrink` (0.07) is a teaching value inside the
-range of the course: module 12 reports about 10 % for IP-Dip from the papers collected for the
+range of the course: module 13 reports about 10 % for IP-Dip from the papers collected for the
 course (Frenzel et al. 2021), and that it changes with the dose (Qu et al. 2017). `PrintSim.shrunkBox(box, fraction, substrateZ)` returns the box of a
 field, made smaller uniformly around the middle of its foot on the substrate; pass it to
 `stage.isosurface` as bounds to draw the developed part smaller. Nothing in the model depends on
-it, and it does not show what module 12 teaches about an anchored base (which cannot shrink, so
+it, and it does not show what module 13 teaches about an anchored base (which cannot shrink, so
 walls lean inward).
 
 ## 10. plan(): from events to a job
@@ -829,7 +829,7 @@ for this simulation, not measured.
 
 | key | NA | immersion | n | field | working distance | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| `63x` | 1.4 | oil | 1.52 | 200 µm | 190 µm | NA, field and 190 µm: `data/gwl.json` (EPFL CMi; Bunea et al., Micro 1, 164 (2021)) and course module 9; n: the course's reference |
+| `63x` | 1.4 | oil | 1.52 | 200 µm | 190 µm | NA, field and 190 µm: `data/gwl.json` (EPFL CMi; Bunea et al., Micro 1, 164 (2021)) and course module 10; n: the course's reference |
 | `63x-dill` | 1.4 | dip-in | 1.52 | 200 µm | 360 µm | 360 µm: `data/facts.json` (Schulz et al., arXiv:2510.21444, the working distance of their objective); that it is the distance from lens to focus in dip-in use is the course's reading |
 | `25x` | 0.8 | dip-in | 1.48 | 400 µm | 380 µm | NA and field: `data/gwl.json`; 380 µm and 1.48: not read at the source |
 
@@ -908,7 +908,7 @@ In one place, most important first:
    and what survives the developer, does not exist here. Polymer that already hardened does not
    change the light that comes later.
 5. **Heat.** None. (In normal writing the focus warms the resist by a few kelvin only: Mueller et
-   al. 2013, course module 10. Damage is a rule, section 7.)
+   al. 2013, course module 11. Damage is a rule, section 7.)
 6. **The machine.** Galvo acceleration and its effect on the dose at the ends of a line, the
    weaker and blurred focus towards the edge of the field, stitching errors, the accuracy of the
    interface finder, laser noise.

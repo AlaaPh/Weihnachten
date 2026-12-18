@@ -4,7 +4,7 @@
  *
  * What a reviewer once found wrong and must stay right (review astra-6, finding 15): at 390 × 844
  * the 3D stage, the sliders and the player's buttons filled the screen, and the sentence that says
- * what the job gives (#voxel-state in module 3, #r-result in 8, 10, 11 and 13) lay far below
+ * what the job gives (#voxel-state in module 3, #r-result in folders 08, 10, 11 and 13) lay far below
  * them. Now the player repeats that sentence right under the picture whenever the page puts it too
  * far below (assets/lab/player.js, .pl-verdict), and caps the stage in a low window
  * (assets/style.css). For every module and window: scroll the stage to just below the sticky

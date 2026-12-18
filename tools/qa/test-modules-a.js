@@ -437,7 +437,7 @@ async function module04(browser) {
   await page.evaluate(() => window.DLWModule.player.setPhase("developed"));
   await page.waitForFunction(() => window.DLWModule.player.developed, null, { timeout: 30000 });
   check("m04: at 20 % nothing is left after development", await page.evaluate(() => window.DLWModule.player.developed.stats.keptVolume === 0));
-  // every line the page calls written must stand on the glass: a line that floats is washed away (module 11)
+  // every line the page calls written must stand on the glass: a line that floats is washed away (module 12, folder 11-development)
   const lost = [];
   for (let power = Math.floor((await simOf(45)).win.threshold) + 1; power <= 100; power++) {
     await slide(page, "power", power);

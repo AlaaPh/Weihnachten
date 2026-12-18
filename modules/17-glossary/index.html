@@ -89,7 +89,7 @@ const terms = [
   { term: "Piezo stage", def: "A stage that moves the sample with nanometre precision in x, y and z, over up to 300 µm. Much slower than a galvo scanner: typically about 100 µm/s.", mod: "07-scanning" },
   { term: "Polymerization", def: "The chemical reaction that links monomer molecules into a solid polymer network, triggered by the photoinitiator.", mod: "01-what-is-dlw" },
   { term: "Proximity effect", def: "Neighbouring lines add to each other's dose, so dense regions harden more than isolated lines.", mod: "10-proximity-dose" },
-  { term: "Shrinkage", def: "Structures shrink during development and drying: typically 5 to 10 % for common acrylate resists, up to about 20 %, and more for weakly exposed parts. Anchored bases distort.", mod: "12-shrinkage" },
+  { term: "Shrinkage", def: "Structures shrink during development and drying, by an amount that depends on resist, dose and shape (about 10 % in several papers; see module 13). Anchored bases distort.", mod: "12-shrinkage" },
   { term: "Slicing", def: "Cutting a 3D model into horizontal layers (0.1–1 µm apart) for layer-by-layer writing.", mod: "08-slicing-hatching" },
   { term: "Stitching", def: "Joining multiple writing fields to create structures larger than the galvo or piezo range.", mod: "15-stitching" },
   { term: "Threshold", def: "The dose above which the resist hardens. Below it the resist stays liquid, above it it turns solid. This is what allows features narrower than the focus.", mod: "04-threshold" },
@@ -119,7 +119,9 @@ function render() {
     if (t.mod) {
       const a = document.createElement("a");
       a.href = "../" + t.mod + "/index.html";
-      a.textContent = "Module " + t.mod.split("-")[0] + " →";
+      // the module's number comes from the course order in assets/common.js, not from its folder
+      const m = window.DLW ? DLW.modules.find((x) => x.folder === t.mod) : null;
+      a.textContent = "Module " + (m ? m.label : t.mod.split("-")[0]) + " →";
       dd.append(document.createElement("br"), a);
     }
     item.append(dt, dd);

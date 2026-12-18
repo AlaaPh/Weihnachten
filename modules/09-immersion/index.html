@@ -91,7 +91,7 @@
 <script src="../../assets/stage3d.js"></script>
 <script src="../../assets/lab/sim.js"></script>
 <script>
-// Module 9: three ways to bring the objective to the resist, as one 3D scene that is to scale
+// Module 10 (folder 09-immersion): three ways to bring the objective to the resist, as one 3D scene that is to scale
 // (assets/ENGINE.md; the start was scene (b) of tools/demo/stage3d.html). Lengths in micrometres.
 //
 // Where the numbers come from:
@@ -151,7 +151,7 @@
   $("chosen").textContent = "The cover slip is " + SLIP + " µm thick; the picture puts the " + WD + " µm working distance of the oil objective behind it as oil, so the front lens is "
     + (SLIP + WD) + " µm from the focus. For dip-in the picture keeps " + REACH + " µm of resist between lens and focus: the working distance one group gives for the 63×/1.4 oil objective of their system (Schulz et al. 2025, arXiv:2510.21444), which they use both dip-in and through the substrate. "
     + "That these distances are measured from the front lens to the focus, in oil behind glass and in resist, is our reading of the numbers; no source states it, and another objective, substrate or machine can differ. Chosen for the picture, not read at a source: the shapes of the objectives, the pillar's width of "
-    + PILLAR + " µm, the size of the drop, and for the air objective its NA of " + NA_AIR + " and its distance of " + AIR_WD / 1000 + " mm. The sizes of the two foci are those of the squared intensity at half its peak, which is narrower than the focus of the light itself by about √2 (module 13); they are estimates of the print lab's model, which computes the focus that diffraction gives (scalar: it leaves out the polarisation of the light and all aberrations). Left out: the aberrations of a focus that crosses from air into glass and resist.";
+    + PILLAR + " µm, the size of the drop, and for the air objective its NA of " + NA_AIR + " and its distance of " + AIR_WD / 1000 + " mm. The sizes of the two foci are those of the squared intensity at half its peak, which is narrower than the focus of the light itself by about √2 (module 14); they are estimates of the print lab's model, which computes the focus that diffraction gives (scalar: it leaves out the polarisation of the light and all aberrations). Left out: the aberrations of a focus that crosses from air into glass and resist.";
 
   // the job of the link: one upright line, taller than the working distance of the oil objective.
   // The header says what the print lab would otherwise have to assume or would warn about: the scan

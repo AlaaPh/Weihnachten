@@ -406,7 +406,7 @@
         na: "data/gwl.json, typical_values: 63x/1.40 (Bunea et al., Micro 1, 164 (2021))",
         n: "the course's reference: NA 1.4 in a medium of index 1.52 (oil, glass and resist), half angle 67 degrees",
         field: "data/gwl.json: diameter above which EPFL CMi splits a structure, 200 µm; not a hard limit",
-        workingDistance: "course module 9 and data/gwl.json: oil-immersion prints are limited to about 190 µm (Bunea et al. 2021)"
+        workingDistance: "course module 10 and data/gwl.json: oil-immersion prints are limited to about 190 µm (Bunea et al. 2021)"
       }
     },
     "63x-dill": {
@@ -445,7 +445,7 @@
         floorPercent: "teaching value between two real values: a job hardens a marker voxel in IP-Dip at LaserPower 20 in 250 ms, so the floor is below 20 %; one group measured a threshold of 13.6 mW (20 % of 68 mW; 27 % of 50 mW) at 100 µm/s, where the model now gives 9.1 mW (both in data/gwl.json)",
         damagePercent: "teaching value: the damage limit of the gauge in course module 4 (85 %); published jobs print at up to 75 % at this speed (data/gwl.json)",
         damageExponent: "0: a teaching rule, the damage power does not depend on speed or exposure time. No data in this repository supports a dependence",
-        shrink: "teaching value, a little below the about 10 % that course module 12 reports for IP-Dip from the papers collected for the course (Frenzel et al. 2021); display only",
+        shrink: "teaching value, a little below the about 10 % that course module 13 reports for IP-Dip from the papers collected for the course (Frenzel et al. 2021); display only",
         recipe: "data/gwl.json: EPFL CMi and Cornell CNF"
       }
     },
@@ -464,7 +464,7 @@
         floorPercent: "teaching value: the same share of the threshold power as for IP-Dip (about half). The only real value that bounds it: a job hardens a marker voxel in IP-S at LaserPower 40 in 500 ms (data/gwl.json), so the floor is below 40 %",
         damagePercent: "teaching value, set above 100 % because a published job prints IP-S at 100 % and 60000 µm/s (data/gwl.json, Christ et al. 2025)",
         damageExponent: "0: a teaching rule, the damage power does not depend on speed or exposure time. No data in this repository supports a dependence",
-        shrink: "teaching value, the same as for IP-Dip; course module 12 reports about 10 % for IP-Dip; shrinkage changes with the dose; display only",
+        shrink: "teaching value, the same as for IP-Dip; course module 13 reports about 10 % for IP-Dip; shrinkage changes with the dose; display only",
         recipe: "data/gwl.json: EPFL CMi and Cornell CNF"
       }
     }

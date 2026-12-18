@@ -1,4 +1,5 @@
-// The 3D animations of course modules 07, 08, 10 and 11: every page from disk, wide and narrow,
+// The 3D animations of the course modules in folders 07, 08, 10 and 11 (modules 8, 9, 11 and 12
+// since Safety moved to module 7; the numbers below are folder numbers): every page from disk, wide and narrow,
 // light and dark, with reduced motion and with WebGL taken away.
 //
 //     node tools/qa/test-modules-b.js            all four modules
@@ -178,7 +179,7 @@ const MODULES = {
     check(where, "the text says that separate lines do not add up in the model, at a chosen rate, and that layers 1 µm apart come apart",
       /forgets a dose that did not harden it/.test(told.body) && /chosen for the model/.test(told.body) && /doses of separate lines do not add up/.test(told.body) &&
       /join only while they are closer\s+than one line is tall/.test(told.body) && /layers 1\s*µm\s+apart come apart/.test(told.body) && told.height < 1000, told.body.slice(0, 300));
-    check(where, "the text says what the model leaves out, and that it is about touching, not holding", /only a test print/.test(told.body) && /not how firmly they hold together/.test(told.body) && /module 10/.test(told.body));
+    check(where, "the text says what the model leaves out, and that it is about touching, not holding", /only a test print/.test(told.body) && /not how firmly they hold together/.test(told.body) && /module 11/.test(told.body));
     check(where, "the old warning (the model overstates the dose between layers) is gone", !/overstates/.test(told.body) && !/Take this with care/.test(told.body) && !/doses of (the |close )?lines add up/.test(told.body));
     for (const [slice, hatch] of [[0.3, 0.2], [0.3, 0.4], [1, 0.5], [0.2, 0.1], [1, 0.2]]) {
       await slide(page, "thick", slice); await slide(page, "hatch", hatch);

@@ -1,4 +1,5 @@
-// The 3D animations of course modules 12, 13, 14 and 15: every page from disk, wide and narrow,
+// The 3D animations of the course modules in folders 12, 13, 14 and 15 (modules 13 to 16 since
+// Safety moved to module 7; the numbers below are folder numbers): every page from disk, wide and narrow,
 // light and dark, with reduced motion and with WebGL taken away.
 // Also one question about module 10 (the rest of it: test-modules-b.js): lines apart at the glass, joined above it
 // (since PrintSim 1.2, whose resist forgets between lines, that no longer happens; the readout must say what the model gives).
