@@ -311,9 +311,10 @@
   (function aboutNumbers() {
     try {
       const o = Sim.objectives["63x"], f = Sim.optics({ na: o.na, n: o.n, wavelength: Sim.machine.wavelength }).fwhm.squared;
-      const t = Sim.model({ objective: "63x", resist: "ip-dip" }).floorTime;
+      const m = Sim.model({ objective: "63x", resist: "ip-dip" }), t = m.memoryTime;
       if ($("about-focus")) $("about-focus").textContent = Math.round(f.lateral * 1000) + " × " + Math.round(f.axial * 1000) + " nm";
-      if ($("about-forget") && isFinite(t)) $("about-forget").textContent = "about " + Math.round(t * 1e6) + " µs (IP-Dip)";
+      if ($("about-memory") && isFinite(t)) $("about-memory").textContent = Math.round(t * 1000) + " ms (IP-Dip)";
+      if ($("about-left") && isFinite(t)) $("about-left").textContent = Math.round(100 * m.memoryAfter(1, 1)) + " %";
     } catch (e) { /* the page keeps its rounded words */ }
   })();
   objSel.addEventListener("change", function () {

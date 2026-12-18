@@ -423,13 +423,14 @@
     return d ? String(d.value).replace(/\bum\b/g, "µm") : "";
   }
   // The simulated threshold surface along one vertical line of the job (raw.probe.at, job
-  // coordinates): the field of the whole job on a column of 20 nm steps, read from the simulator.
-  // Returns the lowest and highest z of the topmost hardened run, or null.
-  function probeColumn(e) {
+  // coordinates): the field of the whole job on a column of 20 nm steps, read from the simulator,
+  // with its default memory or with the one given. Returns the lowest and highest z of the topmost
+  // hardened run, or null.
+  function probeColumn(e, memory) {
     const pr = e.raw.probe;
     if (!pr || !e.job || !e.job.segments.length) return null;
     const x = pr.at[0], y = pr.at[1], top = Math.max(0, e.job.bounds[1][2]) + 2, dz = 0.02, n = Math.ceil(top / dz) + 1;
-    const f = Sim.field(e.job, { box: [[x - 0.01, y - 0.01, 0], [x + 0.01, y + 0.01, (n - 1) * dz]], cells: [2, 2, n] });
+    const f = Sim.field(e.job, Object.assign({ box: [[x - 0.01, y - 0.01, 0], [x + 0.01, y + 0.01, (n - 1) * dz]], cells: [2, 2, n] }, memory ? { memory: memory } : {}));
     f.addUntil(Infinity);
     const at = function (k) { return f.sample(x, y, k * dz); };
     let hi = -1;
@@ -445,17 +446,20 @@
     const pr = e.raw.probe, c = probeColumn(e);
     if (!pr || !c) return "";
     const where = "at x = " + nice(pr.at[0]) + ", y = " + nice(pr.at[1]) + " µm (" + pr.where + ")";
-    // In the simulator separate lines do not add their doses (the resist forgets each one before the
-    // next is written, MODEL.md, section 5.3): the hardened resist is made of the lines as they are alone.
+    // The simulator's resist remembers a net dose for a fraction of a second (memory "fade", MODEL.md,
+    // section 5.3), so neighbouring lines written soon after each other add up. Whether that changes the
+    // layer here is read from the simulator: the same column with a resist that forgets each line at once.
     if (pr.show === "layer") {
-      const lo = c.lo.toFixed(2), hi = c.hi.toFixed(2);
+      const lo = c.lo.toFixed(2), hi = c.hi.toFixed(2), r = probeColumn(e, "recover");
+      const same = !!r && Math.abs(r.lo - c.lo) < 0.01 && Math.abs(r.hi - c.hi) < 0.01;
       return "Simulated: " + where + " the net dose of the whole job reaches the threshold from z = " + lo + " to " + hi + " µm, a layer " +
         (hi - lo).toFixed(2) + " µm thick" + (pr.dim != null ? "; the paper states " + statedValue(e, pr.dim) : "") +
-        ". The layer is made of the model's lines where they overlap, each as tall as it is alone: in the simulator separate lines do not add their doses.";
+        ". The layer is made of the model's lines where they overlap. " + (same ? "Here the memory of the resist adds nothing to it: a resist that forgot each line at once would give the same layer." :
+          "The memory of the resist adds to it: with a resist that forgot each line at once it would be " + (r ? (r.hi - r.lo).toFixed(2) + " µm thick." : "gone."));
     }
     const d = c.hi - e.size.z;
     return "Simulated: " + where + " the net dose of the whole job reaches the threshold up to z = " + c.hi.toFixed(2) + " µm; the programmed paths plus one isolated line reach " +
-      nice(e.size.z) + " µm. " + (Math.abs(d) < 0.02 ? "They agree: in the simulator separate lines do not add their doses, so the top is that of the last line alone." :
+      nice(e.size.z) + " µm. " + (Math.abs(d) < 0.02 ? "They agree: at the top the lines below add nothing to the last line alone." :
         d > 0 ? "The simulated top lies " + d.toFixed(2) + " µm higher than one line alone would reach." : "The simulated top lies " + (-d).toFixed(2) + " µm lower: the probe line misses the middle of the top lines.");
   }
   // the developed volume of the player against the volume the paper's stated side gives (raw.volume)
@@ -467,8 +471,9 @@
     const more = Math.round(100 * (kept / design - 1));
     return "Designed: " + nice(side) + " µm on a side, " + nice(design) + " µm³. Developed in the simulation: " + nice(kept) + " µm³, " +
       (more >= 0 ? more + " % more: the outer lines harden a little beyond the faces of the drawing." :
-        -more + " % less: the outer lines do not quite reach the faces of the drawing, and where neighbouring lines do not overlap, gaps stay between them.") +
-      " Each line hardens as it would alone: in the simulator separate lines do not add their doses. " +
+        -more + " % less: the outer lines do not quite reach the faces of the drawing, and where neighbouring lines do not join, gaps stay between them.") +
+      " Neighbouring lines written within a fraction of a second also add their net doses: the simulator's resist remembers them with a memory time of " +
+      nice(Sim.model({ objective: e.raw.sim.objective, resist: e.raw.sim.resist }).memoryTime * 1000) + " ms, a teaching value. " +
       "The paper did not measure this; it is the simulator's result. Try another hatching or power in the print lab and see how the volume changes.";
   }
   function boxText(p) {
@@ -594,7 +599,7 @@
       const viewNote = $("detail-view");
       if (p.subBox) p.setPhase("dose");
       if (viewNote) {
-        viewNote.textContent = p.subBox ? "Shown in the Dose view, because this model is too large to simulate in full. In both views only the framed box shows the computed surface; outside it every line is drawn as a tube with the cross-section it would have alone." :
+        viewNote.textContent = p.subBox ? "Shown in the Dose view, because this model is too large to simulate in full. In both views only the framed box shows the computed dose surface; outside it every line is drawn as a tube with the cross-section it would have alone." :
           "Shown in the Developed view: the whole model is simulated, and this is what stays on the glass after development.";
         viewNote.hidden = false;
       }

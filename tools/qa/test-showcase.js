@@ -100,8 +100,7 @@ for (const e of E) {
   eq(job.findings.filter(f => f.level === 'error').map(f => f.message), [], e.id + ': PrintSim.plan reports no error');
   ok(job.segments.length > 0 && job.counts.under === 0 && job.counts.over === 0, e.id + ': every line is inside the dose window', job.counts);
   ok(job.segments.length <= 20000, e.id + ': small enough to draw', job.segments.length);
-  // PrintSim 1.2 (net dose, memory "recover"): separate lines no longer add their doses, so a model
-  // stands only where its lines overlap and the lowest ones reach into the glass
+  // PrintSim 1.2 (net dose): the lowest lines of every model reach into the glass, so that it stands
   eq(job.findings.filter(f => /above the glass/.test(f.message)).map(f => f.message), [], e.id + ': the lowest lines reach into the glass');
   // "1.5 times the simulator's threshold", where a script says so, is what the simulator gives
   const lp = /^LaserPower ([\d.]+)\s+%.*1\.5 times the (simulator's )?threshold/m.exec(e.script), sp = /^ScanSpeed ([\d.]+)/m.exec(e.script);
@@ -130,7 +129,34 @@ for (const e of E) {
   ok(size('test-cube').width > 0.2 + 0.01, 'test-cube: lines wider than the 0.2 µm hatching, so the cube is solid', size('test-cube'));
   ok(size('twisted-waveguide').width > 0.3 + 0.01, 'twisted-waveguide: lines wider than the 0.3 µm between them', size('twisted-waveguide'));
   ok(Math.max(...JOBS.get('helical-waveguides').segments.map(g => g.width)) < 0.36 && /seven thin strands/.test(ch('helical-waveguides')), 'helical-waveguides: the card says that the lines stay separate strands, and they do', size('helical-waveguides'));
-  ok(size('hatching-blocks').width < 0.2 && /rows of separate lines/.test(E.find(e => e.id === 'hatching-blocks').simNote), 'hatching-blocks: the card says that the blocks are rows of separate lines, and they are', size('hatching-blocks'));
+  // PrintSim 1.2 with memory "fade" (the default, owner's decision of 2026-12-18): neighbouring lines written milliseconds apart add
+  // their net doses. What the cards say about joining is checked against the simulator's field, not only against line widths.
+  ok(Sim.model({ objective: '63x', resist: 'ip-dip' }).memory === 'fade', 'the simulator\'s default memory is "fade", as the cards assume');
+  const fieldOf = (id, box, cells) => { const f = Sim.field(JOBS.get(id), { box, cells }); f.addUntil(Infinity); return f; };
+  { // hatching-blocks: each line alone is narrower than the 0.2 µm hatching, yet the middle of both blocks is solid
+    const hb = E.find(e => e.id === 'hatching-blocks');
+    const lows = [-4.5, 4.5].map(cx => { const f = fieldOf('hatching-blocks', [[cx - 0.5, -0.5, 0.1], [cx + 0.5, 0.5, 1.9]], [21, 21, 37]); return Math.min(...f.data); });
+    ok(size('hatching-blocks').width < 0.2 && /each line of the simulator alone is narrower/.test(hb.simNote) && /both blocks harden solid/.test(hb.simNote) && lows.every(v => v >= 1),
+      'hatching-blocks: the card says that lines narrower than the hatching add up into solid blocks, and in the field they do', [size('hatching-blocks').width, lows]); }
+  { // helical-waveguides: the seven lines of a waveguide stay separate strands, between them the net dose is 0
+    const job = JOBS.get('helical-waveguides'), ev = [...new Set(job.segments.map(g => g.event))].slice(0, 7), z = 5;
+    const at = ev.map(k => { const g = job.segments.find(q => q.event === k && Math.min(q.a[2], q.b[2]) <= z && Math.max(q.a[2], q.b[2]) >= z); const u = (z - g.a[2]) / (g.b[2] - g.a[2]); return [g.a[0] + u * (g.b[0] - g.a[0]), g.a[1] + u * (g.b[1] - g.a[1])]; });
+    const [cx, cy] = at[0], f = fieldOf('helical-waveguides', [[cx - 0.7, cy - 0.7, z - 0.2], [cx + 0.7, cy + 0.7, z + 0.2]], [57, 57, 5]);
+    const mids = at.slice(1).map(p => f.sample((p[0] + cx) / 2, (p[1] + cy) / 2, z)).concat(at.slice(1).map((p, i) => { const q = at[1 + (i + 1) % 6]; return f.sample((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, z); }));
+    ok(f.sample(cx, cy, z) >= 1 && Math.max(...mids) < 1 && /seven thin strands/.test(ch('helical-waveguides')) && /net dose of each ends before it reaches its neighbours/.test(ch('helical-waveguides')),
+      'helical-waveguides: in the field the seven lines of a waveguide stay separate strands, as the card says', mids.map(v => +v.toFixed(3))); }
+  { // chiral-woodpile: with one pass per rod the layers, 1 µm apart, would not touch (the card says it was tried)
+    const cw = E.find(e => e.id === 'chiral-woodpile'), one = cw.script.replace('for $s = 0 to 1', 'for $s = 0 to 0');
+    const r1 = GWL.run(one, { machine: { referencePowerMw: 50 } }), j1 = Sim.plan(r1.events, { objective: cw.sim.objective, resist: cw.sim.resist });
+    const f1 = Sim.field(j1, { box: j1.fieldBox, maxCells: 2500000, maxSide: 600 }); f1.addUntil(Infinity);
+    const d1 = Sim.develop(f1);
+    ok(one !== cw.script && /with one pass the layers, 1 µm apart, would not touch \(tried in the simulator\)/.test(ch('chiral-woodpile')) && d1.stats.washedParts > 0,
+      'chiral-woodpile: with one pass per rod the upper layers wash away, as the card says', d1.stats); }
+  // no card or note still says that the simulator's lines join only where they overlap
+  for (const e of E) {
+    const words = [e.simNote || '', e.what, ch(e.id), e.script].join(' ');
+    ok(!/join only where they overlap|do not add their doses|forgets each/.test(words), e.id + ': no text says that the simulator\'s separate lines never add up', words.match(/[^.;]*(join only where they overlap|do not add their doses|forgets each)[^.;]*/));
+  }
   const nd = JOBS.get('nickel-dot'), top = Math.max(...nd.segments.map(g => Math.max(g.a[2], g.b[2]) + g.height / 2));
   ok(nd.segments[0].height > 0.5 && nd.segments[0].height < 0.6 && top < 0.6, 'nickel-dot: a line a little less than 0.6 µm high, the top a little below 0.6 µm', [nd.segments[0].height, top]);
 }
@@ -266,9 +292,22 @@ const expectIds = (group, kind, q) => E.filter(e => {
       const d = await page.evaluate(async () => {
         const P = window.DLW_SHOWCASE_PAGE.player(), det = document.getElementById('detail');
         const opened = P.mode, openPlaying = P.playing, viewNote = det.querySelector('#detail-view') ? { hidden: det.querySelector('#detail-view').hidden, text: det.querySelector('#detail-view').textContent } : null;
+        // decision F7: what the Dose view of a model with a framed box draws. The computed dose surface must lie inside the box,
+        // the tubes must be drawn (outside it), and the shader must hide the tubes inside it.
+        let drawn = null;
+        if (P.subBox && P.mode === 'dose') {
+          await P.setPhase('dose');
+          await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+          const b = P.field.box, c = P.field.cell, g = P.iso ? P.iso.object.geometry : null, a = g && g.attributes.position;
+          const n = g ? Math.min(g.drawRange.count, a ? a.count : 0) : 0, lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+          for (let i = 0; i < n; i++) { const v = [a.getX(i), a.getY(i), a.getZ(i)]; for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], v[k]); hi[k] = Math.max(hi[k], v[k]); } }
+          const segs = P.job.segments, outside = segs.filter(s => [s.a, s.b].some(q => q[0] < b[0][0] || q[0] > b[1][0] || q[1] < b[0][1] || q[1] > b[1][1])).length;
+          drawn = { mode: P.mode, iso: !!P.iso && P.iso.object.visible, vertices: n, inBox: n > 0 && [0, 1].every(k => lo[k] >= b[0][k] - 1.01 * c[k] && hi[k] <= b[1][k] + 1.01 * c[k]),
+            boxOn: P.paths.uniforms.uBoxOn.value, tubes: P.paths.object.visible, frame: !!P.frame && P.frame.visible, outside: outside, of: segs.length, lo, hi, box: b };
+        }
         await P.setPhase('developed');
         return {
-          opened: opened, openPlaying: openPlaying, viewNote: viewNote,
+          opened: opened, openPlaying: openPlaying, viewNote: viewNote, drawn: drawn,
           title: det.querySelector('#detail-h').textContent,
           rows: Array.from(det.querySelectorAll('table.stated tbody tr')).map(tr => ({ paper: tr.dataset.paper, s: +tr.dataset.structure, d: +tr.dataset.dim,
             what: tr.querySelector('th').firstChild.textContent, value: tr.querySelector('.show-value').textContent, quote: tr.querySelector('q').textContent, narrowed: !!tr.querySelector('.show-nmark') })),
@@ -317,8 +356,10 @@ const expectIds = (group, kind, q) => E.filter(e => {
       ok(d.mode === 'developed' && !d.openPlaying && (d.opened === 'dose' || !d.playing) && d.objective === e.sim.objective && d.resist === e.sim.resist, e.id + ': the player shows the finished print with the presets of the entry', [d.opened, d.mode, d.openPlaying, d.playing]);
       // owner's decision F7: a model whose development is simulated only in a framed box opens in the Dose view, and says why
       ok(d.opened === (d.subBox ? 'dose' : 'developed') && d.viewNote && !d.viewNote.hidden &&
-        (d.subBox ? /Shown in the Dose view, because this model is too large/.test(d.viewNote.text) && /In both views only the framed box shows the computed surface/.test(d.viewNote.text) && !/Developed view covers only/.test(d.viewNote.text) : /Shown in the Developed view: the whole model is simulated/.test(d.viewNote.text)),
+        (d.subBox ? /Shown in the Dose view, because this model is too large/.test(d.viewNote.text) && /In both views only the framed box shows the computed dose surface/.test(d.viewNote.text) && !/Developed view covers only/.test(d.viewNote.text) : /Shown in the Developed view: the whole model is simulated/.test(d.viewNote.text)),
         e.id + ': opens in the ' + (d.subBox ? 'Dose' : 'Developed') + ' view and says so', [d.opened, d.subBox, d.viewNote]);
+      if (d.subBox) ok(d.drawn && d.drawn.mode === 'dose' && d.drawn.iso && d.drawn.vertices > 0 && d.drawn.inBox && d.drawn.boxOn === 2 && d.drawn.tubes && d.drawn.frame && d.drawn.outside > 0,
+        e.id + ': in the Dose view the computed dose surface is drawn only inside the framed box, and outside it the lines are drawn as tubes', d.drawn);
       if (!d.subBox && !WHOLE.has(e.id)) ok(false, e.id + ': developed in full in the page, but the fine grid in node could not resolve it; adapt the test');
       ok(d.canvasLabel.length > 20 && d.canvasWords === e.alt && d.tab === 0, e.id + ': the 3D picture has a name, the model in words as its description, and is a keyboard stop', [d.canvasLabel.slice(0, 60), d.canvasWords.slice(0, 40)]);
       ok(/teaching simulation/i.test(d.caption), e.id + ': the player says that it is a simulation');
