@@ -27,7 +27,7 @@
   <h2>How it works</h2>
   <p>
     Inside the focus the light is strongest at the centre and falls off towards the edges: a
-    <b>Gaussian-shaped profile</b>. But the photoresist behaves like a threshold detector:
+    <b>bell-shaped profile</b>. But the photoresist behaves like a threshold detector:
     wherever the dose of absorbed light exceeds a certain <b>threshold</b>, the molecules
     <b>polymerize</b> and the resist turns solid; everywhere else it stays liquid and is washed
     away in development.
@@ -45,8 +45,8 @@
   </p>
   <p>
     A narrow line is not yet <b>resolution</b>. How close two lines can be written without
-    merging is still set by diffraction: the resist remembers light below the threshold, so
-    the doses of neighbouring lines add up
+    merging is a different question: it depends on how much light each line puts beside it,
+    which diffraction sets, and on what the resist does with light below the threshold
     (<a href="../10-proximity-dose/index.html">module 10</a>,
     <a href="../13-resolution/index.html">module 13</a>).
   </p>
@@ -89,12 +89,13 @@
 // Module 4 as a real print job: one line, written at the laser power of the slider. The 3D picture
 // is the print player (assets/lab/PLAYER.md), the chart is the dose across that line
 // (assets/PLOT.md). Every number comes from the simulator at run time (PrintSim, assets/lab/MODEL.md):
-// the threshold, the damage limit, the dose, the width and the height of the line. They are the
-// values of a teaching model, not of a real print; the writing-window readout and the text say so.
+// the threshold, the damage limit, the dose, the width and the height of the line, and the profile
+// of the focus (the diffracted focus, MODEL.md, section 2.1). They are the values of a teaching
+// model, not of a real print; the writing-window readout and the text say so.
 (function () {
   const OBJECTIVE = "63x", RESIST = "ip-dip", SPEED = 10000;      // µm/s: the reference speed of the resist preset
   // The focus runs 0.05 µm above the glass: lower than half the height of the thinnest line of this page
-  // (82 nm at 36 %), so every line that hardens stands on the glass and survives the developer.
+  // (half of 159 nm at 36 %), so every line that hardens stands on the glass and survives the developer.
   const Z = 0.05;
   const box = document.getElementById("stage");
   const slider = document.getElementById("power");
@@ -130,12 +131,16 @@
   document.getElementById("page-speed").textContent = SPEED / 1000 + "\u00a0mm/s";   // the speed of this page, against the measured threshold's 100 µm/s
   document.getElementById("ref-mw").textContent = (Math.round(model.referencePowerMw * 10) / 10) + "\u00a0mW";   // what 100 % means in this model
   const win = model.window(SPEED);                                 // threshold and damage limit, in percent
-  const w0 = model.optics.w0 * 1000;                               // nm: 1/e² radius of the intensity across the beam
-  const focus = model.optics.w0 * Math.sqrt(2 * Math.LN2);         // µm: the width of the focus at half its peak intensity
+  const optics = model.optics;
+  const focus = optics.fwhm.intensity.lateral;                     // µm: the width of the focus at half its peak intensity
   const damageDose = model.lineRatio(win.damage, SPEED);           // the dose in the middle of a line at the damage limit
   const top = model.lineRatio(100, SPEED);
 
-  const profile = (ratio) => (x) => ratio * Math.exp(-4 * x * x / (w0 * w0));   // the dose across the line, at its height
+  // the dose of the line across it, at its height, over the dose it needs: the line profile of the
+  // diffracted focus (optics.lineDoseAt). The width marked is the simulator's line: where the net
+  // dose reaches what is needed (MODEL.md, section 5.3); each of its edges lies within 1 nm of where
+  // this curve crosses the threshold (the width within 2 nm), less than a pixel of the chart.
+  const profile = (ratio) => (x) => optics.lineDoseAt(ratio, x / 1000, 0);
   const plot = Plot.create("#chart", {
     x: { label: "Distance from the centre of the line", short: "Distance", unit: "nm", min: -450, max: 450 },
     y: { label: "Dose, in units of the threshold dose", short: "Dose ÷ threshold", min: 0, max: Math.ceil(top * 1.03 * 2) / 2 },
@@ -147,11 +152,12 @@
       .hline(damageDose, { name: "damage", label: "damage limit of the model", short: "damage limit" })
       .span(0, 0, 0.5, { name: "width" });
 
-  let player = null, wanted = "", timer = 0, loads = 0;
+  let player = null, wanted = "", timer = 0, loads = 0, shownRatio = 0;
   function show(event) {
     const power = Number(slider.value), text = script(power), job = plan(text), line = job.segments[0];
     const hard = line.state !== "under" && line.width > 0, width = hard ? line.width * 1000 : 0, animate = !!event;
     out.power.textContent = power + "\u00a0% \u00b7 " + (Math.round(power * model.referencePowerMw) / 100) + "\u00a0mW";
+    shownRatio = line.ratio;
     plot.set("dose", profile(line.ratio), { animate })
         .set("hardened", [-width / 2, width / 2], { animate, hidden: !hard })
         .set("width", [-width / 2, width / 2, 0.5], { animate, hidden: !hard, label: nm(width / 1000) });
@@ -173,7 +179,7 @@
     out.gwl.textContent = text;
     out.link.href = "../../lab/index.html#script=" + toBase64Url(text) + "&objective=" + OBJECTIVE + "&resist=" + RESIST;
     const words = "One line written at " + power + " percent laser power. " + out.note.textContent + " " + out.numbers.textContent + ".";
-    plot.describe("The two-photon dose across the written line, a Gaussian, in units of the threshold dose, with the threshold and the damage limit as dashed lines. " + words);
+    plot.describe("The two-photon dose across the written line, from the diffracted focus of the simulator, in units of the threshold dose, with the threshold and the damage limit as dashed lines. " + words);
     wanted = text;
     if (event) { clearTimeout(timer); timer = setTimeout(load, 170); }      // the 3D picture follows when the slider rests
   }
@@ -186,7 +192,7 @@
 
   const made = PrintLab.player(box, {
     script: wanted, objective: OBJECTIVE, resist: RESIST, height: 360, controls: ["play", "time", "views"],
-    caption: "One line, 6 µm long, written on the glass: the focus runs 0.05 µm above it, so the lowest part of the line lies in the glass; the numbers below give how much of it stands above the glass. Writing: the line with the cross-section its dose gives it. Dose: the surface on which the dose reaches the threshold. Developed: what stays on the glass.",
+    caption: "One line, 6 µm long, written on the glass: the focus runs 0.05 µm above it, so the lowest part of the line lies in the glass; the numbers below give how much of it stands above the glass. Writing: the line with the cross-section its dose gives it. Dose: the surface inside which the resist hardens. Developed: what stays on the glass.",
   });
   if (box.lastElementChild.classList.contains("pl")) box.prepend(box.lastElementChild);   // the picture first, then the slider and the chart
   made.then(function (p) {
@@ -196,7 +202,7 @@
     p.on("ready", ready); ready();
     load();                                                         // the slider may have moved while the player was made
   }, function () { /* the player could not start: the chart and the numbers still teach */ });
-  window.DLWModule = { get player() { return player; }, get script() { return wanted; }, plot: plot };
+  window.DLWModule = { get player() { return player; }, get script() { return wanted; }, plot: plot, doseAt: (nmFromCentre) => profile(shownRatio)(nmFromCentre) };
 })();
 </script>
 </body>

@@ -178,10 +178,15 @@ async function module02(browser) {
     const preset = window.PrintSim.objectives["63x"], objective = { name: "test", na: na, immersion: preset.immersion, n: preset.n, field: preset.field, workingDistance: preset.workingDistance };
     const m = window.PrintSim.model({ objective: objective, resist: D.resist }), ref = window.PrintSim.optics({ na: preset.na, n: window.PrintSim.resists[D.resist].n });
     const ratio = m.dotRatio(power, D.ms), voxel = ratio >= 1 ? m.optics.voxel(ratio) : null;
-    // the two-photon absorption of the whole film, Simpson's rule (the page uses the trapezoid rule with other steps)
-    const sum = (o) => { const n = 2000, h = D.film / n; let s = 0; for (let i = 0; i <= n; i++) s += (i === 0 || i === n ? 1 : i % 2 ? 4 : 2) / (o.w0 * o.w0 * o.spread(-D.focusHeight + i * h)); return s * h / 3; };
-    const inside = (o, a) => { const n = 400, h = 2 * a / n; let s = 0; for (let i = 0; i <= n; i++) s += (i === 0 || i === n ? 1 : i % 2 ? 4 : 2) / (o.w0 * o.w0 * o.spread(-a + i * h)); return s * h / 3; };
-    return { ratio, voxel, threshold: m.dotWindow(D.ms).threshold, damage: m.dotWindow(D.ms).damage, axis: 1 / m.optics.spread(D.axis), w0: m.optics.w0, zR: m.optics.zR, n: preset.n, film: sum(m.optics) / sum(ref), nearFocus: inside(m.optics, m.optics.zR) / sum(m.optics) };
+    // PrintSim 1.2: the diffracted focus. The two-photon absorption of a plane is ∫ I² dA ∝ ∫ P dA / aEff² (P = pointProfile, the
+    // squared intensity over its peak; aEff the effective area of the focus), here by the midpoint rule in r out to the end of the
+    // simulator's table, and summed over the film with Simpson's rule (the page uses Simpson in r, the trapezoid rule in z, other steps)
+    const plane = (o, z) => { const R = o.tableExtent.r, n = 300, h = R / n; let s = 0; for (let i = 0; i < n; i++) { const r = (i + 0.5) * h; s += o.pointProfile(r, z) * r; } return 2 * Math.PI * s * h / (o.aEff * o.aEff); };
+    const simpson = (o, a, b, n) => { const h = (b - a) / n; let s = 0; for (let i = 0; i <= n; i++) s += (i === 0 || i === n ? 1 : i % 2 ? 4 : 2) * plane(o, a + i * h); return s * h / 3; };
+    const sum = (o) => simpson(o, -D.focusHeight, D.film - D.focusHeight, 500);
+    const half = m.optics.fwhm.intensity.axial / 2;                 // half the length of the focus of the light (the intensity at half its peak)
+    return { ratio, voxel, threshold: m.dotWindow(D.ms).threshold, damage: m.dotWindow(D.ms).damage, axis: Math.sqrt(m.optics.pointProfile(0, D.axis)), focus: m.optics.fwhm.intensity.lateral,
+      half, n: preset.n, film: sum(m.optics) / sum(ref), nearFocus: simpson(m.optics, -half, half, 200) / sum(m.optics) };
   }, [power, na, D]);
   const read = () => page.evaluate(() => { const d = document.getElementById("numbers").dataset, o = {}; Object.keys(d).forEach((k) => { o[k] = Number(d[k]); }); return o; });
 
@@ -217,7 +222,7 @@ async function module02(browser) {
   for (const na of [1.4, 1.0]) {
     await slide(page, "power", 50); await slide(page, "na", na);
     const m = await model(50, na), local = await text(page, "local"), d = await read();
-    check("m02 NA " + na + ": the local intensity on the axis, " + D.axis + " µm from the focus, is 1 / w(z)² of the model's beam, its square for two photons",
+    check("m02 NA " + na + ": the local intensity on the axis, " + D.axis + " µm from the focus, is that of the model's diffracted focus, its square for two photons",
       num(local, /^On the axis, ([0-9.]+) µm from the focus/) === D.axis && near(num(local, /intensity is ([0-9.]+) %/), 100 * m.axis, m.axis < 0.1 ? 0.051 : 0.51) && near(num(local, /its square ([0-9.]+) %/), 100 * m.axis * m.axis, m.axis * m.axis < 0.1 ? 0.051 : 0.51)
       && near(d.localOne, m.axis, 1e-9) && m.axis < 1 && /the one-photon absorption there is the same as in the focal plane/.test(local), [local, m.axis]);
   }
@@ -241,16 +246,16 @@ async function module02(browser) {
     await slide(page, "power", 50);
     await slide(page, "na", na);
     const m = await model(50, na), d = await read(), numbers = await text(page, "numbers"), state = await text(page, "voxel-state");
-    check("m02 NA " + na + ": the cone is asin(NA / n) and the focus is as wide as the model's beam",
-      near(d.half, deg(na / m.n), 1e-6) && num(numbers, /cone ±(\d+)°/) === Math.round(deg(na / m.n)) && near(d.focus, m.w0 * Math.sqrt(2 * Math.LN2), 1e-9) && near(num(numbers, /focus (\d+) nm/), m.w0 * Math.sqrt(2 * Math.LN2) * 1000, 0.5) && near(num(await text(page, "na-val"), /^([0-9.]+)/), na, 1e-9), numbers);
+    check("m02 NA " + na + ": the cone is asin(NA / n) and the focus is as wide as the model's diffracted focus at half its peak intensity",
+      near(d.half, deg(na / m.n), 1e-6) && num(numbers, /cone ±(\d+)°/) === Math.round(deg(na / m.n)) && near(d.focus, m.focus, 1e-9) && near(num(numbers, /focus (\d+) nm/), m.focus * 1000, 0.5) && near(num(await text(page, "na-val"), /^([0-9.]+)/), na, 1e-9), numbers);
     check("m02 NA " + na + ": dose and threshold follow PrintSim; a wider focus needs more power", near(d.ratio, m.ratio, 1e-9) && near(d.threshold, m.threshold, 1e-9) && /One voxel hardens/.test(state) === (m.ratio >= 1), [state, m.ratio, m.threshold]);
     check("m02 NA " + na + ": the number of two-photon dots is the absorption of the whole film", Math.abs(d.two - D.dots * 0.25 * m.film) <= 1.5 && d.one === Math.round(D.dots * 0.5), [d.two, D.dots * 0.25 * m.film]);
     // where the dots are: one photon evenly over the film, two photons near the focal plane, as the integral says
     // (at full power, where the most dots are shown; the tolerance is 3.5 standard deviations of such a random sample)
     await slide(page, "power", 100);
     const z = await page.evaluate(() => window.DLWModule.heights());
-    const within = (list) => list.filter((h) => Math.abs(h - D.focusHeight) <= m.zR).length / list.length;
-    const one = within(z.one), two = within(z.two), evenly = Math.min(1, 2 * m.zR / D.film);
+    const within = (list) => list.filter((h) => Math.abs(h - D.focusHeight) <= m.half).length / list.length;
+    const one = within(z.one), two = within(z.two), evenly = Math.min(1, 2 * m.half / D.film);
     const chance = (p, n) => 3.5 * Math.sqrt(p * (1 - p) / n) + 0.005;
     check("m02 NA " + na + ": the one-photon dots are spread evenly over the film, the two-photon dots crowd around the focal plane",
       z.one.length === D.dots && z.two.length > 100 && near(one, evenly, chance(evenly, z.one.length)) && near(two, m.nearFocus, chance(m.nearFocus, z.two.length)) && z.one.every((h) => h >= 0 && h <= D.film) && z.two.every((h) => h >= 0 && h <= D.film) && two > one + 0.08, [one, evenly, two, m.nearFocus]);

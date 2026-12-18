@@ -242,7 +242,15 @@ async function module03(browser) {
       check(label + ": width and length are the simulator's voxel, taller than wide", near(w, sim.size.width * 1000, 0.51) && near(l, sim.size.length * 1000, 0.51) && l > w, [shown.sizes, sim.size]);
       check(label + ": the aspect ratio shown is length / width", near(num(shown.sizes, /([0-9.]+) times longer/), sim.size.length / sim.size.width, 0.051), shown.sizes);
       check(label + ": beside it, the Gaussian formulas of the chart", near(num(shown.sizes, /formulas of the chart give (\d+) ×/), width * 1000, 0.51) && near(num(shown.sizes, /formulas of the chart give \d+ × (\d+) nm/), length * 1000, 0.51) && near(length, sim.gaussLength, 1e-6), [shown.sizes, width, length]);
-      const markers = await page.evaluate(() => { const p = window.DLWModule.plot; return [p.get ? null : null]; });
+      // the markers of the chart sit on its curves (the formulas), and their labels say so
+      const read = () => page.evaluate(() => window.DLWModule.plot._layout().labels.filter((L) => /^dot-/.test(L.name)).map((L) => [L.name, L.text]));
+      const back = await page.evaluate(() => { const y = window.scrollY; document.getElementById("chart").scrollIntoView({ block: "center" }); window.DLWModule.plot.redraw(); return y; });
+      await page.waitForFunction((want) => { const L = window.DLWModule.plot._layout().labels; return want.every((w) => L.some((x) => x.text.replace(/\u00a0/g, " ") === w + " nm")); },
+        [Math.round(width * 1000), Math.round(length * 1000)], { timeout: 3000 }).catch(() => null);      // the chart draws its labels with its next picture
+      const marks = await read();
+      await page.evaluate((y) => window.scrollTo(0, y), back);
+      const mark = (name) => { const m = marks.find((x) => x[0] === name); return m ? num(plain(m[1]), /(\d+) nm/) : NaN; };
+      check(label + ": the chart's markers carry the formula sizes", mark("dot-width") === Math.round(width * 1000) && mark("dot-length") === Math.round(length * 1000), [marks, width, length]);
       // the focus height the page chose, and the part of the voxel above the glass (Astra 6, finding 10): from the job of the page's script
       const job = await page.evaluate(([objective, resist]) => { const d = window.PrintSim.plan(window.GWL.run(window.DLWModule.script).events, { objective, resist }).dots[0]; return { z: d.at[2], length: d.length }; }, [OBJECTIVE, RESIST]);
       const above = Math.min(job.length, Math.max(0, job.z + job.length / 2));
@@ -257,7 +265,8 @@ async function module03(browser) {
       check(label + ": below the threshold there is no voxel", /no voxel/.test(shown.sizes) && /^Below the threshold/.test(shown.state) && power < sim.win.threshold, shown);
     }
     // dose = P² t alone: the short-exposure limit of the model, from the numbers of the resist preset
-    const tauRef = Math.sqrt(Math.PI) / 2 * sim.w0 / sim.speed, simple = power * power * (us * 1e-6) / ((sim.threshold * sim.threshold - sim.floor * sim.floor) * tauRef);
+    // (tauRef: the effective exposure time of the reference line, lEff / v_ref of the diffracted focus, MODEL.md, section 5.1)
+    const tauRef = sim.tauRef, simple = power * power * (us * 1e-6) / ((sim.threshold * sim.threshold - sim.floor * sim.floor) * tauRef);
     check(label + ": 'P² · t alone' is the short-exposure limit of the model, and never below the model", near(num(shown.rule, /alone: ([0-9.]+) ×/), simple, 0.0051) && simple >= sim.ratio - 1e-9, [shown.rule, simple, sim.ratio]);
   }
   // where the rule stops: the readout gives the gap to the model and says what sets it
@@ -270,20 +279,38 @@ async function module03(browser) {
     check("m03: it names the floor power of the preset as the cause, and as a chosen value", num(rule, /floor power of the model, ([0-9.]+) %/) === sim.floor && /chosen for the model, not measured/.test(rule), rule);
     const prose = plain(await page.evaluate(() => document.querySelector("main").textContent)).replace(/\s+/g, " ");
     check("m03: the text says that the gap belongs to the model and is not measured", /floor power, and not by a measurement/.test(prose) && /Yang et al\. 2019/.test(prose), "");
+    // F1 (PrintSim 1.2, the net dose): the departure from P² t is the recovery of the resist during the exposure, and below the floor power nothing hardens
+    const floorUs = await page.evaluate(([objective, resist]) => { const m = window.PrintSim.model({ objective, resist }); return { below: m.dotRatio(m.floorPercent - 0.5, 1e6), win: m.dotWindow(1e6).threshold, floor: m.floorPercent }; }, [OBJECTIVE, RESIST]);
+    check("m03: the text explains the departure by the recovery of the resist (the net dose), with nothing hardening below the floor power, as PrintSim does",
+      /the resist recovers while it is exposed/.test(prose) && /below one power, the floor power, the light never gets ahead of the recovery and nothing hardens/.test(prose) && floorUs.below < 1 && near(floorUs.win, floorUs.floor, 0.01), floorUs);
     // the damage rule and the sizes the text gives, against every setting of the sliders
     const all = await page.evaluate(([objective, resist]) => {
-      const S = window.PrintSim, m = S.model({ objective, resist }), damage = S.resists[resist].damagePercent, out = { damage, minA: 9, maxA: 0, maxW: 0, maxL: 0, inRange: 0 };
+      const S = window.PrintSim, m = S.model({ objective, resist }), damage = S.resists[resist].damagePercent, out = { damage, minA: 9, maxA: 0, minG: 9, maxG: 0, maxW: 0, maxL: 0, inRange: 0 };
       for (let p = 0; p <= damage; p++) for (let step = 0; step <= 27; step++) {
         const us = Number((2 * Math.pow(10, step / 10)).toPrecision(2)), ratio = m.dotRatio(p, us / 1000), v = ratio >= 1 ? m.optics.voxel(ratio) : null;
         if (!v || !(v.width > 0)) continue;
-        const a = v.length / v.width; out.minA = Math.min(out.minA, a); out.maxA = Math.max(out.maxA, a); out.maxW = Math.max(out.maxW, v.width); out.maxL = Math.max(out.maxL, v.length);
-        if (ratio >= 1.2 && ratio <= 5 && (v.width < 0.095 || v.width > 0.305 || v.length < 0.25 || v.length > 0.93)) out.inRange++;
+        const a = v.length / v.width, f = m.optics.gauss.voxel(ratio);
+        out.minA = Math.min(out.minA, a); out.maxA = Math.max(out.maxA, a); out.maxW = Math.max(out.maxW, v.width); out.maxL = Math.max(out.maxL, v.length);
+        out.minG = Math.min(out.minG, f.length / f.width); out.maxG = Math.max(out.maxG, f.length / f.width);
+        if (ratio >= 1.2 && ratio <= 5 && (v.width < 0.095 || v.width > 0.305 || v.length < 0.27 || v.length > 0.83)) out.inRange++;
       }
+      // the Gaussian formulas against the diffracted focus: dose ratios 1.1 to 2 in steps of 0.005, and at 5
+      let dw = 0, dl = 0;
+      for (let r = 1.1; r <= 2 + 1e-9; r += 0.005) { const v = m.optics.voxel(r), f = m.optics.gauss.voxel(r); dw = Math.max(dw, Math.abs(f.width / v.width - 1)); dl = Math.max(dl, 1 - f.length / v.length); }
+      out.nearWidth = dw; out.nearLength = dl; out.farLength = m.optics.gauss.voxel(5).length / m.optics.voxel(5).length - 1;
       return out;
     }, [OBJECTIVE, RESIST]);
     check("m03: the largest undamaged voxel named in the text is the model's", plain(await text(page, "largest")) === all.maxW.toFixed(1) + " × " + all.maxL.toFixed(1) + " µm", [await text(page, "largest"), all]);
-    check("m03: 'about 2.5 to 4 times longer than wide' covers every undamaged voxel of the sliders", all.minA > 2.4 && all.maxA < 4.05 && /about 2\.5 to 4 times longer than wide/.test(prose), all);
-    check("m03: '100 to 300 nm across, 300 to 900 nm long' holds from just above the threshold to five times the threshold dose", all.inRange === 0 && /just above the threshold to about five times the threshold/.test(prose), all);
+    check("m03: the aspect ratios named in the text are those of the formulas and of the diffracted focus over every undamaged voxel of the sliders",
+      plain(await text(page, "gauss-aspect")) === all.minG.toFixed(1) + " to " + all.maxG.toFixed(1) && all.maxG / all.minG > 1.3
+      && plain(await text(page, "aspect")) === (all.minA.toFixed(1) === all.maxA.toFixed(1) ? all.minA.toFixed(1) : all.minA.toFixed(1) + " to " + all.maxA.toFixed(1)) && all.maxA - all.minA < 0.1
+      && /stays about [0-9.]+( to [0-9.]+)? times longer than wide at every dose/.test(prose), all);
+    check("m03: '100 to 300 nm across, 300 to 800 nm long' holds from just above the threshold to five times the threshold dose", all.inRange === 0 && /100 to 300 nm across but 300 to 800 nm long/.test(prose) && /just above the threshold to about five times the threshold/.test(prose), all);
+    // F2 (PrintSim 1.2): the page says that the simulator computes the diffracted focus, and how far the Gaussian formulas lie from it
+    check("m03: the text says that the picture uses the diffracted focus, and gives how far the Gaussian formulas differ, as PrintSim computes it",
+      /does not use the Gaussian beam: it computes the focus that diffraction gives/.test(prose) && plain(await text(page, "near-from")) === "1.1" && plain(await text(page, "near-to")) === "2"
+      && num(await text(page, "near-width"), /^(\d+) %/) === Math.ceil(100 * all.nearWidth) && num(await text(page, "near-length"), /^(\d+) %/) === Math.round(100 * all.nearLength)
+      && num(await text(page, "far-length"), /^(\d+) %/) === Math.round(100 * all.farLength) && all.nearLength > 0.05 && all.farLength > 0.05, all);
     await slide(page, "power", 100); await slide(page, "exposure", 0);
     const state = await text(page, "voxel-state");
     check("m03: above the damage limit the words give the rule as it is: a limit on power at any exposure time, a teaching rule", num(state, /above ([0-9.]+) % power/) === all.damage && /whatever the exposure time/.test(state) && /teaching rule/.test(state), state);
@@ -345,7 +372,9 @@ async function module04(browser) {
   const SPEED = num((await labJob(page)).script, /ScanSpeed ([0-9.]+)/), Z = num((await labJob(page)).script, /^3 0 ([0-9.]+)$/m);
   const simOf = (power) => page.evaluate(([objective, resist, power, speed]) => {
     const S = window.PrintSim, m = S.model({ objective, resist });
-    return { ratio: m.lineRatio(power, speed), size: m.lineSize(power, speed), next: m.lineSize(power + 1, speed), win: m.window(speed), mw: power / 100 * S.machine.referencePowerMw, w0: m.optics.w0 };
+    const ratio = m.lineRatio(power, speed), dose = ratio > 1 ? m.optics.lineSize(ratio) : null;     // dose: where the dose of the pass (the chart's curve) crosses the threshold
+    return { ratio, size: m.lineSize(power, speed), dose, next: m.lineSize(power + 1, speed), win: m.window(speed), mw: power / 100 * S.machine.referencePowerMw, focus: m.optics.fwhm.intensity.lateral,
+      curve: [0, 0.05, 0.1, 0.2].map((y) => m.optics.lineDoseAt(ratio, y, 0)) };
   }, [OBJECTIVE, RESIST, power, SPEED]);
   for (const power of [45, 20, 35, 36, 60, 85, 86, 100, 1]) {
     await slide(page, "power", power);
@@ -356,13 +385,17 @@ async function module04(browser) {
     check(label + ": the writing window shown is PrintSim's at this speed", near(num(shown.window, /: ([0-9.]+) % to/), sim.win.threshold, 0.051) && near(num(shown.window, /to ([0-9.]+) %/), sim.win.damage, 0.051) && near(num(shown.window, /at ([0-9.]+) mm\/s/), SPEED / 1000), shown.window);
     const hard = power > sim.win.threshold && sim.size;
     if (hard) {
-      const width = sim.w0 * Math.sqrt(Math.log(sim.ratio));                           // the formula of the text, computed here
-      check(label + ": the line is as wide as w0 sqrt(ln ratio) and as tall as PrintSim says", near(num(shown.numbers, /line (\d+) nm wide/), width * 1000, 0.51) && near(num(shown.numbers, /(\d+) nm tall/), sim.size.height * 1000, 0.51) && sim.size.height > sim.size.width, [shown.numbers, width, sim.size]);
-      const focus = sim.w0 * Math.sqrt(2 * Math.LN2), over = power > sim.win.damage;
+      const width = sim.size.width;                                                     // the simulator's line (the net-dose contour of PrintSim 1.2)
+      check(label + ": the line is as wide and as tall as PrintSim says", near(num(shown.numbers, /line (\d+) nm wide/), width * 1000, 0.51) && near(num(shown.numbers, /(\d+) nm tall/), sim.size.height * 1000, 0.51) && sim.size.height > sim.size.width, [shown.numbers, sim.size]);
+      // the chart: the dose across the line is PrintSim's line profile, and the band marked lies where it crosses the threshold (within 2 nm)
+      const drawn = await page.evaluate((edge) => [0, 50, 100, 200, edge].map((x) => window.DLWModule.doseAt(x)), sim.size.width * 500);
+      check(label + ": the chart's curve is PrintSim's dose across the line, and the width marked lies where it crosses the threshold (within 2 nm)",
+        [0, 1, 2, 3].every((i) => near(drawn[i], sim.curve[i], 1e-9)) && near(drawn[0], sim.ratio, 1e-6) && sim.dose && Math.abs(sim.dose.width - sim.size.width) < 0.002 && Math.abs(drawn[4] - 1) < 0.03, [drawn, sim.curve, sim.dose, sim.size]);
+      const focus = sim.focus, over = power > sim.win.damage;
       check(label + ": the height of the line in free resist and the part above the glass, from the focus height of the script (finding 10)",
         Z > 0 && near(num(shown.numbers, /(\d+) nm tall in free resist/), sim.size.height * 1000, 0.51) && near(num(shown.numbers, /(\d+) nm of it above the glass/), Math.min(sim.size.height, Z + sim.size.height / 2) * 1000, 0.51), [shown.numbers, Z, sim.size.height]);
       if (over) check(label + ": above the damage limit the words say so, as the model's limit, not as a fact about a real resist", /^Above the damage limit of the model/.test(shown.note) && /depends on the resist, the machine and the speed/.test(shown.note) && !/micro-explosions damage the resist/.test(shown.note), shown.note);
-      else check(label + ": the share of the focus width is width / (w0 sqrt(2 ln 2))", /^Inside the writing window/.test(shown.note) && near(num(shown.note, /line is (\d+) %/), 100 * width / focus, 0.51) && near(num(shown.note, /focus is (\d+) nm/), focus * 1000, 0.51), [shown.note, width, focus]);
+      else check(label + ": the share of the focus width is width / the width of the diffracted focus at half its peak intensity", /^Inside the writing window/.test(shown.note) && near(num(shown.note, /line is (\d+) %/), 100 * width / focus, 0.51) && near(num(shown.note, /focus is (\d+) nm/), focus * 1000, 0.51), [shown.note, width, focus]);
       if (power === 45) check(label + ": at the start setting the line is narrower than the focus", width < focus && num(shown.note, /line is (\d+) %/) < 100, shown.note);
       if (power < 100) check(label + ": one percent more power widens the line by what PrintSim says", near(num(shown.numbers, /more power: (\d+) nm wider/), (sim.next.width - sim.size.width) * 1000, 0.51), [shown.numbers, sim.next.width - sim.size.width]);
     } else check(label + ": below the threshold nothing is written", /^Below the threshold/.test(shown.note) && /no line/.test(shown.numbers), shown);

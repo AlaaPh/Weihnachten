@@ -202,7 +202,7 @@
       : "After development nothing stands on the glass. ";
     // the causes, as the simulator has them: lines written milliseconds apart do not add up, so lines join only where they overlap
     if (st.washedParts > 0) text += st.washedParts + (st.washedParts === 1 ? " loose piece is" : " loose pieces are") + " washed away: with layers " + um(now.slice, 1) +
-      " apart and lines " + um(now.hatch, 2) + " apart " + (now.slice * 1000 > tall
+      " apart and lines " + um(now.hatch, 2) + " apart, " + (now.slice * 1000 > tall
         ? "the layers are further apart than one line is tall (" + tall + " nm), so no line of a layer touches a line of the layer below."
         : "some parts of the cone touch no line below them. Lines join only where they overlap (one line alone is " + size + "), and the outline of each layer lies inside the outline below it.");
     else if (st.keptVolume > DRAWN) text += "It is one solid piece, and larger than drawn: every line hardens a band of " + size + " around its path, so the outermost lines stick out beyond the drawn surface.";

@@ -18,7 +18,7 @@
 <header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a><a href="../../board.html">Task board</a></header>
 <main>
   <h1>Dose and the proximity effect</h1>
-  <p class="lead">Lines written close together expose each other: their doses add up, so a dense pattern hardens more strongly than an isolated line ever would.</p>
+  <p class="lead">Lines written close together expose each other: the light of every line reaches its neighbours. Whether those doses add up and harden more than you drew depends on how long the resist remembers them.</p>
 
   <div class="animation" id="job">
     <div class="controls" id="knobs">
@@ -30,11 +30,11 @@
     <p class="readout" id="readout">
       <span>Power² ÷ speed: <b id="r-pv">1.00</b> × the start value</span>
       <span>One line alone: <b id="r-ratio">–</b> × the dose it needs, <b id="r-width">–</b></span>
-      <span>Halfway between two lines, at the glass: <b id="r-mid">–</b> × the threshold dose</span>
+      <span>Halfway between two lines, at the glass: the light adds up to <b id="r-mid">–</b> × the dose one line needs; the resist keeps a net dose of <b id="r-net">–</b> (1 hardens)</span>
       <span id="r-result"></span>
     </p>
     <canvas id="chart" style="height:250px"></canvas>
-    <p class="fineprint" id="fineprint">The chart is a cut across the seven lines at the height of the glass surface, computed by the simulator of the print lab. At a high dose two lines can join above that cut while they are still apart on it; the sentence above then says so. The simulator adds doses, whenever and in whatever order they were written; the time effect of diffusing molecules is not in it. For a slow exposure it also lets the dose a line needs grow, so its number does not follow power² ÷ speed exactly.</p>
+    <p class="fineprint" id="fineprint">The chart is a cut across the seven lines at the height of the glass surface, computed by the simulator of the print lab. The curves are the light, as dose in units of the dose one line needs; the shaded bands are what hardens in the simulator, from the net dose its resist keeps. That resist forgets at a rate chosen for the model, and nothing in it diffuses. For a slow exposure it also lets the dose a line needs grow, so its number does not follow power² ÷ speed exactly.</p>
   </div>
 
   <h2>How it works</h2>
@@ -43,41 +43,56 @@
     because two photons are absorbed together, with the <b>square</b> of the laser power: at a
     constant writing speed, dose&nbsp;∝&nbsp;power²&nbsp;÷&nbsp;speed. Both sliders move it:
     write more slowly and every line carries more dose; raise the power and the dose climbs
-    twice as steeply. But the exposure of a line also spills sideways into the resist, beyond
+    twice as steeply. But the light of a line also spills sideways into the resist, beyond
     the part that actually hardens, so wherever lines are close their skirts overlap and their
     doses add.
   </p>
   <p>
-    That is the <b>proximity effect</b>. The middle of a pattern collects light from several
+    That is the root of the <b>proximity effect</b>. If the resist still remembers the dose of one
+    line when the next one arrives, the middle of a pattern collects light from several
     neighbouring lines at once, so it crosses the threshold earlier and hardens wider than the
-    single line you drew. There is a second, slower contribution, which depends on time. The
-    exposure leaves reactive molecules (radicals) behind and uses up dissolved oxygen, which
-    normally stops the reaction, and both spread by diffusion. Waller and von Freymann (2016)
+    single line you drew. How long it remembers depends on time and on what moves in the resist.
+    The exposure leaves reactive molecules (radicals) behind and uses up dissolved oxygen, a
+    quencher that normally stops the reaction, and both spread by diffusion. Waller and von Freymann (2016)
     measured how much a freshly written line widens the next one in the radical-initiated resists
     IP-L and IP-G. The widening rises to its largest value within a few milliseconds after the
     first line and then fades within several hundred milliseconds; it reaches over several
     micrometres, far beyond the focus. In the cation-initiated resist SU-8 50 they saw hardly any. How strong
     the effect is depends on the resist, so no single number fits every formulation. Heat is not
-    the cause: in normal writing the focus warms the resist by only a few kelvin. The simulator
-    behind this page has none of this: it only adds the doses of the lines, so the time between
-    two lines and their order change nothing in the picture. You cannot therefore set the dose line by
-    line: you set it for the pattern as a whole, and the denser the pattern, the lower the dose
-    has to be.
+    the cause: in normal writing the focus warms the resist by only a few kelvin.
   </p>
   <p>
-    In the animation the focus writes seven lines one after another, and each finished line adds
-    its dose to the profile below. Watch the value between two lines: at wide spacing it stays far
-    below the threshold and the hardened bands stay separate; bring the lines closer and it climbs
-    until the bands run together into one solid block.
+    The simulator behind this page has only a simple memory. Its resist forgets at a steady rate:
+    while a spot holds some dose, fresh inhibitor flowing in takes it away at the rate set by the
+    floor power of module 3, a value chosen for the model, not measured. At that rate a spot forgets a dose that did not
+    harden it within about <span id="t-forget">58&nbsp;µs</span>, and the seven lines here are
+    written <span id="t-apart">2.8&nbsp;ms</span> apart. So in the simulator the doses of separate
+    lines never add up: a spot hardens only where one line alone hardens it, and lines join only
+    where they overlap, when they are closer than one line is wide (<span id="t-wide">122&nbsp;nm</span>
+    at these settings). Nothing in the simulator spreads in space either: radicals and quenchers do
+    not diffuse from one line to the next, so it shows neither the widening Waller and von Freymann
+    measured nor any other proximity effect between lines written milliseconds apart. For a real
+    resist you cannot take the dose of a dense pattern from the simulator: you set it for the
+    pattern as a whole, with a test print, and a dense pattern may need a lower dose than a
+    single line.
+  </p>
+  <p>
+    In the animation the focus writes seven lines one after another, and the chart adds the light
+    of each finished line to the dose profile below. Bring the lines closer and the light between
+    them climbs above the dose one line needs; in the simulator the gap still stays soft, because
+    the resist has forgotten one line before the next one comes. Only lines that overlap run
+    together into one solid block: bring them closer than one line is wide, or raise the power so
+    that every line grows wider.
   </p>
 
   <h2>Key points</h2>
   <ul class="keypoints">
     <li>The dose one line delivers is power² × dwell time, because two photons are absorbed together: writing twice as fast halves it, doubling the power quadruples it. The dose a line needs to harden is not a fixed number in the simulator, so &ldquo;One line alone&rdquo; in the readout does not follow this rule exactly; the readout shows both numbers.</li>
-    <li>A line's exposure spills sideways, so neighbouring doses overlap and add.</li>
-    <li>Proximity effect: dense patterns harden earlier and wider than isolated lines.</li>
-    <li>Diffusing molecules add a time effect that this simulator does not contain: in radical-initiated resists a line written a few milliseconds after its neighbour widens most, one written several hundred milliseconds later hardly at all (Waller and von Freymann 2016). Heat plays no part in normal writing.</li>
-    <li>Close spacing forces a lower dose, or the block swells and the gaps close.</li>
+    <li>A line's light spills sideways, so the doses of neighbouring lines overlap and add.</li>
+    <li>Proximity effect: where the resist still remembers a neighbour's dose, dense patterns harden earlier and wider than isolated lines.</li>
+    <li>In radical-initiated resists a line written a few milliseconds after its neighbour widens most, one written several hundred milliseconds later hardly at all (Waller and von Freymann 2016). Heat plays no part in normal writing.</li>
+    <li>The simulator's resist forgets within about <span id="k-forget">58&nbsp;µs</span>, at a rate chosen for the model, and nothing in it diffuses: lines written milliseconds apart never add up in it, and they join only where they overlap.</li>
+    <li>In a real resist close spacing can force a lower dose; only a test print tells how much.</li>
   </ul>
 </main>
 <footer class="site">Task T10 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
@@ -129,8 +144,46 @@
   }
 
   // ---- the numbers, from the model of the print lab
+  // Two things are shown side by side. The light: the dose of every line, in units of the dose one
+  // line needs (its ratio), and the sum of the seven, which is what the resist would get if it kept
+  // everything. And what hardens: the net dose the resist of the simulator keeps (assets/lab/MODEL.md,
+  // section 5.3), read from a thin field of the real job across the middle of the lines. That resist
+  // forgets at the floor rate, a teaching value, so lines written milliseconds apart do not add up.
   const model = PrintSim.model({ objective: OBJECTIVE, resist: RESIST });
+  const ZTOP = 0.8, CELLS = [2, 2 * HALF / 5 + 1, 33];                  // µm, and samples: a slab 0.1 µm thick, 5 nm across, 25 nm in height
+  const BOX = [[-0.05, -HALF / 1000, 0], [0.05, HALF / 1000, ZTOP]];
   let shown = LINES;                       // how many of the lines the chart adds up (the player counts them while it writes)
+  const jobs = {};
+  function planned(text) {                 // the job of a script and its thin field after all seven lines, kept per script
+    if (!jobs[text]) {
+      const job = PrintSim.plan(GWL.run(text).events, { objective: OBJECTIVE, resist: RESIST });
+      const field = PrintSim.field(job, { box: BOX, cells: CELLS });
+      field.addUntil(Infinity, Infinity);
+      jobs[text] = { job, field };
+    }
+    return jobs[text];
+  }
+  // the net dose on the cut at the glass, y in nm, from a field
+  const cutOf = (field) => (y) => field.sample(0, y / 1000, 0);
+  // hardened regions in the slab (any height): connected samples of 1 or more in one row of x
+  function regions(field) {
+    const ny = field.dims[1], nz = field.dims[2], d = field.data, seen = new Uint8Array(ny * nz);
+    let count = 0;
+    for (let start = 0; start < ny * nz; start++) {
+      if (seen[start] || !(d[2 * start] >= 1)) continue;
+      count++; seen[start] = 1;
+      const todo = [start];
+      while (todo.length) {
+        const c = todo.pop(), j = c % ny, k = (c - j) / ny;
+        [[j - 1, k], [j + 1, k], [j, k - 1], [j, k + 1]].forEach(function (n) {
+          if (n[0] < 0 || n[1] < 0 || n[0] >= ny || n[1] >= nz) return;
+          const q = n[0] + ny * n[1];
+          if (!seen[q] && d[2 * q] >= 1) { seen[q] = 1; todo.push(q); }
+        });
+      }
+    }
+    return count;
+  }
   function state() {
     const power = +powerIn.value, speed = +speedIn.value, pitch = +pitchIn.value;       // %, µm/s, nm
     const ratio = model.lineRatio(power, speed, 0);                                      // dose of one line ÷ the dose it needs
@@ -139,59 +192,49 @@
     const sum = (n) => (x) => { let d = 0; for (let i = 0; i < n; i++) d += one(x, i); return d; };
     const alone = (x) => { let d = 0; for (let i = 0; i < LINES; i++) d = Math.max(d, one(x, i)); return d; };
     const all = sum(LINES);
-    // The cut at the glass is not the whole answer: above about 2.24 times the threshold dose two
-    // lines join first above their plane (assets/lab/MODEL.md, section 6). So for each of the six
-    // gaps: the lowest dose on the way from one line to the next, at the height where that lowest
-    // dose is largest. A gap is closed when this reaches 1. bridge: the largest such value, its height.
-    const zTop = 4 * model.optics.zR, ZN = 80, YN = 24, gaps = [];
-    let bridge = { dose: 0, z: 0 };
-    for (let g = 0; g < LINES - 1; g++) {
-      const y0 = (g - (LINES - 1) / 2) * pitch;                                         // nm, the line on the left of the gap
-      let best = 0, at = 0, glass = 0;
-      for (let k = 0; k <= ZN; k++) {
-        const z = zTop * k / ZN;
-        let low = Infinity;
-        for (let j = 0; j <= YN; j++) {
-          const y = (y0 + pitch * j / YN) / 1000; let d = 0;
-          for (let i = 0; i < LINES; i++) d += model.optics.lineDoseAt(ratio, y - (i - (LINES - 1) / 2) * pitch / 1000, z);
-          if (d < low) low = d;
-        }
-        if (k === 0) glass = low;
-        if (low > best) { best = low; at = z; }
-      }
-      gaps.push({ glass: glass >= 1, joined: best >= 1 });
-      if (best > bridge.dose) bridge = { dose: best, z: at };
-    }
-    const above = gaps.filter((g) => g.joined && !g.glass).length;                      // gaps that are open at the glass and closed above it
-    const pieces = Plot.above(all, 1, -HALF, HALF, 3200);                               // on the cut at the glass
-    const blocks = Math.max(pieces.length ? 1 : 0, pieces.length - above);              // pieces with all heights taken together
-    return { power, speed, pitch, ratio, size, sum, alone, all, mid: all(pitch / 2), pieces, above, blocks, bridge };
+    const run = planned(script()), segs = run.job.segments;
+    const net = cutOf(run.field);
+    const pieces = Plot.above(net, 1, -HALF, HALF, 3200);                               // on the cut at the glass
+    const blocks = regions(run.field);                                                   // over all heights
+    const above = Math.max(0, pieces.length - blocks);                                   // gaps open at the glass and closed above it
+    const apart = segs.length > 1 ? segs[1].t0 - segs[0].t0 : 0;                         // s: from one line to the next at any spot
+    return { power, speed, pitch, ratio, size, sum, alone, all, mid: all(pitch / 2), net, netMid: net(pitch / 2), pieces, above, blocks, run, apart };
+  }
+  // what hardens after the first n lines: the field of the job up to the end of line n
+  function bandAfter(s, n) {
+    if (n >= LINES) return s.pieces;
+    if (n <= 0) return [];
+    const field = PrintSim.field(s.run.job, { box: BOX, cells: CELLS });
+    field.addUntil(s.run.job.segments[n - 1].t1, Infinity);
+    return Plot.above(cutOf(field), 1, -HALF, HALF, 1600);
   }
   const nm = (v) => Math.round(v) + " nm";
   const fix = (v) => (v >= 10 ? v.toFixed(1) : v.toFixed(2));
+  const micro = (seconds) => { const v = seconds * 1e6; return (v >= 10 ? Math.round(v) : v.toFixed(1)) + "\u00a0µs"; };
+  const forget = micro(model.floorTime);
   function verdict(s) {
     const n = s.pieces.length, wide = n ? s.pieces[Math.floor(n / 2)] : null;
-    if (!n) return "Nothing hardens: the dose stays below the threshold everywhere.";
-    // open on the cut at the glass, closed above it: say so, the 3D picture shows the lines joined
-    if (n > 1 && s.above) return "Separate at the glass, joined above it" + (s.blocks === 1 ? " into one block" : "") + ": " + (s.bridge.z * 1000).toFixed(0) +
-      " nm above the glass the dose between two lines reaches " + fix(s.bridge.dose) + " × the threshold dose. At this dose the lines merge first above their plane. On the glass there are " +
-      n + " pieces" + (wide ? "; the middle one is " + nm(wide[1] - wide[0]) + " wide." : ".");
-    if (n === 1) return "One solid block, " + ((wide[1] - wide[0]) / 1000).toFixed(2) + " µm wide: the lines have run together" +
-      (s.size ? "." : ", although one such line alone would not harden at all.");
-    if (n === LINES) return "Seven separate lines. The middle one is " + nm(wide[1] - wide[0]) + " wide" +
-      (s.size ? "; alone it would be " + nm(s.size.width * 1000) + "." : ".");
-    return n + " separate pieces: only where neighbours help does the dose reach the threshold.";
+    const light = s.mid >= 1 ? " Halfway between two lines their light adds up to " + fix(s.mid) + " times the dose one line needs, yet nothing hardens there: the resist of the simulator has forgotten one line before the next one comes." : "";
+    if (!n) return "Nothing hardens: " + (s.size ? "the net dose stays below what the resist needs everywhere." :
+      "one line alone stays below the threshold, and in the simulator the doses of separate lines do not add up, however close they are." + light.replace(", yet nothing hardens there", ""));
+    // open on the cut at the glass, closed above it
+    if (n > 1 && s.above) return "Separate at the glass, joined above it" + (s.blocks === 1 ? " into one block" : "") + ". On the glass there are " + n + " pieces" +
+      (wide ? "; the middle one is " + nm(wide[1] - wide[0]) + " wide." : ".");
+    if (n === 1) return "One solid block, " + ((wide[1] - wide[0]) / 1000).toFixed(2) + " µm wide: the lines overlap, because they are closer than one line is wide" +
+      (s.size ? " (" + nm(s.size.width * 1000) + ")." : ".");
+    if (n === LINES) return "Seven separate lines. The middle one is " + nm(wide[1] - wide[0]) + " wide" + (s.size ? ", like one line alone (" + nm(s.size.width * 1000) + ")." : ".") + light;
+    return n + " separate pieces: where lines overlap they run together.";
   }
 
   // ---- the chart
   const plot = Plot.create("#chart", {
     x: { label: "Distance across the lines", short: "Across the lines", unit: "nm", min: -HALF, max: HALF },
-    y: { label: "Dose, in units of the threshold dose", short: "Dose ÷ threshold", min: 0, max: 2 },
+    y: { label: "Dose, in units of the dose one line needs", short: "Dose ÷ need", min: 0, max: 2 },
   });
   let s = state(), top = 2;
-  plot.band([], { name: "hardened", label: "hardens", color: "white" })
-      .curve(s.alone, { name: "alone", label: "each line alone", short: "alone", color: "polymer", width: 1.5, glow: false })
-      .curve(s.all, { name: "sum", label: "all doses added", short: "sum", color: "dose", fill: true })
+  plot.band([], { name: "hardened", label: "hardens in the simulator", color: "white" })
+      .curve(s.alone, { name: "alone", label: "light of each line alone", short: "alone", color: "polymer", width: 1.5, glow: false })
+      .curve(s.all, { name: "sum", label: "light of all lines added", short: "sum", color: "dose", fill: true })
       .hline(1, { name: "threshold", label: "threshold" })
       .marker(s.pitch / 2, s.mid, { name: "mid", label: "between two lines" });
 
@@ -204,9 +247,15 @@
     $("r-ratio").textContent = fix(s.ratio);
     $("r-width").textContent = s.size ? nm(s.size.width * 1000) + " wide" : "too little to harden";
     $("r-mid").textContent = fix(s.mid);
+    $("r-net").textContent = fix(s.netMid);
+    $("t-forget").textContent = forget;
+    $("k-forget").textContent = forget;
+    $("t-apart").textContent = (s.apart * 1000).toFixed(1) + "\u00a0ms";
+    $("t-wide").textContent = s.size ? nm(s.size.width * 1000) : "no line hardens";
     const text = verdict(s), result = $("r-result");
     result.textContent = text; result.dataset.pieces = s.pieces.length;     // pieces on the cut at the glass
     result.dataset.blocks = s.blocks; result.dataset.joinedAbove = s.above;  // pieces over all heights; gaps closed only above the glass
+    result.dataset.net = s.netMid;                                           // the net dose halfway between two lines, from the field
     $("lab-link").href = labLink(script());
 
     const part = s.sum(shown), peak = Math.max(s.ratio, s.all(0), s.mid);
@@ -214,10 +263,10 @@
     if (want !== top) { top = want; plot.domain({ y: [0, top] }, { animate: animate }); }
     plot.set("alone", s.alone, { animate: animate })
         .set("sum", part, { animate: animate })
-        .set("hardened", Plot.above(part, 1, -HALF, HALF, 1600), { animate: animate })
+        .set("hardened", bandAfter(s, shown), { animate: animate })
         .set("mid", [s.pitch / 2, part(s.pitch / 2)], { animate: animate, hidden: shown < 5 });
-    plot.describe("The dose across seven lines " + s.pitch + " nm apart, in units of the threshold dose. One line alone reaches " +
-      fix(s.ratio) + "; halfway between two lines the added dose is " + fix(s.mid) + ". " + text);
+    plot.describe("The light across seven lines " + s.pitch + " nm apart, as dose in units of the dose one line needs, and the bands that harden in the simulator. One line alone reaches " +
+      fix(s.ratio) + "; halfway between two lines the light of all lines adds up to " + fix(s.mid) + ", and the resist keeps a net dose of " + fix(s.netMid) + " there. " + text);
     name();
   }
 
@@ -248,7 +297,7 @@
   }
   PrintLab.player(box, {
     script: loaded, objective: OBJECTIVE, resist: RESIST, height: 380, controls: ["play", "time", "views"], still: "dose",
-    caption: "Seven lines, 4 µm long, written one after another on the glass. Dose shows the surface on which the added dose reaches the threshold, and a clear shell at half of it.",
+    caption: "Seven lines, 4 µm long, written one after another on the glass. Dose shows the surface on which the net dose reaches what the resist needs to harden, and a clear shell at half of it.",
   }).then(function (p) {
     player = p;
     p.on("time", onTime); p.on("ready", name); p.on("phase", name);

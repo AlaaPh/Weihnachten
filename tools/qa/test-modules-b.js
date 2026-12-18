@@ -260,7 +260,7 @@ const MODULES = {
     await keyboard(page, where, "speed", "speed-val");
     const start = await page.evaluate(() => ({ power: +document.getElementById("power").defaultValue, speed: +document.getElementById("speed").defaultValue }));
     const seen = {};
-    for (const [pitch, power, speed] of [[300, 40, 10000], [200, 40, 10000], [150, 30, 10000], [300, 40, 20000], [300, 80, 10000], [400, 25, 5000]]) {
+    for (const [pitch, power, speed] of [[300, 40, 10000], [200, 40, 10000], [150, 30, 10000], [300, 40, 20000], [300, 80, 10000], [400, 25, 5000], [100, 40, 10000]]) {
       await slide(page, "pitch", pitch); await slide(page, "power", power); await slide(page, "speed", speed);
       const w = where + " " + pitch + " nm " + power + " % " + speed + " µm/s";
       check(w, "the sliders show their numbers", num(await text(page, "pitch-val")) === pitch && num(await text(page, "power-val")) === power && num(await text(page, "speed-val")) === speed / 1000);
@@ -268,23 +268,37 @@ const MODULES = {
       check(w, "the lab link decodes to a script GWL.run accepts", link.ok && !link.errors.length && link.paths === 7 && link.knownMachine, link);
       const sim = await simulate(page, false);
       check(w, "the script carries power, speed and spacing", sim.first.power === power && sim.first.speed === speed && near(sim.first.a[1], -3 * pitch / 1000, 1e-9), sim.first);
-      // the expectation, from the model of the print lab and the slider values
+      // the expectation, from the model of the print lab and the slider values. The light: the sum of the seven line
+      // profiles. What hardens: the resist forgets between lines written milliseconds apart (memory "recover"), so the
+      // net dose at a point is that of the one line that gives most there (optics.lineNetAt), not the field the page reads.
       const want = await page.evaluate(([pitch, power, speed, objective, resist]) => {
-        const m = PrintSim.model({ objective, resist }), ratio = m.lineRatio(power, speed, 0), size = m.lineSize(power, speed, 0);
+        const m = PrintSim.model({ objective, resist }), ratio = m.lineRatio(power, speed, 0), size = m.lineSize(power, speed, 0), q = m.lineQ(speed, 0);
         const sum = (x) => { let d = 0; for (let i = 0; i < 7; i++) d += m.optics.lineDoseAt(ratio, (x - (i - 3) * pitch) / 1000, 0); return d; };
+        const net = (x) => { let d = 0; for (let i = 0; i < 7; i++) d = Math.max(d, m.optics.lineNetAt(ratio, q, (x - (i - 3) * pitch) / 1000, 0)); return d; };
         let pieces = 0, above = false;
-        for (let x = -1600; x <= 1600; x += 0.25) { const now = sum(x) >= 1; if (now && !above) pieces++; above = now; }
-        return { ratio, width: size ? size.width * 1000 : null, mid: sum(pitch / 2), pieces };
+        for (let x = -1600; x <= 1600; x += 0.25) { const now = net(x) >= 1; if (now && !above) pieces++; above = now; }
+        return { ratio, width: size ? size.width * 1000 : null, mid: sum(pitch / 2), net: net(pitch / 2), pieces, memory: m.memory, forget: m.floorTime * 1e6 };
       }, [pitch, power, speed, link.objective, link.resist]);
       const tol = (v) => (v >= 10 ? 0.051 : 0.0051);
       check(w, "dose of one line shown = PrintSim lineRatio (= the ratio of the job's segments)", near(num(await text(page, "r-ratio")), want.ratio, tol(want.ratio)) && near(sim.first.ratio, want.ratio, 1e-9), [await text(page, "r-ratio"), want.ratio]);
       const wide = await text(page, "r-width");
       check(w, "width of one line shown = PrintSim lineSize", want.width == null ? !/\d/.test(wide) : num(wide) === Math.round(want.width), [wide, want.width]);
-      check(w, "dose between two lines shown = the sum of the seven line profiles", near(num(await text(page, "r-mid")), want.mid, tol(want.mid)), [await text(page, "r-mid"), want.mid]);
+      check(w, "light between two lines shown = the sum of the seven line profiles", near(num(await text(page, "r-mid")), want.mid, tol(want.mid)), [await text(page, "r-mid"), want.mid]);
+      check(w, "net dose between two lines shown = that of the strongest single line there (the resist forgets between lines)", want.memory === "recover" && near(num(await text(page, "r-net")), want.net, 0.0051 + 0.01 * want.net), [await text(page, "r-net"), want.net]);
       const pv = (power * power / speed) / (start.power * start.power / start.speed);
       check(w, "power² ÷ speed shown = the formula", near(num(await text(page, "r-pv")), pv, tol(pv)), [await text(page, "r-pv"), pv]);
       const res = await page.evaluate(() => Object.assign({ text: document.getElementById("r-result").textContent }, document.getElementById("r-result").dataset));
-      check(w, "number of hardened pieces = where the summed dose is above the threshold", +res.pieces === want.pieces, [res, want.pieces]);
+      check(w, "number of hardened pieces = where the net dose of one line alone reaches 1", +res.pieces === want.pieces, [res, want.pieces]);
+      check(w, "the net dose behind the readout is the field's (dataset) and agrees with lineNetAt", near(+res.net, want.net, 0.005 + 0.01 * want.net), [res.net, want.net]);
+      // the times in the text: how fast the resist forgets (floor time), and how far apart the lines are written (job clock)
+      const times = await page.evaluate(() => ["t-forget", "k-forget", "t-apart", "t-wide"].map((id) => document.getElementById(id).textContent));
+      check(w, "the time in which the resist forgets = PrintSim floorTime, in the text and in the key points", num(times[0]) === Math.round(want.forget) && times[1] === times[0] && /µs/.test(times[0]), [times, want.forget]);
+      const apart = await page.evaluate(() => {
+        const a = document.getElementById("lab-link").getAttribute("href").split("#")[1].split("&")[0].slice(7).replace(/-/g, "+").replace(/_/g, "/");
+        const job = PrintSim.plan(GWL.run(new TextDecoder().decode(Uint8Array.from(atob(a + "===".slice((a.length + 3) % 4)), (c) => c.charCodeAt(0)))).events, { objective: "63x", resist: "ip-dip" });
+        return job.segments[1].t0 - job.segments[0].t0; });
+      check(w, "the lines are written as far apart in time as the text says (job clock), far longer than the resist remembers", near(num(times[2]), apart * 1000, 0.051) && /ms/.test(times[2]) && apart * 1e6 > 10 * want.forget, [times[2], apart]);
+      check(w, "the width named in the text = PrintSim lineSize", want.width == null ? !/\d/.test(times[3]) : num(times[3]) === Math.round(want.width), [times[3], want.width]);
       seen[w] = Object.assign({ pv, text: res.text }, want);
       await named(page, w, pitch + " nm apart, at " + power + " %", run.webgl);
     }
@@ -293,22 +307,26 @@ const MODULES = {
     check(where, "no claim about acrylate resists (not in the facts of Waller and von Freymann)", !/acrylate/i.test(body));
     check(where, "the widening is largest a few milliseconds after the first line and fades within several hundred milliseconds, in radical-initiated IP-L and IP-G; hardly any in SU-8 50",
       /Waller and von Freymann \(2016\)/.test(body) && /radical-initiated resists\s+IP-L and IP-G/.test(body) && /largest value within a few milliseconds/.test(body) && /several hundred milliseconds/.test(body) && /SU-8 50 they saw hardly any/.test(body), body.slice(0, 200));
-    check(where, "the page says the simulator only adds doses, so time and order change nothing", /only adds the doses of the lines, so the time between\s+two lines and their order change nothing/.test(body) && /does not contain/.test(body));
-    check(where, "the old wording (widest right after its neighbour) is gone", !/right after its neighbour/.test(body) && !/within milliseconds of its neighbour/.test(body));
-    // and the claim is true of the page's simulator: the same seven lines in reverse order, or with a pause after each, give the same dose
-    const same = await page.evaluate(() => {
+    check(where, "the page says the simulator's resist forgets at a chosen rate, so separate lines never add up, and that nothing in it diffuses",
+      /forgets at a steady rate/.test(body) && /chosen for the model, not measured/.test(body) && /doses of separate\s+lines never add up/.test(body) && /join only\s+where they overlap/.test(body) &&
+      /radicals and quenchers do\s+not diffuse/.test(body) && /shows neither the widening Waller and von Freymann\s+measured/.test(body), body.slice(0, 200));
+    check(where, "the old wording (the simulator only adds doses; time and order change nothing) is gone", !/only adds the doses/.test(body) && !/time and order change nothing|their order change nothing/.test(body) && !/each finished line adds\s+its dose/.test(body));
+    // and the claim is true of the page's simulator: the same job with memory "keep" (nothing forgotten) hardens between the
+    // lines where the simulator's own memory, which forgets, does not: it is the forgetting that keeps the lines apart
+    await slide(page, "pitch", 200); await slide(page, "power", 40); await slide(page, "speed", 10000);
+    const memo = await page.evaluate(() => {
       const a = document.getElementById("lab-link").getAttribute("href").split("#")[1].split("&")[0].slice(7).replace(/-/g, "+").replace(/_/g, "/");
-      const script = new TextDecoder().decode(Uint8Array.from(atob(a + "===".slice((a.length + 3) % 4)), (c) => c.charCodeAt(0)));
-      const events = GWL.run(script).events, paths = events.filter((e) => e.type === "path");
-      const head = events.filter((e) => e.type !== "path");
-      const total = (evs) => { const job = PrintSim.plan(evs, { objective: "63x", resist: "ip-dip" }), f = PrintSim.field(job, { box: job.fieldBox, maxCells: 200000, maxSide: 200 }); f.addUntil(Infinity, 1e9); let t = 0; for (const v of f.data) t += v; return t; };
-      return [total(events), total(head.concat(paths.slice().reverse()))];
+      const job = PrintSim.plan(GWL.run(new TextDecoder().decode(Uint8Array.from(atob(a + "===".slice((a.length + 3) % 4)), (c) => c.charCodeAt(0)))).events, { objective: "63x", resist: "ip-dip" });
+      const box = [[-0.05, -0.5, 0], [0.05, 0.5, 0.1]], at = (memory) => { const f = PrintSim.field(job, { box, cells: [2, 201, 3], memory }); f.addUntil(Infinity, 1e9); return f.sample(0, 0.1, 0); };
+      return { recover: at("recover"), keep: at("keep"), shown: +document.getElementById("r-result").dataset.net };
     });
-    check(where, "the simulator gives the same dose for the lines in reverse order (no time or order effect, as the page says)", near(same[0], same[1], 1e-6 * same[0]), same);
+    check(where, "200 nm, 40 %: the net dose halfway is that of one line (the resist forgot the other); kept for ever it would be twice that and harden", near(memo.shown, memo.recover, 0.005) && memo.recover < 1 && near(memo.keep, 2 * memo.recover, 0.01) && memo.keep >= 1, memo);
     const s = Object.values(seen);
-    check(where, "start: seven separate lines, and dose between them although nothing was written there", s[0].pieces === 7 && s[0].mid > 0.2 && s[0].mid < 1);
-    check(where, "closer lines: more dose between them, one block; the dose of one line is unchanged", s[1].mid > 1 && s[1].pieces === 1 && near(s[1].ratio, s[0].ratio, 1e-12));
-    check(where, "lines too weak to harden alone harden together when close", s[2].width == null && s[2].pieces === 1 && /would not harden/.test(s[2].text), s[2]);
+    check(where, "start: seven separate lines; their light reaches between them although nothing was written there, but no net dose is left there", s[0].pieces === 7 && s[0].mid > 0.2 && s[0].mid < 1 && s[0].net < 1, s[0]);
+    check(where, "closer lines: more light between them than one line needs, but still seven lines: the simulator's resist forgot each line before the next; the dose of one line is unchanged",
+      s[1].mid > 1 && s[1].pieces === 7 && s[1].net < 1 && near(s[1].ratio, s[0].ratio, 1e-12) && /yet nothing hardens there/.test(s[1].text), s[1]);
+    check(where, "lines too weak to harden alone do not harden together, however close", s[2].width == null && s[2].pieces === 0 && /Nothing hardens/.test(s[2].text) && /do not add up/.test(s[2].text), s[2]);
+    check(where, "lines closer than one line is wide overlap and run together into one block", s[6].width > 100 && s[6].pieces === 1 && /overlap/.test(s[6].text), s[6]);
     check(where, "twice the speed halves power² ÷ speed; twice the power quadruples it", near(s[3].pv, s[0].pv / 2, 1e-12) && near(s[4].pv, 4 * s[0].pv, 1e-12));
     check(where, "faster writing lowers the dose of a line, more power raises it", s[3].ratio < s[0].ratio && s[4].ratio > s[0].ratio);
     if (run.webgl) {

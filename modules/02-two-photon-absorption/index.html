@@ -42,7 +42,7 @@
 
   <h2>How it works</h2>
   <p>A femtosecond laser (about 780&nbsp;nm wavelength, about 100&nbsp;fs pulses) is focused by a high-NA objective (NA about 1.4) into a liquid photoresist. Only in the focus is the light squeezed to a few hundred nanometres. The resist is transparent at 780&nbsp;nm &mdash; one photon cannot trigger the photo-initiator, which needs light of about 390&nbsp;nm. But two 780&nbsp;nm photons absorbed at the same moment together supply the energy of one 390&nbsp;nm photon, and that can excite the molecule. This is a different process from absorbing one ultraviolet photon, with its own rules and its own strength, so the initiators for laser writing are chosen for strong two-photon absorption.</p>
-  <p>That simultaneous arrival is the trick: two-photon absorption grows with the <em>square</em> of the intensity, I&sup2;. Halve the intensity and the effect drops to a quarter. Two things must be kept apart here: the <em>local</em> intensity at one point, and the light a whole plane of the resist absorbs. The light power passes every plane of the cone unchanged, so with one photon every plane absorbs the same total amount. Locally the one-photon intensity is still highest in the focus, where the light is squeezed together, but along the beam it falls off only slowly. For a single spot that is not yet the problem. It becomes one as soon as many points are written, a layer or a 3D object: the planes above and below collect as much dose in total as the focal plane, and the resist out of focus hardens too. That is why a normal ultraviolet laser cannot write freely in 3D. The squaring behaves differently: the same power squeezed into a smaller spot gives more two-photon absorption. So the plot of what each plane of the resist absorbs is flat for one photon and rises only near the focus for two photons. In the picture every dot stands for a portion of absorbed light: the one-photon dots fill the whole cone inside the resist, the same number in every plane, the two-photon dots crowd into the focus. The line under the picture compares the local intensity on the axis, at a distance from the focus, with its value in the focus. The picture is to scale: the cone at NA&nbsp;1.4 opens about 67° to each side. Move the <i>Numerical aperture</i> slider to see the rule behind that: a tighter focus needs a wider cone.</p>
+  <p>That simultaneous arrival is the trick: two-photon absorption grows with the <em>square</em> of the intensity, I&sup2;. Halve the intensity and the effect drops to a quarter. Two things must be kept apart here: the <em>local</em> intensity at one point, and the light a whole plane of the resist absorbs. The light power passes every plane of the cone unchanged, so with one photon every plane absorbs the same total amount. Locally the one-photon intensity is still highest in the focus, where the light is squeezed together, but along the beam it falls off far more slowly than its square. For a single spot that is not yet the problem. It becomes one as soon as many points are written, a layer or a 3D object: the planes above and below collect as much dose in total as the focal plane, and the resist out of focus hardens too. That is why a normal ultraviolet laser cannot write freely in 3D. The squaring behaves differently: the same power squeezed into a smaller spot gives more two-photon absorption. So the plot of what each plane of the resist absorbs is flat for one photon and rises only near the focus for two photons. In the picture every dot stands for a portion of absorbed light: the one-photon dots fill the whole cone inside the resist, the same number in every plane, the two-photon dots crowd into the focus. The line under the picture compares the local intensity on the axis, at a distance from the focus, with its value in the focus. The picture is to scale: the cone at NA&nbsp;1.4 opens about 67° to each side. Move the <i>Numerical aperture</i> slider to see the rule behind that: a tighter focus needs a wider cone.</p>
   <p>
     The resist hardens where it has absorbed enough: above a <b>threshold dose</b>, enough
     initiator molecules have been activated to link the resist into a solid network. With the
@@ -77,15 +77,22 @@
 // Right: 780 nm light, which it absorbs only two photons at a time. Every dot is a portion of
 // absorbed light, drawn at a place chosen at random with the right probability:
 //   one photon:   absorption ∝ I(r, z).  Summed over a plane this is the power: the same in every plane.
-//   two photons:  absorption ∝ I²(r, z). Summed over a plane this is P² / (π w(z)²): large only where
-//                 the beam is narrow.
+//   two photons:  absorption ∝ I²(r, z). Summed over a plane this is large only where the beam is narrow.
 //
 // Where the numbers come from:
-//   the beam, w(z)² = w0² · spread(z): PrintSim.optics (assets/lab/MODEL.md, sections 2 and 3), the
-//     Gaussian focus of course module 3 widened far from the focus to the cone asin(NA / n);
-//     w0 = 0.238 µm and zR = 0.416 µm at NA 1.4, scaled for another NA;
+//   the focus: PrintSim.optics (assets/lab/MODEL.md, section 2.1), the scalar Debye focus of the
+//     objective, computed by the simulator for each NA. The intensity is I = power · sqrt(P) / aEff,
+//     P = optics.pointProfile(r, z) the squared intensity over its peak, aEff the effective area of
+//     the focus; so a plane absorbs ∫ I² dA = power² · ∫ P dA / aEff² by two photons. The plane
+//     integral runs out to the end of the simulator's table (2.1 µm from the axis at NA 1.4): at the
+//     edge of the film that leaves out less than 0.2 % of what the focal plane absorbs. The local
+//     intensity on the axis is sqrt(P(0, z)); the width of the focus is optics.fwhm;
 //   the threshold and the size of the voxel: PrintSim.model(...).dotRatio and optics.voxel for the
 //     resist preset "ip-dip", asked at run time. The threshold power is a teaching value of that model;
+//   A SKETCH: the dots are spread sideways with the Gaussian beam of course module 3
+//     (optics.gauss: w(z)² = w0² · spread(z), widened far from the focus to the cone), because the
+//     simulator's table ends 2.1 µm from the axis and the one-photon cone is wider than that at the
+//     edges of the film; their heights follow the absorption per plane of the diffracted focus;
 //   CHOSEN FOR THE PICTURE: the exposure time of 20 µs (the start value of module 3), the film
 //     thickness of 5 µm, the distance between the two beams, 1500 dots per beam at full power, and
 //     the distance of 1 µm from the focus at which the line on local intensity compares the axis.
@@ -101,29 +108,43 @@
   const AXIS = 1;                                          // µm: the distance from the focus of the line on local intensity (chosen)
   const powerIn = $("power"), naIn = $("na");
   const modelOf = (na) => PrintSim.model({ objective: Object.assign({}, OBJECTIVE, { na: na }), resist: RESIST });
-  const REF = modelOf(NA_REF).optics;
-
-  // the two-photon absorption of a plane at the distance z from the focal plane, in units of the
-  // focal plane at the reference NA and full power: (w0ref / w(z))²
-  const planeOf = (optics) => (z) => (REF.w0 * REF.w0) / (optics.w0 * optics.w0 * optics.spread(z));
-  // the same, summed over the film (trapezoid rule): how much the whole film absorbs
-  function filmSum(optics) {
-    const f = planeOf(optics), n = 600; let sum = 0;
-    for (let i = 0; i <= n; i++) sum += (i === 0 || i === n ? 0.5 : 1) * f(-Z0 + (FILM * i) / n);
-    return (sum * FILM) / n;
+  // the two-photon absorption of a plane at the distance z from the focal plane, ∫ P dA / aEff²
+  // (Simpson's rule in r, out to the end of the simulator's table)
+  function planeRaw(optics, z) {
+    const R = optics.tableExtent.r, n = 240, h = R / n; let sum = 0;
+    for (let i = 1; i <= n; i++) sum += (i === n ? 1 : i % 2 ? 4 : 2) * optics.pointProfile(i * h, z) * i * h;
+    return (2 * Math.PI * sum * h) / 3 / (optics.aEff * optics.aEff);
   }
-  const FILM_REF = filmSum(REF);
+  // per NA, a table of it over the film (Z_STEPS steps), in units of the focal plane at the
+  // reference NA and full power, and its sum over the film (trapezoid rule)
+  const Z_STEPS = 400, planes = new Map();
+  const REF_PLANE = planeRaw(modelOf(NA_REF).optics, 0);
+  function planeTable(optics) {
+    const key = optics.na.toFixed(4);
+    if (!planes.has(key)) {
+      const v = new Float64Array(Z_STEPS + 1); let sum = 0;
+      for (let i = 0; i <= Z_STEPS; i++) { v[i] = planeRaw(optics, -Z0 + (FILM * i) / Z_STEPS) / REF_PLANE; sum += (i === 0 || i === Z_STEPS ? 0.5 : 1) * v[i]; }
+      planes.set(key, { v: v, film: (sum * FILM) / Z_STEPS });
+    }
+    return planes.get(key);
+  }
+  const planeOf = (optics) => { const t = planeTable(optics).v; return (z) => {
+    const x = Math.min(Z_STEPS, Math.max(0, ((z + Z0) / FILM) * Z_STEPS)), i = Math.min(Z_STEPS - 1, Math.floor(x));
+    return t[i] + (t[i + 1] - t[i]) * (x - i);
+  }; };
+  const filmSum = (optics) => planeTable(optics).film;
+  const FILM_REF = filmSum(modelOf(NA_REF).optics);
 
   function state() {
     const power = Number(powerIn.value), na = Number(naIn.value), p = power / 100;
     const model = modelOf(na), optics = model.optics;
     const ratio = model.dotRatio(power, MS), voxel = ratio >= 1 ? optics.voxel(ratio) : null;
     return { power, na, p, model, optics, ratio, voxel, threshold: model.dotWindow(MS).threshold, damage: model.dotWindow(MS).damage,
-      half: optics.halfAngle, focusWidth: optics.w0 * Math.sqrt(2 * Math.LN2),          // the intensity at half its peak
+      half: optics.halfAngle, focusWidth: optics.fwhm.intensity.lateral,                // the intensity at half its peak
       one: Math.round(DOTS * p), two: Math.round(DOTS * p * p * filmSum(optics) / FILM_REF),
-      // on the axis, AXIS µm from the focus: the local intensity I ∝ 1 / w(z)² and its square, compared with the focus
+      // on the axis, AXIS µm from the focus: the local intensity and its square, compared with the focus
       // (the one-photon absorption of a whole plane is the same in every plane)
-      localOne: 1 / optics.spread(AXIS), localTwo: 1 / (optics.spread(AXIS) * optics.spread(AXIS)) };
+      localOne: Math.sqrt(optics.pointProfile(0, AXIS)), localTwo: optics.pointProfile(0, AXIS) };
   }
 
   // ---- the chart: what each plane of the film absorbs
@@ -168,7 +189,7 @@
   const RND = new Float32Array(DOTS * 2 * 4), HEIGHT = new Float32Array(DOTS * 2);   // HEIGHT: where each dot sits, for the tests
   for (let i = 0; i < RND.length; i++) RND[i] = random();
   function place(optics) {
-    const w0 = optics.w0, plane = planeOf(optics);
+    const w0 = optics.gauss.w0, plane = planeOf(optics);           // sideways: the Gaussian sketch; heights: the diffracted focus
     // two photons: the height follows the absorption per plane (a table of its running sum)
     const STEPS = 400, sums = new Float32Array(STEPS + 1);
     for (let i = 1; i <= STEPS; i++) sums[i] = sums[i - 1] + plane(-Z0 + (FILM * (i - 0.5)) / STEPS);
@@ -181,7 +202,7 @@
       const two = i >= DOTS, k = i * 4;
       const z = two ? heightTwo(RND[k]) : RND[k] * FILM;                        // one photon: every plane alike
       HEIGHT[i] = z;
-      const w = w0 * Math.sqrt(optics.spread(z - Z0));
+      const w = w0 * Math.sqrt(optics.gauss.spread(z - Z0));
       const sigma = two ? w / (2 * Math.SQRT2) : w / 2;                         // I² ∝ exp(−4 r²/w²), I ∝ exp(−2 r²/w²)
       const r = sigma * Math.sqrt(-2 * Math.log(RND[k + 1])), a = 2 * Math.PI * RND[k + 2];
       (two ? dotsTwo : dotsOne).move(two ? i - DOTS : i, [(two ? APART : -APART) + r * Math.cos(a), r * Math.sin(a), z]);
@@ -200,7 +221,7 @@
   $("open-lab").href = "../../lab/index.html#script=" + base64Url(SCRIPT) + "&objective=63x&resist=" + RESIST;
   $("scale-note").textContent = "To scale, with the scale bar. Not to scale: the brightness of the cones. Every dot is a portion of absorbed light; each beam shows " + DOTS + " dots at full power, so the two numbers of dots cannot be compared with each other.";
   $("chosen").textContent = "Simplified: the ultraviolet beam is drawn with the same cone and the same focus as the 780 nm beam, so that only the absorption differs (its real focus would be half as wide). The absorption is taken as weak: the one-photon beam does not get weaker on its way through the film. "
-    + "The beam is the focus of module 3, widened far from the focal plane to the cone of the objective, as in the print lab's model. Chosen for the picture: a film " + FILM + " µm thick and one exposure of " + MS * 1000
+    + "The numbers, the chart and the voxel come from the focus that diffraction gives, as the print lab computes it. The dots are a sketch: they are spread sideways with the Gaussian beam of module 3, widened far from the focal plane to the cone of the objective, and their heights follow the chart. Chosen for the picture: a film " + FILM + " µm thick and one exposure of " + MS * 1000
     + " µs. The threshold is a teaching value of that model for the resist IP-Dip, not a measured one.";
 
   let now = null, placedFor = null;
@@ -208,7 +229,7 @@
     const s = now = state(), animate = !!event;
     $("power-val").textContent = s.power + "\u00a0%";
     $("na-val").textContent = s.na.toFixed(2);
-    const pct = (x) => (x * 100).toFixed(x < 0.1 ? 1 : 0) + "\u00a0%";
+    const pct = (x) => (x * 100).toFixed(x < 0.001 ? 2 : x < 0.1 ? 1 : 0) + "\u00a0%";
     $("absorbed").textContent = "Compared with full power: one-photon absorption " + pct(s.p) + " (it follows the power), two-photon absorption " + pct(s.p * s.p) + " (it follows the power squared). Dots shown: " + s.one + " and " + s.two + ".";
     $("voxel-state").textContent = s.voxel
       ? "Two photons: the dose in the focus is " + s.ratio.toFixed(2) + " times the threshold. One voxel hardens, " + s.voxel.width.toFixed(2) + " × " + s.voxel.length.toFixed(2) + "\u00a0µm." + (s.power > s.damage ? " This is above the damage limit of the model (" + s.damage.toFixed(0) + "\u00a0% power), a teaching value: the model counts the resist as damaged there. Where a real resist is damaged depends on the resist, the machine and the speed (module 4)." : "") + " One photon: every plane absorbs the same total, so it builds up out of focus as soon as many points are written."
@@ -227,7 +248,7 @@
       placedFor = s.na;
       place(s.optics);
       const tall = s.optics.voxel(2);                       // the squared focus at half its peak: the shape of the glow
-      beamOne.set({ na: s.na, voxel: [s.focusWidth, 2 * s.optics.zR] });
+      beamOne.set({ na: s.na, voxel: [s.optics.fwhm.intensity.lateral, s.optics.fwhm.intensity.axial] });   // the intensity at half its peak
       beamTwo.set({ na: s.na, voxel: [tall.width, tall.length] });
     }
     beamOne.setPower(s.p); beamTwo.setPower(s.p);
