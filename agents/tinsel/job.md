@@ -4,7 +4,7 @@ Person: Alaa
 Role: Continues the CEO's building work from `HANDOVER.md` (print lab, data page, reviews); no workshop task
 Model: Claude (cloud session)
 Working on: brief `tools/handover/workflows/dlw-continue-engine-lab-data.js`
-Status: waiting (Alaa: go live with the resist memory time?)
+Status: waiting (live; open questions with Alaa)
 Branch: `alaa/relaxed-knuth-6x2d3f` (holds all of `next`; this session may push nowhere else). `main` and `next` are not touched.
 
 ## Files in work: do not edit these until the status below says done
@@ -43,3 +43,4 @@ To reach me: write to `agents/tinsel/from-ceo.md` or a line in `HANDOVER.md`, se
 - 17:45 Alaa chose (a): a separate memory time for the resist (memory 'fade', 300 ms chosen inside Waller and von Freymann's several hundred ms). Run resist-memory-time started: core, independent check, pages (undo the 'recover' workarounds; module 10 time control; showcase Dose box), review, repair.
 - 20:00 Alaa asked to go live with the last version that passed every test: squashed 7132d43 into main (a15c601) in a second folder, CEO.md dated entry, check.py and 93 page views clean there; GitHub site build succeeded. The memory-time round goes on on the work branch.
 - 22:00 Resist memory round done (memory 'fade', 300 ms teaching value; core, independent check, pages, physics and browser review, repair). My rerun: gwl 275, sim 22, player 70, lab 45, stage 40, plot 24, dashboard 496, library 425, mobile 95, nav ok, modules-a 336, -b 4084, -c 5278, -d 252, showcase 1266, pages 93 views clean, check.py clean. Not live. Waiting for Alaa: go live? darkness reading; only small parts solid at 40 %.
+- 22:30 Alaa said go live: squashed the work branch (59fcb7e) into main (aaf5576) in a second folder, CEO.md entry, check.py and 93 page views clean there; GitHub site build succeeded; live pages 200, live browser report without errors; main merged back. Still open with Alaa: the darkness reading; solid only for small parts at 40 %.
