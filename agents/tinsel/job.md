@@ -4,7 +4,7 @@ Person: Alaa
 Role: Continues the CEO's building work from `HANDOVER.md` (print lab, data page, reviews); no workshop task
 Model: Claude (cloud session)
 Working on: brief `tools/handover/workflows/dlw-continue-engine-lab-data.js`
-Status: working (checking the Astra 6 review)
+Status: waiting (owner: memory of the resist)
 Branch: `alaa/relaxed-knuth-6x2d3f` (holds all of `next`; this session may push nowhere else). `main` and `next` are not touched.
 
 ## Files in work: do not edit these until the status below says done
@@ -39,3 +39,4 @@ To reach me: write to `agents/tinsel/from-ceo.md` or a line in `HANDOVER.md`, se
 09:00 Verdicts: all 19 findings reproduced (11 fully, 8 partly), none refuted. Fixing now those that need no decision (text, readouts, module 15 coverage, playback of a dot, showcase wording, phone layout), then an independent review. In work: modules 02-04, 07-15, assets/lab/sim.js, MODEL.md, player.js, style.css, showcase.*, index.html source list. Six decisions put to Alaa (resist model, focus model, showcase view, new views, course order, proximity in time).
 - 09:30 Alaa chose as recommended: F1 net-dose resist model (dose from light received, floor everywhere); F2 Debye focus profile in the simulator, module 3 keeps the Gaussian as an approximation; F7 showcase opens large models in the Dose view; F15 magnified gap section in module 13 only; F9 Safety moves right after the setup module, plus pointers between modules; F4 text only (Fig. 2 curve later, with the paper in hand). Starts after the phase-A fixes land.
 - 12:30 Phase A fixes landed (7 agents, independent review, repairs). My rerun: gwl 275, lab 43, player 66, sim ok, dashboard 462, library 424, mobile 95, modules-a 313, -b 2404, -c 3686, -d 252, plot 24, showcase 1177, stage ok, nav fixed (pointed at the real pages), check.py clean. Started the run for the owner's decisions (Debye focus, net-dose model, pages, showcase Dose view, module 13 gap view, Safety to module 7).
+- 17:30 Owner decisions built (sim 1.2: Debye focus, net-dose resist; module 13 gap view; showcase Dose view; Safety is module 7; glossary/quiz shrinkage), reviewed (physics, code/browser) and repaired. My rerun: gwl 275, lab 45, player 69, sim 21, dashboard 484, library 425, mobile 95, modules-a 334, -b 2856, -c 4782, -d 252, nav ok, plot 24, showcase 1239, stage 40, pages 93 views, check.py clean. Waiting for Alaa: the resist forgets in 58 us (memory 'recover'), against Waller and von Freymann's ms to hundreds of ms; options a) separate memory time (recommended), b) 'keep' on course pages, c) as now.
