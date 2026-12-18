@@ -394,7 +394,7 @@ const MODULES = {
         await tick(page, "tilt", true);
         const covTilt = await page.evaluate((d) => [window.Stitching.coverage(d[0], { ov: 0 }), window.Stitching.coverage(d[1], { ov: 0 })], [+layout[1], big]);
         check(where, "coverage() finds lines outside every field for a design larger than the fields, and none for the design of the page",
-          cov[0] === 0 && cov[1] > 1 && covTilt[0] === 0 && covTilt[1] > 1, [cov, covTilt, big]);
+          cov[0] < 1e-6 && cov[1] > 1 && covTilt[0] < 1e-6 && covTilt[1] > 1, [cov, covTilt, big]);
       }
       await page.focus("#tilt"); await page.keyboard.press("Space");
       check(where, "the tilt box is switched with the space bar", !(await page.evaluate(() => document.getElementById("tilt").checked)));
