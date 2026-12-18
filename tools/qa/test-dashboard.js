@@ -321,10 +321,14 @@ const hashOf = o => '#' + Object.entries(o).map(([k, v]) => k + '=' + encodeURIC
       const page = await open(hashOf(Object.assign({ view: 'calc' }, c)), { wait: 500 });
       const preset = Sim.objectives[c['f-obj']];
       const na = c['f-na'] || preset.na, n = c['f-n'] || preset.n, wl = (c['f-wl'] || wl0 * 1000) / 1000, rho = c['f-ratio'];
-      const o = Sim.optics({ na, n, wavelength: wl }), half = o.voxel(2), vox = o.voxel(rho), line = o.lineSize(rho);
+      const o = Sim.optics({ na, n, wavelength: wl }), half = o.voxel(2), vox = o.voxel(rho), line = o.lineSize(rho), gv = o.gauss.voxel(rho);
       const got = await out(page), name = 'focus ' + JSON.stringify(c) + ': ';
       near(got['f-angle'].v, o.halfAngle, name + 'half angle');
-      near(got['f-w0'].v, o.w0, name + 'w0'); near(got['f-zr'].v, o.zR, name + 'zR');
+      // the simulator's own focus (diffraction) and, labelled as such, the Gaussian approximation of module 3
+      eq(o.focusModel, 'debye', name + 'PrintSim computes the focus by diffraction');
+      near(got['f-w0'].v, o.gauss.w0, name + 'w0 of the Gaussian approximation'); near(got['f-zr'].v, o.gauss.zR, name + 'zR of the Gaussian approximation');
+      near(got['f-g-vox-w'].v, gv.width, name + 'Gaussian voxel width'); near(got['f-g-vox-l'].v, gv.length, name + 'Gaussian voxel length');
+      near(half.width, o.fwhm.squared.lateral, name + 'squared focus = fwhm.squared, width'); near(half.length, o.fwhm.squared.axial, name + 'squared focus = fwhm.squared, length');
       near(got['f-half-w'].v, half.width, name + 'width of the squared focus'); near(got['f-half-l'].v, half.length, name + 'length of the squared focus');
       near(got['f-vox-w'].v, vox.width, name + 'voxel width'); near(got['f-vox-l'].v, vox.length, name + 'voxel length');
       near(got['f-line-w'].v, line.width, name + 'line width'); near(got['f-line-h'].v, line.height, name + 'line height');
@@ -333,15 +337,22 @@ const hashOf = o => '#' + Object.entries(o).map(([k, v]) => k + '=' + encodeURIC
       eq(Number(await page.inputValue('#f-na')), na, name + 'NA in its box');
       await page.done();
     }
-    // the closed forms the page prints for calculator 1 hold in PrintSim near the focal plane
-    { const o = Sim.optics({ na: Sim.objectives[objs[0]].na, n: Sim.objectives[objs[0]].n, wavelength: wl0 });
+    // the closed forms the page prints for the Gaussian approximation hold in PrintSim's optics().gauss;
+    // the simulator's own sizes are the contours ρ P = 1 and ρ L = 1 of its diffraction focus, and
+    // its merge distance solves 2 ρ L(d / 2, 0) = 1, as the formula box says
+    { const o = Sim.optics({ na: Sim.objectives[objs[0]].na, n: Sim.objectives[objs[0]].n, wavelength: wl0 }), g = o.gauss;
       for (const rho of [1.2, 2, 4]) {
-        near(o.voxel(rho).width, o.w0 * Math.sqrt(Math.log(rho)), 'PrintSim: voxel width = w0 √ln ρ at ρ = ' + rho);
-        near(o.voxel(rho).length, 2 * o.zR * Math.sqrt(Math.sqrt(rho) - 1), 'PrintSim: voxel length = 2 zR √(√ρ − 1) at ρ = ' + rho);
-        near(o.lineSize(rho).height, 2 * o.zR * Math.sqrt(Math.cbrt(rho * rho) - 1), 'PrintSim: line height = 2 zR √(ρ^(2/3) − 1) at ρ = ' + rho);
+        near(g.voxel(rho).width, g.w0 * Math.sqrt(Math.log(rho)), 'PrintSim gauss: voxel width = w0 √ln ρ at ρ = ' + rho);
+        near(g.voxel(rho).length, 2 * g.zR * Math.sqrt(Math.sqrt(rho) - 1), 'PrintSim gauss: voxel length = 2 zR √(√ρ − 1) at ρ = ' + rho);
+        const v = o.voxel(rho), l = o.lineSize(rho);
+        ok(Math.abs(rho * o.pointProfile(v.width / 2, 0) - 1) < 1e-3 && Math.abs(rho * o.pointProfile(0, v.length / 2) - 1) < 1e-3, 'PrintSim: the voxel is the surface ρ P = 1 at ρ = ' + rho, v);
+        ok(Math.abs(rho * o.lineProfile(l.width / 2, 0) - 1) < 1e-3 && Math.abs(rho * o.lineProfile(0, l.height / 2) - 1) < 1e-3, 'PrintSim: the line is the surface ρ L = 1 at ρ = ' + rho, l);
+        ok(v.length > 2.5 * v.width, 'PrintSim: the voxel is taller than wide at ρ = ' + rho, v.length / v.width);
       }
       near(o.halfAngle, Math.asin(o.na / o.n) * 180 / Math.PI, 'PrintSim: half angle = asin(NA / n)');
-      near(o.mergeSpacing(1.5), o.w0 * Math.sqrt(Math.log(3)), 'PrintSim: merge spacing = w0 √ln 2ρ'); }
+      const d = o.mergeSpacing(1.5);
+      ok(Math.abs(2 * 1.5 * o.lineProfile(d / 2, 0) - 1) < 1e-3, 'PrintSim: merge spacing solves 2 ρ L(d / 2, 0) = 1', d);
+      ok(d > o.lineSize(1.5).width, 'PrintSim: on the summed dose two lines merge farther apart than one line is wide', [d, o.lineSize(1.5).width]); }
     // (2) resolution
     for (const c of [{ 'r-wl': wl0 * 1000, 'r-na': Sim.objectives[objs[0]].na, 'r-rho': 1.5 }, { 'r-wl': 532, 'r-na': 0.8, 'r-rho': 1.2 }, { 'r-wl': 1030, 'r-na': 1.3, 'r-rho': 2 }]) {
       const page = await open(hashOf(Object.assign({ view: 'calc' }, c)), { wait: 500 });
@@ -350,7 +361,7 @@ const hashOf = o => '#' + Object.entries(o).map(([k, v]) => k + '=' + encodeURIC
       near(got['r-focus'].v, c['r-wl'] / (2 * c['r-na']), name + 'λ / (2 NA)');
       near(got['r-sparrow'].v, c['r-wl'] / (2 * Math.sqrt(2) * c['r-na']), name + 'λ / (2 √2 NA)');
       near(got['r-merge'].v, o.mergeSpacing(c['r-rho']), name + 'merge spacing of the simulator');
-      near(got['r-nodip'].v, o.w0 / Math.sqrt(2), name + 'w0 / √2');
+      near(got['r-line'].v, o.lineSize(c['r-rho']) ? o.lineSize(c['r-rho']).width : 0, name + 'width of one line of the simulator');
       ok(Math.abs(parseFloat(got['r-sparrow'].text) - c['r-wl'] / (2 * Math.sqrt(2) * c['r-na'])) <= 0.5, name + 'the text', got['r-sparrow'].text);
       await page.done();
     }

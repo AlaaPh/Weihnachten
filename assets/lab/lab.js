@@ -307,6 +307,15 @@
       "The resist sets the threshold and the damage limit" + (w ? ": with this objective a level line at " + num(r.referenceSpeed) + " µm/s hardens from " + num(w.threshold, 1) + " % and is over-exposed above " + num(w.damage, 1) + " % (teaching values)." : ".");
     objSel.value = state.objective; resSel.value = state.resist;
   }
+  // the numbers of "The model in short", from the simulator itself
+  (function aboutNumbers() {
+    try {
+      const o = Sim.objectives["63x"], f = Sim.optics({ na: o.na, n: o.n, wavelength: Sim.machine.wavelength }).fwhm.squared;
+      const t = Sim.model({ objective: "63x", resist: "ip-dip" }).floorTime;
+      if ($("about-focus")) $("about-focus").textContent = Math.round(f.lateral * 1000) + " × " + Math.round(f.axial * 1000) + " nm";
+      if ($("about-forget") && isFinite(t)) $("about-forget").textContent = "about " + Math.round(t * 1e6) + " µs (IP-Dip)";
+    } catch (e) { /* the page keeps its rounded words */ }
+  })();
   objSel.addEventListener("change", function () {
     state.objective = objSel.value;
     const own = Object.keys(Sim.resists).filter(function (k) { return Sim.resists[k].objective === state.objective; })[0];
@@ -545,13 +554,13 @@
   }
   function drawCut() {
     const s = study, note = $("chart-note");
-    const base = "The summed dose of all exposures along a straight cut through the sample, in units of the threshold dose. Where the curve is above the threshold line, the resist hardens.";
+    const base = "The highest net dose along a straight cut through the sample, in units of the dose needed to harden. Where the curve is above the threshold line, the resist hardens.";
     if (!window.Plot) { note.textContent = "The chart helper did not load."; return; }
     if (!cut.plot) {
       cut.plot = window.Plot.create("#chart", { height: 250, intro: false,
         x: { label: "Position along the cut", unit: "µm", min: -1, max: 1 },
         y: { label: "Dose, in units of the threshold dose", short: "Dose / threshold", min: 0, max: 2.5 },
-        label: "The summed dose along a cut through the sample, compared with the threshold" });
+        label: "The highest net dose along a cut through the sample, compared with the threshold" });
       cut.plot.band([], { name: "hard", label: "hardens", color: "polymer", opacity: 0.5 });
       cut.plot.curve([[-1, 0], [1, 0]], { name: "dose", label: "dose", color: "dose", fill: true });
       cut.plot.hline(1, { name: "threshold", label: "threshold" });

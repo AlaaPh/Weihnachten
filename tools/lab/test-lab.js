@@ -61,6 +61,40 @@ function nodeChecks() {
     assert(sizes >= 1, "no lesson states a line size any more: adapt this test");
     ok("node: lesson 1's next step washes the line away as announced; " + sizes + " stated line size(s) agree with the model");
   } catch (e) { bad("node: lesson texts against the model", e.message); }
+  try {   // the sizes the hints name, and what lessons 4, 6, 7 and 10 say about adding doses (PrintSim 1.2: net dose, memory "recover")
+    const byId = (id) => L.lessons.find((q) => q.id === id), Sim = require(path.join(ROOT, "assets", "lab", "sim.js"));
+    const M = Sim.model({ objective: "63x", resist: "ip-dip" });
+    assert(M.memory === "recover", "the default memory of the model is no longer \"recover\": the lessons 4, 6, 7 and 10 say that the resist forgets; adapt them");
+    const said = (re, text, what) => { const m = re.exec(text); assert(m, what + ": the sentence is gone, adapt this test"); return Number(m[1]); };
+    const p = byId("proximity"), wp = byId("woodpile"), cv = byId("curves");
+    const k4 = L.study(p.starter).strokes[0], k7 = L.study(wp.starter).strokes[0];
+    const helix = L.study(cv.solution).strokes.reduce((a, b) => (a.points.length > b.points.length ? a : b));
+    const w4 = said(/about ([\d.]+) µm wide/, p.hints.join(" "), "lesson 4's hint on the line width");
+    assert(Math.abs(w4 - k4.width) <= 0.01, "lesson 4 says a line is about " + w4 + " µm wide, the model gives " + k4.width.toFixed(3));
+    const h7 = said(/A rod is about ([\d.]+) µm tall/, wp.hints.join(" "), "lesson 7's hint on the rod height");
+    assert(Math.abs(h7 - k7.height) <= 0.0051, "lesson 7 says a rod is about " + h7 + " µm tall, the model gives " + k7.height.toFixed(3));
+    const h8 = said(/A line here is about ([\d.]+) µm tall/, cv.hints.join(" "), "lesson 8's hint on the line height");
+    assert(Math.abs(h8 - helix.height) <= 0.0051, "lesson 8 says a line is about " + h8 + " µm tall, the model gives " + helix.height.toFixed(3));
+    const t = said(/within about ([\d.]+) µs/, p.physics, "lesson 4's forgetting time");
+    assert(Math.abs(t - M.floorTime * 1e6) <= 0.5, "lesson 4 says the resist forgets within " + t + " µs, the model's floor time is " + (M.floorTime * 1e6).toFixed(1) + " µs");
+    // with memory "recover" two lines are separate as soon as they do not touch: the smallest spacing is the width of one line
+    const d = said(/var \$d = ([\d.]+)/, p.solution, "lesson 4's solution");
+    const one = M.mergeSpacing(50, 10000);
+    assert(Math.abs(one - M.lineSize(50, 10000).width) < 1e-9, "model.mergeSpacing is no longer the width of one line");
+    assert(d > one && d - one <= 0.04, "lesson 4's solution (" + d + " µm) is not within 0.04 µm above the width of one line (" + one.toFixed(3) + " µm)");
+    assert(L.study(p.starter).dev.stats.keptVolume > 0, "lesson 4's starter keeps nothing");
+    // the old sentences that said doses of separate lines add up are gone
+    const all = L.lessons.map((q) => [q.goal, q.physics, q.next].concat(q.hints).join(" ")).join(" ");
+    for (const old of ["doses add and weld", "their doses add up in between", "twice the dose there and comes out thicker", "every line gets dose from all its neighbours", "Where two lines are close their tails add up"])
+      assert(!all.includes(old), "a lesson still says \"" + old + "\"");
+    // lesson 7's next step: pitch 0.5 keeps the holes open, 42 % lets layers wash away
+    const sol7 = wp.solution;
+    const a7 = L.grade(wp, L.study(sol7.replace("var $pitch = 1.25", "var $pitch = 0.5 "))), b7 = L.study(sol7.replace("LaserPower 46", "LaserPower 42"));
+    assert(/\$pitch to 0\.5: the holes stay open/.test(wp.next) && /LaserPower to 42/.test(wp.next), "lesson 7's next step changed: adapt this test");
+    assert(a7.steps[2].ok, "lesson 7 says the holes stay open at pitch 0.5, but: " + a7.steps[2].text);
+    assert(b7.dev.stats.washedParts > 0 || b7.strokes.some((k) => k.stays !== true), "lesson 7 says layers wash away at 42 %, but all stay");
+    ok("node: hints name the model's sizes (" + [w4, h7, h8].join(", ") + " µm); lesson 4 forgets within " + t + " µs and its answer is one line width + " + (d - one).toFixed(3) + " µm; lesson 7's next step holds");
+  } catch (e) { bad("node: hints and the net-dose texts against the model", e.message); }
   try {
     assert(L.lessons.length >= 10, "fewer than ten lessons");
     for (const x of L.examples) {
@@ -221,6 +255,16 @@ async function pageChecks() {
         assert(/nothing reaches the threshold/.test(high), "the chart did not follow the height slider: " + high);
         await page.selectOption("#cut-axis", "z");
         assert(/at x/.test(await page.evaluate(() => document.getElementById("cut-a-name").textContent)), "the cut along z has the wrong sliders");
+      });
+      await check("page: 'The model in short' takes its focus size and forgetting time from the simulator, and no longer says that doses of separate passes add up", async () => {
+        const m = await page.evaluate(() => ({ focus: document.getElementById("about-focus").textContent, forget: document.getElementById("about-forget").textContent, about: document.getElementById("about").textContent,
+          note: document.getElementById("chart-note").textContent }));
+        const Sim = require(path.join(ROOT, "assets", "lab", "sim.js")), o = Sim.objectives["63x"], f = Sim.optics({ na: o.na, n: o.n, wavelength: Sim.machine.wavelength }).fwhm.squared;
+        assert(m.focus === Math.round(f.lateral * 1000) + " × " + Math.round(f.axial * 1000) + " nm", "the focus size is not the simulator's: " + m.focus);
+        assert(m.forget === "about " + Math.round(Sim.model({ objective: "63x", resist: "ip-dip" }).floorTime * 1e6) + " µs (IP-Dip)", "the forgetting time is not the simulator's: " + m.forget);
+        assert(!/add up, whenever they were written|doses of separate exposures add up|Gaussian beam with the numbers/.test(m.about), "the page still describes the model of version 1.1");
+        assert(/net dose/.test(m.note), "the chart note does not say it shows the net dose: " + m.note);
+        return m.focus + ", " + m.forget;
       });
       await check("page: objective and resist change the job, and the lessons say that they are made for the standard pair", async () => {
         const l = L.lessons[2];

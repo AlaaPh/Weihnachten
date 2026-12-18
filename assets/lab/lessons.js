@@ -142,19 +142,33 @@
     var a = p.points[0], b = q.points[0];
     return Math.abs((b[0] - a[0]) * d[1] - (b[1] - a[1]) * d[0]);
   }
-  // The highest dose on the plane halfway between two long parallel lines at one height, from the
-  // closed form of the model (MODEL.md, section 4.3), looked for at every height above the glass.
+  // The net dose that several long parallel level lines leave at a point (MODEL.md, section 5.3): each
+  // line's net dose alone from the closed form; separate lines are written milliseconds apart, so with
+  // memory "recover" (the default) the resist has forgotten one before the next comes and the highest
+  // of them counts, with memory "keep" they add up. lines: [{ ratio, speed, z, at }], at: the distance
+  // of the point from the line in the plane.
+  function netOfLines(study, lines, z) {
+    var M = study.job.model, op = M.optics, keep = M.memory === "keep", v = 0;
+    for (var j = 0; j < lines.length; j++) {
+      var k = lines[j], n = op.lineNetAt(k.ratio, M.lineQ(k.speed), k.at, z - k.z);
+      v = keep ? v + n : Math.max(v, n);
+    }
+    return v;
+  }
+  // The highest net dose on the plane halfway between two long parallel lines, looked for at every
+  // height above the glass.
   function between(study, p, q) {
-    var d = spacing(p, q), op = study.job.model.optics, best = 0, zc = (p.z + q.z) / 2;
+    var d = spacing(p, q), best = 0, zc = (p.z + q.z) / 2;
+    var two = [{ ratio: p.ratio, speed: p.speed, z: p.z, at: d / 2 }, { ratio: q.ratio, speed: q.speed, z: q.z, at: d / 2 }];
     for (var z = Math.max(0, zc - 2); z <= zc + 2; z += 0.01) {
-      var v = op.lineDoseAt(p.ratio, d / 2, z - p.z) + op.lineDoseAt(q.ratio, d / 2, z - q.z);
+      var v = netOfLines(study, two, z);
       if (v > best) best = v;
     }
     return best;
   }
   function smallestGap(study, p, q) {
     var lo = 0.02, hi = 3, fake = function (d) {
-      var a = { points: [[0, 0, p.z], [1, 0, p.z]], z: p.z, ratio: p.ratio }, b = { points: [[0, d, q.z], [1, d, q.z]], z: q.z, ratio: q.ratio };
+      var a = { points: [[0, 0, p.z], [1, 0, p.z]], z: p.z, ratio: p.ratio, speed: p.speed }, b = { points: [[0, d, q.z], [1, d, q.z]], z: q.z, ratio: q.ratio, speed: q.speed };
       return between(study, a, b);
     };
     for (var i = 0; i < 40; i++) { var mid = (lo + hi) / 2; if (fake(mid) >= 1) lo = mid; else hi = mid; }
@@ -171,6 +185,9 @@
   }
 
   var HEAD = "GalvoScanMode\nContinuousMode\nPowerScaling 1.0\n";
+  // the time in which the standard resist forgets an exposure that did not harden it (its floor time,
+  // MODEL.md, section 5.3), from the model, in µs
+  var FORGET = fmt(Sim.model({ objective: "63x", resist: "ip-dip" }).floorTime * 1e6, 0);
   function M(folder, title) { return { href: "modules/" + folder + "/index.html", title: title }; }
 
   /* --------------------------------------------------------------------------- lessons --- */
@@ -355,14 +372,14 @@
   // 4 ---------------------------------------------------------------------------------------
   lessons.push({
     id: "proximity", title: "Two lines too close",
-    goal: "The two lines are 0.2 µm apart and harden into one. Find the smallest spacing $d at which they stay two lines, to within 0.02 µm.",
-    physics: "The dose of an exposure does not end at the edge of the hardened line: it falls off smoothly. Where two lines are close their tails add up, and the resist between them can cross the threshold although neither line alone would harden it. This is the proximity effect. It, and not the width of a single line, sets how close two lines can be written: the resolution (module 13). In a real resist the effect also depends on the time between the two exposures, which this model leaves out.",
+    goal: "The two lines are 0.15 µm apart and harden into one. Find the smallest spacing $d at which they stay two lines, to within 0.04 µm.",
+    physics: "The dose of an exposure does not end at the edge of the hardened line: it falls off smoothly, so two close lines put light on the same resist. Whether that light adds up depends on how long the resist remembers it. If it remembered, the tails of two close lines would add up and could harden the resist between them although neither line alone would: the proximity effect (module 10), which limits how close real lines can be (module 13). The resist of this simulator forgets: a point that has not hardened loses its net dose within about " + FORGET + " µs, and the second line comes milliseconds after the first. So here two lines stay apart as long as they do not touch. That is a teaching rule, not a measurement: real resists do show a proximity effect.",
     module: M("10-proximity-dose", "Dose and the proximity effect"),
     starter: [
       "% Lesson 4: two parallel lines, $d apart",
       HEAD + "LaserPower 50",
       "ScanSpeed 10000",
-      "var $d = 0.2            % spacing in micrometres",
+      "var $d = 0.15           % spacing in micrometres",
       "var $y = $d / 2",
       "",
       "-3 $y 0.2",
@@ -379,7 +396,7 @@
       "% Lesson 4: two parallel lines, $d apart",
       HEAD + "LaserPower 50",
       "ScanSpeed 10000",
-      "var $d = 0.29           % the smallest spacing that leaves a gap, to 0.01 µm",
+      "var $d = 0.22           % the smallest spacing that leaves a gap, to 0.01 µm",
       "var $y = $d / 2",
       "",
       "-3 $y 0.2",
@@ -394,21 +411,29 @@
     ].join("\n"),
     hints: [
       "Open the Dose chart and put the cut across the lines: where the curve between the two peaks is above the threshold line, the lines are joined.",
-      "Each line alone is about 0.2 µm wide, so at $d = 0.2 they touch anyway. At 0.5 they are clearly apart. The answer lies between.",
-      "Change $d in steps of 0.01. The check tells you the dose halfway between the lines; it must be just below 1.",
+      "Each line alone is about 0.2 µm wide. At $d = 0.15 they overlap; at 0.5 they are clearly apart. The answer lies between.",
+      "Change $d in steps of 0.01. The check tells you the net dose halfway between the lines, as the Dose view shows it; it must be below 1. Right at the edge the gap is narrower than the samples of the field, so the picture needs a few nanometres more than one line width.",
     ],
     check: function (s) {
       var st = s.strokes.filter(function (k) { return straight(k) && k.level; });
       var a = st[0], b = st[1], d = a && b ? spacing(a, b) : null;
       var two = st.length === 2 && d != null && d > 1e-6 && a.hardens && b.hardens;
       var mid = two ? between(s, a, b) : NaN, least = two ? smallestGap(s, a, b) : NaN;
+      // what the learner sees: the field halfway between the middles of the two lines (its samples
+      // are about 0.03 µm apart, so a gap narrower than that does not show)
+      if (two && s.field && s.fine) {
+        var ma = a.points[0].map(function (v, i) { return (v + a.points[1][i]) / 2; }), mb = b.points[0].map(function (v, i) { return (v + b.points[1][i]) / 2; });
+        var cx = (ma[0] + mb[0]) / 2, cy = (ma[1] + mb[1]) / 2, zc = (a.z + b.z) / 2, seen = 0;
+        for (var z = Math.max(0, zc - 1); z <= zc + 1; z += 0.005) seen = Math.max(seen, s.field.sample(cx, cy, z));
+        mid = Math.max(mid, seen);
+      }
       return [
         { ok: !!two, text: "Two parallel lines at one height, both above the threshold" },
-        { ok: two && mid < 1, text: two ? "A gap is left: halfway between the lines the dose is " + fmt(mid, 2) + " × the threshold" + (mid < 1 ? "" : ", so they harden into one") : "A gap is left between them" },
-        { ok: two && mid < 1 && d <= least + 0.02, text: two && mid < 1 && d > least + 0.02 ? "The smallest such spacing: at " + fmt(d, 3) + " µm there is still room, go closer" : "It is the smallest such spacing, to within 0.02 µm" },
+        { ok: two && mid < 1, text: two ? "A gap is left: halfway between the lines the net dose is " + fmt(mid, 2) + " × the threshold" + (mid < 1 ? "" : ", so they harden into one") : "A gap is left between them" },
+        { ok: two && mid < 1 && d <= least + 0.04, text: two && mid < 1 && d > least + 0.04 ? "The smallest such spacing: at " + fmt(d, 3) + " µm there is still room, go closer" : "It is the smallest such spacing, to within 0.04 µm" },
       ];
     },
-    next: "Lower LaserPower to 40, and z to 0.1 so that the thinner lines still reach the glass, and look for the smallest spacing again. Thinner lines can be closer: writing near the threshold is how fine gratings are made, at the price of a narrow margin.",
+    next: "Lower LaserPower to 40, and z to 0.1 so that the thinner lines still reach the glass, and look for the smallest spacing again. In this model thinner lines can simply be closer. In a real resist the proximity effect joins close lines earlier, so the width of a line (the feature size) is not the resolution (modules 10 and 13).",
   });
 
   // 5 ---------------------------------------------------------------------------------------
@@ -467,7 +492,7 @@
   lessons.push({
     id: "loop", title: "Variables and a for loop",
     goal: "Three lines were typed by hand. Write a grating of at least ten lines with a for loop, with the period in a variable, and make the period as small as 0.5 µm without the lines growing together.",
-    physics: "Nobody types a thousand lines. GWL has variables (var, set), arithmetic and loops, and real jobs are written with them or generated by a program. A point line takes numbers or variables, not calculations: work the value out with set first. A grating also shows the proximity effect at work: every line gets dose from all its neighbours, not only from one, so a period that works for two lines may fail for ten.",
+    physics: "Nobody types a thousand lines. GWL has variables (var, set), arithmetic and loops, and real jobs are written with them or generated by a program. A point line takes numbers or variables, not calculations: work the value out with set first. Every line of a grating also puts light on all its neighbours. In this model the resist forgets each line long before the next is written, so that light does not add up and a period that works for two lines works for ten. In a real resist, with its proximity effect (module 10), it may not.",
     module: M("08-slicing-hatching", "Slicing and hatching"),
     starter: [
       "% Lesson 6: a grating, typed by hand",
@@ -515,12 +540,13 @@
       var gaps = []; for (var i = 1; i < pos.length; i++) gaps.push(pos[i] - pos[i - 1]);
       var period = gaps.length ? gaps.reduce(function (a, b) { return a + b; }, 0) / gaps.length : NaN;
       var even = gaps.length >= 9 && gaps.every(function (g) { return Math.abs(g - period) < 1e-3; }) && st.every(function (k) { return spacing(st[0], k) != null; });
-      // the dose halfway between two lines in the middle of the grating, from all lines
+      // the net dose halfway between two lines in the middle of the grating, from all lines
       var mid = NaN;
       if (even) {
-        var op = s.job.model.optics, c = (pos[Math.floor(pos.length / 2)] + pos[Math.floor(pos.length / 2) - 1]) / 2; mid = 0;
+        var c = (pos[Math.floor(pos.length / 2)] + pos[Math.floor(pos.length / 2) - 1]) / 2; mid = 0;
+        var all = st.map(function (k, j) { return { ratio: k.ratio, speed: k.speed, z: k.z, at: pos[j] - c }; });
         for (var z = Math.max(0, st[0].z - 1.5); z <= st[0].z + 1.5; z += 0.01) {
-          var v = 0; for (var j = 0; j < pos.length; j++) v += op.lineDoseAt(st[j].ratio, pos[j] - c, z - st[0].z);
+          var v = netOfLines(s, all, z);
           if (v > mid) mid = v;
         }
       }
@@ -528,18 +554,18 @@
         { ok: uses(s, "for") && uses(s, "var"), text: "The script uses var and a for loop" },
         { ok: even, text: "At least ten parallel lines with one period" + (st.length ? " (" + st.length + " lines" + (isFinite(period) ? ", period " + fmt(period, 3) + " µm" : "") + ")" : "") },
         { ok: even && period <= 0.5 + 1e-6, text: "The period is 0.5 µm or less" },
-        { ok: even && mid < 1 && st.every(function (k) { return k.hardens; }) && nothingBurnt(s), text: even ? "Every line hardens and gaps are left: the dose between two lines is " + fmt(mid, 2) + " × the threshold" : "Every line hardens and gaps are left between them" },
+        { ok: even && mid < 1 && st.every(function (k) { return k.hardens; }) && nothingBurnt(s), text: even ? "Every line hardens and gaps are left: the net dose between two lines is " + fmt(mid, 2) + " × the threshold" : "Every line hardens and gaps are left between them" },
         { ok: even && st.every(function (k) { return k.hardens && k.stays !== false; }) && washedParts(s) === 0, text: "Every line stays on the glass" + (washedParts(s) ? " (now " + washedParts(s) + " wash away: a thin line is also a low one, and no longer reaches down from z = 0.2)" : "") },
       ];
     },
-    next: "How small can the period get? Lower the power and the period together and watch the dose between the lines. Somewhere near the threshold the grating becomes a film or disappears: that is the resolution limit of this model.",
+    next: "How small can the period get? Lower the power and the period together and watch the net dose between the lines. In this model the lines stay apart until they touch, so the period can shrink to about the width of one line; near the threshold the lines become too thin to reach the glass. A real grating meets the proximity effect first (modules 10 and 13).",
   });
 
   // 7 ---------------------------------------------------------------------------------------
   lessons.push({
     id: "woodpile", title: "Layers: a woodpile",
     goal: "This woodpile falls apart: its layers are too far apart to touch, and all but the first wash away. Change $dz (and, if you like, $pitch or the power) until all six layers stay and the lattice is still open.",
-    physics: "A 3D structure is written layer by layer. A line is much taller than wide (about 0.18 × 0.55 µm at this dose), so layers connect only if their distance is less than the height of a line, and they fuse into a block if it is much less. The woodpile, rods crossing at right angles, is the classic test structure of direct laser writing and a photonic crystal (module 14). Where rods cross, their doses add and weld the layers together.",
+    physics: "A 3D structure is written layer by layer. A line is much taller than wide (about 0.17 × 0.49 µm at this dose), so layers connect only if their distance is clearly less than the height of a line, and they fuse into a block if it is much less. The woodpile, rods crossing at right angles, is the classic test structure of direct laser writing and a photonic crystal (module 14). Where rods cross they must overlap: this model's resist forgets each rod long before the next layer is written, so the doses of two rods that only come close do not add up.",
     module: M("14-structures", "What people build with DLW"),
     starter: [
       "% Lesson 7: a woodpile",
@@ -572,9 +598,9 @@
     ].join("\n"),
     solution: null, // set below from the starter
     hints: [
-      "In the Developed view only the first layer is left. A rod is about 0.55 µm tall at this power; the layers are 1.1 µm apart.",
-      "Set $dz to about the height of a rod, a little less. Then each layer reaches into the next.",
-      "If the windows in the sides close (a rod grows down onto the rod two layers below), $dz is too small or the power too high.",
+      "In the Developed view only the first layer is left. A rod is about 0.49 µm tall at this power; the layers are 1.1 µm apart.",
+      "Set $dz to about two thirds of the height of a rod. Then the rods of each layer reach well into the next where they cross.",
+      "If the windows in the sides close (a rod grows into the rod two layers above or below it), $dz is too small or the power too high.",
     ],
     check: function (s) {
       var st = s.strokes.filter(function (k) { return straight(k) && k.level; });
@@ -619,9 +645,9 @@
         { ok: st.length > 0 && nothingBurnt(s), text: "Nothing is over-exposed" },
       ];
     },
-    next: "Set $pitch to 0.5. The rods of a layer now help each other, and so do the layers: some of the holes close although no single line changed. Then try LaserPower 50 with the old pitch. Dense 3D lattices need less power than single lines; in this model the window for them is narrow.",
+    next: "Set $pitch to 0.5: the holes stay open, because in this model the rods of a layer do not add their doses. Then lower LaserPower to 42 with the old pitch: the rods get thinner and lower, no longer overlap where they cross, and layers wash away. In a real resist neighbouring exposures can add (the proximity effect of module 10), so dense lattices need less power than single rods; this model leaves that out.",
   });
-  lessons[6].solution = lessons[6].starter.replace("var $dz = 1.1 ", "var $dz = 0.5 ");
+  lessons[6].solution = lessons[6].starter.replace("var $dz = 1.1 ", "var $dz = 0.33");
 
   // 8 ---------------------------------------------------------------------------------------
   lessons.push({
@@ -677,7 +703,7 @@
     hints: [
       "For a rounder ring raise $n. For more turns let the loop run further: for $i = 0 to $n * 3.",
       "For the rise add a line inside the loop that sets $z from $i, for example  set $z = 0.1 + 1.5 * $i / $n  (1.5 µm per turn).",
-      "If the turns grow into a tube in the Dose view, the rise per turn is too small. A line here is about 0.65 µm tall, and the turns need clearly more than that, because their doses add up in between.",
+      "If the turns grow into a tube in the Dose view, the rise per turn is too small. A line here is about 0.56 µm tall, and the turns need a little more than that between them, or they touch.",
     ],
     check: function (s) {
       var best = null;
@@ -710,7 +736,7 @@
       return [
         { ok: perTurn >= 32 - 1e-6, text: "Round: at least 32 points per turn" + (best ? " (now " + fmt(perTurn, 0) + ")" : "") },
         { ok: turns >= 3 - 0.02 && mono && rise > 0.05, text: "A helix: three turns in one trajectory, rising all the way" + (best ? " (now " + fmt(turns, 1) + " turn" + (Math.abs(turns - 1) < 0.05 ? "" : "s") + ", " + fmt(Math.max(0, rise), 2) + " µm per turn)" : "") },
-        { ok: apart, text: isFinite(midDose) ? "The turns stay apart: between two turns the dose is at most " + fmt(midDose, 2) + " × the threshold" : "The turns stay apart" },
+        { ok: apart, text: isFinite(midDose) ? "The turns stay apart: between two turns the net dose is at most " + fmt(midDose, 2) + " × the threshold" : "The turns stay apart" },
         { ok: !!best && startsLow && best.stays === true && washedParts(s) === 0 && nothingBurnt(s), text: "It starts on the glass, and all of it stays" },
       ];
     },
@@ -888,7 +914,7 @@
         { ok: joined && iv.length >= 2 && least >= 2 - 1e-6, text: "Neighbouring pieces overlap by 2 µm or more" + (iv.length >= 2 && isFinite(least) && joined ? " (now " + fmt(least, 1) + " µm)" : "") },
       ];
     },
-    next: "In the overlap the line is exposed twice, so it gets twice the dose there and comes out thicker. Real stitching also shows a step where the stage did not land exactly; the simulator's stage is perfect, a real one is not.",
+    next: "In the overlap the line is exposed twice. In this model that changes nothing: the resist has forgotten the first exposure long before the stage has moved and the second comes. A real resist may remember it, and the overlap can come out thicker. Real stitching also shows a step where the stage did not land exactly; the simulator's stage is perfect, a real one is not.",
   });
 
   // Real jobs declare a loop counter before the loop (what the machine does with an undeclared

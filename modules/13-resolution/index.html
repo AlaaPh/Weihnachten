@@ -14,7 +14,12 @@
 .animation #knobs label{min-width:0}
 /* the sliders and the magnified cut through the gap: side by side on a wide screen, one below the other on a phone */
 .animation .beside{display:grid;grid-template-columns:minmax(0,1fr);column-gap:22px}
-.animation .beside>.controls{align-content:start}
+.animation .result{margin:12px 6px 0;font-size:14.5px;line-height:1.5;color:var(--ink);max-width:none}
+/* on a narrow screen the result follows the cut (the player repeats it under the picture); on a wide one it stays under the sliders */
+.animation .side{display:contents}
+.animation .side>.controls{order:1}
+.animation .cut{order:2}
+.animation .side>.result{order:3}
 .animation .cut{margin:12px 0 0;padding:12px 6px 2px;border-top:1px solid var(--stage-line)}
 .animation .cut figcaption{font-size:14px;line-height:1.4;color:var(--ink);margin:0 0 6px}
 .animation .cut canvas{display:block;width:100%;height:250px;touch-action:pan-y}
@@ -25,7 +30,8 @@
 .animation .cut .k-light{height:0!important;border-top:2px dashed var(--laser);border-radius:0!important;vertical-align:3px!important}
 @media (min-width:900px){
   .animation .beside{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}
-  .animation .beside>.controls{flex-direction:column;align-items:flex-start}
+  .animation .side{display:block}
+  .animation .side>.controls{flex-direction:column;align-items:flex-start}
 }
 </style>
 </head>
@@ -37,12 +43,15 @@
 
   <div class="animation" id="job">
     <div class="beside" id="beside">
+      <div class="side">
       <div class="controls" id="knobs">
         <label>Line spacing <input id="pitch" type="range" min="100" max="600" step="10" value="260"> <span id="pitch-val">260 nm</span></label>
         <label>Laser power <input id="power" type="range" min="90" max="145" step="1" value="110"> <span id="power-val">1.10 × threshold</span></label>
         <label>Wavelength <input id="wavelength" type="range" min="400" max="1100" step="10" value="780"> <span id="wl-val">780 nm</span></label>
         <label>NA <input id="na" type="range" min="0.8" max="1.4" step="0.05" value="1.4"> <span id="na-val">1.40</span></label>
         <a class="lab-link" id="lab-link" href="../../lab/index.html">Open this job in the print lab</a>
+      </div>
+      <p class="result" id="r-result"></p>
       </div>
       <figure class="cut" id="cut-box">
         <figcaption id="cut-title">Magnified cut across the two lines</figcaption>
@@ -61,7 +70,6 @@
       <span>One line alone: <b id="r-width">–</b></span>
       <span>Halfway between the two lines, at the glass: the light adds up to <b id="r-mid">–</b> × the dose one line needs; the resist keeps a net dose of <b id="r-net">–</b> (1 hardens)</span>
       <span>Two lines merge when closer than <b id="r-merge">–</b> in the simulator, and than <b id="r-merge-sum">–</b> if the resist added up all their light</span>
-      <span id="r-result"></span>
     </p>
     <canvas id="chart" style="height:250px"></canvas>
     <p class="fineprint" id="fineprint">The chart is a cut across the two lines at the height of the glass surface; the magnified cut shows the whole plane across the lines, from the glass upwards, to scale (see its scale bar). The lines are written with the focus on the glass surface, so the lower half of each line lies in the glass, where nothing hardens; the readout gives the height in free resist and the part above the glass. Line sizes, doses and the net dose are computed by the simulator of the print lab, a threshold model whose resist forgets at a rate chosen for the model; the two widths with a formula are the formulas of the text. The laser power is counted from the threshold power of the line. For another wavelength or objective the simulator computes the diffraction focus for it and sets the power to stay the same factor above the threshold: where the threshold of a real resist lies at another wavelength is not in the model. <span id="lab-note"></span></p>
@@ -275,8 +283,8 @@
     const one = (x, i) => op.lineDoseAt(ratio, (x - (i ? 1 : -1) * pitch / 2) / 1000, 0);
     const all = (x) => one(x, 0) + one(x, 1);
     const alone = (x) => Math.max(one(x, 0), one(x, 1));
-    // the light of one focus: the intensity, whose square the dose follows (same peak as the dose of the first line)
-    const light = (x) => ratio * Math.sqrt(op.lineDoseAt(1, (x + pitch / 2) / 1000, 0));
+    // the light of one focus: its intensity in the focal plane, |E|² = √P, whose square the dose follows (same peak as the dose of the first line)
+    const light = (x) => ratio * Math.sqrt(op.pointProfile(Math.abs(x + pitch / 2) / 1000, 0));
     // what the resist keeps: the net dose of the field, on the cut at the glass (x in nm)
     const field = cutField(job, pitch, ratio, q), y0 = field.box[0][1] * 1000, y1 = field.box[1][1] * 1000;
     const net = (x) => field.sample(0, x / 1000, 0);
