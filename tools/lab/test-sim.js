@@ -1204,9 +1204,9 @@ group("inspect: the print report in plain words", () => {
   f = S.field(job, { cells: [81, 41, 41] }); f.addUntil(Infinity);
   rep = S.inspect(job, S.develop(f));
   assert.ok(rep.some((x) => x.level === "warning" && /1 part/.test(x.text) && /washed away/.test(x.text) && x.line === 9 && /source line 9/.test(x.text)), "the loose part is traced to its source line");
-  // weak lines close together. With memory "recover" (the default) separate lines do not add up: every line is
+  // weak lines 0.12 µm apart. With memory "recover" (the default) separate lines do not add up: every line is
   // below the threshold, that is an error, and nothing hardens
-  const weakAt = (r) => { const w = []; for (let i = -6; i <= 6; i++) w.push({ a: [-2, i * 0.15, 0], b: [2, i * 0.15, 0], power: powerFor(r), speed: 10000, line: 20 + i }); return w; };
+  const weakAt = (r) => { const w = []; for (let i = -6; i <= 6; i++) w.push({ a: [-2, i * 0.12, 0], b: [2, i * 0.12, 0], power: powerFor(r), speed: 10000, line: 20 + i }); return w; };
   job = S.plan(toEvents(weakAt(0.97)), {});
   assert.ok(job.findings.some((x) => x.level === "error" && /Every exposure is below the threshold/.test(x.message) && /Separate lines do not add up/.test(x.message)), JSON.stringify(job.findings));
   f = S.field(job, { cells: [61, 61, 21] }); f.addUntil(Infinity);

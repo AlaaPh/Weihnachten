@@ -1164,6 +1164,10 @@
     // "keep" nothing is forgotten and the peak is the net dose itself: X alone is enough.
     var X = new Float64Array(nCells), tLast = keep ? null : new Float64Array(nCells), lastOp = keep ? null : new Int32Array(nCells);
     if (!keep) tLast.fill(-Infinity);
+    // For rows of resting exposures (climbing and short lines) the highest rate of the line at a sample
+    // is the same for every exposure of the row: kept per sample with the exposure it belongs to, made
+    // at the first row (rowMark: exposure number + 1). Allocated when a job has such rows.
+    var rowRate = null, rowMark = null;
     var cut = pos(o.cut, 0.01);
     var subZ = o.substrateZ === null ? -Infinity : num(o.substrateZ, 0);
     var kMin = subZ === -Infinity ? 0 : Math.max(0, Math.ceil((subZ - gz0) / dz - 1e-9));   // layers below are glass
@@ -1363,13 +1367,17 @@
             }
             // the peak rate along the line: the larger of the envelope of P at the closest point and at the
             // point closest in a metric where the focus is round (z shrunk by its aspect, section 5.3)
-            var wx = gx0 + i * dx - opAx, wh = wx * opEx + cy * opEy, sAl = wh + cz * opEz, sAn = (wh + cz * opEz * opIA2) * opIN;
-            var ox = wx - sAl * opEx, oy = cy - sAl * opEy, oz = cz - sAl * opEz;
-            var pe = envAt(Math.sqrt(ox * ox + oy * oy) * ks, (oz < 0 ? -oz : oz) * kz);
-            ox = wx - sAn * opEx; oy = cy - sAn * opEy; oz = cz - sAn * opEz;
-            var pa = envAt(Math.sqrt(ox * ox + oy * oy) * ks, (oz < 0 ? -oz : oz) * kz);
-            if (pa > pe) pe = pa;
-            hit(row + i, opAc * v * dur, opAc * (pe > v ? pe : v), opT0 + sAn / opV - opTauE / 2, opTauE);
+            var c = row + i, wx = gx0 + i * dx - opAx, sAn = (wx * opEx + cy * opEy + cz * opEz * opIA2) * opIN, pe;
+            if (rowMark[c] === opId) pe = rowRate[c];
+            else {
+              var sAl = wx * opEx + cy * opEy + cz * opEz, ox = wx - sAl * opEx, oy = cy - sAl * opEy, oz = cz - sAl * opEz;
+              pe = envAt(Math.sqrt(ox * ox + oy * oy) * ks, (oz < 0 ? -oz : oz) * kz);
+              ox = wx - sAn * opEx; oy = cy - sAn * opEy; oz = cz - sAn * opEz;
+              var pa = envAt(Math.sqrt(ox * ox + oy * oy) * ks, (oz < 0 ? -oz : oz) * kz);
+              rowRate[c] = pa > pe ? pa : pe; pe = rowRate[c];  // read back, so that every exposure uses the same value
+              rowMark[c] = opId;
+            }
+            hit(c, opAc * v * dur, opAc * (pe > v ? pe : v), opT0 + sAn / opV - opTauE / 2, opTauE);
           }
           if (iA <= iB) touched = true;
         }
@@ -1412,6 +1420,7 @@
         var two = Lh / N > 0.25 * w0 || Math.abs(ddz) / N > 0.2 * zR, per = two ? 2 : 1;
         var peak = ops[k + 11] > 0 ? ops[k + 11] : q, g, lo, hi, part;
         opAx = ax; opAy = ay; opAz = az; opEx = ddx / L; opEy = ddy / L; opEz = ddz / L; opV = V; opT0 = t0;
+        if (!rowRate) { rowRate = new Float32Array(nCells); rowMark = new Int32Array(nCells); }
         opIN = 1 / (opEx * opEx + opEy * opEy + opEz * opEz * opIA2);
         opTauE = tau0 / V * (level ? 1 : slopeFactor(M.slopeTable, Math.abs(ddz) / L));
         m0 = Math.floor(f0 * N + 1e-9); m1 = Math.ceil(f1 * N - 1e-9);
@@ -1506,6 +1515,7 @@
         data.fill(0);
         X.fill(0);
         if (!keep) { tLast.fill(-Infinity); lastOp.fill(0); }
+        if (rowMark) rowMark.fill(0);
         if (overMask) overMask.fill(0);
         cur = 0; frac = 0; f.time = 0;
       },
@@ -1715,7 +1725,7 @@
   /* ------------------------------------------------------------------------------ export --- */
 
   var PrintSim = {
-    version: "1.2-f2",
+    version: "1.2",
     reference: REF, calibrationMw: CALIBRATION_MW, disclaimer: disclaimer,
     optics: optics, objectives: objectives, resists: resists, machine: machine,
     model: model, plan: plan, field: field, develop: develop, inspect: inspect, shrunkBox: shrunkBox,
