@@ -286,9 +286,55 @@
       if (!(ratio > 1)) return null;
       return { width: 2 * crossing(pr, 1 / ratio, stepR, rMax), length: 2 * crossing(pz, 1 / ratio, stepZ, zMax) };
     }
-    function lineSize(ratio) {
+    // The radial outer envelope of P: the largest P at the height z and at the distance r from the
+    // axis or further out. A cell at the distance r from a level line and the height z above it sees
+    // this as its peak rate while the focus passes (section 5.3). Catmull-Rom across the four table
+    // rows at that height, the envelope of the row's nodes, linear between nodes (as field() does).
+    var envRow = new Float64Array(N), envZ = NaN;
+    function fillEnv(zh) {
+      var y = zh / h, j = y | 0;
+      envZ = zh;
+      if (j > N - 3) { envRow.fill(0); return; }
+      var fy = y - j, jm = j ? j - 1 : 1, r0 = jm * N, r1 = j * N, r2 = r1 + N, r3 = r2 + N;
+      var tail = Math.max(T.Pout[r1 + N - 2], T.Pout[r2 + N - 2]);
+      envRow[N - 1] = envRow[N - 2] = tail;
+      for (var i = N - 3; i >= 0; i--) {
+        var v = catmull(TP[r0 + i], TP[r1 + i], TP[r2 + i], TP[r3 + i], fy);
+        if (v > tail) tail = v;
+        envRow[i] = tail;
+      }
+    }
+    function pointEnvelope(r, z) {
+      var zh = (z < 0 ? -z : z) * kz;
+      if (zh !== envZ) fillEnv(zh);
+      var x = (r < 0 ? -r : r) * ks / h, i = x | 0;
+      if (i >= N - 1) return 0;
+      return envRow[i] + (envRow[i + 1] - envRow[i]) * (x - i);
+    }
+    // the net dose of one isolated pass over the dose needed (section 5.3), clipped at 0. q: its
+    // exposure time over the floor time; for a point exposure it is that of the exposure, for a
+    // level line that of the centre (lEff / v over tau_floor)
+    function lineNetAt(ratio, q, y, z) {
+      var lt = lineProfile(y, z);
+      if (!(lt > 0)) return 0;
+      if (!(q > 0)) return ratio * lt;
+      var pe = pointEnvelope(y, z);
+      var v = pe > 0 ? lt * (ratio * (1 + q) - q / pe) : 0;
+      return v > 0 ? v : 0;
+    }
+    function voxelNetAt(ratio, q, r, z) {
+      var p = pointProfile(r, z), v = q > 0 ? ratio * (1 + q) * p - q : ratio * p;
+      return v > 0 ? v : 0;
+    }
+    // the hardened cross-section of a long level line: ratio * Lt = 1 (q = 0, the contour of the
+    // dose), or, with q, the contour of the net dose of the line alone (section 5.3)
+    function lineSize(ratio, q) {
       if (!(ratio > 1)) return null;
-      return { width: 2 * crossing(lr, 1 / ratio, stepR, rMax), height: 2 * crossing(lz, 1 / ratio, stepZ, zMax) };
+      if (!(q > 0)) return { width: 2 * crossing(lr, 1 / ratio, stepR, rMax), height: 2 * crossing(lz, 1 / ratio, stepZ, zMax) };
+      return {
+        width: 2 * crossing(function (y) { return lineNetAt(ratio, q, y, 0); }, 1, stepR, rMax),
+        height: 2 * crossing(function (z) { return lineNetAt(ratio, q, 0, z); }, 1, stepZ, zMax)
+      };
     }
     // the distance from the plane of a pass beyond which no part of it reaches level (line: Lt,
     // point: P), from the envelope of the table rows; a little generous (one row)
@@ -329,8 +375,9 @@
       pointProfile: pointProfile, lineProfile: lineProfile,
       // one exposure at rest (a voxel): the contour P = 1 / ratio; width in the focal plane, length on the axis
       voxel: voxel,
-      // a long straight level line: the contour ratio * Lt = 1
+      // a long straight level line: the contour ratio * Lt = 1, or with q that of the net dose
       lineSize: lineSize,
+      pointEnvelope: pointEnvelope, lineNetAt: lineNetAt, voxelNetAt: voxelNetAt,
       // the dose of one pass over the dose it needs, around a voxel and around a long level line
       voxelDoseAt: function (ratio, r, z) { return ratio * pointProfile(r, z); },
       lineDoseAt: function (ratio, y, z) { return ratio * lineProfile(y, z); },
@@ -532,10 +579,13 @@
 
   /**
    * The constants of one combination of objective, resist and machine.
-   * opts = { objective, resist, referencePowerMw, wavelength, n }
+   * opts = { objective, resist, referencePowerMw, wavelength, n, memory }
+   * memory: "recover" (the default: between exposures the net dose falls at the floor rate) or
+   * "keep" (the net dose of every pass is kept for ever); MODEL.md, section 5.3.
    */
   function model(o) {
     o = o || {};
+    var memory = o.memory === "keep" ? "keep" : "recover";
     var obj = pick(objectives, o.objective, "63x"), res = pick(resists, o.resist, "ip-dip");
     var refMw = pos(o.referencePowerMw, machine.referencePowerMw);
     var wl = pos(o.wavelength, machine.wavelength);
@@ -570,14 +620,18 @@
     function ratioAt(mw, tau) { return tau > 0 ? k * mw * mw * tau / (burn + floorRate * tau) : 0; }
     /** the power in mW at which a pass of the exposure time tau just hardens */
     function thresholdMw(tau) { return tau > 0 ? Math.sqrt((burn + floorRate * tau) / (k * tau)) : Infinity; }
+    var floorTime = floorRate > 0 ? burn / floorRate : Infinity;
+    /** exposure time of a line over the floor time (0 without a floor) */
+    function qOf(tau) { return floorRate > 0 ? tau / floorTime : 0; }
     return {
       objective: obj, resist: res, objectiveKey: keyOf(objectives, obj), resistKey: keyOf(resists, res),
       referencePowerMw: refMw, optics: op,
       thresholdDose: doseTh, lineK: lineK, dotK: dotK, tau0: tau0, tauRef: tauRef,
       // reciprocity failure: needed dose = burnDose + floorRate x tau; nothing hardens below floorMw
       burnDose: burn, floorRate: floorRate, floorMw: floorMw, floorPercent: floorMw / refMw * 100, intensityK: k,
-      // the exposure time beyond which exposing longer changes little: there the two parts are equal
-      floorTime: floorRate > 0 ? burn / floorRate : Infinity,
+      // the exposure time beyond which exposing longer changes little: there the two parts are equal.
+      // It is also the time in which the resist forgets one burn dose (section 5.3).
+      floorTime: floorTime, memory: memory,
       damageMwAtRef: dmgMw, damageExponent: dmgExp, slopeTable: table,
       ratioAt: ratioAt, thresholdMw: thresholdMw,
       /** dose ratio of a long line written at power (percent) and speed (µm/s), climbing at slopeDeg */
@@ -595,7 +649,30 @@
         var t = ms / 1000;
         return { threshold: thresholdMw(t) / refMw * 100, damage: damageMw(t) / refMw * 100 };
       },
-      lineSize: function (percent, speed, slopeDeg) { return op.lineSize(this.lineRatio(percent, speed, slopeDeg)); },
+      /** exposure time over floor time of a line (q of section 5.3) */
+      lineQ: function (speed, slopeDeg) { return qOf(tau0 / speed * g(slopeDeg)); },
+      /** the net dose at the centre of one isolated line over the dose needed: (1 + q) ratio - q */
+      lineNet: function (percent, speed, slopeDeg) {
+        var r = this.lineRatio(percent, speed, slopeDeg), q = this.lineQ(speed, slopeDeg), v = r * (1 + q) - q;
+        return v > 0 ? v : 0;
+      },
+      /** the hardened cross-section of one isolated level line: the contour of its net dose (section 5.3) */
+      lineSize: function (percent, speed, slopeDeg) { return op.lineSize(this.lineRatio(percent, speed, slopeDeg), this.lineQ(speed, slopeDeg)); },
+      /**
+       * Two equal parallel level lines in one plane, written one after the other (at least the galvo
+       * settling time apart): the largest spacing at which they still harden into one. With memory
+       * "recover" the first line's net dose is forgotten before the second comes, so they join only
+       * where they touch (the width of one line); with "keep" their net doses add (section 6).
+       */
+      mergeSpacing: function (percent, speed) {
+        var r = this.lineRatio(percent, speed), q = this.lineQ(speed);
+        if (memory !== "keep") { var one = op.lineSize(r, q); return one ? one.width : 0; }
+        if (!(2 * (r * (1 + q) - q) >= 1)) return 0;
+        var lo = 0, hi = 0.005, end = op.tableExtent.r;
+        while (2 * op.lineNetAt(r, q, hi, 0) >= 1) { lo = hi; hi += 0.005; if (hi > end) return 2 * end; }
+        for (var it = 0; it < 48; it++) { var mid = (lo + hi) / 2; if (2 * op.lineNetAt(r, q, mid, 0) >= 1) lo = mid; else hi = mid; }
+        return lo + hi;
+      },
       damageMw: damageMw, slope: g
     };
   }
@@ -637,9 +714,10 @@
     var w0 = op.gauss.w0, zR = op.gauss.zR;
     var refMw = M.referencePowerMw, tau0 = M.tau0, table = M.slopeTable;
     var kI = M.intensityK, burn = M.burnDose, floorRate = M.floorRate, floorPc = M.floorPercent, floorTime = M.floorTime;
-    var lastSr = -1, lastS = null;
-    function lineSizeOf(ratio) {                               // most lines of a job have the same dose
-      if (ratio !== lastSr) { lastSr = ratio; lastS = op.lineSize(ratio); }
+    var keep = M.memory === "keep", fb = floorRate > 0 ? 1 / floorTime : 0;   // burn doses forgotten per second
+    var lastSr = -1, lastSq = -1, lastS = null;
+    function lineSizeOf(ratio, q) {                            // most lines of a job have the same dose
+      if (ratio !== lastSr || q !== lastSq) { lastSr = ratio; lastSq = q; lastS = op.lineSize(ratio, q); }
       return lastS;
     }
     var mach = {}, key;
@@ -661,7 +739,7 @@
       bigger.set(ops); ops = bigger;
     }
 
-    var t = 0, length = 0, writeTime = 0, doseVolume = 0;
+    var t = 0, length = 0, writeTime = 0, doseVolume = 0, netVolume = 0;
     var x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
     var stage = [0, 0], last = null;                       // last = where the focus stopped, world coordinates
     var minRatio = Infinity, maxRatio = 0, maxWidth = 0, maxHeight = 0, lowest = Infinity, lowestLine = null;
@@ -672,8 +750,9 @@
     var fieldR2 = obj.field ? obj.field * obj.field / 4 : Infinity, range = mach.piezoRange;
     var wd = obj.immersion === "oil" && obj.workingDistance ? obj.workingDistance : Infinity;
     var vRef = res.referenceSpeed;
-    // exposures below the threshold, gathered by the place they hit: separate passes at one place add
-    // up in this model (MODEL.md, section 5), so weak passes can harden together there
+    // Exposures below the threshold, gathered by the place they hit. Each keeps its window at that
+    // place (start, duration, dose in burn doses), and the net-dose rule of section 5.3 runs over them
+    // in time order: weak passes that follow each other closely enough harden together there.
     var spots = {}, spotQ = 0.25 * w0;
     function spotKey(a, b) {
       var A = Math.round(a[0] / spotQ) + "," + Math.round(a[1] / spotQ) + "," + Math.round(a[2] / spotQ);
@@ -685,14 +764,30 @@
     // A path given as finely spaced points puts many short pieces in a row on one spot; that is one
     // pass, so a piece that directly follows the last piece counted there from the same event is not
     // counted again (a path that comes back to the spot later is a second pass and counts).
-    function addSpot(key, ratio, power, line, ev, piece) {
+    function addSpot(key, ratio, power, line, ev, piece, start, dur, dose) {
       var sp = spots[key];
-      if (!sp) sp = spots[key] = { n: 0, sum: 0, first: ratio, power: power, lines: [], ev: null, piece: -2 };
+      if (!sp) sp = spots[key] = { n: 0, sum: 0, first: ratio, power: power, lines: [], ev: null, piece: -2, w: [] };
       var same = sp.ev === ev && piece === sp.piece + 1;
       sp.ev = ev; sp.piece = piece;
       if (same) return;
-      sp.n++; sp.sum += ratio;
+      sp.n++; sp.sum += ratio; sp.w.push(start, dur, dose);
       if (line != null && sp.lines.length < 4 && sp.lines.indexOf(line) < 0) sp.lines.push(line);
+    }
+    // the highest net dose (in burn doses) that the windows of one spot reach, by the rule of section 5.3
+    function spotPeak(w) {
+      var x = 0, tl = -Infinity, peak = 0;
+      for (var m = 0; m < w.length; m += 3) {
+        var st = w[m], dt = w[m + 1], gain = w[m + 2] - fb * dt;
+        if (keep) { if (gain > 0) x += gain; }
+        else {
+          var ta = st > tl ? st : tl;
+          if (ta > tl && tl > -Infinity && fb > 0) { x -= fb * (ta - tl); if (x < 0) x = 0; }
+          x += gain; if (x < 0) x = 0;
+          tl = ta + dt;
+        }
+        if (x > peak) peak = x;
+      }
+      return peak;
     }
     var lastTau = -1, lastLimit = Infinity;
     function limitMw(tau) {
@@ -757,10 +852,11 @@
               var f0 = c / pieces, f1 = (c + 1) / pieces, P = pieces === 1 ? (pa + pb) / 2 : pa + (pb - pa) * (f0 + f1) / 2;
               // the dose of this pass over the dose it needs: (P / threshold power at this exposure time)²
               var ratio = kI * P * P * tau / (burn + floorRate * tau), qraw = ratio / gg, width = 0, height = 0, state;
+              var qf = fb * tau, netC = ratio * (1 + qf) - qf;    // q of section 5.3; the net dose at the centre
               var sax = ax + dx * f0, say = ay + dy * f0, saz = az + dz * f0, sbx = ax + dx * f1, sby = ay + dy * f1, sbz = az + dz * f1;
               var segT = L * (f1 - f0) / v;
               if (ratio > 1) {
-                var sz = lineSizeOf(ratio);
+                var sz = lineSizeOf(ratio, qf);
                 width = sz.width; height = sz.height;
                 if (width > maxWidth) maxWidth = width;
                 if (height > maxHeight) maxHeight = height;
@@ -769,7 +865,8 @@
               if (isOver) { state = "over"; nOver++; over.add(line, { power: P / refMw * 100, limit: limit / refMw * 100, speed: v }); }
               else if (ratio < 1) {
                 state = "under"; nUnder++; under.add(line, { ratio: ratio, power: P / refMw * 100, speed: v, slope: gg, tau: tau });
-                addSpot(spotKey([sax, say, saz], [sbx, sby, sbz]), ratio, P / refMw * 100, line, ei, nPiece);
+                // its window where the focus passes the middle of this piece: the dose of the centre of the line
+                addSpot(spotKey([sax, say, saz], [sbx, sby, sbz]), ratio, P / refMw * 100, line, ei, nPiece, t + segT / 2 - tau / 2, tau, kI * P * P * tau / burn);
               }
               else { state = "ok"; nOk++; if (ratio < 1.12) weak.add(line, ratio); }
               if (ratio >= 1) {
@@ -779,6 +876,7 @@
               if (ratio < minRatio) minRatio = ratio;
               if (ratio > maxRatio) maxRatio = ratio;
               doseVolume += qraw * L * (f1 - f0);
+              if (netC > 0) netVolume += netC / gg * L * (f1 - f0);
               segments.push({
                 a: [sax, say, saz], b: [sbx, sby, sbz], ratio: ratio, width: width, height: height, state: state,
                 t0: t, t1: t + segT, power: P / refMw * 100, speed: v, event: ei, line: line
@@ -787,7 +885,7 @@
               var k = nOps * OPS;
               ops[k] = sax; ops[k + 1] = say; ops[k + 2] = saz; ops[k + 3] = sbx; ops[k + 4] = sby; ops[k + 5] = sbz;
               ops[k + 6] = t; ops[k + 7] = t + segT; ops[k + 8] = qraw; ops[k + 9] = KIND_LINE; ops[k + 10] = isOver ? 1 : 0; ops[k + 11] = ratio;
-              ops[k + 12] = 0; ops[k + 13] = 0;
+              ops[k + 12] = P; ops[k + 13] = v;                  // a line: its power and its speed
               nOps++;
               t += segT; length += L * (f1 - f0);
               nPiece++;
@@ -811,7 +909,7 @@
         if (dOver) { dState = "over"; nOver++; over.add(line, { power: dP / refMw * 100, limit: limitMw(sec) / refMw * 100, ms: ms }); }
         else if (dRatio < 1) {
           dState = "under"; nUnder++; under.add(line, { ratio: dRatio, power: dP / refMw * 100, ms: ms, tau: sec });
-          if (dRatio > 0) addSpot(spotKey([px, py, pz]), dRatio, dP / refMw * 100, line, ei, 0);
+          if (dRatio > 0) addSpot(spotKey([px, py, pz]), dRatio, dP / refMw * 100, line, ei, 0, t, sec, kI * dP * dP * sec / burn);
         }
         else { dState = "ok"; nOk++; if (dRatio < 1.12) weak.add(line, dRatio); }
         if (sec > 10 * floorTime) longDot.add(line, ms);
@@ -824,6 +922,8 @@
         if (dRatio < minRatio) minRatio = dRatio;
         if (dRatio > maxRatio) maxRatio = dRatio;
         doseVolume += dRatio * tau0;                       // a point counts like a line of the length tau0 = lEff
+        var dq = fb * sec, dNet = dRatio * (1 + dq) - dq;
+        if (dNet > 0) netVolume += dNet * tau0;
         dots.push({ at: [px, py, pz], ratio: dRatio, width: dw, length: dl, state: dState, t0: t, t1: t + sec, power: dP / refMw * 100, exposure: ms, event: ei, line: line });
         room();
         var kd = nOps * OPS;
@@ -870,9 +970,14 @@
     // threshold dose). The integral of the dose of a line over its cross-section is
     // ratio x pointVolume / lEff (the integral of P over all space, per unit length of the line).
     // A rough number: it only tells a dense pattern from a sparse one.
-    var meanDose = doseVolume * op.pointVolume / op.lEff /
-      ((x1 - x0 + 4 * w0) * (y1 - y0 + 4 * w0) * (z1 - Math.max(z0 - 4 * zR, Math.min(z0, 0)) + 4 * zR));
-    var dense = meanDose > 0.1;
+    var jobVolume = (x1 - x0 + 4 * w0) * (y1 - y0 + 4 * w0) * (z1 - Math.max(z0 - 4 * zR, Math.min(z0, 0)) + 4 * zR);
+    var meanDose = doseVolume * op.pointVolume / op.lEff / jobVolume;
+    // The same for the net dose (the light above the floor, section 5.3). Only with memory "keep" do the
+    // net doses of separate lines add; with "recover" the resist forgets them between lines, so a dense
+    // pattern does not help a weak line and the hint is not given.
+    var meanNet = netVolume * op.pointVolume / op.lEff / jobVolume;
+    var dense = keep && meanNet > 0.1;
+    var forget = fmt(floorTime * 1e6, 0) + " µs";
 
     /* ---- findings: what a tutor would point at, most serious first ---- */
     function find(level, tally, message, hint) {
@@ -894,31 +999,38 @@
       var spare = kI * ufMw * ufMw - floorRate, needTau = spare > 0 ? burn / spare : Infinity;
       if (!isFinite(needPc)) need = "Give the exposure a time and a power.";
       else if (!isFinite(needTau)) need = "Raise LaserPower above " + fmt(needPc) + " %. Writing more slowly does not help here: below about " + fmt(floorPc) +
-        " % this resist does not harden however long it is exposed (the inhibitor flows back faster than the light uses it up).";
+        " % this resist does not harden however long it is exposed, or however often the exposure is repeated (the inhibitor flows back faster than the light uses it up).";
       else if (uf.speed) { var needV = uf.speed * uf.tau / needTau; need = "Raise LaserPower above " + fmt(needPc) + " % at this speed, or write more slowly than " +
         fmt(needV, needV < 10 ? 2 : 0) + " µm/s at this power."; }
       else need = "Raise LaserPower above " + fmt(needPc) + " % or expose longer than " + fmt(needTau * 1000) + " ms.";
       find(all && !dense ? "error" : "warning", under,
         (all ? "Every exposure is" : plural(under.n, "exposure") + " of " + nExp + (under.n === 1 ? " is" : " are")) + " below the threshold" + where(under) + ": the first gets " +
         fmt(uf.ratio) + " × the threshold dose. On its own such a line stays liquid and will wash away in the developer" +
-        (dense ? "; it hardens only where neighbours add enough dose (here the lines are close: the developed view shows whether they harden together)." :
-          all ? "." : "; it hardens only where neighbours add enough dose."), need);
+        (keep ? (dense ? "; it hardens only where neighbours add enough net dose (here the lines are close: the developed view shows whether they harden together)." :
+          all ? "." : "; it hardens only where neighbours add enough net dose.") :
+          ". Separate lines do not add up here: the resist forgets the light of a pass within about " + forget + " (MODEL.md, section 5.3)."), need);
     }
-    // weak passes that fall on one place and add up to more than the threshold dose there
+    // weak passes that fall on one place and harden together there (the net-dose rule over their windows)
     var together = new Tally(), worst = null, nTogether = 0;
     for (key in spots) {
       var sp = spots[key];
-      if (sp.n < 2 || sp.sum < 1) continue;
+      if (sp.n < 2) continue;
+      sp.peak = spotPeak(sp.w);
+      if (sp.peak < 1) continue;
       nTogether += sp.n;
       for (i = 0; i < sp.lines.length; i++) together.add(sp.lines[i]);
-      if (!worst || sp.sum > worst.sum) worst = sp;
+      if (!worst || sp.peak > worst.peak) worst = sp;
     }
     together.n = nTogether;                                // where() reads the number of exposures
-    if (worst) find("warning", together, plural(together.n, "exposure") + " below the threshold fall on the same place" + where(together) + ". Each alone gets too little dose (the first " +
-      fmt(worst.first) + " × the threshold dose), but in this model separate passes simply add up: together they get about " + fmt(worst.sum) + " × and harden there" +
-      (worst.power < floorPc ? ", although their power (" + fmt(worst.power) + " %) is below the floor of about " + fmt(floorPc) + " %, where one exposure never hardens however long it lasts" : "") +
-      ". The floor of the model holds for one isolated exposure only; whether a real resist adds separate passes like this is not in the model (MODEL.md, section 5).",
-      "To harden a spot, give it one exposure above the threshold rather than counting on repeated weak passes.");
+    if (worst) {
+      var ww = worst.w, span = ww[ww.length - 3] + ww[ww.length - 2] - ww[0];
+      find("warning", together, plural(together.n, "exposure") + " below the threshold fall on the same place" + where(together) +
+        (keep ? "" : ", all within " + (span < 1e-3 ? fmt(span * 1e6, 0) + " µs" : fmtTime(span))) + ". Each alone gets too little dose (the first " +
+        fmt(worst.first) + " × the threshold dose), but together they reach " + fmt(worst.peak) + " × the net dose needed and harden there: " +
+        (keep ? "in this model the resist keeps the net dose of every pass (the part of its light above the floor) and never forgets it (memory \"keep\", MODEL.md, section 5.3)." :
+          "the resist keeps a net dose and forgets it at the floor rate, one threshold dose in about " + forget + ", so exposures that follow each other that closely add up (MODEL.md, section 5.3)."),
+        "To harden a spot, give it one exposure above the threshold rather than counting on repeated weak passes.");
+    }
     if (glass.n && glass.n === nExp) find("warning", glass, "Everything is written below the interface, inside the glass" + where(glass) + ": there is no resist there, nothing hardens.",
       "z = 0 is the surface of the substrate; z grows into the resist. Start the first layer at z = 0, or a little below it so that it is anchored.");
     else if (glass.n) find("note", glass, plural(glass.n, "exposure") + where(glass) + " lie" + (glass.n === 1 ? "s" : "") + " entirely below the interface, inside the glass: nothing hardens there. " +
@@ -955,7 +1067,7 @@
       // not in the contract, but useful to the player and the page:
       writeTime: writeTime,
       counts: { ok: nOk, under: nUnder, over: nOver },
-      meanDose: nExp ? meanDose : 0,
+      meanDose: nExp ? meanDose : 0, meanNet: nExp ? meanNet : 0, memory: M.memory,
       ratios: { min: nExp ? minRatio : 0, max: maxRatio },
       lowest: nOk + nOver > 0 ? lowest : null,
       fieldBox: [[x0 - mx, y0 - mx, bz0], [x1 + mx, y1 + mx, Math.max(z1 + mz, bz0 + 2 * mz)]],
@@ -995,6 +1107,7 @@
         var dx = s.b[0] - s.a[0], dy = s.b[1] - s.a[1], dz = s.b[2] - s.a[2], L = Math.sqrt(dx * dx + dy * dy + dz * dz);
         ops[k] = s.a[0]; ops[k + 1] = s.a[1]; ops[k + 2] = s.a[2]; ops[k + 3] = s.b[0]; ops[k + 4] = s.b[1]; ops[k + 5] = s.b[2];
         ops[k + 8] = s.ratio / (dz !== 0 && L > 0 ? slopeFactor(M.slopeTable, Math.abs(dz) / L) : 1); ops[k + 9] = KIND_LINE;
+        ops[k + 12] = num(s.power, 0) / 100 * M.referencePowerMw; ops[k + 13] = s.speed > 0 ? s.speed : 0;
       }
       ops[k + 6] = s.t0; ops[k + 7] = s.t1; ops[k + 10] = s.state === "over" ? 1 : 0; ops[k + 11] = s.ratio;
     }
@@ -1020,15 +1133,21 @@
   }
 
   /**
-   * The accumulated dose on a grid, in units of the threshold dose.
-   * opts = { box, cells: [nx, ny, nz] } or { box, maxCells }; also cut (0.01), substrateZ (0, or null), zStretch (1.5).
-   * data[i + nx * (j + ny * k)] is the dose at x = box[0][0] + i * cell[0], y = ..., z = ...:
+   * The net dose on a grid (MODEL.md, sections 5.3 and 8): at every sample the highest net dose it has
+   * reached so far, over the dose needed to harden (the burn dose); 1 or more means hardened.
+   * opts = { box, cells: [nx, ny, nz] } or { box, maxCells }; also cut (0.01), substrateZ (0, or null),
+   * zStretch (1.5), memory ("recover" | "keep"; default that of the job's model).
+   * data[i + nx * (j + ny * k)] is the value at x = box[0][0] + i * cell[0], y = ..., z = ...:
    * the first and the last sample lie on the box, exactly what Stage3D.isosurface expects.
    */
   function field(job, o) {
     o = o || {};
     var M = job.model || model({ objective: job.objective, resist: job.resist });
     var op = M.optics, tau0 = M.tau0;
+    var memory = o.memory === "keep" || o.memory === "recover" ? o.memory : M.memory === "keep" ? "keep" : "recover", keep = memory === "keep";
+    // fb: burn doses forgotten per second (the floor rate); rateK: the centre rate of a focus of power
+    // P is rateK P² burn doses per second (section 5.3)
+    var fb = M.floorRate > 0 ? 1 / M.floorTime : 0, rateK = M.dotK;
     // w0 and zR of the Gaussian approximation serve only as length scales for the steps below
     var w0 = op.gauss.w0, zR = op.gauss.zR;
     var src = o.box || job.fieldBox || job.bounds;
@@ -1037,12 +1156,52 @@
     var dims = gridFor(box, o), nx = dims[0], ny = dims[1], nz = dims[2], nxy = nx * ny;
     var gx0 = box[0][0], gy0 = box[0][1], gz0 = box[0][2];
     var dx = (box[1][0] - gx0) / (nx - 1), dy = (box[1][1] - gy0) / (ny - 1), dz = (box[1][2] - gz0) / (nz - 1);
-    var data = new Float32Array(nx * ny * nz), overMask = null;
+    var nCells = nx * ny * nz, data = new Float32Array(nCells), overMask = null;
+    // The state of the resist at every sample (section 5.3): X the net dose now (burn doses), tLast the
+    // job time (s) X refers to, lastOp the exposure that touched it last (number + 1). With memory
+    // "keep" nothing is forgotten and the peak is the net dose itself: data alone is enough.
+    var X = keep ? data : new Float32Array(nCells), tLast = keep ? null : new Float64Array(nCells), lastOp = keep ? null : new Int32Array(nCells);
+    if (!keep) tLast.fill(-Infinity);
     var cut = pos(o.cut, 0.01);
     var subZ = o.substrateZ === null ? -Infinity : num(o.substrateZ, 0);
     var kMin = subZ === -Infinity ? 0 : Math.max(0, Math.ceil((subZ - gz0) / dz - 1e-9));   // layers below are glass
     var ops = opsOf(job), nOps = ops.length / OPS;
     var cur = 0, frac = 0, touched = false;
+    // A run: exposures that follow each other without a stop, each starting where and when the one
+    // before ended (the segments of one path). runStart: the start time of the run of each exposure.
+    var runStart = new Float64Array(nOps);
+    for (var rn = 0; rn < nOps; rn++) {
+      var rk = rn * OPS, pk = rk - OPS;
+      runStart[rn] = rn > 0 && ops[rk + 9] === KIND_LINE && ops[pk + 9] === KIND_LINE && Math.abs(ops[rk + 6] - ops[pk + 7]) <= 1e-12 * (1 + ops[rk + 6]) &&
+        Math.abs(ops[rk] - ops[pk + 3]) + Math.abs(ops[rk + 1] - ops[pk + 4]) + Math.abs(ops[rk + 2] - ops[pk + 5]) < 1e-9 ? runStart[rn - 1] : ops[rk + 6];
+    }
+    // the exposure being added (set by addPart): its number + 1, the start of its run, its centre rate
+    // (burn doses per second), and for a row of resting exposures (a line that is not level) its start
+    // point, unit direction, speed, start time and the length of the window of its centre
+    var opId = 0, opRun = 0, opAc = 0, opAx = 0, opAy = 0, opAz = 0, opEx = 0, opEy = 0, opEz = 0, opV = 1, opT0 = 0, opTauE = 0, dotStart = 0;
+
+    // One window of light at the sample c: the dose dD (burn doses) arrives at the constant rate a
+    // (burn doses per second), so it lasts dD / a, from the time start on. tc: within one run, a window
+    // that begins less than tc after the last one at this sample follows on without a pause (the
+    // corner rule of section 5.3). The net dose falls at the floor rate before the window, and changes
+    // at the rate a - floor rate during it, never below 0.
+    function hit(c, dD, a, start, tc) {
+      var dt = dD / a, x;
+      if (keep) { x = dD - fb * dt; if (x > 0) data[c] += x; return; }
+      x = X[c];
+      if (a <= fb && x === 0) return;                      // nothing there, and this light cannot add any
+      var tl = tLast[c], ta;
+      if (lastOp[c] === opId) ta = tl;                     // the same exposure: its parts follow on
+      else {
+        ta = start > tl ? start : tl;                      // windows of one sample never overlap
+        if (tl > opRun && ta - tl < tc) ta = tl;
+      }
+      if (ta > tl && fb > 0) { x -= fb * (ta - tl); if (x < 0) x = 0; }
+      x += dD - fb * dt;
+      if (x < 0) x = 0;
+      X[c] = x; tLast[c] = ta + dt; lastOp[c] = opId;
+      if (x > data[c]) data[c] = x;
+    }
     var pieceLen = 48 * Math.max(dx, dy, dz);     // the longest stretch added between two looks at the clock
 
     // The tables of the focus (section 2) and rows of them at one height: rowL, rowP hold Lt and P at
@@ -1050,6 +1209,13 @@
     // distance or further out), rowW 2 / w_x for the ends of a line (below).
     var tab = op._tab, T = tab.T, TN = T.N, th = T.h, ks = tab.ks, kz = tab.kz, lEff = op.lEff;
     var rowL = new Float64Array(TN + 8), rowP = new Float64Array(TN + 8), rowE = new Float64Array(TN + 8), rowW = new Float64Array(TN + 8);
+    // the radial outer envelope of P at the scaled place (r^, z^): bilinear in the table of envelopes
+    function envAt(rh, zh) {
+      var x = rh / th, y = zh / th, i = x | 0, j = y | 0;
+      if (i >= TN - 1 || j >= TN - 1) return 0;
+      var fx = x - i, fy = y - j, b = j * TN + i, E = T.Pout;
+      return (E[b] + (E[b + 1] - E[b]) * fx) * (1 - fy) + (E[b + TN] + (E[b + TN + 1] - E[b + TN]) * fx) * fy;
+    }
     var wMax = 2 * (op.tableExtent.r + op.tableExtent.z);
     // Fill the rows at the scaled height zh out to where level is reached (line: Lt, point: P).
     // Returns the last grid index i (r^ = i h) at which it is reached, or -1 if nowhere.
@@ -1081,6 +1247,7 @@
       if (last < 0) return -1;
       // the outer envelope of P beyond the rows: the larger of the two nearest table rows
       var tail = top + 1 <= TN - 1 ? Math.max(T.Pout[r1 + top + 1], T.Pout[r2 + top + 1]) : 0;
+      rowE[top + 2] = rowE[top + 3] = tail;
       for (i = top; i >= 0; i--) { if (rowP[i + 1] > tail) tail = rowP[i + 1]; rowE[i + 1] = tail; }
       return last;
     }
@@ -1094,14 +1261,18 @@
     //   q Lt(d, z) (erf(2 (u1 - u) / w_x) - erf(2 (u0 - u) / w_x)) / 2:
     // exact for a long line away from its ends; stretches of one line add up exactly to the whole
     // line (the same w_x at a cell for every stretch), so playing a print in slices changes nothing.
-    function stampLine(ax, ay, zs, ex, ey, u0, u1, q) {
+    // In time (section 5.3) the whole line gives the cell a window of the length tc = tau Lt / Pe at
+    // the rate opAc Pe, centred on the moment the focus passes it (tA + u / v); a stretch takes the
+    // part of that window that matches its share of the dose, so the stretches of one pass tile it.
+    // q: the ratio of the whole line (for the cut-off); tau: its exposure time lEff / v.
+    function stampLine(ax, ay, zs, ex, ey, u0, u1, q, tau, tA, v) {
       if (!(q > cut) || !(u1 > u0)) return;
       var level = cut / q, zreach = op.axisReach(level, false);
       var kA = Math.max(kMin, Math.ceil((zs - zreach - gz0) / dz)), kB = Math.min(nz - 1, Math.floor((zs + zreach - gz0) / dz));
       if (kA > kB) return;
       var bxA = ax + u0 * ex, bxB = ax + u1 * ex, byA = ay + u0 * ey, byB = ay + u1 * ey;
       var xlo = Math.min(bxA, bxB), xhi = Math.max(bxA, bxB), ylo = Math.min(byA, byB), yhi = Math.max(byA, byB);
-      var du = ex * dx, dd = -ey * dx, half = q / 2, toIdx = ks / th;
+      var du = ex * dx, dd = -ey * dx, halfD = opAc * tau / 2, invV = 1 / v, toIdx = ks / th;
       for (var k = kA; k <= kB; k++) {
         var zh = Math.abs(gz0 + k * dz - zs) * kz, iR = rowsAt(zh, level, false);
         if (iR < 0) continue;
@@ -1138,22 +1309,31 @@
             if (!(lt >= level)) continue;                     // the cut-off of the whole line
             var ew = rowW[ii + 1] + (rowW[ii + 2] - rowW[ii + 1]) * fx;
             var e1 = (u1 - u) * ew, e0 = (u0 - u) * ew;
-            var br = (e1 >= ERF_X ? 1 : e1 <= -ERF_X ? -1 : erf(e1)) - (e0 >= ERF_X ? 1 : e0 <= -ERF_X ? -1 : erf(e0));
-            if (br > 0) data[row + i] += half * br * lt;
+            var E0 = e0 >= ERF_X ? 1 : e0 <= -ERF_X ? -1 : erf(e0), br = (e1 >= ERF_X ? 1 : e1 <= -ERF_X ? -1 : erf(e1)) - E0;
+            if (!(br > 0)) continue;
+            var pe = rowE[ii + 1] + (rowE[ii + 2] - rowE[ii + 1]) * fx;
+            if (!(pe > 0)) continue;
+            var tc = tau * lt / pe;
+            hit(row + i, halfD * br * lt, opAc * pe, tA + u * invV + tc * E0 / 2, tc);
           }
           touched = true;
         }
       }
     }
 
-    // One exposure at rest: dose = q P(r, z) (section 2).
+    // One exposure at rest for the time dur: dose = opAc P(r, z) dur, at the rate opAc P(r, z).
     // The stamp may be a part of something larger: a slice of the time of a point exposure, or one
     // step of a steep line or of a curve. Where it is cut off is decided by that whole thing, so
-    // that the parts together are cut where the whole would be: ref is the peak dose of the whole
+    // that the parts together are cut where the whole would be: ref is the peak ratio of the whole
     // point exposure (asLine false: cut where ref P falls below the cut-off) or of the line the step
     // belongs to (asLine true: where ref Lt falls below it).
-    function stampDot(x, y, zs, q, ref, asLine) {
-      if (!(ref > cut) || !(q > 0)) return;
+    // In time (section 5.3): a point exposure's window starts at dotStart. A step of a line gives the
+    // cell a window at the peak rate the line gives it (opAc times the envelope of P at the cell's
+    // offset from the closest point of the line, or the step's own rate if that is larger); the first
+    // step that reaches a cell places it half the window of the line's centre before the focus passes
+    // that closest point, and later steps of the same line follow on.
+    function stampDot(x, y, zs, dur, ref, asLine) {
+      if (!(ref > cut) || !(dur > 0) || !(opAc > 0)) return;
       var level = cut / ref, zreach = op.axisReach(level, !asLine), toIdx = ks / th;
       var kA = Math.max(kMin, Math.ceil((zs - zreach - gz0) / dz)), kB = Math.min(nz - 1, Math.floor((zs + zreach - gz0) / dz));
       for (var k = kA; k <= kB; k++) {
@@ -1166,43 +1346,52 @@
           if (rem < 0) continue;
           var hw = Math.sqrt(rem);
           var iA = Math.max(0, Math.ceil((x - hw - gx0) / dx)), iB = Math.min(nx - 1, Math.floor((x + hw - gx0) / dx));
-          var row = nx * (j + ny * k);
+          var row = nx * (j + ny * k), cz = gz0 + k * dz - opAz, cy = gy0 + j * dy - opAy;
           for (var i = iA; i <= iB; i++) {
             var px = gx0 + i * dx - x, xr = Math.sqrt(px * px + py * py) * toIdx, ii = xr | 0, fx = xr - ii;
             var v = catmull(rowP[ii], rowP[ii + 1], rowP[ii + 2], rowP[ii + 3], fx);
-            if (!asLine && !(v >= level)) continue;           // the cut-off of the whole exposure
-            if (v > 0) data[row + i] += q * v;
+            if (!(v > 0)) continue;
+            if (!asLine) {
+              if (!(v >= level)) continue;                    // the cut-off of the whole exposure
+              hit(row + i, opAc * v * dur, opAc * v, dotStart, 0);
+              continue;
+            }
+            var wx = gx0 + i * dx - opAx, sAl = wx * opEx + cy * opEy + cz * opEz;
+            var ox = wx - sAl * opEx, oy = cy - sAl * opEy, oz = cz - sAl * opEz;
+            var pe = envAt(Math.sqrt(ox * ox + oy * oy) * ks, (oz < 0 ? -oz : oz) * kz);
+            hit(row + i, opAc * v * dur, opAc * (pe > v ? pe : v), opT0 + sAl / opV - opTauE / 2, opTauE);
           }
           if (iA <= iB) touched = true;
         }
       }
     }
 
-    // The share of a point exposure that has arrived after the fraction f of its time. The dose
-    // ratio of a resting exposure is not linear in time (MODEL.md, section 5: the dose it needs
-    // grows with its time), so the share follows ratioAt(P, f T) / ratioAt(P, T): what is in at a
-    // moment depends only on the light up to that moment, not on how long the exposure will last.
-    // The shares add up to exactly 1, so the end state does not change.
-    function dotShare(k, f) {
-      if (f <= 0) return 0;
-      if (f >= 1) return 1;
-      var P = ops[k + 12], T = ops[k + 13], whole = P > 0 && T > 0 ? M.ratioAt(P, T) : 0;
-      return whole > 0 ? M.ratioAt(P, f * T) / whole : f;
-    }
     // the part [f0, f1] of exposure number n
     function addPart(n, f0, f1) {
-      var k = n * OPS, q = ops[k + 8];
-      if (ops[k + 9] === KIND_DOT) { stampDot(ops[k], ops[k + 1], ops[k + 2], q * (dotShare(k, f1) - dotShare(k, f0)), q, false); return; }
+      var k = n * OPS, q = ops[k + 8], t0 = ops[k + 6], t1 = ops[k + 7], P = ops[k + 12];
+      opId = n + 1; opRun = runStart[n];
+      if (ops[k + 9] === KIND_DOT) {
+        var T = ops[k + 13];
+        opAc = P > 0 ? rateK * P * P : T > 0 ? q * (1 + fb * T) / T : 0;
+        opAx = ops[k]; opAy = ops[k + 1]; opAz = ops[k + 2];
+        dotStart = t0 + f0 * T;
+        stampDot(ops[k], ops[k + 1], ops[k + 2], (f1 - f0) * T, q, false);
+        return;
+      }
       var ax = ops[k], ay = ops[k + 1], az = ops[k + 2], ddx = ops[k + 3] - ax, ddy = ops[k + 4] - ay, ddz = ops[k + 5] - az;
       var Lh = Math.sqrt(ddx * ddx + ddy * ddy), L = Math.sqrt(Lh * Lh + ddz * ddz);
       if (!(L > 0)) return;
       var level = ddz === 0;
+      var V = ops[k + 13] > 0 ? ops[k + 13] : t1 > t0 ? L / (t1 - t0) : 0;
+      if (!(V > 0)) return;
+      // the centre rate; for a job without the power of its lines, from the ratio of the level line
+      opAc = P > 0 ? rateK * P * P : q * (1 + fb * tau0 / V) * V / tau0;
       // a level line: the line profile with error-function ends (stampLine), whatever its length
-      if (level && Lh >= 0.5 * w0) { stampLine(ax, ay, az, ddx / Lh, ddy / Lh, f0 * Lh, f1 * Lh, q); return; }
+      if (level && Lh >= 0.5 * w0) { stampLine(ax, ay, az, ddx / Lh, ddy / Lh, f0 * Lh, f1 * Lh, q, tau0 / V, t0, V); return; }
       // A climbing line has no such form. Its steps are fixed fractions of the whole segment, so that
       // adding it in parts (while the print is played) gives exactly what adding it at once gives.
       // (w0 and zR: the Gaussian approximation's lengths, used here only as step sizes.)
-      var N = level ? 1 : Math.max(1, Math.ceil(Math.abs(ddz) / (0.1 * zR))), m, m0, m1, fa, fb, fm;
+      var N = level ? 1 : Math.max(1, Math.ceil(Math.abs(ddz) / (0.1 * zR))), m, m0, m1, fa, fm;
       if (level || Lh / N < 2 * w0) {
         // Steep, shallow with stairs shorter than 2 w0, or a very short piece of a curve: a row of
         // resting exposures with the true profile of the focus, each lasting as long
@@ -1211,26 +1400,27 @@
         // for a step shorter than half of that.
         N = Math.max(1, Math.ceil(Math.abs(ddz) / (0.4 * zR)), Math.ceil(Lh / (0.5 * w0)));
         var two = Lh / N > 0.25 * w0 || Math.abs(ddz) / N > 0.2 * zR, per = two ? 2 : 1;
-        var peak = ops[k + 11] > 0 ? ops[k + 11] : q, g, lo, hi, part, qd;
+        var peak = ops[k + 11] > 0 ? ops[k + 11] : q, g, lo, hi, part;
+        opAx = ax; opAy = ay; opAz = az; opEx = ddx / L; opEy = ddy / L; opEz = ddz / L; opV = V; opT0 = t0;
+        opTauE = tau0 / V * (level ? 1 : slopeFactor(M.slopeTable, Math.abs(ddz) / L));
         m0 = Math.floor(f0 * N + 1e-9); m1 = Math.ceil(f1 * N - 1e-9);
         for (m = m0; m < m1; m++) for (g = 0; g < per; g++) {
           lo = (m + g / per) / N; hi = (m + (g + 1) / per) / N;
           part = Math.min(f1, hi) - Math.max(f0, lo);
           if (!(part > 0)) continue;
           fm = (m + 0.5 + (two ? (g ? GAUSS2 : -GAUSS2) : 0)) / N;
-          qd = q * L * part / tau0;
-          stampDot(ax + ddx * fm, ay + ddy * fm, az + ddz * fm, qd, peak, true);
+          stampDot(ax + ddx * fm, ay + ddy * fm, az + ddz * fm, L * part / V, peak, true);
         }
       } else {
         // Gently sloping (stairs of at least 2 w0, slopes below about 5 degrees): a staircase of level
         // lines, each 0.1 zR high and written at the height of its middle. The same light falls on a
         // shorter level path, hence q L / Lh. (Short stairs go to the row above: the error-function
         // ends of many short level pieces would replace the profile along the track by a Gaussian.)
-        var ex = ddx / Lh, ey = ddy / Lh, qh = q * L / Lh;
+        var ex = ddx / Lh, ey = ddy / Lh, qh = q * L / Lh, Vh = V * Lh / L, fe;
         m0 = Math.floor(f0 * N + 1e-9); m1 = Math.ceil(f1 * N - 1e-9);
         for (m = m0; m < m1; m++) {
-          fa = Math.max(f0, m / N); fb = Math.min(f1, (m + 1) / N); fm = (m + 0.5) / N;
-          if (fb > fa) stampLine(ax, ay, az + ddz * fm, ex, ey, fa * Lh, fb * Lh, qh);
+          fa = Math.max(f0, m / N); fe = Math.min(f1, (m + 1) / N); fm = (m + 0.5) / N;
+          if (fe > fa) stampLine(ax, ay, az + ddz * fm, ex, ey, fa * Lh, fe * Lh, qh, tau0 / Vh, t0, Vh);
         }
       }
     }
@@ -1267,7 +1457,7 @@
       data: data, dims: dims, box: box, cell: [dx, dy, dz],
       over: null,                      // Uint8Array once an over-exposed pass has been added
       time: 0,                         // all exposure up to this job time is in
-      cut: cut, substrateZ: subZ === -Infinity ? null : subZ, firstLayer: kMin,
+      cut: cut, substrateZ: subZ === -Infinity ? null : subZ, firstLayer: kMin, memory: memory,
       exposures: nOps,
       /** add all exposure up to job time t; stops after budgetMs and says so with done: false */
       addUntil: function (t, budgetMs) {
@@ -1303,6 +1493,7 @@
       /** empty the field: the next addUntil starts from job time 0 */
       reset: function () {
         data.fill(0);
+        if (!keep) { X.fill(0); tLast.fill(-Infinity); lastOp.fill(0); }
         if (overMask) overMask.fill(0);
         cur = 0; frac = 0; f.time = 0;
       },
