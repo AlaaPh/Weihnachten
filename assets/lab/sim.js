@@ -27,7 +27,7 @@
 
   function axialTerm(na, n) { return n - Math.sqrt(n * n - na * na); }
 
-  // The far field of the Gaussian approximation (MODEL.md, section 2.4). Within FAR_START Rayleigh
+  // The far field of the Gaussian approximation (MODEL.md, section 2.3). Within FAR_START Rayleigh
   // lengths of the focal plane the beam is the Gaussian beam of module 3, exactly. Beyond, its width
   // goes over to the geometric cone of the objective: w(z)^2 = w0^2 (1 + u^2 h(u)), u = z / zR,
   //   h = 1 + (K^2 - 1) t^2 / (1 + t^2),  t = (|u| - FAR_START) / FAR_WIDTH,
@@ -422,7 +422,7 @@
     }
   };
 
-  // The machine: times and ranges of the teaching model (MODEL.md, section 9).
+  // The machine: times and ranges of the teaching model (MODEL.md, section 10).
   var machine = {
     referencePowerMw: 50,     // 100 % on a Photonic Professional GT (data/gwl.json)
     wavelength: 0.78,         // µm
@@ -626,7 +626,7 @@
   }
 
   /**
-   * events: the events of GWL.run (see the contract in MODEL.md, section 8).
+   * events: the events of GWL.run (see the contract in MODEL.md, section 10).
    * opts = { objective, resist, referencePowerMw, machine: { ... }, applyZDrive }
    */
   function plan(events, o) {
@@ -1388,7 +1388,7 @@
 
   /**
    * Shrinkage, for display only: the box of a developed field, drawn smaller by the fraction given
-   * (uniformly, around the middle of its footprint on the substrate). See MODEL.md, section 7.
+   * (uniformly, around the middle of its footprint on the substrate). See MODEL.md, section 9.
    */
   function shrunkBox(box, fraction, substrateZ) {
     var s = 1 - Math.min(0.5, Math.max(0, num(fraction, 0))), z = num(substrateZ, 0);

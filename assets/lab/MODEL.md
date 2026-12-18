@@ -102,8 +102,9 @@ step 0.125, extent 24 in each scaled coordinate (63×: r ≤ 2.11 µm in steps o
 in steps of 16.5 nm; 25× in IP-S: r ≤ 3.69 µm, |z| ≤ 12.6 µm). The integral over t is a 40-point
 Gauss-Legendre rule, J₀ a rational approximation (Numerical Recipes, about 10⁻⁸). L̃ is the sum of P
 along x in steps of half a grid cell. Look-ups are bicubic (Catmull-Rom), mirrored at r = 0 and
-z = 0; beyond the table both profiles are 0 (near its edge P is below 4 · 10⁻⁵ and L̃ below 1.4 · 10⁻⁴ of the peak, so a sum of many far tails is slightly too small; section 8). Building one pair of
-tables takes 10 to 30 ms; the 16 most recently used half angles are kept. Contours (voxel, line,
+z = 0; beyond the table both profiles are 0 (near its edge P is below 4 · 10⁻⁵ and L̃ below
+1.4 · 10⁻⁴ of the peak, so a sum of many far tails is slightly too small; section 8). Building one
+pair of tables takes 10 to 30 ms; the 16 most recently used half angles are kept. Contours (voxel, line,
 merge spacing) are found by bisection on the tables.
 
 The test file holds an independent quadrature of the same integral (Simpson's rule in ϑ, J₀ from
@@ -321,9 +322,9 @@ speed just hardens at the threshold power". The dose of that line is the thresho
 with P_th = `thresholdPercent` / 100 · 50 mW, v_ref = `referenceSpeed`, and aEff,h and lEff,h those
 of the resist's own objective (`resist.objective`) in that resist (section 2.1). IP-Dip with the 63×:
 τ_ref = 20.76 µs (1.1: 21.09 µs). Because the threshold is set by a line of the home objective,
-every percentage of a level line with that objective is the same as in version 1.1 (section 13). The percent values of the resist table
-always refer to 50 mW; a machine with another reference power (`referencePowerMw`) delivers
-correspondingly less or more at the same percent.
+every percentage of a level line with that objective is the same as in version 1.1 (section 13).
+The percent values of the resist table always refer to 50 mW; a machine with another reference
+power (`referencePowerMw`) delivers correspondingly less or more at the same percent.
 
 ### 5.2 Reciprocity failure: the dose needed grows with the exposure time
 
@@ -495,7 +496,8 @@ each), in the plane halfway between them, minimum to maximum across the hatch (t
 | 0.7 µm | 0.92 to 1.02 | 1.61 to 1.62 |
 | 1.0 µm | 0.40 to 0.42 | 1.13 |
 
-Such layers stop joining everywhere at 0.67 µm and do not touch at all from 0.71 µm (1.1: 1.10 µm).
+Such layers are joined everywhere up to 0.67 µm apart and do not touch at all from 0.71 µm (1.1:
+1.10 µm).
 The dose of one recipe line falls below 1 % of the threshold 0.82 µm above it on its axis (1.1:
 1.16 µm; Gaussian beam without far field: 2.07 µm).
 
