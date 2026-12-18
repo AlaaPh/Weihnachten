@@ -692,7 +692,7 @@
     chosen: [
       ["What is shown", "the ring with its gap, without the two feed strips", "the strips are 469 and 393 µm long, more than one writing field"],
       ["Shape of the gap", "cut along two radii, 30 µm wide at the middle of the ring", "the paper gives one number for the gap"],
-      ["Place of the first line", "0.2 µm from the inner edge of the ring", "the paper gives the hatching step, not where the first line lies"],
+      ["Place of the first line", "0.2 µm from the inner edge of the ring", "not in the text read, which gives the hatching step only"],
       ["Number of layers", "1", "the paper writes three slices 1.5 µm apart with an NA 0.5 air objective, which the simulator does not have"],
       ["Power", "40 % at the stated 200 µm/s", "1.5 times the threshold of the simulator's polymer resist"],
     ],

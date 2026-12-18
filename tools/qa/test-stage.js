@@ -227,6 +227,50 @@ const HELPERS = `
     await page.close();
   }
 
+  /* ------------------------------------------------ reset(): another scene on the same stage --- */
+  {
+    const page = await browser.newPage({ viewport: { width: 700, height: 500 } }), log = [];
+    watch(page, log);
+    await page.goto(fixture());
+    const r = await page.evaluate(async () => {
+      const wait = (test, ms) => new Promise((resolve) => { const t0 = performance.now(); (function again() { if (test()) resolve(true); else if (performance.now() - t0 > (ms || 8000)) resolve(false); else setTimeout(again, 20); })(); });
+      const c = document.getElementById("scene"), out = {};
+      const s = await Stage3D.create(c, { size: 4, label: "First scene.", paused: true });
+      const gl = s.renderer.getContext(); let lost = 0, frames = 0;
+      c.addEventListener("webglcontextlost", () => lost++);
+      const build = (n) => { s.substrate({ size: 4 }); const l = s.lines({}); for (let i = 0; i < n; i++) l.add([-1, i * 0.3, 0.3], [1, i * 0.3, 0.3]); s.laser({}); s.label([0, 0, 1], "a label"); s.onFrame(() => { frames++; }); };
+      build(3);
+      await wait(() => s._shown && frames > 0);
+      const info = () => [s.scene.children.length, s.renderer.info.programs.length, s.renderer.info.memory.geometries, s._labels.length, s._frame.length, s.over.querySelectorAll(".s3d-label").length];
+      const before = info(); let programs = null;
+      out.counts = [];
+      for (let k = 0; k < 4; k++) {
+        const was = frames;
+        s.reset({ size: [6 + k, 2], target: [1, 0, 0.5], azimuth: 10 + k, elevation: 30, zoom: 1.5, label: "Scene " + k + "." });
+        out.emptyAtOnce = (out.emptyAtOnce !== false) && s.scene.children.length === 2 && s._labels.length === 0 && s._frame.length === 0;
+        build(3);
+        await wait(() => frames > was && !(s._trash || []).length);
+        out.counts.push(info());
+        if (k === 1) programs = s.renderer.info.programs.slice();       // (the very first scene may use one more variant of the depth shader)
+      }
+      out.before = before;
+      out.samePrograms = s.renderer.info.programs.length === programs.length && s.renderer.info.programs.every((p) => programs.indexOf(p) >= 0);
+      out.sameContext = s.renderer.getContext() === gl && lost === 0 && !gl.isContextLost();
+      out.view = [s.home.azimuth, s.home.elevation, s.home.zoom, s.home.target.toArray(), s.view.azimuth, s.goal.azimuth, s.radius, s.key.target.position.toArray()];
+      out.label = c.getAttribute("aria-label"); out.time = s.time; out.playing = s.playing;
+      s.dispose();
+      out.disposed = c.getAttribute("aria-label");
+      return out;
+    });
+    check("reset() empties the stage at once: only the lamp is left, no labels, no callbacks", r.emptyAtOnce === true, r);
+    check("the same scene built again after reset(): as many objects, geometries, labels and callbacks as before, nothing piles up", r.counts.every((c, k) => c.every((n, i) => n === r.before[i] || (i === 1 && k === 0 && n <= r.before[i] + 1))), [r.before, r.counts]);
+    check("reset() keeps the WebGL context and the compiled shader programs", r.sameContext && r.samePrograms, [r.sameContext, r.samePrograms]);
+    check("reset() takes the new view: size, target, azimuth, elevation, zoom, and the lamp follows the target", r.view[0] === 13 && r.view[1] === 30 && r.view[2] === 1.5 && r.view[3][0] === 1 && r.view[4] === 13 && r.view[5] === 13 && Math.abs(r.view[6] - Math.hypot(4.5, 1)) < 1e-9 && r.view[7][0] === 1, r.view);
+    check("reset() names the picture anew and starts the clock at 0, still paused", /^Scene 3\./.test(r.label || "") && r.time === 0 && r.playing === false, [r.label, r.time, r.playing]);
+    check("reset(): no errors or warnings", log.length === 0, log);
+    await page.close();
+  }
+
   /* ------------------------------------------------ the demo page --- */
   {
     const page = await browser.newPage({ viewport: { width: 1100, height: 800 } }), log = [];

@@ -800,15 +800,26 @@
     // WebGL context, the studio light, the off-screen pictures and the compiled shaders. Everything
     // the kit made, every label and every onFrame and onDraw callback is taken out. options: size,
     // target, azimuth, elevation, zoom, orbit (its limits), shadowSize, light, paused, still, label,
-    // as for Stage3D.create; what is left out stays as it is. What was taken out is freed only
-    // after the next picture: materials of the same kind made until then find their shaders ready.
+    // as for Stage3D.create; what is left out stays as it is. The geometry that was taken out is
+    // freed after the next picture. Its materials are kept until the reset after this one: a
+    // shader lives as long as a material uses it, so the materials of the new scene, also those
+    // that are first drawn much later (a hidden laser), find their shaders compiled.
     reset(o) {
       o = o || {};
       Object.assign(this.options, o);
       this._labels.forEach(function (l) { l.node.remove(); });
       const old = this.scene.children.filter((c) => c !== this.key && c !== this.key.target);
       old.forEach((c) => { this.scene.remove(c); });
-      this._trash = (this._trash || []).concat(old);
+      if (old.length) {
+        const shared = Array.from(this._materials.values()), mine = [];
+        old.forEach(function (object) { object.traverse(function (node) {
+          (Array.isArray(node.material) ? node.material : node.material ? [node.material] : []).concat(node.customDepthMaterial ? [node.customDepthMaterial] : [])
+            .forEach(function (m) { if (shared.indexOf(m) < 0 && mine.indexOf(m) < 0) mine.push(m); });
+        }); });
+        this._trash = (this._trash || []).concat(old);
+        this._stale = (this._stale || []).concat(this._kept || []);   // the materials of the scene before the last one
+        this._kept = mine;
+      }
       this._labels = []; this._lasers = []; this._kit = []; this._layers = []; this._frame = []; this._drawn = [];
       this.status("");
       if (o.size !== undefined) this._region(o.size, true);
@@ -1134,10 +1145,11 @@
       }
       this.pipeline.render(this.scene, this.camera, this._lasers, this.look);
       this._shown = true;
-      if (this._trash && this._trash.length) {   // what reset() took out: its shaders are in use by the new scene now, or free to go
-        const keep = this._materials;
-        this._trash.forEach(function (object) { release(object, keep); });
+      if (this._trash && this._trash.length) {   // what reset() took out (see there)
+        this._trash.forEach(function (object) { object.traverse(function (node) { if (node.geometry) node.geometry.dispose(); }); });
         this._trash = [];
+        (this._stale || []).forEach(function (m) { m.dispose(); });
+        this._stale = [];
       }
       this._overlay(w, h);
       for (let i = 0; i < this._drawn.length; i++) this._drawn[i]();
@@ -1276,7 +1288,8 @@
       this.canvas.classList.remove("s3d-turn", "s3d-turning");
       release(this.scene, null);
       (this._trash || []).forEach(function (object) { release(object, null); });
-      this._trash = [];
+      (this._stale || []).concat(this._kept || []).forEach(function (m) { m.dispose(); });
+      this._trash = []; this._stale = []; this._kept = [];
       this._materials.forEach(function (m) { m.dispose(); });
       this._studio.dispose();
       if (this.key.shadow.map) this.key.shadow.map.dispose();

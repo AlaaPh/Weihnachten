@@ -167,8 +167,8 @@
       out.sizes.textContent = "dose " + dot.ratio.toFixed(2) + "\u00a0\u00d7 threshold \u00b7 no voxel";
       out.state.textContent = "Below the threshold: nothing hardens, the resist stays liquid.";
     }
-    out.rule.textContent = "with dose = P\u00b2\u00a0\u00b7\u00a0t alone: " + simple.toFixed(2) + "\u00a0\u00d7 threshold, " + (dot.ratio > 0 ? (simple / dot.ratio).toFixed(2) + " times the dose of the model" : "as in the model") + " (the rule gives " +
-      gapAt(T_MIN).toFixed(2) + " times at " + T_MIN + "\u00a0µs, " + gapAt(T_MAX).toFixed(0) + " times at " + T_MAX + "\u00a0µs). The size of this gap is set by the floor power of the model, " +
+    out.rule.textContent = "with dose = P\u00b2\u00a0\u00b7\u00a0t alone: " + simple.toFixed(2) + "\u00a0\u00d7 threshold, " + (dot.ratio > 0 ? (simple / dot.ratio).toFixed(2) + " times the dose of the model" : "as in the model") + " (at " + T_MIN + "\u00a0µs the rule gives " +
+      gapAt(T_MIN).toFixed(2) + " times the model's dose, at " + T_MAX + "\u00a0µs " + gapAt(T_MAX).toFixed(0) + " times). The size of this gap is set by the floor power of the model, " +
       preset.floorPercent + "\u00a0%: chosen for the model, not measured.";
     caption = (hard ? CAPTION.hard : CAPTION.none) + CAPTION.more;
     if (player) player.setCaption(caption);

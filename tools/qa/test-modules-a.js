@@ -253,7 +253,7 @@ async function module03(browser) {
     const sim = await simOf(60, 20), rule = await text(page, "rule"), gap = (us) => page.evaluate(([objective, resist, us]) => { const S = window.PrintSim, m = S.model({ objective, resist }); return m.dotK * Math.pow(0.5 * m.referencePowerMw, 2) * us * 1e-6 / m.dotRatio(50, us / 1000); }, [OBJECTIVE, RESIST, us]);
     const alone = num(rule, /alone: ([0-9.]+) ×/);
     check("m03: the readout gives how far P² · t alone lies above the model at this setting", near(num(rule, /threshold, ([0-9.]+) times the dose of the model/), alone / sim.ratio, 0.011), [rule, sim.ratio]);
-    check("m03: it gives the gap at both ends of the exposure slider, as PrintSim does", near(num(rule, /rule gives ([0-9.]+) times at 2 µs/), await gap(2), 0.0051) && near(num(rule, /, ([0-9.]+) times at 1000 µs/), await gap(1000), 0.51), [rule, await gap(2), await gap(1000)]);
+    check("m03: it gives the gap at both ends of the exposure slider, as PrintSim does", near(num(rule, /at 2 µs the rule gives ([0-9.]+) times the model's dose/), await gap(2), 0.0051) && near(num(rule, /at 1000 µs ([0-9.]+) times\)/), await gap(1000), 0.51), [rule, await gap(2), await gap(1000)]);
     check("m03: it names the floor power of the preset as the cause, and as a chosen value", num(rule, /floor power of the model, ([0-9.]+) %/) === sim.floor && /chosen for the model, not measured/.test(rule), rule);
     const prose = plain(await page.evaluate(() => document.querySelector("main").textContent)).replace(/\s+/g, " ");
     check("m03: the text says that the gap belongs to the model and is not measured", /floor power, and not by a measurement/.test(prose) && /Yang et al\. 2019/.test(prose), "");
