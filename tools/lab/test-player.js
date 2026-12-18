@@ -365,6 +365,54 @@ const FLOATING = "LaserPower 50\nScanSpeed 10000\n-2.5 1 1.5\n2.5 1 1.5\nWrite\n
     await page.close();
   }
 
+  /* ------------------------------------------- the result line under the picture --- */
+  // A page's own result line ([data-verdict], #r-result, #voxel-state) that sits too far below the
+  // picture to be seen with it is repeated under the picture; it follows the page's line as it changes.
+  {
+    const page = await browser.newPage({ viewport: { width: 390, height: 700 } }), errors = [];
+    watch(page, errors);
+    await page.goto("file://" + fixture());
+    const r = await page.evaluate(async (LINE) => {
+      const main = document.getElementById("main"), out = {};
+      const tick = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+      const make = (id, far, attr) => {
+        const d = document.createElement("div"); d.className = "animation"; d.id = id;
+        const pad = document.createElement("div"); pad.style.height = far + "px"; d.appendChild(pad);
+        const v = document.createElement("span"); v.id = id + "-v"; if (attr) v.setAttribute("data-verdict", ""); v.textContent = "First result of " + id + ".";
+        d.appendChild(v); main.appendChild(d); return { box: d, src: v, pad: pad };
+      };
+      const far = make("far", 900, true), near = make("near", 0, true), off = make("off", 900, true);
+      const pFar = await PrintLab.player(far.box, { script: LINE, height: 200, controls: [], autoplay: false });
+      const pNear = await PrintLab.player(near.box, { script: LINE, height: 200, controls: [], autoplay: false });
+      const pOff = await PrintLab.player(off.box, { script: LINE, height: 200, controls: [], autoplay: false, verdict: false });
+      // the picture first, then the spacer, then the page's line (as the modules arrange it)
+      [far, near, off].forEach((o) => { o.box.appendChild(o.pad); o.box.appendChild(o.src); });
+      await tick();
+      const line = (p) => p.view.querySelector(".pl-verdict");
+      out.far = { shown: !line(pFar).hidden, text: line(pFar).textContent, aria: line(pFar).getAttribute("aria-hidden") };
+      out.near = { shown: !line(pNear).hidden };
+      out.off = { shown: !line(pOff).hidden };
+      far.src.textContent = "Second result.";
+      await tick(); await tick();
+      out.updated = line(pFar).textContent;
+      // inside the stage, right under the canvas
+      const c = pFar.canvas.getBoundingClientRect(), l = line(pFar).getBoundingClientRect();
+      out.under = Math.abs(l.top - c.bottom) < 2 && l.bottom <= pFar.view.getBoundingClientRect().bottom + 0.5;
+      pFar.dispose();
+      far.src.textContent = "After dispose.";
+      await tick();
+      out.disposed = !document.querySelector("#far .pl-verdict");
+      return out;
+    }, LINE);
+    check("result line: a page line far below the picture is repeated under the picture, hidden from screen readers", r.far.shown && r.far.text === "First result of far." && r.far.aria === "true", r.far);
+    check("result line: it follows the page's line when that changes", r.updated === "Second result.", r.updated);
+    check("result line: it sits inside the stage, right under the canvas", r.under === true, r);
+    check("result line: not repeated when the page line is close enough to be seen with the picture", r.near.shown === false, r.near);
+    check("result line: verdict: false turns it off", r.off.shown === false, r.off);
+    check("result line: dispose removes it and stops watching; no console errors", r.disposed && errors.length === 0, errors.slice(0, 4));
+    await page.close();
+  }
+
   await browser.close();
   console.log("\n" + passed + " passed, " + failed + " failed");
   process.exit(failed ? 1 : 0);

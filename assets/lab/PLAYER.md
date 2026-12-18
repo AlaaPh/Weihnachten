@@ -93,7 +93,7 @@ or a selector. If it is a `.animation` box the player fills it; any other elemen
 | `objective` | a key of `PrintSim.objectives`: `"63x"` (oil immersion), `"63x-dill"`, `"25x"` (both dip-in) | `"63x"`, or the one the resist is made for |
 | `resist` | a key of `PrintSim.resists`: `"ip-dip"`, `"ip-s"` | the one that belongs to the objective |
 | `referencePowerMw` | the laser power that `LaserPower 100` stands for | 50 |
-| `height` | of the picture in CSS pixels (never more than 96 % of the window width) | `420` |
+| `height` | of the picture in CSS pixels (never more than 96 % of the window width; in a window lower than 640 px, `assets/style.css` caps it at the window height less 170 px, at least 180 px, so that the result line fits under it) | `420` |
 | `controls` | which controls to show, in this fixed order: `"play"`, `"time"`, `"views"`, `"speed"`, `"open"`. `[]` shows none | `["play", "time", "views"]` |
 | `view` | `{ azimuth, elevation, zoom, target, size }` as in `Stage3D.create` | fitted to the job, azimuth 34°, elevation 19° (−12° for dip-in) |
 | `phase` | where to start: `"write"`, `"dose"` or `"developed"` (the last starts at the end of the job) | `"write"` |
@@ -109,6 +109,7 @@ or a selector. If it is a `.animation` box the player fills it; any other elemen
 | `caption` | a line of text below the controls; the note on the simulation follows it | `""` |
 | `openHref` | where the "Open in the print lab" link of the `"open"` control leads | `lab/index.html` of the site, found from the address of `player.js` |
 | `still` | what a visitor who asked for reduced motion sees: `"developed"`, `"write"` or `"dose"`, each at the end of the job | `"developed"` |
+| `verdict` | the page's result line, an element or a CSS selector. When the page puts it so far below the picture that the two cannot be on screen together (the span from the top of the picture to the bottom of the line is taller than the window below the sticky header: on a phone), the player repeats its text in a line right under the canvas (`.pl-verdict`), follows it as it changes, and hides the copy from screen readers (the page's own line is still read). `false`: never | `"auto"`: the first of `[data-verdict]`, `#r-result`, `#voxel-state` in the player's `.animation` box |
 
 ## The player
 
