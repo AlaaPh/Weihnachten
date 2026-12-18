@@ -1,6 +1,6 @@
-// The navigation with all five parts switched on (a scratch copy of the frame), at several widths.
+// The navigation with all five parts switched on, on the real pages, at several widths.
 const { chromium } = require('playwright');
-const base = 'file://' + __dirname + '/navtest/';
+const base = 'file://' + require('path').resolve(__dirname, '../..') + '/';
 (async () => {
   const b = await chromium.launch();
   let bad = 0;
