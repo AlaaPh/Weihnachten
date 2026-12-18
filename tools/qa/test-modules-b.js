@@ -346,7 +346,9 @@ const MODULES = {
       check(w, "dose of one line shown = PrintSim lineRatio (= the ratio of the job's segments)", near(num(await text(page, "r-ratio")), want.ratio, tol(want.ratio)) && near(sim.first.ratio, want.ratio, 1e-9), [await text(page, "r-ratio"), want.ratio]);
       const wide = await text(page, "r-width");
       check(w, "width of one line shown = PrintSim lineSize", want.width == null ? !/\d/.test(wide) : num(wide) === Math.round(want.width), [wide, want.width]);
-      check(w, "light between two lines shown = the sum of the seven line profiles", near(num(await text(page, "r-mid")), want.mid, tol(want.mid)), [await text(page, "r-mid"), want.mid]);
+      // (a value just below 1 shows as 0.99, never 1.00, so there it may be up to 0.01 below)
+      check(w, "light between two lines shown = the sum of the seven line profiles", near(num(await text(page, "r-mid")), want.mid, want.mid < 1 && want.mid >= 0.995 ? 0.0101 : tol(want.mid)) &&
+        (want.mid < 1) === (num(await text(page, "r-mid")) < 1), [await text(page, "r-mid"), want.mid]);
       const sec = (x) => num(x) / (/µs/.test(x) ? 1e6 : /ms/.test(x) ? 1000 : 1);
       check(w, "time from one line to the next shown = the job clock (the pause included)", near(sec(await text(page, "r-apart")), want.gap, Math.max(0.00006, want.gap * 0.006)) && near(want.gap - want.fastest, pause, 1e-9), [await text(page, "r-apart"), want.gap, want.fastest]);
       check(w, "what is left of a line's net dose when the next comes = e^(-time / memoryTime)", near(num(await text(page, "r-left")) / 100, want.left, want.left < 0.1 ? 0.0006 : 0.006), [await text(page, "r-left"), want.left]);
@@ -355,6 +357,7 @@ const MODULES = {
       check(w, "number of hardened pieces on the cut = where the highest net dose reaches 1", +res.pieces === want.pieces, [res.pieces, want.pieces, res.text]);
       check(w, "the lower chart at this job's time (dataset) = the rule worked out here", near(+res.curve, want.low, 0.002 + 0.002 * want.low) && near(+res.apart, want.gap, 1e-12), [res.curve, res.apart, want]);
       check(w, "the merge spacing in the text = the rule worked out here", want.merge == null ? /none/.test(await text(page, "t-merge")) : near(num(await text(page, "t-merge")), want.merge, 1.01), [await text(page, "t-merge"), want.merge]);
+      check(w, "lines too weak to harden alone: the merge spacing is named as that of the middle lines", want.width != null || want.merge == null || /for the middle lines/.test(await text(page, "t-merge")), await text(page, "t-merge"));
       const times = await page.evaluate(() => ["t-mem", "k-mem", "t-mem-left", "t-apart", "t-long", "t-long-left", "t-fastest"].map((id) => document.getElementById(id).textContent));
       check(w, "the memory time in the text and the key points = PrintSim memoryTime; after it 37 % is left", near(sec(times[0]), want.memoryTime, 1e-9) && times[1] === times[0] && num(times[2]) === Math.round(100 * Math.exp(-1)), times);
       check(w, "the time between the lines in the text = the job clock; the shortest this job allows = the job without the pause", near(sec(times[3]), want.gap, Math.max(0.00006, want.gap * 0.006)) && near(sec(times[6]), want.fastest, 0.00006) && want.fastest > 0.002, [times, want.gap, want.fastest]);
@@ -387,6 +390,15 @@ const MODULES = {
       return { fade: at("fade"), recover: at("recover"), keep: at("keep"), shown: +document.getElementById("r-result").dataset.net };
     });
     check(where, "180 nm, 40 %: between two lines the page's field (memory fade) hardens; with \"recover\" it would not; \"keep\" a little more than fade", near(memo.shown, memo.fade, 0.02) && memo.fade >= 1 && memo.recover < 1 && memo.keep >= memo.fade, memo);
+    // a value just below 1 is never shown as "1.00" next to "(1 hardens)": 180 nm with a pause of 0.1 s and 200 nm without a pause
+    // leave the lines apart with a lowest net dose a hair below 1 (about 0.99 and 0.9997)
+    for (const [pitch, at] of [[180, 5], [200, 0]]) {
+      await slide(page, "pitch", pitch); await slide(page, "power", 40); await slide(page, "speed", 10000); await slide(page, "pause", at);
+      const edge = await page.evaluate(() => ({ net: +document.getElementById("r-result").dataset.net, pieces: +document.getElementById("r-result").dataset.pieces,
+        shown: document.getElementById("r-net").textContent, text: document.getElementById("r-result").textContent }));
+      check(where + " " + pitch + " nm pause " + PAUSES[at] + " s", "a lowest net dose below 1 shows below 1 (readout and sentence), never 1.00",
+        edge.net < 1 && edge.pieces > 1 && num(edge.shown) < 1 && !/\b1\.00\b/.test(edge.text), edge);
+    }
     const s = seen;
     check(where, "start: seven lines 180 nm apart, each narrower than the gap, run together into one block, and the sentence says why", s[0].width < 180 && s[0].pieces === 1 && s[0].low > 1 && /One solid block/.test(s[0].text) && /would leave a gap of/.test(s[0].text) && /net doses add up/.test(s[0].text), s[0]);
     check(where, "the same lines with a pause of 1 s: seven separate lines; only a few % of a line's net dose is left when the next comes", s[1].pieces === 7 && s[1].low < 1 && s[1].left < 0.05 && /Seven separate lines/.test(s[1].text) && /only \d+(\.\d+)?\s%/.test(s[1].text), s[1]);

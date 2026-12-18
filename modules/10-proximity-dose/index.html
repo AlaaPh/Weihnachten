@@ -278,7 +278,8 @@
     return { bands: Plot.above(net, 1, -HALF, HALF, 1600), net };
   }
   const nm = (v) => Math.round(v) + " nm";
-  const fix = (v) => (v >= 10 ? v.toFixed(1) : v.toFixed(2));
+  // two decimals; a value just below 1 shows 0.99, never 1.00, because 1 is what hardens
+  const fix = (v) => (v >= 10 ? v.toFixed(1) : v < 1 && v.toFixed(2) === "1.00" ? "0.99" : v.toFixed(2));
   const pct = (v) => (v >= 0.995 ? Math.round(v * 100) : v >= 0.1 ? Math.round(v * 100) : v >= 0.001 ? (v * 100).toFixed(1) : (v * 100).toFixed(2)) + "\u00a0%";
   const clock = (t) => (t >= 1 ? (+t.toFixed(2)).toString() + "\u00a0s" : t >= 0.1 ? Math.round(t * 1000) + "\u00a0ms" : t >= 0.001 ? (t * 1000).toFixed(1) + "\u00a0ms" : Math.round(t * 1e6) + "\u00a0µs");
   const pauseText = (p) => (p === 0 ? "none" : p >= 1 ? p + " s" : p >= 0.1 ? p + " s" : Math.round(p * 1000) + " ms");
@@ -353,7 +354,8 @@
     $("t-mem").textContent = mem; $("k-mem").textContent = mem;
     $("t-mem-left").textContent = pct(model.memoryAfter(1, model.memoryTime));
     $("t-apart").textContent = clock(s.apart);
-    $("t-merge").textContent = s.merge == null ? "none: lines this weak do not harden even 50\u00a0nm apart" : nm(s.merge);
+    // lines too weak to harden alone: the spacing is where the middle lines join; the outer lines have fewer neighbours and join only closer
+    $("t-merge").textContent = s.merge == null ? "none: lines this weak do not harden even 50\u00a0nm apart" : nm(s.merge) + (s.size ? "" : " for the middle lines (the outer ones have fewer neighbours)");
     $("t-merge").dataset.value = s.merge == null ? "" : s.merge;
     if (s.size) { $("t-alone").innerHTML = 'although one line alone is only <span id="t-wide"></span> wide'; $("t-wide").textContent = nm(s.size.width * 1000); }
     else $("t-alone").textContent = "although one line alone hardens nothing at all";

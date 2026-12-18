@@ -493,7 +493,7 @@
         thresholdPercent: "teaching value, chosen so that the EPFL starting recipe (LaserPower 70 at ScanSpeed 50000) gives a line with twice the threshold dose",
         referenceSpeed: "data/gwl.json: starting values for 25x with IP-S are LaserPower 70, ScanSpeed 50000 (EPFL CMi, Cornell CNF)",
         floorPercent: "teaching value: the same share of the threshold power as for IP-Dip (about half). The only real value that bounds it: a job hardens a marker voxel in IP-S at LaserPower 40 in 500 ms (data/gwl.json), so the floor is below 40 %",
-        memoryMs: "teaching value, chosen: the same 300 ms as for IP-Dip, inside the 'several hundreds of milliseconds' of one measurement. Waller and von Freymann, Polymers 8, 297 (2016), data/facts.json, measured how a line written earlier widens a line written next to it later: 'we notice a quick rise to a maximum value within a few milliseconds (Figure 2b) and a slow decay within several hundreds of milliseconds' (their set-up; their resists include IP-L and IP-G, not IP-Dip or IP-S). No measured memory time of IP-S is in this repository",
+        memoryMs: "teaching value, chosen: the same 300 ms as for IP-Dip, inside the 'several hundreds of milliseconds' of one measurement. Waller and von Freymann, Polymers 8, 297 (2016), data/facts.json, measured how a line written earlier widens a line written next to it later: 'we notice a quick rise to a maximum value within a few milliseconds (Figure 2b) and a slow decay within several hundreds of milliseconds' (their set-up; their resists include IP-L and IP-G, not IP-Dip or IP-S). The rise within a few milliseconds and the spread over micrometres (diffusion) are left out of the model. No measured memory time of IP-S is in this repository",
         damagePercent: "teaching value, set above 100 % because a published job prints IP-S at 100 % and 60000 µm/s (data/gwl.json, Christ et al. 2025)",
         damageExponent: "0: a teaching rule, the damage power does not depend on speed or exposure time. No data in this repository supports a dependence",
         shrink: "teaching value, the same as for IP-Dip; course module 13 reports about 10 % for IP-Dip; shrinkage changes with the dose; display only",
@@ -660,7 +660,8 @@
     var floorTime = floorRate > 0 ? burn / floorRate : Infinity;
     // the memory time (s): with memory "fade" the net dose falls by the factor e^(-gap / memoryTime)
     // between exposures. A teaching value of the resist (resist.memoryMs and its source); none: Infinity
-    var memoryTime = pos(o.memoryMs, pos(res.memoryMs, Infinity)) / 1000;
+    // (an explicit memoryMs: Infinity is accepted and gives "keep"'s numbers; 0, a negative value or no number: the resist's)
+    var memoryTime = (o.memoryMs === Infinity ? Infinity : pos(o.memoryMs, res.memoryMs === Infinity ? Infinity : pos(res.memoryMs, Infinity))) / 1000;
     /** exposure time of a line over the floor time (0 without a floor) */
     function qOf(tau) { return floorRate > 0 ? tau / floorTime : 0; }
     return {
@@ -708,22 +709,37 @@
       lineSize: function (percent, speed, slopeDeg) { return op.lineSize(this.lineRatio(percent, speed, slopeDeg), this.lineQ(speed, slopeDeg)); },
       /**
        * Two equal parallel level lines in one plane, written one after the other, the windows of the
-       * two lines at a point halfway between them gap seconds apart (default: the galvo settling
-       * time of the machine, the shortest pause between two lines): the largest spacing at which they
-       * still harden into one. Halfway each line alone gives the net dose n (below 1); when the second
-       * comes, memoryAfter(n, gap) is left of the first, so they join where that plus n reaches 1.
-       * "fade": n e^(-gap / memoryTime) is left; "keep": n; "recover": n - gap / floorTime, nothing
-       * after 2 ms, so they join only where they touch (the width of one line). Section 6.
+       * two lines at a point between them gap seconds apart (default: the galvo settling time of the
+       * machine, the shortest pause between two lines): the largest spacing at which they still harden
+       * into one. At a point between them the first line alone gives the net dose n1, the second n2;
+       * when the second comes, memoryAfter(n1, gap) is left of the first, so the point reaches
+       * max(n1, memoryAfter(n1, gap) + n2). They join where that is 1 or more at every point between
+       * the two line centres (with "fade" and a long pause the weakest point lies nearer the first,
+       * more faded line, not halfway; module 11 tests the same way). "fade": n1 e^(-gap / memoryTime) is left; "keep": n1;
+       * "recover": n1 - gap / floorTime, nothing after 2 ms, so they join only where they touch (the
+       * width of one line). Lines too weak to harden alone (no width) count as one when what hardens
+       * between them is one unbroken piece. Section 6.
        */
       mergeSpacing: function (percent, speed, gap) {
         var r = this.lineRatio(percent, speed), q = this.lineQ(speed), self = this;
         var g = gap === undefined ? machine.galvoSettlingMs / 1000 : gap, one = op.lineSize(r, q), w = one ? one.width : 0;
-        function joined(y) { var n = op.lineNetAt(r, q, y, 0); return n >= 1 || n + self.memoryAfter(n, g) >= 1; }
-        if (!joined(w / 2 + 1e-9)) return w;                  // they join only where they touch
-        var lo = w / 2, hi = lo + 0.005, end = op.tableExtent.r;
-        while (joined(hi)) { lo = hi; hi += 0.005; if (hi > end) return 2 * end; }
-        for (var it = 0; it < 48; it++) { var mid = (lo + hi) / 2; if (joined(mid)) lo = mid; else hi = mid; }
-        return lo + hi;
+        // one piece: the points between the line centres (d apart; a sample every 0.25 nm, at least 64) that
+        // harden form one unbroken stretch. Lines that harden alone: every point between them hardens.
+        // Lines too weak to harden alone: something hardens, in one stretch (outside the centres both fall off)
+        function joined(d) {
+          var N = Math.max(64, Math.ceil(d / 0.00025)), state = 0;   // 0 none yet, 1 in a stretch, 2 after it
+          for (var j = 0; j <= N; j++) {
+            var y = d * j / N, n1 = op.lineNetAt(r, q, y, 0), n2 = op.lineNetAt(r, q, d - y, 0);
+            var hard = n1 >= 1 || self.memoryAfter(n1, g) + n2 >= 1;
+            if (hard) { if (state === 2) return false; state = 1; } else if (state === 1) state = 2;
+          }
+          return state > 0;
+        }
+        if (!joined(w + 2e-9)) return w;                      // they join only where they touch
+        var lo = w, hi = lo + 0.01, end = 2 * op.tableExtent.r;
+        while (joined(hi)) { lo = hi; hi += 0.01; if (hi > end) return end; }
+        for (var it = 0; it < 40; it++) { var mid = (lo + hi) / 2; if (joined(mid)) lo = mid; else hi = mid; }
+        return (lo + hi) / 2;
       },
       damageMw: damageMw, slope: g
     };
@@ -1822,12 +1838,12 @@
         var lineWho = tried === saved ? "The lines that are below the threshold on their own" : "About " + Math.round(100 * saved / tried) + " % of the lines that are below the threshold on their own";
         if (saved > 0 && (keep || fade)) add("note", "Proximity effect", lineWho +
           " hardened all the same: their neighbours added the missing net dose (in this model the resist keeps the net dose of every pass" +
-          (fade ? ", which fades between exposures with a memory time of " + fades : "") + "). A dense pattern needs less power than a single line.", firstLine);
+          (fade ? ", which fades between exposures with a memory time of " + fades + " (a teaching value)" : "") + "). A dense pattern needs less power than a single line.", firstLine);
         else if (saved > 0) add("note", "Weak lines in hardened polymer", lineWho + " lie in polymer that hardened all the same: other exposures hardened it" +
           (forget ? ", or passes followed each other there within about " + forget + ", before the resist forgot their light" : "") + ". Lines written separately do not add up in this model (MODEL.md, section 5.3).", firstLine);
         if (dSaved > 0) add("note", "Weak exposures that add up", (dTried === dSaved ? "The point exposures that are below the threshold on their own" : plural(dSaved, "point exposure") + " of the " + dTried + " below the threshold on their own") +
           " hardened all the same: " + (keep ? "the model keeps the net dose of every pass, and those at or near the same place added the missing part." :
-            fade ? "the model keeps the net dose of every pass and lets it fade between exposures with a memory time of " + fades + ", and those at or near the same place added the missing part before it had faded." :
+            fade ? "the model keeps the net dose of every pass and lets it fade between exposures with a memory time of " + fades + " (a teaching value), and those at or near the same place added the missing part before it had faded." :
             "they followed each other at or near the same place" + (forget ? " within about " + forget : "") + ", so their net doses added up before the resist forgot them, or other exposures hardened the polymer there.") +
           " (MODEL.md, section 5.3)", dFirst);
       }
