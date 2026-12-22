@@ -155,7 +155,11 @@ The lab page calls `PrintLab.readLink()` to find the job it was opened with.
 
 ## What the picture shows
 
-* **The sample to scale**, with a scale bar: a disc of glass, a puddle of liquid resist, the light
+* **The structure fills the picture**: the region that is fitted is what is written, not the glass and
+  the puddle around it, which go on beyond the edge of the picture. The camera glides in when the
+  player first comes into view. The liquid hides the mirror image in the glass (nearly the same
+  refractive index); it appears when the developer has washed the resist away.
+* **The sample to scale**, with a scale bar: a sheet of glass, a puddle of liquid resist, the light
   cone with the half angle `asin(NA / n)` of the objective (67° for the 63× objective), coming
   from below. With a dip-in objective the sample is drawn the other way up: the structure hangs
   from the glass into the resist, towards the objective.

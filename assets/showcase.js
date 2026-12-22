@@ -6,8 +6,10 @@
  *
  *   - joins every entry with its paper in data/papers.js (the citation) and data/facts.js (the
  *     stated dimensions with their quotes, the setup with its quotes);
+ *   - shows the Blender picture of every entry on its card (assets/renders/index.js; how they are
+ *     made: tools/blender/README.md);
  *   - runs each script once (GWL.run, PrintSim.plan) and draws a flat still of the planned lines
- *     on a 2D canvas for the card. A still needs no WebGL;
+ *     with a scale bar, small, beside the words of the card. A still needs no WebGL;
  *   - opens ONE model at a time in the 3D player (PrintLab.player). The player of the model
  *     that was open before is disposed first, so the page never holds more than one WebGL
  *     context;
@@ -24,6 +26,7 @@
   const $ = function (id) { return document.getElementById(id); };
   const DATA = window.DLW_DATA || {}, SHOW = window.DLW_SHOWCASE;
   const GWL = window.GWL, Sim = window.PrintSim, PrintLab = window.PrintLab, Stage3D = window.Stage3D;
+  const RENDERS = window.DLW_RENDERS || {};
   if (!SHOW || !DATA.facts || !DATA.papers || !GWL || !Sim) {
     const note = $("show-missing"); if (note) note.hidden = false;
     return;
@@ -246,13 +249,19 @@
     const bar = el("span", { class: "show-scale", "aria-hidden": "true" }, [el("i"), el("b")]);
     const link = el("a", { class: "show-open", href: "#model=" + e.id, "aria-describedby": "alt-" + e.id }, [raw.title]);
     const size = el("p", { class: "show-size" });
-    const li = el("li", { class: "show-card", "data-id": e.id }, [
-      el("div", { class: "show-still" }, [canvas, bar]),
+    const still = el("div", { class: "show-still" }, [canvas, bar]);
+    // The Blender picture is what the card shows; without one, the flat drawing takes its place.
+    const pic = RENDERS[raw.id], shot = pic ? el("img", { src: "../" + pic.small, srcset: "../" + pic.small + " 640w, ../" + pic.large + " 1600w",
+      sizes: "(max-width: 760px) 92vw, (max-width: 1180px) 46vw, 530px", width: 1600, height: 900, loading: "lazy", decoding: "async", alt: pic.alt }) : null;
+    if (shot) shot.addEventListener("error", function () { li.classList.add("plain"); });
+    const li = el("li", { class: "show-card" + (shot ? "" : " plain"), "data-id": e.id }, [
+      shot ? el("div", { class: "show-shot" }, [shot]) : null,
+      still,
       el("div", { class: "show-card-text" }, [
-        el("p", { class: "tags" }, groupTags(e).concat(raw.kinds.map(function (k) { return el("span", { class: "tag" }, [KIND_LABEL.get(k)]); }))),
         el("h3", {}, [link]),
         el("p", { class: "show-cite" }, [shortCite(e.paper) + " · " + (e.paper.venue || "")]),
         size,
+        el("p", { class: "tags" }, groupTags(e).concat(raw.kinds.map(function (k) { return el("span", { class: "tag" }, [KIND_LABEL.get(k)]); }))),
         el("p", { class: "lib-sr", id: "alt-" + e.id }, ["The model in words: " + raw.alt]),
       ]),
     ]);

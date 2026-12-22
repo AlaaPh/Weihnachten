@@ -11,13 +11,44 @@
 .show-filters legend{padding:0;margin:0 0 8px;font:500 13.5px/1.4 var(--mono);color:var(--mute)}
 .show .lib-bar-status{margin-top:14px}
 
-/* ---------- the cards ---------- */
-.show-grid{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}
-.show-card{position:relative;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;background:var(--card);overflow:hidden;transition:border-color .15s,transform .15s}
-.show-card:hover{border-color:var(--laser)}
-.show-card:focus-within{outline:2px solid var(--laser);outline-offset:2px}
-.show-card.open{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
-.show-still{position:relative;color-scheme:dark;background:radial-gradient(120% 90% at 50% 0%,#171d42 0%,var(--stage) 62%);border-bottom:1px solid var(--stage-line);aspect-ratio:3/2}
+/* ---------- the opening picture: dark in both themes ---------- */
+.show-top{position:relative;overflow:hidden;color-scheme:dark;color:var(--ink);background:#02051a}
+.show-top-pic{position:absolute;right:-13%;top:50%;width:82%;aspect-ratio:16/9;transform:translateY(-50%);
+  -webkit-mask:linear-gradient(90deg,transparent,#000 24%),linear-gradient(transparent,#000 12%,#000 84%,transparent);-webkit-mask-composite:source-in;
+  mask:linear-gradient(90deg,transparent,#000 24%),linear-gradient(transparent,#000 12%,#000 84%,transparent);mask-composite:intersect}
+.show-top-pic img{display:block;width:100%;height:100%;object-fit:cover}
+.show-top-in{position:relative;max-width:var(--wide);margin:0 auto;padding:48px var(--gutter);min-height:clamp(440px,calc(100svh - 190px),720px);display:flex;align-items:center}
+.show-top-in>div{max-width:430px}
+.show-top h1{font-size:clamp(44px,5.4vw,72px);line-height:1;letter-spacing:-.04em;margin:0 0 20px}
+.show-top .lead{color:#b9bfda;font-size:clamp(17px,1.45vw,19px)}
+.show-top-links{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;margin:28px 0 0}
+.show-top-links a{color:var(--ink);font-weight:600;font-size:16px}
+.show-top-links .show-top-go{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:999px;background:#fff;color:#0a0d1b;text-decoration:none}
+.show-top-links .show-top-go:hover{background:#dfe3f6}
+.show-top-what{position:relative;max-width:var(--wide);margin:0 auto;padding:0 var(--gutter) 26px;font-size:13.5px;line-height:1.5;color:#979ebf}
+@media (max-width:820px){
+  .show-top-pic{position:relative;right:auto;top:auto;transform:none;width:100%;aspect-ratio:auto;height:min(88vw,56svh);-webkit-mask:linear-gradient(#000 80%,transparent);mask:linear-gradient(#000 80%,transparent)}
+  .show-top-in{min-height:0;padding-block:12px 30px}
+  .show-top-in>div{max-width:560px}
+}
+.show.library{padding-top:clamp(36px,5vw,64px)}
+
+/* ---------- the cards: a large picture, and under it the words beside a small drawing with a scale ---------- */
+.show-grid{list-style:none;margin:24px 0 0;padding:0;display:grid;gap:44px 20px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:760px){.show-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.show-card{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 116px;gap:14px 20px;align-content:start}
+.show-card:focus-within{outline:2px solid var(--laser);outline-offset:6px;border-radius:14px}
+.show-shot{grid-column:1/-1;aspect-ratio:16/9;overflow:hidden;border-radius:18px;background:#02051a}
+.show-shot img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+.show-card:hover .show-shot img{transform:scale(1.025)}
+.show-card.open .show-shot{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)}
+.show-still{position:relative;color-scheme:dark;background:linear-gradient(#121733,var(--stage));aspect-ratio:3/2}
+.show-card .show-still{grid-column:2;grid-row:2;align-self:start;border-radius:10px;overflow:hidden}
+.show-card .show-scale{left:7px;right:7px;bottom:5px;gap:5px;font-size:10.5px}
+.show-card .show-scale i{height:4px}
+/* a card without a Blender picture: the drawing is the picture */
+.show-card.plain .show-shot{display:none}
+.show-card.plain .show-still{grid-column:1/-1;grid-row:1;border-radius:18px}
 .show-still canvas{display:block;width:100%;height:100%;background:none!important;border-radius:0!important}
 /* the scale bar of a still: a line of the right length with its length in words */
 .show-scale{position:absolute;left:12px;right:12px;bottom:8px;display:flex;align-items:center;gap:8px;pointer-events:none;color:#e9ecff;font:500 11.5px/1 var(--mono)}
@@ -25,14 +56,15 @@
 .show-scale b{font-weight:500;white-space:nowrap}
 .show-scale:not([data-um]) i{visibility:hidden}
 .show-flat .show-scale i{visibility:visible}
-.show-card-text{display:flex;flex-direction:column;gap:6px;padding:14px 16px 14px;flex:1 1 auto}
-.show-card .tags{margin:0;gap:5px}
-.show-card h3{margin:2px 0 0;font-size:17.5px;line-height:1.3;letter-spacing:-.01em;text-wrap:pretty}
+.show-card-text{display:flex;flex-direction:column;gap:4px;grid-column:1;grid-row:2}
+.show-card.plain .show-card-text{grid-column:1/-1}
+.show-card .tags{margin:4px 0 0;gap:5px}
+.show-card h3{margin:0;font-size:20px;line-height:1.25;letter-spacing:-.015em;text-wrap:pretty}
 .show-open{color:var(--ink);text-decoration:none;outline:0}
 .show-open::after{content:"";position:absolute;inset:0} /* the whole card opens the model */
-.show-card:hover .show-open{color:var(--laser)}
+.show-card:hover .show-open{color:var(--ink);text-decoration:underline;text-decoration-color:var(--laser);text-decoration-thickness:2px;text-underline-offset:4px}
 .show-cite,.show-size{margin:0;font-size:13.5px;line-height:1.45;color:var(--mute)}
-.show-size{margin-top:auto;padding-top:4px;font:400 12.5px/1.4 var(--mono)}
+.show-size{font:400 12.5px/1.4 var(--mono)}
 .show-card.bad .show-size{color:var(--note-ink)}
 
 /* ---------- the opened model ---------- */
@@ -108,5 +140,7 @@
   .show-table th,.show-table td{padding-right:10px}
   .show-detail{margin-inline:calc(-1*var(--gutter) + 6px);border-radius:16px}
 }
-@media (prefers-reduced-motion:reduce){.show-card{transition:none}}
+.show-about{margin-top:72px}
+.show-about .lib-about{gap:28px 56px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:860px){.show-about .lib-about{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media print{.show-bar,.show-actions,.show-close{display:none}}

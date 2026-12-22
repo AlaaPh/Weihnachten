@@ -335,7 +335,8 @@
 
   function makePlayer(job, play) {
     playerMade = PL.player($("stage"), {
-      job: job, objective: state.objective, resist: state.resist, height: 500,
+      job: job, objective: state.objective, resist: state.resist,
+      height: Math.round(Math.min(700, Math.max(440, window.innerHeight - 330))),   // as large as leaves its controls on the first screen
       controls: ["play", "time", "views", "speed"], autoplay: !!play, phase: "write",
     }).then(function (p) {
       player = p;

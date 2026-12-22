@@ -226,8 +226,8 @@
   show();
 
   const made = PrintLab.player(box, {
-    script: wanted, objective: OBJECTIVE, resist: RESIST, height: 380, controls: ["play", "time", "views"],
-    view: { size: [1.7, 1.9], target: [0, 0, 0.85] },                // one scale for every setting, so that growth is honest
+    script: wanted, objective: OBJECTIVE, resist: RESIST, height: 480, controls: ["play", "time", "views"],
+    view: { size: [1.2, 1.12], target: [0, 0, 0.53], elevation: 14 },                // one scale for every setting, so that growth is honest
     caption: caption,
   });
   if (box.lastElementChild.classList.contains("pl")) box.prepend(box.lastElementChild);   // the picture first, then the sliders and the chart

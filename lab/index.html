@@ -15,17 +15,20 @@
 <header class="site"><a class="home" href="../index.html">Direct <span>Laser</span> Writing</a></header>
 <main class="lab">
   <div class="lab-top">
-    <h1>Print lab</h1>
-    <p class="lead">Type a print job, watch the focus write it in 3D and to scale, and see what is left on the glass after development. The language is GWL, in which the 3D laser printers of Nanoscribe are programmed; the physics is the dose model of this course.</p>
-    <p class="lab-honest"><b>A teaching simulation, not the machine.</b> It knows a subset of GWL and a simplified model of the exposure, and its powers and sizes are those of the model, not of a real print. <a href="#about">What it leaves out</a>. Always check on the real machine.</p>
+    <div class="lab-head">
+      <h1>Print lab</h1>
+      <nav class="lab-steps" id="steps" aria-label="Lessons"></nav>
+    </div>
+    <p class="lead">Type a print job, watch the focus write it in 3D and to scale, and see what is left on the glass after development.</p>
+    <p class="lab-honest"><b>A teaching simulation, not the machine:</b> its powers and sizes are those of a model, not of a real print. <a href="#about">What it leaves out</a></p>
   </div>
 
   <noscript><p class="lab-note">The print lab is a program, so it needs JavaScript.</p></noscript>
   <p class="lab-note" id="lab-missing" hidden>A part of the print lab did not load (a script file is missing), so it cannot run. Open the page from a complete copy of the site.</p>
 
-  <section class="lab-lesson" id="lessons" aria-labelledby="lesson-title">
-    <nav class="lab-steps" id="steps" aria-label="Lessons"></nav>
-    <div class="lab-brief">
+  <div class="lab-bench">
+    <div class="lab-left">
+    <section class="lab-lesson" id="lessons" aria-labelledby="lesson-title">
       <div class="lab-task">
         <p class="lab-kicker" id="lesson-kicker">Lesson 1 of 10</p>
         <h2 id="lesson-title">A point and a line</h2>
@@ -40,20 +43,9 @@
         </div>
         <ol id="lesson-hints" class="lab-hints" aria-live="polite"></ol>
       </div>
-      <div class="lab-why">
-        <h3>The physics</h3>
-        <p id="lesson-physics"></p>
-        <p class="lab-module" id="lesson-module"></p>
-        <div id="free-examples" hidden>
-          <h3>Examples to load</h3>
-          <ul class="lab-examples" id="examples"></ul>
-        </div>
-      </div>
-    </div>
-  </section>
+    </section>
 
-  <div class="lab-bench">
-    <section class="lab-left" aria-labelledby="editor-h">
+    <section class="lab-job" aria-labelledby="editor-h">
       <div class="lab-bar">
         <h2 id="editor-h">The job</h2>
         <span class="lab-state" id="run-state" role="status" aria-live="polite"></span>
@@ -87,6 +79,7 @@
         <span id="copy-state" role="status" aria-live="polite"></span>
       </div>
     </section>
+    </div>
 
     <section class="lab-right" aria-label="The print">
       <div id="stage"></div>
@@ -96,6 +89,16 @@
         <label>Resist <select id="resist"></select></label>
         <p id="machine-note"></p>
       </div>
+
+      <section class="lab-why" aria-labelledby="physics-h">
+        <h3 id="physics-h">The physics of this lesson</h3>
+        <p id="lesson-physics"></p>
+        <p class="lab-module" id="lesson-module"></p>
+        <div id="free-examples" hidden>
+          <h3>Examples to load</h3>
+          <ul class="lab-examples" id="examples"></ul>
+        </div>
+      </section>
 
       <div class="lab-cards">
         <section class="lab-card wide" aria-labelledby="report-h">
@@ -141,6 +144,7 @@
     <h2 id="about-h">What this is, and what it leaves out</h2>
     <div class="lab-about-grid">
       <div>
+        <p><b>A teaching simulation, not the machine.</b> The language is GWL, in which the 3D laser printers of Nanoscribe are programmed; the physics is the dose model of this course. The lab knows a subset of GWL and a simplified model of the exposure, and its powers and sizes are those of the model, not of a real print. Always check on the real machine.</p>
         <p>GWL (General Writing Language) is the language of the print jobs of Nanoscribe's two-photon printers; DeScribe is the program of that company in which jobs are prepared. The print lab is neither. It was written for this course from public sources (facility manuals, open-source job generators, published job files, theses and papers) and reads a <b>teaching subset</b> of GWL: enough for real, simple jobs. Nanoscribe's own command reference could not be read for it. Where a command's meaning rests on one source, or where the public sources say nothing, the help says <i>check this on your machine</i>.</p>
         <p>The physics is a <b>threshold model</b>: the dose is the squared intensity summed over time; the resist keeps a <b>net dose</b>, which the light raises, fresh inhibitor flowing in lowers while the light is on, and which fades between exposures with a chosen memory time; resist hardens where the net dose reaches the threshold, and what is connected to the glass survives the developer. The numbers of the two resists (thresholds, damage limits) are teaching values, compatible with published jobs but not measured. So the lab teaches how a job behaves when you change it; it does not predict the power your print needs.</p>
         <p>Left out, most important first: the diffusion of inhibitor and radicals, which in two measured resists (IP-L and IP-G, Waller and von Freymann 2016) lets a line widen its neighbours over several micrometres, most strongly a few milliseconds after it was written (the model's resist only remembers, with one chosen memory time, the net dose where the light fell); polarisation and aberrations of the focus; the real law by which the threshold depends on the exposure time; the chemistry of the resist (a real threshold is not sharp); heat; the machine (acceleration of the mirrors, the weaker focus at the edge of the field, stitching errors, the accuracy of the interface finder); and the mechanics of development and drying (collapse, shrinkage).</p>

@@ -42,11 +42,11 @@
     ink: "#eceef8",          // --ink
     mute: "#9ba2c4",         // --mute
 
-    polymer: "#f2f5ff",      // written polymer where the light falls on it ...
-    polymerShade: "#7078e8", // ... and in its own shade: a cool white with a violet shadow
+    polymer: "#dfe4f0",      // written polymer where the light falls on it: a pearl white ...
+    polymerShade: "#7078e8", // ... and the violet of its shade
     hot: "#ffeef2",          // resist the focus has just exposed: pink-white
-    latent: "#b0965c",       // exposed but still inside the liquid resist: a faint amber
-    glass: "#a3aef8",        // glass: a faint blue-violet
+    latent: "#ffa63d",       // exposed but still inside the liquid resist: a clear, warm amber
+    glass: "#9caed8",        // glass: a faint cool blue
     gold: [1.0, 0.766, 0.336],     // metals: the reflectance at normal incidence, linear RGB
     silver: [0.972, 0.96, 0.915],
     silicon: [0.33, 0.34, 0.4],
@@ -145,7 +145,7 @@
   // with its opacity), so "glassy" rewrites the last step of the shader: the body is blended in by
   // its opacity, more at grazing angles (the rim that makes a volume readable), and the
   // reflections are added on top.
-  function glassy(material, rim, mirror, tint) {
+  function glassy(material, rim, mirror, tint, deep) {
     material.transparent = true;
     material.depthWrite = false;
     material.premultipliedAlpha = true; // the colour below is already multiplied by its coverage
@@ -159,31 +159,62 @@
         .replace("#include <opaque_fragment>", [
           "float gFacing = saturate( abs( dot( normal, normalize( vViewPosition ) ) ) );",
           "float gBody = saturate( diffuseColor.a * uBody * ( 1.0 + " + rim.toFixed(2) + " * pow( 1.0 - gFacing, 3.0 ) ) );",
-          "vec3 gMirror = totalSpecular * " + mirror.toFixed(2) + " * min( 1.0, uBody * 4.0 );",
+          "vec3 gMirror = min( totalSpecular * " + mirror.toFixed(2) + ", vec3( 1.6 ) ) * min( 1.0, uBody * 4.0 );   // (a lamp in it is white, and no brighter)",
           "// a clear body has the colour of what it lets through, whatever the lamps do: mostly its own",
           "// colour, with a little of the light on it so that its faces differ",
           "// (" + tint.toFixed(2) + ": the picture is mixed in linear light, where a pale colour at a tenth of",
           "// full coverage would look far denser than the same on a web page)",
-          "vec3 gTint = mix( diffuseColor.rgb, totalDiffuse, 0.35 ) * " + tint.toFixed(2) + " + totalEmissiveRadiance;",
+          "// a deep liquid swallows light: its colour gets more saturated, as tea does in a full glass",
+          "vec3 gDeep = pow( max( diffuseColor.rgb, vec3( 0.0 ) ), vec3( " + pick(deep, 1).toFixed(2) + " ) );",
+          "vec3 gTint = mix( gDeep, totalDiffuse * gDeep, 0.35 ) * " + tint.toFixed(2) + " + totalEmissiveRadiance;",
           "gl_FragColor = vec4( gTint * gBody + gMirror, saturate( gBody + max( gMirror.r, max( gMirror.g, gMirror.b ) ) ) );",
         ].join("\n"))
         .replace("#include <premultiplied_alpha_fragment>", "");
     };
-    material.customProgramCacheKey = function () { return "s3d-glassy-" + [rim, mirror, tint].join("-"); };
+    material.customProgramCacheKey = function () { return "s3d-glassy-" + [rim, mirror, tint, deep].join("-"); };
+    return material;
+  }
+  // Written polymer is a clear, slightly milky solid. Three things tell the eye so, and this adds
+  // them to a physically based material, just before its last step:
+  //   * light goes in at the lit side and comes out around the corner: the shaded side is not dead;
+  //   * against the light it glows, most where it is thin;
+  //   * its edges are bright, as in an electron micrograph (more electrons leave a tilted surface).
+  // `shade(shader)` is for onBeforeCompile; Stage3D.shade offers it to materials made elsewhere.
+  function shade(shader) {
+    shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", [
+      "#if NUM_DIR_LIGHTS > 0",
+      "{",
+      "  vec3 sV = normalize( vViewPosition ), sL = directionalLights[ 0 ].direction, sC = directionalLights[ 0 ].color;",
+      "  float sN = dot( normal, sL ), sF = 1.0 - saturate( abs( dot( normal, sV ) ) );",
+      "  float sWrap = max( 0.0, ( sN + 0.6 ) / 2.56 ) - max( 0.0, sN ) / 1.6;",
+      "  float sThrough = pow( saturate( dot( sV, - normalize( sL + normal * 0.45 ) ) ), 3.0 );",
+      "  vec3 sBody = diffuseColor.rgb * ( 1.0 - metalnessFactor ) * RECIPROCAL_PI;",
+      "  outgoingLight = outgoingLight * mix( 0.86, 1.0, metalnessFactor ) + totalSpecular * 1.6 * ( 1.0 - metalnessFactor );",
+      "  outgoingLight += sBody * sC * ( max( 0.0, sWrap ) * vec3( 0.40, 0.48, 0.95 ) + sThrough * vec3( 1.1, 0.95, 1.0 ) );",
+      "  outgoingLight += sBody * vec3( 0.80, 0.90, 1.25 ) * 1.5 * sF * sF * sF * ( 0.35 + 0.65 * saturate( 0.5 + 0.5 * normal.y ) );",
+      "}",
+      "#endif",
+      "#include <opaque_fragment>",
+    ].join("\n"));
+    return shader;
+  }
+  function pearl(material) {
+    material.onBeforeCompile = shade;
+    material.customProgramCacheKey = function () { return "s3d-pearl"; };
     return material;
   }
   function standard(base, o) { return new T.MeshStandardMaterial(Object.assign(base, o || {})); }
   const materials = {
-    // Written and developed polymer: a cool white. Its violet shade comes from the light of the
-    // studio, not from the material.
-    polymer(o) { return standard({ color: color("polymer"), roughness: 0.36, metalness: 0 }, o); },
+    // Written and developed polymer: pearl white, a little translucent (see shade above). Its
+    // violet shade comes from the light of the studio, not from the material.
+    polymer(o) { return pearl(standard({ color: color("polymer"), roughness: 0.26, metalness: 0 }, o)); },
     // Exposed resist that still sits in the liquid: its refractive index differs from the liquid's
     // by a few hundredths only, so it is faint.
     latent(o) { return standard({ color: color("latent"), roughness: 0.9, metalness: 0, envMapIntensity: 0.5 }, o); },
-    glass(o) { return glassy(standard({ color: color("glass"), roughness: 0.06, metalness: 0, opacity: 0.1 }, o), 2.2, 0.3, 0.3); },
-    resist(o) { return glassy(standard({ color: color("resist"), roughness: 0.16, metalness: 0, opacity: 0.11 }, o), 1.6, 0.4, 0.42); },
-    gold(o) { return standard({ color: color(LOOK.gold), roughness: 0.36, metalness: 1 }, o); },
-    silver(o) { return standard({ color: color(LOOK.silver), roughness: 0.28, metalness: 1 }, o); },
+    glass(o) { return glassy(standard({ color: color("glass"), roughness: 0.06, metalness: 0, opacity: 0.1 }, o), 2.6, 0.5, 0.2); },
+    resist(o) { return glassy(standard({ color: color("resist"), roughness: 0.03, metalness: 0, opacity: 0.032 }, o), 4.0, 0.2, 0.5, 1.2); },
+    gold(o) { return standard({ color: color(LOOK.gold), roughness: 0.27, metalness: 1 }, o); },
+    silver(o) { return standard({ color: color(LOOK.silver), roughness: 0.22, metalness: 1 }, o); },
     // A polished wafer: a dark, slightly blue mirror.
     silicon(o) { return standard({ color: color(LOOK.silicon), roughness: 0.2, metalness: 1 }, o); },
   };
@@ -213,22 +244,25 @@
       m.lookAt(0, 0, 0);
       room.add(m);
     };
-    // the walls: a sphere seen from inside, deep navy below, violet around, a cool grey above
+    // the walls: a sphere seen from inside, nearly black below, a dim violet horizon, a dim cool
+    // grey above. They stay dark on purpose: what makes a surface look real is the contrast between
+    // a few bright lamps and a dark room.
     const dome = new T.SphereGeometry(40, 32, 16);
     dome.rotateX(Math.PI / 2); // the poles of the sphere onto the z axis
-    const p = dome.attributes.position, shade = new Float32Array(p.count * 3);
-    const violet = color("polymerShade"), navy = color("stage"), top = new T.Color().setRGB(0.5, 0.56, 0.78), c = new T.Color();
+    const p = dome.attributes.position, tone = new Float32Array(p.count * 3);
+    const violet = color("polymerShade").multiplyScalar(0.1), navy = color("stage"), top = new T.Color().setRGB(0.2, 0.24, 0.36), c = new T.Color();
     for (let i = 0; i < p.count; i++) {
       const up = p.getZ(i) / 40; // -1 below, 0 at the horizon, 1 above
-      if (up < 0) c.copy(violet).multiplyScalar(0.55).lerp(navy, Math.min(1, -up * 1.6));
-      else c.copy(violet).multiplyScalar(0.55).lerp(top, Math.pow(up, 0.8));
-      shade[i * 3] = c.r; shade[i * 3 + 1] = c.g; shade[i * 3 + 2] = c.b;
+      if (up < 0) c.copy(violet).lerp(navy, Math.min(1, -up * 1.6));
+      else c.copy(violet).lerp(top, Math.pow(up, 0.8));
+      tone[i * 3] = c.r; tone[i * 3 + 1] = c.g; tone[i * 3 + 2] = c.b;
     }
-    dome.setAttribute("color", new T.BufferAttribute(shade, 3));
+    dome.setAttribute("color", new T.BufferAttribute(tone, 3));
     room.add(new T.Mesh(dome, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide })));
-    lamp([1.0, 0.97, 0.93], 9, [26, 18, 0.5], [-16, -20, 26]);   // the key: large, soft, a little warm
-    lamp([0.72, 0.76, 1.0], 5, [3, 22, 0.5], [22, 20, 9]);       // the rim: narrow and cool, behind
-    lamp([0.44, 0.47, 0.91], 1.6, [30, 16, 0.5], [26, -14, 3]);  // the fill: the violet of the shade
+    lamp([1.0, 0.97, 0.92], 11, [20, 13, 0.5], [-12, -14, 30]);  // the key: a large soft box, a little warm
+    lamp([0.70, 0.80, 1.0], 15, [1.6, 26, 0.5], [18, 19, 19]);   // the rim: a narrow cool strip, behind on the right
+    lamp([0.62, 0.70, 1.0], 8, [1.4, 22, 0.5], [-24, 12, 19]);    // a second strip, behind on the left
+    lamp([0.44, 0.47, 0.91], 1.5, [26, 10, 0.5], [26, -14, 3]);  // the fill: the violet of the shade
     const pmrem = new T.PMREMGenerator(renderer);
     const target = pmrem.fromScene(room, 0.035, 0.1, 100);
     pmrem.dispose();
@@ -237,8 +271,9 @@
   }
 
   // ------------------------------------------------------------------ the picture, pass by pass
-  // A frame is made in four steps:
-  //   1. the scene, into an off-screen picture with a wide brightness range and 4x anti-aliasing;
+  // A frame is made in four steps (before them, the mirror image in dry glass: Stage._reflect):
+  //   1. the scene, into an off-screen picture with a wide brightness range and 4x anti-aliasing,
+  //      and the shade in its crevices;
   //   2. the laser light, added on top by a shader that knows the depth of the scene
   //      (so a rod hides the light behind it, and not the light in front of it);
   //   3. the glow (bloom): what is brighter than white is blurred over its surroundings;
@@ -247,6 +282,51 @@
   const PASS_VERTEX = "varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4( position.xy, 0.0, 1.0 ); }";
 
   const COPY_FRAGMENT = "uniform sampler2D tMap; varying vec2 vUv; void main() { gl_FragColor = texture2D( tMap, vUv ); }";
+
+  // The shade of crevices (ambient occlusion). Where a surface point is surrounded by other
+  // surfaces, less of the light of the room reaches it. For every pixel, twelve neighbours on a
+  // spiral are looked up in the depth of the scene; those that stand above the surface shade it.
+  // Drawn at half the size and smoothed when it is laid over the picture (COMBINE).
+  const SHADE_FRAGMENT = [
+    "uniform sampler2D tDepth; uniform mat4 uProj; uniform mat4 uProjInv; uniform float uRadius; uniform vec2 uTexel;",
+    "varying vec2 vUv;",
+    "vec3 place( vec2 uv, float depth ) { vec4 v = uProjInv * vec4( vec3( uv, depth ) * 2.0 - 1.0, 1.0 ); return v.xyz / v.w; }",
+    "void main() {",
+    "  float depth = texture2D( tDepth, vUv ).x;",
+    "  if ( depth >= 1.0 ) { gl_FragColor = vec4( 1.0 ); return; }",
+    "  vec3 p = place( vUv, depth );",
+    "  // the normal, from the nearer neighbour on each side, so that edges stay clean",
+    "  float dl = texture2D( tDepth, vUv - vec2( uTexel.x, 0.0 ) ).x, dr = texture2D( tDepth, vUv + vec2( uTexel.x, 0.0 ) ).x;",
+    "  float dd = texture2D( tDepth, vUv - vec2( 0.0, uTexel.y ) ).x, du = texture2D( tDepth, vUv + vec2( 0.0, uTexel.y ) ).x;",
+    "  vec3 px = abs( dl - depth ) < abs( dr - depth ) ? p - place( vUv - vec2( uTexel.x, 0.0 ), dl ) : place( vUv + vec2( uTexel.x, 0.0 ), dr ) - p;",
+    "  vec3 py = abs( dd - depth ) < abs( du - depth ) ? p - place( vUv - vec2( 0.0, uTexel.y ), dd ) : place( vUv + vec2( 0.0, uTexel.y ), du ) - p;",
+    "  vec3 n = normalize( cross( px, py ) );",
+    "  float turn = 6.2831853 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );",
+    "  vec4 c = uProj * vec4( p, 1.0 );",
+    "  vec2 reach = 0.5 * uRadius * vec2( uProj[ 0 ][ 0 ], uProj[ 1 ][ 1 ] ) / c.w;",
+    "  float sum = 0.0;",
+    "  for ( int i = 0; i < 12; i ++ ) {",
+    "    float k = ( float( i ) + 0.5 ) / 12.0, a = turn + float( i ) * 2.3999632;",
+    "    vec2 uv = vUv + reach * k * vec2( cos( a ), sin( a ) );",
+    "    vec3 v = place( uv, texture2D( tDepth, uv ).x ) - p;",
+    "    float d2 = dot( v, v ), rise = dot( v, n ) / sqrt( d2 + 1.0e-12 );",
+    "    sum += max( 0.0, rise - 0.12 ) * smoothstep( 0.0, 1.0, uRadius * uRadius / ( d2 + 1.0e-12 ) * 0.7 );",
+    "  }",
+    "  float open = clamp( 1.0 - sum / 12.0 * 2.1, 0.0, 1.0 );",
+    "  gl_FragColor = vec4( vec3( open * open ), 1.0 );",
+    "}",
+  ].join("\n");
+  const COMBINE_FRAGMENT = [
+    "uniform sampler2D tMap; uniform sampler2D tShade; uniform vec2 uTexel; varying vec2 vUv;",
+    "void main() {",
+    "  vec4 c = texture2D( tMap, vUv );",
+    "  float s = 0.25 * ( texture2D( tShade, vUv + uTexel * vec2( -1.0, -1.0 ) ).r + texture2D( tShade, vUv + uTexel * vec2( 1.0, -1.0 ) ).r",
+    "    + texture2D( tShade, vUv + uTexel * vec2( -1.0, 1.0 ) ).r + texture2D( tShade, vUv + uTexel * vec2( 1.0, 1.0 ) ).r );",
+    "  // what shines by itself is not shaded; the shade keeps a little of the violet of the look",
+    "  s = mix( s, 1.0, smoothstep( 1.2, 3.0, max( c.r, max( c.g, c.b ) ) ) );",
+    "  gl_FragColor = vec4( c.rgb * mix( vec3( 0.10, 0.12, 0.2 ), vec3( 1.0 ), s ), c.a );",
+    "}",
+  ].join("\n");
 
   // The laser. For every pixel the shader follows the line of sight through the scene and adds
   // up the light it meets, from the eye to the first solid surface (tDepth):
@@ -336,8 +416,8 @@
     "        float rho = min( length( op + t * dp ) / radius, 1.0 );",
     "        // how bright a line straight across the cone would be at this distance from the focus",
     "        float far = s > 0.0 ? s / uLength : - s / uBeyond;",
-    "        float across = pow( 1.0 + 8.0 * abs( s ) / uLength, - uFalloff ) * ( 1.0 - smoothstep( s > 0.0 ? uFade : 0.45, 1.0001, far ) );",
-    "        beam += across * ( 0.7 + 0.9 * rho * rho * rho * rho ) / ( 2.0 * radius ) * dt;",
+    "        float across = pow( 1.0 + 14.0 * abs( s ) / uLength, - uFalloff ) * ( 1.0 - smoothstep( s > 0.0 ? uFade : 0.45, 1.0001, far ) );",
+    "        beam += across * ( 0.55 + 1.15 * rho * rho * rho * rho ) / ( 2.0 * radius ) * dt;",
     "      }",
     "    }",
     "  }",
@@ -384,16 +464,14 @@
     "  gl_FragColor = vec4( c * uGain / 12.0, 1.0 );",
     "}",
   ].join("\n");
-  // The last step. The tone mapping is the "neutral" curve of the Khronos group: colours below
+  // The last step. The tone mapping is the shoulder of the "neutral" curve of the Khronos group
+  // (without its toe, which takes the grey out of dark colours and turned every shadow navy): colours below
   // about 0.8 stay exactly as they are (the palette of the look arrives on the screen unchanged),
   // brighter ones are compressed and go towards white.
   const FINAL_FRAGMENT = [
     "uniform sampler2D tMap; uniform sampler2D tBloom; uniform float uBloom; uniform float uExposure;",
     "varying vec2 vUv;",
     "vec3 neutral( vec3 c ) {",
-    "  float x = min( c.r, min( c.g, c.b ) );",
-    "  float offset = x < 0.08 ? x - 6.25 * x * x : 0.04;",
-    "  c -= offset;",
     "  float peak = max( c.r, max( c.g, c.b ) );",
     "  if ( peak < 0.76 ) return c;",
     "  float d = 0.24, newPeak = 1.0 - d * d / ( peak + d - 0.76 );",
@@ -443,6 +521,8 @@
         return m;
       };
       this.copy = pass(COPY_FRAGMENT, { tMap: { value: null } });
+      this.shade = pass(SHADE_FRAGMENT, { tDepth: { value: null }, uProj: { value: new T.Matrix4() }, uProjInv: { value: new T.Matrix4() }, uRadius: { value: 1 }, uTexel: { value: new T.Vector2() } });
+      this.combine = pass(COMBINE_FRAGMENT, { tMap: { value: null }, tShade: { value: null }, uTexel: { value: new T.Vector2() } });
       this.laser = pass(LASER_FRAGMENT, {
         tDepth: { value: null }, uProjInv: { value: new T.Matrix4() }, uCamWorld: { value: new T.Matrix4() },
         uFocus: { value: new T.Vector3() }, uAxis: { value: new T.Vector3(0, 0, -1) }, uColor: { value: new T.Color() },
@@ -468,6 +548,9 @@
       };
       this.main = make(w, h, { samples: this.samples, depthBuffer: true, depthTexture: new T.DepthTexture(w, h) });
       this.lit = make(w, h);
+      const hw = Math.max(1, Math.round(w / 2)), hh = Math.max(1, Math.round(h / 2));
+      this.crevice = make(hw, hh, { type: T.UnsignedByteType });
+      this.mirror = make(hw, hh, { depthBuffer: true, samples: Math.min(2, this.samples) }); // what the glass reflects (see Stage._reflect)
       this.blur = [];
       let bw = w, bh = h;
       for (let i = 0; i < 6; i++) {
@@ -493,8 +576,18 @@
       r.clear();
       r.render(scene, camera);
 
-      this.copy.uniforms.tMap.value = this.main.texture;
-      this.draw(this.copy, this.lit);
+      if (look.shade > 0) {
+        const s = this.shade.uniforms, c = this.combine.uniforms;
+        s.tDepth.value = this.main.depthTexture;
+        s.uProj.value.copy(camera.projectionMatrix); s.uProjInv.value.copy(camera.projectionMatrixInverse);
+        s.uRadius.value = look.shade; s.uTexel.value.set(1 / this.width, 1 / this.height);
+        this.draw(this.shade, this.crevice);
+        c.tMap.value = this.main.texture; c.tShade.value = this.crevice.texture; c.uTexel.value.set(1.5 / this.width, 1.5 / this.height);
+        this.draw(this.combine, this.lit);
+      } else {
+        this.copy.uniforms.tMap.value = this.main.texture;
+        this.draw(this.copy, this.lit);
+      }
       const u = this.laser.uniforms;
       u.tDepth.value = this.main.depthTexture;
       u.uProjInv.value.copy(camera.projectionMatrixInverse);
@@ -533,7 +626,7 @@
     dispose() {
       this.release();
       this.triangle.dispose();
-      [this.copy, this.laser, this.bright, this.down, this.up, this.final].forEach(function (m) { m.dispose(); });
+      [this.copy, this.shade, this.combine, this.laser, this.bright, this.down, this.up, this.final].forEach(function (m) { m.dispose(); });
     }
   }
 
@@ -548,7 +641,8 @@
   const INK = "var(--ink,#eceef8)", MUTE = "var(--mute,#9ba2c4)", SHADE = "var(--stage,#0a0d1b)";
   const ink = function (percent) { return "color-mix(in srgb," + INK + " " + percent + "%,transparent)"; };
   const CSS = [
-    ".s3d{position:relative;display:block;border-radius:12px}",
+    // behind the picture: the dark of a studio, a little lighter where the subject stands
+    ".s3d{position:relative;display:block;border-radius:12px;background:radial-gradient(ellipse 62% 74% at 50% 46%,#161a29 0,#0c0f1a 48%,#06080f 100%)}",
     ".s3d>canvas{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}",
     ".s3d>canvas.s3d-turn{cursor:grab}.s3d>canvas.s3d-turning{cursor:grabbing}",
     ".s3d-over{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit;color-scheme:dark;",
@@ -618,6 +712,7 @@
     if (kept.role === null) canvas.removeAttribute("role"); else canvas.setAttribute("role", kept.role);
     if (kept.label === null) canvas.removeAttribute("aria-label"); else canvas.setAttribute("aria-label", kept.label);
   }
+  const GLIDE_MS = 2200;   // how long the camera glides in when a stage appears
   const calm = function () { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; };
 
   // ---- giving a WebGL context back
@@ -710,13 +805,14 @@
       this.pipeline = new Pipeline(renderer);
       // Only what shines by itself glows: the focus and a line just exposed are 12 to 14 times
       // brighter than white, the reflection of a lamp on gold a few times.
-      this.look = { bloom: pick(o.bloom, 0.7), threshold: pick(o.bloomThreshold, 4), exposure: pick(o.exposure, 1) };
+      this.look = { bloom: pick(o.bloom, 0.8), threshold: pick(o.bloomThreshold, 4), exposure: pick(o.exposure, 1), shade: 0 };
+      this._level = 0; this._slow = 0;                  // the quality steps down when the frames come too slowly (see _pace)
 
       // ---- the scene and its light
       const scene = this.scene = new T.Scene();
       this._studio = studio(renderer);
       scene.environment = this._studio.texture;
-      scene.environmentIntensity = pick(o.ambient, 1);
+      scene.environmentIntensity = 0.6 * pick(o.ambient, 1);
 
       // ---- what is in view: the region to fit and the point to look at
       this._region(pick(o.size, 10), true);
@@ -733,15 +829,26 @@
       // The key light: a lamp far away, above and to the left of the first view, fixed to the
       // scene (turn the scene and you see its shaded side). It throws the soft shadows.
       const lo = o.light || {};
-      const key = this.key = new T.DirectionalLight(new T.Color().setRGB(1.0, 0.96, 0.9), pick(lo.intensity, 2.4));
+      const key = this.key = new T.DirectionalLight(new T.Color().setRGB(1.0, 0.96, 0.9), pick(lo.intensity, 2.7));
       key.castShadow = true;
       const map = Math.min(2048, renderer.capabilities.maxTextureSize);
       key.shadow.mapSize.set(map, map);
       key.shadow.bias = -0.0006;
-      key.shadow.radius = 3;                            // the softness of the edge, in texels
+      key.shadow.radius = 3.5;                           // the softness of the edge, in texels
       key.shadow.intensity = pick(lo.shadow, 0.82);
       this._lamp();
       scene.add(key, key.target);
+      // The rim light stands behind the scene, seen from the camera, and walks around with it: it
+      // draws a crisp cool edge on whatever is in view (see _lights). It throws no shadow.
+      const rim = this.rimLight = new T.DirectionalLight(new T.Color().setRGB(0.66, 0.78, 1.0), pick(lo.rim, 2.6));
+      // The light of the laser spot on what stands around it. In reality the resist scatters very
+      // little; like the brightness of the cone it is not to scale. (Both lamps hang on the target
+      // of the key, so that they stay when the stage is emptied.)
+      const spot = this.spotLight = new T.PointLight(new T.Color(1, 1, 1), 0);
+      key.target.add(rim, rim.target, spot);
+
+      // the first view is reached by a short glide of the camera (see _aim)
+      this._glide = o.intro === false || calm() ? 0 : 1; this._glideFrom = null;
 
       // ---- the overlay: scale bar and status line
       this._svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -788,13 +895,13 @@
     // the options light and shadowSize.
     _lamp() {
       const o = this.options, lo = o.light || {}, key = this.key;
-      const la = pick(lo.azimuth, this.home.azimuth - 55) * RAD, le = pick(lo.elevation, 52) * RAD;
+      const la = pick(lo.azimuth, this.home.azimuth - 72) * RAD, le = pick(lo.elevation, 50) * RAD;
       const reach = pick(o.shadowSize, this.radius * 2.6) / 2; // half the width of the region that gets shadows
       key.position.copy(this.home.target).add(new T.Vector3(Math.sin(la) * Math.cos(le), -Math.cos(la) * Math.cos(le), Math.sin(le)).multiplyScalar(reach * 4));
       key.target.position.copy(this.home.target);
       Object.assign(key.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: reach * 0.5, far: reach * 8 });
       key.shadow.camera.updateProjectionMatrix();
-      key.shadow.normalBias = (2 * reach / key.shadow.mapSize.x) * 2.5; // a few texels of the shadow map
+      key.shadow.normalBias = (2 * reach / key.shadow.mapSize.x) * 3;  // a few texels of the shadow map
     }
     // Empty the stage for another scene of the same kind, and keep what is costly to make: the
     // WebGL context, the studio light, the off-screen pictures and the compiled shaders. Everything
@@ -806,6 +913,7 @@
     // that are first drawn much later (a hidden laser), find their shaders compiled.
     reset(o) {
       o = o || {};
+      this._fill = undefined;
       Object.assign(this.options, o);
       this._labels.forEach(function (l) { l.node.remove(); });
       const old = this.scene.children.filter((c) => c !== this.key && c !== this.key.target);
@@ -890,6 +998,7 @@
       if (!this._inView && this._shown) { this._last = null; return; } // scrolled away since this frame was asked for
       // A long gap (the tab was in the background) counts as a tenth of a second, not as a jump.
       const dt = this._last === null ? 0 : Math.min(0.1, (now - this._last) / 1000);
+      if (this._last !== null) this._pace(now - this._last);
       this._last = now;
       const step = this.playing ? dt : 0;
       this.time += step;
@@ -903,11 +1012,25 @@
         if (this._again) changed = true;
       }
       if (this._eye(dt)) changed = true;
+      if (this._glide > 0 && this._inView) {     // the camera glides in, by the clock: a slow computer gets there in the same time
+        if (this._glideFrom === null) this._glideFrom = now;
+        this._glide = Math.max(0, 1 - (now - this._glideFrom) / GLIDE_MS);
+        changed = true;
+      }
       if (changed) this._render();
       // Go on while something moves; otherwise rest until someone asks (invalidate, a drag, Play).
-      if ((this.playing && (this._frame.length || this.autoRotate)) || this._moving || this._dirty || this._redraw) this._request();
+      if ((this.playing && (this._frame.length || this.autoRotate)) || this._moving || this._glide > 0 || this._dirty || this._redraw) this._request();
       else this._last = null;
       if (!this._inView) this._last = null;
+    }
+    // When a dozen pictures in a row took longer than 45 ms each, the computer cannot keep up: the
+    // picture gets simpler, one step at a time. Step 1: fewer pixels, no shade in crevices. Step 2:
+    // fewer pixels still, no reflection in the glass. options.quality: "high" switches this off.
+    _pace(ms) {
+      if (this._level >= 2 || pick(this.options.quality, window.Stage3D.quality) === "high" || !this._shown) return;
+      this._slow = ms > 45 && ms < 1000 ? this._slow + 1 : Math.max(0, this._slow - 2);
+      if (this._slow < 12) return;
+      this._level++; this._slow = 0; this._redraw = true;
     }
     // Rest while scrolled out of view; follow the size of the element.
     _watch() {
@@ -943,6 +1066,7 @@
     // for reduced motion it always jumps.
     setView(view, jump) {
       const g = this.goal;
+      if (view.size !== undefined || view.zoom !== undefined && view !== this.home) this._fill = 1;   // the page frames the picture itself
       jump = jump || calm();
       if (view.azimuth !== undefined) g.azimuth = view.azimuth;
       if (view.elevation !== undefined) g.elevation = view.elevation;
@@ -975,7 +1099,7 @@
     // every point of the two rims of the cylinder: it is seen inside the picture when
     // |y| <= (distance - z) tanV, with y up in the picture and z towards the eye.
     _fit(el, tanV, tanH) {
-      const g = this.region, margin = 1.07;
+      const g = this.region, margin = 1.02;
       if (g.ball) return g.r * margin / Math.sin(Math.atan(Math.min(tanV, tanH)));
       const sin = Math.sin(el), cos = Math.cos(el);
       let d = 0;
@@ -988,6 +1112,29 @@
         }
       }
       return d;
+    }
+    // A page usually gives the size of the glass, and the structure on it is much smaller. Glass with
+    // a soft edge has nothing to show out there, so the camera comes nearer until what is written
+    // fills the picture: at most a third nearer, and only when the page gave no zoom of its own
+    // (options.fill: false switches it off). It is worked out once, with the first picture, from all
+    // that will be written, so that the scale never changes while things grow.
+    _filled(el, aspect) {
+      const o = this.options;
+      if (o.fill === false || o.zoom !== undefined || !this.camera.isPerspectiveCamera || !this._kit.some(function (s) { return s.soft; })) return 1;
+      const at = this.home.target, box = new T.Box3(), p = new T.Vector3();
+      this._kit.forEach(function (q) {
+        if (q instanceof Lines) for (let i = 0; i < 3 * q.count; i += 3) { box.expandByPoint(p.fromArray(q.a, i)); box.expandByPoint(p.fromArray(q.b, i)); }
+        else if (q instanceof Spheres || q instanceof Isosurface) box.expandByObject(q.object);
+      });
+      this.scene.children.forEach(function (c) { if (c.isMesh && c.castShadow && c.frustumCulled) box.expandByObject(c); });
+      if (box.isEmpty()) return 1;
+      const r = Math.max(Math.hypot(box.max.x - at.x, box.max.y - at.y), Math.hypot(box.min.x - at.x, box.min.y - at.y), Math.hypot(box.min.x - at.x, box.max.y - at.y), Math.hypot(box.max.x - at.x, box.min.y - at.y));
+      const h = Math.max(box.max.z - at.z, at.z - box.min.z), tanV = Math.tan((this.fov / 2) * RAD);
+      const all = this.region, wide = this._fit(el, tanV, tanV * aspect);
+      this.region = { ball: false, r: Math.max(r, 1e-6), h: Math.max(h, 1e-6) };
+      const near = this._fit(el, tanV, tanV * aspect);
+      this.region = all;
+      return clamp(wide / near, 1, 1.33);
     }
     // Ease the view towards its goal and add the slow turn. True while it is still moving.
     _eye(dt) {
@@ -1017,19 +1164,24 @@
     // Put the camera where the view says, for a canvas of w x h CSS pixels.
     _aim(w, h) {
       const v = this.view, cam = this.camera, aspect = w / h;
-      const az = v.azimuth * RAD, el = v.elevation * RAD;
+      // the glide at the start: from a little farther away and a little to the side. It is laid over
+      // the view (stage.view is the view the page asked for, from the first moment on).
+      const g = this._inView ? Math.pow(this._glide, 3) : 0, low = Math.min(12, Math.abs(v.elevation) * 0.5) * (v.elevation < 0 ? -1 : 1);
+      const az = (v.azimuth - 26 * g) * RAD, el = (v.elevation - low * g) * RAD, zoom = v.zoom * (this._fill || 1) / (1 + 0.45 * g);
+      this._seen = az;
+      if (this._fill === undefined) this._fill = this._filled(el, aspect);
       const dir = new T.Vector3(Math.sin(az) * Math.cos(el), -Math.cos(az) * Math.cos(el), Math.sin(el));
       if (cam.isPerspectiveCamera) {
         // as near as the region allows: it fills the picture from whatever height it is seen
         const tanV = Math.tan((this.fov / 2) * RAD);
-        const d = this._fit(el, tanV, tanV * aspect) / v.zoom;
+        const d = this._fit(el, tanV, tanV * aspect) / zoom;
         cam.fov = this.fov; cam.aspect = aspect;
         cam.near = d * 0.02; cam.far = d + this.radius * 12;
         cam.position.copy(v.target).addScaledVector(dir, d);
         this.pxPerUnit = (h / 2) / (d * tanV);
       } else {
         // without perspective the distance does not matter: the same fit with a far, narrow camera
-        const far = 1e4 * this.radius, halfH = this._fit(el, 1 / far, aspect / far) / far / v.zoom;
+        const far = 1e4 * this.radius, halfH = this._fit(el, 1 / far, aspect / far) / far / zoom;
         cam.left = -halfH * aspect; cam.right = halfH * aspect; cam.top = halfH; cam.bottom = -halfH;
         cam.near = 0.01; cam.far = this.radius * 24;
         cam.position.copy(v.target).addScaledVector(dir, this.radius * 12);
@@ -1039,6 +1191,84 @@
       cam.lookAt(v.target);
       cam.updateProjectionMatrix();
       cam.updateMatrixWorld();
+    }
+    // The lamps that depend on the view: the studio and the rim light walk around with the camera, so
+    // that the scene is well lit from every side; the lamp of the laser spot sits in the focus.
+    _lights() {
+      const cam = this.camera, to = this._to = this._to || new T.Vector3(), side = this._side = this._side || new T.Vector3();
+      // (a structure that hangs from the glass is lit from below: a page asks for that with light.elevation below 0)
+      const under = this.key.position.z < this.key.target.position.z;
+      this.scene.environmentRotation.set(under ? Math.PI : 0, 0, this._seen - 30 * RAD);
+      to.copy(cam.position).sub(this.view.target).normalize();
+      side.setFromMatrixColumn(cam.matrixWorld, 0);
+      this.rimLight.position.copy(to).multiplyScalar(-0.75).addScaledVector(side, 0.75).add(new T.Vector3(0, 0, under ? -0.55 : 0.55)).multiplyScalar(this.radius * 4);
+      let best = null, power = 0;
+      this._lasers.forEach(function (l) { const p = l.visible ? l.power * l.power * l.brightness : 0; if (p > power) { power = p; best = l; } });
+      const spot = this.spotLight;
+      spot.intensity = 0;
+      if (best) {
+        const reach = best.voxel[1] * 0.8;
+        spot.position.copy(best.focus).sub(this.key.target.position);
+        spot.color.copy(best.color);
+        spot.intensity = 9 * power * reach * reach;
+      }
+    }
+    // What the glass mirrors. Dry glass reflects about a twentieth of the light that falls straight
+    // on it and much more at a glancing angle. Under liquid resist it reflects next to nothing,
+    // because both have nearly the same refractive index: so the mirror image appears when the
+    // developer has washed the resist away, and nothing has to be drawn before. The scene is drawn a
+    // second time, at half the size, seen from the mirrored place of the eye.
+    _reflect() {
+      const cam = this.camera, kit = this._kit;
+      let floor = null;
+      kit.forEach((s) => {
+        if (!(s instanceof Substrate) || !s.marks) return;
+        const m = s.marks;
+        m.uMirror.value = 0;
+        if (this._level >= 2 || !s.object.visible || !s.mirror || (cam.position.z - s.z) * s.down <= 0) return;
+        let wet = 0;
+        kit.forEach(function (q) {
+          if (!(q instanceof Resist) || !q.object.visible || q.down !== s.down || Math.abs(q.at - s.z) > 1e-3 * s.thickness) return;
+          if (Math.hypot(q.object.position.x - s.object.position.x, q.object.position.y - s.object.position.y) > s.reach) return;
+          const h = q.level / q.height;
+          wet = Math.max(wet, Math.min(1, h / 0.12) * Math.min(1, q.opacity * 2));
+        });
+        if (wet > 0.98 || (floor && Math.abs(floor.z - s.z) > 1e-6)) return;
+        m.uMirror.value = s.mirror * (1 - wet);
+        floor = floor || s;
+      });
+      if (!floor) return;
+      const eye = this._mirrorEye = this._mirrorEye || new T.PerspectiveCamera(), z0 = floor.z, down = floor.down, t = this.view.target;
+      eye.position.set(cam.position.x, cam.position.y, 2 * z0 - cam.position.z);
+      eye.up.set(0, 0, 1);
+      eye.lookAt(t.x, t.y, 2 * z0 - t.z);
+      eye.updateMatrixWorld();
+      eye.projectionMatrix.copy(cam.projectionMatrix);
+      const vp = this._mirrorVP = this._mirrorVP || new T.Matrix4();
+      // nothing below the glass may be seen in it: the near plane of this camera is laid into the
+      // surface (E. Lengyel's oblique near plane)
+      if (cam.isPerspectiveCamera) {
+        const plane = new T.Plane(new T.Vector3(0, 0, down), -down * z0).applyMatrix4(eye.matrixWorldInverse);
+        const e = eye.projectionMatrix.elements, q = new T.Vector4();
+        q.x = (Math.sign(plane.normal.x) + e[8]) / e[0]; q.y = (Math.sign(plane.normal.y) + e[9]) / e[5]; q.z = -1; q.w = (1 + e[10]) / e[14];
+        const c = new T.Vector4(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
+        c.multiplyScalar(2 / c.dot(q));
+        e[2] = c.x; e[6] = c.y; e[10] = c.z + 1; e[14] = c.w;
+      }
+      eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
+      vp.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse);
+      const away = [];
+      const hide = function (o) { if (o.visible) { o.visible = false; away.push(o); } };
+      this._layers.forEach(function (l) { l.objects.forEach(hide); });
+      kit.forEach(function (s) { if (s instanceof Substrate) hide(s.object); });
+      const r = this.renderer, picture = this.pipeline.mirror;
+      r.setRenderTarget(picture); r.clear(); r.render(this.scene, eye);
+      away.forEach(function (o) { o.visible = true; });
+      kit.forEach(function (s) {
+        if (!(s instanceof Substrate) || !s.marks) return;
+        s.marks.tMirror.value = picture.texture; s.marks.uMirrorVP.value.copy(vp);
+        s.marks.uMirrorTexel.value.set(1 / picture.width, 1 / picture.height);
+      });
     }
     // Drag to turn, wheel or pinch to zoom, double-click to reset, arrow keys for the keyboard.
     // On a touch screen a vertical drag still scrolls the page (touch-action: pan-y), and the
@@ -1121,7 +1351,7 @@
       if (w < 2 || h < 2) return;
       // The pixel ratio: the screen's, at most 2, and less for a very large canvas, so that the
       // off-screen pictures stay affordable (options.maxPixels, 1.6 million by default).
-      const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(pick(this.options.maxPixels, 1.6e6) / (w * h)));
+      const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(pick(this.options.maxPixels, 1.6e6) * [1, 0.55, 0.32][this._level] / (w * h)));
       const bw = Math.max(2, Math.round(w * ratio)), bh = Math.max(2, Math.round(h * ratio));
       if (c.width !== bw || c.height !== bh) { this.renderer.setDrawingBufferSize(bw, bh, 1); this._content = true; }
       this.pipeline.setSize(bw, bh);
@@ -1143,6 +1373,10 @@
           if (!this._late) this._late = setTimeout(() => { this._late = 0; this._look(); }, 170);
         } else { this.renderer.shadowMap.needsUpdate = true; this._content = false; this._shadowed = now; }
       }
+      this._lights();
+      this._kit.forEach(function (q) { if (q.volume) q.volume.uAt.value.copy(q.object.position); });
+      this.look.shade = this._level > 0 || this.options.crevices === false ? 0 : this.radius * 0.08;
+      this._reflect();
       this.pipeline.render(this.scene, this.camera, this._lasers, this.look);
       this._shown = true;
       if (this._trash && this._trash.length) {   // what reset() took out (see there)
@@ -1327,6 +1561,9 @@
   //   at         the height z of the surface that carries the structure (default 0)
   //   side       "top" (default): the body lies below `at`. "bottom": it lies above, and the
   //              structure hangs from it (dip-in writing).
+  //   soft       true: dark glass without a rim that fades out far beyond its size (the default
+  //              for a glass disc without a thickness of its own)
+  //   mirror     how strongly it mirrors what stands on it (default 1; under liquid not at all)
   //   fade       true: the side wall fades out away from the surface, which says "this is far
   //              thicker than drawn" (the default for glass; a cover slip is 170 um thick).
   //   center     [x, y] (default [0, 0])
@@ -1341,30 +1578,55 @@
       const center = o.center || [0, 0];
       group.position.set(center[0], center[1], at);
       group.scale.z = down; // "bottom": the same body, mirrored to lie above the surface
-      this.z = at; this.thickness = thick;
+      this.z = at; this.thickness = thick; this.down = down; this.reach = Math.min(sx, sy) / 2;
+      // "soft": the glass has no visible rim. It goes on beyond the disc and fades into the dark, as
+      // a cover slip does that is far wider than the picture.
+      const soft = pick(o.soft, disc && kind === "glass" && fade && down > 0 && o.thickness === undefined);
+      this.soft = soft;
+      const far = soft ? 3 * sx / 2 : sx / 2;
+      this.mirror = pick(o.mirror, soft ? 1 : 0.7);   // how strongly it mirrors what stands on it, 0 for not at all
 
       // the body: a wall around, and a far face unless it fades out
       const clear = kind !== "silicon";
       const mat = this.material = clear ? materials.glass(o.look) : materials.silicon(o.look);
+      mat.polygonOffset = true; mat.polygonOffsetFactor = 1; mat.polygonOffsetUnits = 1;   // what is printed on the surface wins over the surface
       const grid = pick(o.grid, 1), core = kind === "fibre" ? pick(o.core, size * 0.066) / 2 : 0;
-      const marks = { uGrid: { value: grid }, uCore: { value: core }, uThick: { value: thick }, uFade: { value: fade ? 1 : 0 }, uInk: { value: color("glass").lerp(new T.Color(1, 1, 1), 0.35) } };
+      const marks = { uGrid: { value: grid }, uCore: { value: core }, uThick: { value: thick }, uFade: { value: fade ? 1 : 0 }, uInk: { value: color("glass").lerp(new T.Color(1, 1, 1), 0.35) },
+        uSoft: { value: soft ? far : 0 }, uDisc: { value: sx / 2 }, uMirror: { value: 0 }, tMirror: { value: null }, uMirrorVP: { value: new T.Matrix4() }, uMirrorTexel: { value: new T.Vector2() } };
+      this.marks = marks;
       // The surface carries a grid (and the core of a fibre), drawn by the shader so that the
       // lines stay one pixel wide at any zoom; the wall fades with depth.
       const before = mat.onBeforeCompile;
       mat.onBeforeCompile = function (shader) {
         if (before) before(shader);
         Object.assign(shader.uniforms, marks);
-        shader.vertexShader = shader.vertexShader.replace("void main() {", "varying vec3 vPlace;\nvoid main() {\nvPlace = position;");
+        shader.vertexShader = shader.vertexShader.replace("void main() {", "varying vec3 vPlace; varying vec4 vMirror; uniform mat4 uMirrorVP;\nvoid main() {\nvPlace = position; vMirror = uMirrorVP * modelMatrix * vec4( position, 1.0 );");
         shader.fragmentShader = shader.fragmentShader
-          .replace("void main() {", "varying vec3 vPlace;\nuniform float uGrid, uCore, uThick, uFade;\nuniform vec3 uInk;\nvoid main() {")
+          .replace("void main() {", "varying vec3 vPlace; varying vec4 vMirror;\nuniform float uGrid, uCore, uThick, uFade, uSoft, uDisc, uMirror;\nuniform sampler2D tMirror; uniform vec2 uMirrorTexel;\nuniform vec3 uInk;\nvoid main() {")
           .replace("#include <dithering_fragment>", [
             "#include <dithering_fragment>",
-            "float sMark = 0.0;",
+            "float sMark = 0.0, sKeep = 1.0;",
             "if ( vPlace.z > - 1.0e-4 * uThick ) {",
+            "  if ( uSoft > 0.0 ) {     // polished dark glass with a pool of light around the middle, no rim",
+            "    float r = length( vPlace.xy );",
+            "    sKeep = 1.0 - smoothstep( 0.55 * uDisc, uSoft, r ); sKeep *= sKeep;",
+            "    float pool = exp( - 1.6 * r * r / ( uDisc * uDisc ) );",
+            "    vec3 deep = mix( vec3( 0.0035, 0.0045, 0.009 ), vec3( 0.017, 0.021, 0.036 ), pool ) + totalDiffuse * 0.012;",
+            clear ? "    gl_FragColor = vec4( ( deep + gMirror * 0.1 ) * sKeep, 0.9 * sKeep );" : "",
+            "  }",
+            "  if ( uMirror > 0.0 ) {   // the mirror image of what stands on it, stronger at a glancing angle",
+            "    vec2 at = vMirror.xy / vMirror.w * 0.5 + 0.5;",
+            "    vec4 seen = 0.28 * texture2D( tMirror, at );",
+            "    for ( int i = 0; i < 6; i ++ ) { float a = float( i ) * 1.0472; seen += 0.12 * texture2D( tMirror, at + uMirrorTexel * 1.6 * vec2( cos( a ), sin( a ) ) ); }",
+            "    float cosine = saturate( abs( dot( normal, normalize( vViewPosition ) ) ) );",
+            "    float share = uMirror * sKeep * ( 0.07 + 0.93 * pow( 1.0 - cosine, 4.0 ) );",
+            "    gl_FragColor.rgb += min( seen.rgb, vec3( 0.9 ) ) * share;",
+            "    gl_FragColor.a = saturate( gl_FragColor.a + 0.5 * share * seen.a );",
+            "  }",
             "  if ( uGrid > 0.0 ) {",
             "    vec2 q = vPlace.xy / uGrid, w = max( fwidth( q ), vec2( 1.0e-6 ) );",
             "    vec2 d = abs( fract( q - 0.5 ) - 0.5 ) / w;",
-            "    sMark = ( 1.0 - min( min( d.x, d.y ), 1.0 ) ) * ( 1.0 - smoothstep( 0.2, 0.5, max( w.x, w.y ) ) ) * 0.5;",
+            "    sMark = ( 1.0 - min( min( d.x, d.y ), 1.0 ) ) * ( 1.0 - smoothstep( 0.2, 0.5, max( w.x, w.y ) ) ) * 0.42 * sKeep * ( uSoft > 0.0 ? 0.08 + 0.62 * exp( - 1.6 * dot( vPlace.xy, vPlace.xy ) / ( uDisc * uDisc ) ) : 1.0 );",
             "  }",
             "  if ( uCore > 0.0 ) {",
             "    float r = length( vPlace.xy ), wr = max( fwidth( r ), 1.0e-6 );",
@@ -1374,20 +1636,20 @@
             "  float keep = 1.0 - smoothstep( 0.0, 1.0, - vPlace.z / uThick );",
             "  gl_FragColor *= keep * keep;",
             "}",
-            clear ? "gl_FragColor += vec4( uInk, 1.0 ) * sMark * 0.22;" : "gl_FragColor.rgb += uInk * sMark * 0.12;",
+            clear ? "gl_FragColor += vec4( uInk, 1.0 ) * sMark * 0.16;" : "gl_FragColor.rgb += uInk * sMark * 0.12;",
           ].join("\n"));
       };
       mat.customProgramCacheKey = function () { return "s3d-substrate-" + kind; };
 
       // one mesh: the surface at z = 0, the wall below it, and the far face
       const parts = [];
-      const top = disc ? new T.CircleGeometry(sx / 2, 96) : new T.PlaneGeometry(sx, sy);
+      const top = disc ? new T.CircleGeometry(far, 96) : new T.PlaneGeometry(sx, sy);
       parts.push(top);
       let wall;
       if (disc) { wall = new T.CylinderGeometry(sx / 2, sx / 2, thick, 96, 1, true); wall.rotateX(Math.PI / 2); wall.translate(0, 0, -thick / 2); }
       else { wall = openBox(sx, sy, thick); }
-      parts.push(wall);
-      if (!fade) { const far = top.clone(); far.rotateX(Math.PI); far.translate(0, 0, -thick); parts.push(far); }
+      if (!soft) parts.push(wall);
+      if (!fade && !soft) { const under = top.clone(); under.rotateX(Math.PI); under.translate(0, 0, -thick); parts.push(under); }
       const body = new T.Mesh(merge(parts), mat);
       body.receiveShadow = !clear;
       group.add(body);
@@ -1397,15 +1659,15 @@
       // Shadows fall on the surface: a layer just above it that is dark where the key light is
       // blocked and invisible elsewhere. On glass a real shadow would be fainter; here it is what
       // makes the structure stand on something.
-      if (o.shadow !== false && down > 0) {
-        const catcher = new T.Mesh(top.clone(), new T.ShadowMaterial({ color: 0x04050d, opacity: pick(o.shadow, clear ? 0.34 : 0.5), depthWrite: false,
+      if (o.shadow !== false && (down > 0 || soft)) {
+        const catcher = new T.Mesh(top.clone(), new T.ShadowMaterial({ color: 0x04050d, opacity: pick(o.shadow, soft ? 0.72 : clear ? 0.5 : 0.6), depthWrite: false,
           polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
         catcher.position.z = 1e-3 * thick;
         catcher.receiveShadow = true;
         group.add(catcher);
-        stage._layers.push({ objects: [catcher], z: at + 1e-3 * thick, item: this });
+        stage._layers.push({ objects: [catcher], z: at + down * 1e-3 * thick, item: this });
       }
-      parts.forEach(function (g) { g.dispose(); });
+      parts.concat([wall]).forEach(function (g) { g.dispose(); });
     }
   }
   // The four side walls of a box of sx x sy, from z = -h up to z = 0, without lid and floor.
@@ -1416,6 +1678,23 @@
     // a box of three.js lists its faces in the order +x, -x, +y, -y, +z, -z, six indices each
     for (let i = 0; i < 24; i++) keep.push(index[i]);
     g.setIndex(keep);
+    return g;
+  }
+  // A body of revolution around the z axis from a profile of [radius, z] points, bottom first, with
+  // sharp edges where the profile has corners of more than 40 degrees.
+  function lathe(profile) {
+    const parts = [];
+    let run = [profile[0]];
+    for (let i = 1; i < profile.length; i++) {
+      run.push(profile[i]);
+      const p = profile[i], q = profile[i + 1], o = profile[i - 1];
+      if (!q || Math.abs(Math.atan2((p.x - o.x) * (q.y - p.y) - (p.y - o.y) * (q.x - p.x), (p.x - o.x) * (q.x - p.x) + (p.y - o.y) * (q.y - p.y))) > 40 * RAD) {
+        parts.push(new T.LatheGeometry(run, 96)); run = [p];
+      }
+    }
+    const g = merge(parts);
+    parts.forEach(function (x) { x.dispose(); });
+    g.rotateX(Math.PI / 2);
     return g;
   }
   // Several geometries as one (positions, normals, indices): one draw call instead of many.
@@ -1466,31 +1745,65 @@
         const floor = new T.CircleGeometry(sx / 2, 72); floor.rotateX(Math.PI);
         const both = merge([g, floor]); g.dispose(); floor.dispose(); g = both;
       } else {
-        g = new T.CylinderGeometry(sx / 2, sx / 2, 1, 96, 1, false); g.rotateX(Math.PI / 2); g.translate(0, 0, 0.5);
+        // the edge of a real puddle is round, and that round edge is what catches the light
+        const R0 = sx / 2, b = Math.min(0.16 * this.height, 0.12 * R0), up = b / this.height, turn = [new T.Vector2(1e-4 * R0, 0), new T.Vector2(R0, 0)];
+        for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI / 2; turn.push(new T.Vector2(R0 - b * (1 - Math.cos(a)), 1 - up * (1 - Math.sin(a)))); }
+        turn.push(new T.Vector2(1e-4 * R0, 1));
+        g = lathe(turn);
       }
       const group = this.object = new T.Group();
       const center = o.center || [0, 0];
       group.position.set(center[0], center[1], this.at);
       this.material = materials.resist(o.look);
+      if (shape !== "drop") this._deep(sx / 2, sy / 2, shape === "slab");
       this.body = new T.Mesh(g, this.material);
       group.add(this.body);
       // the edge of the liquid surface: one thin bright line, which is how a meniscus catches the light
       if (shape !== "drop") {
-        const pts = [];
+        const pts = [], edge = sx / 2 - Math.min(0.16 * this.height, 0.06 * sx);
         if (shape === "slab") [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (c) { pts.push(new T.Vector3(c[0] * sx / 2, c[1] * sy / 2, 1)); });
-        else for (let i = 0; i < 128; i++) pts.push(new T.Vector3(Math.cos(i / 128 * 2 * Math.PI) * sx / 2, Math.sin(i / 128 * 2 * Math.PI) * sx / 2, 1));
-        rim = new T.LineLoop(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: this.material.color.clone().multiplyScalar(1.1), transparent: true, opacity: 0.5, depthWrite: false }));
+        else for (let i = 0; i < 128; i++) pts.push(new T.Vector3(Math.cos(i / 128 * 2 * Math.PI) * edge, Math.sin(i / 128 * 2 * Math.PI) * edge, 1));
+        rim = new T.LineLoop(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: this.material.color.clone().multiplyScalar(1.1), transparent: true, opacity: 0.28, depthWrite: false }));
         group.add(rim);
       }
       this.rim = rim;
       this._fit();
       stage._layers.push({ objects: rim ? [this.body, rim] : [this.body], z: this.at + this.down * this.height / 2, item: this });
     }
+    // A liquid is darker where one looks through more of it. For a disc and a slab the way of the
+    // line of sight through the liquid is worked out for every pixel, and the liquid absorbs along it
+    // (Beer and Lambert). It is kept thin on purpose: what is written inside has to be seen, and a few
+    // micrometres of resist are almost clear.
+    _deep(rx, ry, slab) {
+      const m = this.material, before = m.onBeforeCompile, key = m.customProgramCacheKey();
+      const u = this.volume = { uAt: { value: new T.Vector3() }, uHalfSize: { value: new T.Vector3(rx, ry, slab ? 1 : 0) }, uLevel: { value: this.height }, uThick: { value: 2 * Math.max(rx, ry) } };
+      m.side = T.FrontSide;
+      m.onBeforeCompile = function (shader) {
+        before(shader);
+        Object.assign(shader.uniforms, u);
+        shader.vertexShader = shader.vertexShader.replace("void main() {", "varying vec3 vLiquid;\nvoid main() {\nvLiquid = ( modelMatrix * vec4( position, 1.0 ) ).xyz;");
+        shader.fragmentShader = shader.fragmentShader
+          .replace("void main() {", "varying vec3 vLiquid; uniform vec3 uAt; uniform vec3 uHalfSize; uniform float uLevel; uniform float uThick;\nvoid main() {")
+          .replace("float gBody = saturate(", [
+            "vec3 lqP = vLiquid - uAt, lqD = isOrthographic ? - vec3( viewMatrix[ 0 ][ 2 ], viewMatrix[ 1 ][ 2 ], viewMatrix[ 2 ][ 2 ] ) : normalize( vLiquid - cameraPosition );",
+            "lqD += vec3( 1.0e-5 );",
+            "float lqZ = ( ( lqD.z > 0.0 ? max( uLevel, 0.0 ) : min( uLevel, 0.0 ) ) - lqP.z ) / lqD.z, lqS;",
+            "if ( uHalfSize.z > 0.5 ) { vec2 q = ( sign( lqD.xy ) * uHalfSize.xy - lqP.xy ) / lqD.xy; lqS = min( q.x, q.y ); }",
+            "else { float a = dot( lqD.xy, lqD.xy ), b = dot( lqP.xy, lqD.xy ); lqS = ( - b + sqrt( max( b * b - a * ( dot( lqP.xy, lqP.xy ) - uHalfSize.x * uHalfSize.x ), 0.0 ) ) ) / a; }",
+            "float lqWay = max( 0.0, min( lqZ, lqS ) ) / uThick;",
+            "diffuseColor.a = 1.0 - exp( - diffuseColor.a * ( 0.5 + 2.6 * lqWay ) );",
+            "diffuseColor.rgb = pow( max( diffuseColor.rgb, vec3( 0.0 ) ), vec3( 0.75 + 0.9 * lqWay ) );",
+            "float gBody = saturate(",
+          ].join("\n"));
+      };
+      m.customProgramCacheKey = function () { return key + "-volume"; };
+    }
     _fit() {
+      if (this.volume) this.volume.uLevel.value = this.down * Math.max(this.level, 1e-5);
       this.object.scale.z = this.down * Math.max(this.level, 1e-5);
       this.object.visible = !this.hidden && this.level > 1e-4 && this.opacity > 0.003;
       this.material.userData.glassy.value = this.opacity;
-      if (this.rim) this.rim.material.opacity = 0.5 * this.opacity;
+      if (this.rim) this.rim.material.opacity = 0.28 * this.opacity;
     }
     show(on) { this.hidden = on === false; this._fit(); this.stage.invalidate(); return this; }
     setLevel(h) { h = clamp(h, 0, this.height * 4); if (h !== this.level) { this.level = h; this._fit(); this.stage.invalidate(); } return this; }
@@ -1509,11 +1822,12 @@
   //   beyond      how far past the focus (default 0.35 x length)
   //   fade        from this share of the length on the cone fades out (default 0.45); 1 ends it
   //               sharply, at a lens
-  //   falloff     how fast the cone gets fainter away from the focus (default 1.2; 0.5 keeps it
+  //   falloff     how fast the cone gets fainter away from the focus (default 1.5; 0.5 keeps it
   //               visible all the way to a lens)
   //   interfaces  [{ z, n }, ...]: beyond the plane z, on the objective's side of it, the
   //               refractive index is n. The cone bends there as Snell's law says, e.g. an air
   //               objective below glass: interfaces: [{ z: -170, n: 1 }].
+  //   beam        the brightness of the cone alone, next to the focus (default 1)
   // focusAt([x, y, z]) moves the focus; setPower(p) with p from 0 to 1 sets the brightness: the
   // cone follows p, the glow of the focus p squared, as two-photon absorption does.
   class Laser {
@@ -1525,13 +1839,14 @@
       this.length = pick(o.length, stage.radius * 2);
       this.beyond = pick(o.beyond, this.length * 0.35);
       this.fade = pick(o.fade, 0.45);
-      this.falloff = pick(o.falloff, 1.2);
+      this.falloff = pick(o.falloff, 1.5);
       this.interfaces = (o.interfaces || []).slice();
       this.focus = new T.Vector3(0, 0, 0);
       this.power = 1;
       this.visible = true;
       this.color = color(o.color || "laser");
       this.brightness = pick(o.brightness, 1);
+      this.beam = pick(o.beam, 1);
     }
     // the half angle of the cone in degrees, in the medium of the focus or in a medium of index n
     angle(n) { return coneAngle(this.na, n || this.n); }
@@ -1541,9 +1856,9 @@
       return this;
     }
     setPower(p) { p = clamp(p, 0, 1); if (p !== this.power) { this.power = p; this.stage.invalidate(); } return this; }
-    // Change what the laser was made with: any of { na, n, voxel, length, beyond, fade, falloff, interfaces, brightness }.
+    // Change what the laser was made with: any of { na, n, voxel, length, beyond, fade, falloff, interfaces, brightness, beam }.
     set(o) {
-      ["na", "n", "voxel", "length", "beyond", "fade", "falloff", "interfaces", "brightness"].forEach((key) => { if (o[key] !== undefined) this[key] = o[key]; });
+      ["na", "n", "voxel", "length", "beyond", "fade", "falloff", "interfaces", "brightness", "beam"].forEach((key) => { if (o[key] !== undefined) this[key] = o[key]; });
       this.stage.invalidate();
       return this;
     }
@@ -1561,7 +1876,7 @@
       u.uColor.value.copy(this.color);
       u.uVox.value.set(this.voxel[0] / 2 / fall, this.voxel[0] / 2 / fall, this.voxel[1] / 2 / fall);
       u.uCore.value = CORE * p2 * this.brightness;
-      u.uBeam.value = 0.62 * this.power * this.brightness;
+      u.uBeam.value = 2.2 * this.power * this.brightness * this.beam;
       u.uWaist.value = this.voxel[0] / 2;
       u.uLength.value = this.length;
       u.uBeyond.value = this.beyond;
@@ -1679,6 +1994,7 @@
       const base = stage.material(o.material || "polymer");
       const mat = this.material = base.clone();
       mat.onBeforeCompile = function (shader) {
+        shade(shader);
         Object.assign(shader.uniforms, uniforms);
         shader.vertexShader = shader.vertexShader
           .replace("void main() {", head)
@@ -1689,9 +2005,9 @@
           .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb = mix( uLatent, diffuseColor.rgb, vDeveloped );")
           .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix( 0.95, roughnessFactor, vDeveloped );")
           .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor *= vDeveloped;")
-          .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += uGlow * vHeat * vHeat;")
-          // latent polymer hardly differs from the liquid around it: little contrast, no sparkle
-          .replace("#include <opaque_fragment>", "outgoingLight = mix( uLatent * 0.34 + totalDiffuse * 0.42 + totalEmissiveRadiance, outgoingLight, vDeveloped );\n#include <opaque_fragment>");
+          .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += ( uGlow * pow( vHeat, 4.0 ) + vec3( 4.4, 0.28, 0.75 ) * vHeat * vHeat * ( 1.0 - vHeat ) );")
+          // latent polymer: a clear body with bright edges, so that it stands out in the clear liquid
+          .replace("#include <opaque_fragment>", "outgoingLight = mix( uLatent * ( 0.06 + 1.5 * pow( 1.0 - saturate( abs( dot( normal, normalize( vViewPosition ) ) ) ), 2.0 ) ) + totalDiffuse * 0.42 + totalSpecular * 1.3 + totalEmissiveRadiance, outgoingLight, vDeveloped );\n#include <opaque_fragment>");
       };
       mat.customProgramCacheKey = function () { return "s3d-lines"; };
       // The shadow: the same shape. Latent lines throw none: in the liquid they are nearly invisible.
@@ -2145,10 +2461,13 @@
     //   light        { azimuth, elevation, intensity, shadow } of the key light
     //   shadows      false for none; shadowSize: the width of the region with shadows
     //   bloom        the strength of the glow (0 for none); bloomThreshold: how many
-    //                times brighter than white something must be to glow            (0.7, 4)
+    //                times brighter than white something must be to glow            (0.8, 4)
     //   exposure     overall brightness; ambient: the strength of the soft light     (1, 1)
     //   paused       true to start paused; still: the time shown when the visitor
     //                asked for reduced motion (the stage then starts paused)         (false, 0)
+    //   intro        false: the camera does not glide in when the picture first appears (true)
+    //   fill         false: do not come nearer than `size` asks for, see _filled      (true)
+    //   crevices     false: no shade in crevices;  quality: "high": never simplify, see _pace
     //   maxPixels    the most device pixels the picture may have                     (1.6 million)
     //   label        what the picture shows, in a sentence, for readers who do not see
     //                it: the aria-label of the canvas (see stage.describe)           ("3D picture.")
@@ -2182,6 +2501,8 @@
     supported: hasWebGL,    // () -> is there WebGL at all?
     // three.js itself, for geometry of your own, once a stage exists: new Stage3D.THREE.TubeGeometry(...)
     get THREE() { return T || (hasWebGL() ? null : blackHole()); },
+    shade: shade,           // the translucency of polymer, for the onBeforeCompile of a material of your own
+    quality: "auto",        // "high": never simplify the picture on a slow computer (for making pictures of a page)
     version: "1.0",
   };
 })();

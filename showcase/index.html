@@ -11,25 +11,18 @@
 </head>
 <body>
 <header class="site"><a class="home" href="../index.html">Direct <span>Laser</span> Writing</a></header>
-<main class="library show">
-  <h1>Showcase</h1>
-  <p class="lead">Structures that two groups have made by direct laser writing: Georg von Freymann's at RPTU Kaiserslautern-Landau and Martin Wegener's at KIT. Each one is redrawn here as a 3D model from the dimensions its paper states. Turn it, read what it is for, and open it as a print job.</p>
-
-  <!-- The numbers in this block are written again from the data by assets/showcase.js, so they stay true when the data changes. -->
-  <div class="lib-about">
+<section class="show-top" aria-labelledby="show-h">
+  <div class="show-top-pic"><img src="../assets/renders/chiral-woodpile-1600.webp" srcset="../assets/renders/chiral-woodpile-640.webp 640w, ../assets/renders/chiral-woodpile-1600.webp 1600w" sizes="(max-width:820px) 150vw, 82vw" width="1600" height="900" fetchpriority="high" alt="Computed picture: eight layers of clear amber rods stacked on dark glass, each layer turned by 45 degrees against the one below, so that the stack winds upward like a screw."></div>
+  <div class="show-top-in">
     <div>
-      <h2>What is in it</h2>
-      <p><b data-n="models">16</b> models from <b data-n="papers">15</b> papers: <b data-n="rptu">10</b> of structures from the von Freymann group and <b data-n="kit">6</b> from the Wegener group. Every model is a script in the teaching language of the <a href="../lab/index.html">print lab</a>, so you can change it and print it again. A card shows a flat drawing of the lines the script writes; the model you open is the same job in the 3D simulator.</p>
-    </div>
-    <div>
-      <h2>How a model is made</h2>
-      <p>From numbers. A reader took the dimensions of <b data-n="structures">102</b> structures from the full text of <b data-n="read">52</b> papers, each with the sentence it stands in (see <a href="../dashboard/index.html">Data</a>). A model uses these stated dimensions and, for the layout, the reader's description of the structure. Every other length, and every power, is marked <i>chosen for the picture</i>, on the card and in the script. Where a real structure is too large to simulate, the model shows a section and says so. A model that is still too large for the simulator to develop in full opens in the Dose view; the others open developed.</p>
-    </div>
-    <div>
-      <h2>What it is not</h2>
-      <p>These are redrawings, simulated by a teaching model. They are not photographs, not the authors' design files and not their recipes, and no figure of a paper is copied. Only <b data-n="models">16</b> of the <b data-n="structures">102</b> structures could be modelled honestly; <a href="#missing">the reasons for the rest</a> are at the end of the page. No person has compared the models with the papers yet. Found a mistake? Please <a href="https://github.com/AlaaPh/Weihnachten/issues">open an issue in the repository</a>.</p>
+      <h1 id="show-h">Showcase</h1>
+      <p class="lead">Structures that two groups have made by direct laser writing: Georg von Freymann's at RPTU Kaiserslautern-Landau and Martin Wegener's at KIT. Each one is redrawn here as a 3D model from the dimensions its paper states. Turn it, read what it is for, and open it as a print job.</p>
+      <p class="show-top-links"><a class="show-top-go" href="#model=chiral-woodpile">Turn this one in 3D</a><a href="#models">All models</a></p>
     </div>
   </div>
+  <p class="show-top-what">Chiral woodpile, after Vaidya et al. (2020). Computed, not a photograph: the shape comes from this site's dose model, the light is path-traced in Blender, and the smooth surface is idealised.</p>
+</section>
+<main class="library show">
 
   <noscript><p class="lib-note">The models are built by a script, so this page needs JavaScript. The scripts of the models are in the file <code>assets/showcase-data.js</code> of the repository.</p></noscript>
   <p class="lib-note" id="show-missing" hidden>A data file did not load (<code>data/facts.js</code>, <code>data/papers.js</code> or <code>assets/showcase-data.js</code>), so there is nothing to show. Open the page from a complete copy of the site.</p>
@@ -62,6 +55,28 @@
     </div>
   </section>
 
+  <section class="show-about" aria-label="About the models and the pictures">
+  <!-- The numbers in this block are written again from the data by assets/showcase.js, so they stay true when the data changes. -->
+  <div class="lib-about">
+    <div>
+      <h2>What is in it</h2>
+      <p><b data-n="models">16</b> models from <b data-n="papers">15</b> papers: <b data-n="rptu">10</b> of structures from the von Freymann group and <b data-n="kit">6</b> from the Wegener group. Every model is a script in the teaching language of the <a href="../lab/index.html">print lab</a>, so you can change it and print it again. The model you open is the script in the 3D simulator.</p>
+    </div>
+    <div>
+      <h2>What the pictures are</h2>
+      <p>Computed pictures, not photographs. The shape is the surface on which the dose of the site's simulator hardens the resist; the light is path-traced in Blender, with the measured optical constants of silver and nickel and a refractive index of 1.52 for polymer and glass. The smooth surface is idealised: real silver and nickel are grainier and reflect less. The amber is much stronger than the almost clear polymer, and its strength is chosen for each picture, so do not read a thickness or a material from the colour. The pictures are in perspective and carry no scale bar: the size stands beside each one, next to a flat drawing of the lines the script writes, which has one.</p>
+    </div>
+    <div>
+      <h2>How a model is made</h2>
+      <p>From numbers. A reader took the dimensions of <b data-n="structures">102</b> structures from the full text of <b data-n="read">52</b> papers, each with the sentence it stands in (see <a href="../dashboard/index.html">Data</a>). A model uses these stated dimensions and, for the layout, the reader's description of the structure. Every other length, and every power, is marked <i>chosen for the picture</i>, on the card and in the script. Where a real structure is too large to simulate, the model shows a section and says so. A model that is still too large for the simulator to develop in full opens in the Dose view; the others open developed.</p>
+    </div>
+    <div>
+      <h2>What it is not</h2>
+      <p>These are redrawings, simulated by a teaching model. They are not photographs, not the authors' design files and not their recipes, and no figure of a paper is copied. Only <b data-n="models">16</b> of the <b data-n="structures">102</b> structures could be modelled honestly; <a href="#missing">the reasons for the rest</a> are at the end of the page. No person has compared the models with the papers yet. Found a mistake? Please <a href="https://github.com/AlaaPh/Weihnachten/issues">open an issue in the repository</a>.</p>
+    </div>
+  </div>
+  </section>
+
   <section class="show-why" id="missing" aria-labelledby="missing-h">
     <h2 id="missing-h">Why the other structures have no model</h2>
     <p class="lib-rule" id="missing-lead">A model is only shown when the dimensions a paper states fix its shape well enough. The structures below were read from the papers too, but are not redrawn.</p>
@@ -78,6 +93,7 @@
 <script src="../assets/lab/sim.js"></script>
 <script src="../assets/lab/player.js"></script>
 <script src="../assets/showcase-data.js"></script>
+<script src="../assets/renders/index.js"></script>
 <script src="../assets/showcase.js"></script>
 </body>
 </html>

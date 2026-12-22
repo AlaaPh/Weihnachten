@@ -10,16 +10,26 @@
   --lib-top:65px; /* the height of the sticky site header; library.js measures it */
   --lib-bar:104px; /* the height of the sticky bar of the list; library.js measures it */
 }
-.library h1{margin-bottom:14px}
-.library h2{margin-top:56px}
+.library h1{margin-bottom:12px}
+.library .lead{margin-bottom:8px;max-width:84ch}
+.library h2{margin-top:52px}
+.library .lib-start h2{margin-top:0}
 .lib-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .lib-note{margin:24px 0;padding:14px 18px;border-radius:12px;background:var(--note);color:var(--note-ink);max-width:70ch}
 .lib-link{min-height:0;padding:0;border:0;border-radius:4px;background:none;color:var(--accent);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .lib-link:hover{color:var(--laser)}
 .lib-link:active{transform:none}
 
-/* ---------- the introduction: three short blocks ---------- */
-.lib-about{display:grid;grid-template-columns:minmax(0,1fr);gap:18px 40px;margin-top:30px;padding-top:24px;border-top:1px solid var(--line)}
+/* ---------- the introduction: one plain sentence, which opens to three short blocks ---------- */
+.lib-trust{margin:0 0 30px;font-size:15px;line-height:1.55;color:var(--mute)}
+.lib-trust>summary{cursor:pointer;list-style:none;display:inline-block;border-radius:4px;max-width:92ch}
+.lib-trust>summary::-webkit-details-marker{display:none}
+.lib-trust>summary span{color:var(--accent);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.lib-trust>summary span::after{content:"";display:inline-block;width:6px;height:6px;margin:0 3px 3px 9px;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg)}
+.lib-trust[open]>summary span::after{transform:rotate(225deg);margin-bottom:0}
+.lib-trust>summary:hover span{color:var(--laser)}
+.lib-trust .lib-about{color:var(--ink);padding-bottom:26px;border-bottom:1px solid var(--line)}
+.lib-about{display:grid;grid-template-columns:minmax(0,1fr);gap:18px 40px;margin-top:20px;padding-top:24px;border-top:1px solid var(--line)}
 .lib-about h2,.lib-chart figcaption b,.lib-filters legend,.lib-filters .lib-field>label,.lib-label{margin:0 0 8px;font:500 13.5px/1.4 var(--mono);letter-spacing:0;color:var(--mute)}
 .lib-about p{margin:0;font-size:15.5px;line-height:1.6;text-wrap:pretty}
 .lib-about b{font-variant-numeric:tabular-nums}
@@ -28,7 +38,7 @@
 /* ---------- start here ---------- */
 .lib-rule{max-width:78ch;font-size:15.5px;color:var(--mute);text-wrap:pretty}
 .lib-start-list{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(225px,1fr))}
-.lib-start-list li{display:flex;flex-direction:column;gap:8px;padding:16px 18px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.lib-start-list li{display:flex;flex-direction:column;gap:8px;padding:18px 20px 16px;border-radius:16px;background:var(--band)}
 .lib-start-list .meta{margin:0;font:500 12.5px/1.4 var(--mono);color:var(--mute)}
 .lib-start-list h3{margin:0;font-size:16.5px;line-height:1.35;font-weight:620;text-wrap:pretty}
 .lib-start-list h3 a{color:var(--ink);text-decoration-color:color-mix(in srgb,var(--ink) 30%,transparent)}
@@ -42,9 +52,9 @@
 }
 
 /* ---------- overview: two small charts ---------- */
-.lib-charts{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+.lib-charts{display:grid;grid-template-columns:minmax(0,1fr);gap:22px 48px}
 @media (min-width:900px){.lib-charts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-.lib-chart{margin:0;padding:18px 18px 14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
+.lib-chart{margin:0;padding:18px 0 8px;border-top:1px solid var(--line)}
 .lib-chart figcaption{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;margin-bottom:10px;font-size:14px;color:var(--mute)}
 .lib-chart figcaption b{margin:0;color:var(--ink)}
 .lib-legend{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13.5px;color:var(--mute)}
@@ -152,7 +162,7 @@ a.tag:hover{color:var(--laser);border-color:var(--laser)}
 .paper .summary{margin:0 0 10px;font-size:16px;line-height:1.6;text-wrap:pretty}
 .paper .learn{margin:0 0 12px;padding-left:12px;border-left:3px solid var(--laser);font-size:15.5px;line-height:1.5}
 .paper .title-only{margin:0 0 12px;padding:8px 12px;border-radius:10px;background:var(--note);color:var(--note-ink);font-size:14px;line-height:1.45}
-.structure{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:14.5px;line-height:1.5}
+.structure{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:var(--band);font-size:14.5px;line-height:1.5}
 .structure .k,.numbers .k,.supports .k{display:block;margin-bottom:2px;font:500 12px/1.4 var(--mono);color:var(--mute)}
 .structure b{display:block}
 .structure p{margin:2px 0 0}

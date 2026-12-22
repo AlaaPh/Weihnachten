@@ -5,8 +5,8 @@
 
 .dash-hint{font-weight:400;color:var(--mute)}
 .dash-nmark{display:inline-block;padding:0 6px;border:1px dashed color-mix(in srgb,var(--mute) 60%,transparent);border-radius:999px;font:400 11px/1.5 var(--mono);color:var(--mute);white-space:nowrap;vertical-align:1px}
-.dash-how{max-width:82ch;margin:18px 0 14px;font-size:15px;line-height:1.55;color:var(--mute);text-wrap:pretty}
-.dash-browse{margin-top:40px;scroll-margin-top:calc(var(--lib-top) + 6px)}
+.dash-how{max-width:96ch;margin:16px 0 12px;font-size:14.5px;line-height:1.55;color:var(--mute);text-wrap:pretty}
+.dash-browse{margin-top:0;scroll-margin-top:calc(var(--lib-top) + 6px)}
 
 /* ---------- the tabs: one view at a time ---------- */
 .dash-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1*var(--gutter));padding:4px var(--gutter) 12px}
@@ -23,10 +23,8 @@
 .dash-filters legend{padding:0;margin:0 0 8px;font:500 13.5px/1.4 var(--mono);color:var(--mute)}
 .dash-filters .lib-check{margin:0}
 .dash-filters #reset{margin:0 0 14px}
-@media (min-width:980px){
-  .dash-filters,.dash-filters[data-open]{display:block}
-  .dash-bar #filters-toggle{display:none}
-}
+/* closed at every width, so that the data itself is on the first screen */
+@media (min-width:980px){.dash-bar #filters-toggle{display:inline-block}}
 .dash [hidden]{display:none!important}
 
 /* ---------- a value with its quote ---------- */
@@ -48,7 +46,7 @@
 
 /* ---------- recipes: a table, cards on a phone ---------- */
 /* The table may use the whole window: it leaves the column of the text on both sides. */
-.dash-table-wrap{overflow-x:auto;margin-inline:calc(50% - 50vw);padding-inline:max(20px,calc(50vw - 780px));scrollbar-width:thin}
+.dash-table-wrap{overflow-x:auto;margin-inline:calc(50% - 50vw);padding-inline:max(calc(var(--gutter) - 10px),calc(50vw - 780px));scrollbar-width:thin}
 .dash-table{border-collapse:collapse;width:100%;min-width:1060px;font-size:14px;line-height:1.45}
 .dash-table th,.dash-table td{padding:10px 10px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 .dash-table thead th{position:sticky;top:0;font:500 12.5px/1.4 var(--mono);color:var(--mute);vertical-align:bottom;background:var(--bg)}
@@ -83,7 +81,7 @@
 
 /* ---------- structures: cards ---------- */
 .dash-cards{list-style:none;margin:0;padding:0;display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
-.dash-card{display:flex;flex-direction:column;gap:8px;padding:18px 18px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-size:14.5px;line-height:1.5}
+.dash-card{display:flex;flex-direction:column;gap:8px;padding:20px 22px 16px;border-radius:16px;background:var(--band);font-size:14.5px;line-height:1.5}
 .dash-card h3{margin:0;font-size:17.5px;line-height:1.3;text-wrap:pretty}
 .dash-card p{margin:0;text-wrap:pretty}
 .dash-card .k{display:block;margin:4px 0 1px;font:500 12px/1.4 var(--mono);color:var(--mute)}

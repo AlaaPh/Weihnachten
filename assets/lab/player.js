@@ -296,6 +296,7 @@
   function solidMaterial(stage, shared) {
     const mat = window.Stage3D.materials.polymer();
     mat.onBeforeCompile = function (shader) {
+      window.Stage3D.shade(shader);
       Object.assign(shader.uniforms, shared);
       shader.vertexShader = shader.vertexShader
         .replace("void main() {", "uniform vec3 uDevelop;\nvarying float vDeveloped; varying vec3 vPlace;\nvoid main() {")
@@ -304,7 +305,7 @@
         .replace("void main() {", FRAGMENT_LOOK + "\nvoid main() {")
         .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb = mix( mix( uLatent, diffuseColor.rgb, uSolid * 0.5 ), diffuseColor.rgb, vDeveloped );")
         .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix( 0.8, roughnessFactor, vDeveloped );")
-        .replace("#include <opaque_fragment>", "outgoingLight = mix( uLatent * 0.34 + totalDiffuse * 0.42, outgoingLight, max( vDeveloped, uSolid ) );\n#include <opaque_fragment>");
+        .replace("#include <opaque_fragment>", "outgoingLight = mix( uLatent * ( 0.06 + 1.5 * pow( 1.0 - saturate( abs( dot( normal, normalize( vViewPosition ) ) ) ), 2.0 ) ) + totalDiffuse * 0.42 + totalSpecular * 1.3, outgoingLight, max( vDeveloped, uSolid ) );\n#include <opaque_fragment>");
     };
     mat.customProgramCacheKey = function () { return "pl-solid"; };
     return mat;
@@ -394,7 +395,7 @@
         "  lnPlace = mix( 0.5 * ( aA + lnHead ), lnPlace, lnOn * ( 1.0 - lnGone * lnGone ) ) + uDrift * lnGone * ( 0.5 + lnSeed );",
         "  float lnAge = uNow - mix( aDim.z, aDim.z + lnSpan * lnShown, aEnd );",
         "  vHeat = uHot > 0.0 ? lnOn * clamp( 1.0 - lnAge / uHot, 0.0, 1.0 ) : 0.0;",
-        "  vDeveloped = max( uDevelop.x, smoothstep( uDevelop.y - uDevelop.z, uDevelop.y + uDevelop.z, lnPlace.z * uFlip ) );",
+        "  vDeveloped = max( uDevelop.x, smoothstep( uDevelop.y - uDevelop.z, uDevelop.y + uDevelop.z, max( lnPlace.z * uFlip, 0.0 ) ) );   // (an end below the surface, which is not drawn, must not tint the pillar)",
         "  vKind = aKind; vAlong = distance( aA, aB ) * lnShown * aEnd; vPlace = lnPlace;",
       ].join("\n");
       const cut = [
@@ -403,6 +404,7 @@
       ].join("\n");
       const mat = this.material = stage.material("polymer").clone();
       mat.onBeforeCompile = function (shader) {
+        window.Stage3D.shade(shader);
         Object.assign(shader.uniforms, uniforms);
         shader.vertexShader = shader.vertexShader
           .replace("void main() {", head)
@@ -421,11 +423,11 @@
           .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb = mix( mix( uLatent, diffuseColor.rgb, vDeveloped ), uChar, lnOver );")
           .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix( 0.95, roughnessFactor, vDeveloped * ( 1.0 - lnOver ) );")
           .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor *= vDeveloped;")
-          .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += uGlow * vHeat * vHeat + uOver * lnBurn;")
-          // latent polymer hardly differs from the liquid around it: little contrast, no sparkle
+          .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += ( uGlow * pow( vHeat, 4.0 ) + vec3( 4.4, 0.28, 0.75 ) * vHeat * vHeat * ( 1.0 - vHeat ) ) + uOver * lnBurn;")
+          // latent polymer: a clear body with bright edges, so that it stands out in the clear liquid
           .replace("#include <opaque_fragment>", [
-            "outgoingLight = mix( uLatent * 0.34 + totalDiffuse * 0.42 + totalEmissiveRadiance, outgoingLight, max( vDeveloped, lnOver ) );",
-            "if ( lnUnder > 0.5 ) outgoingLight = uGhost * 0.5 + uGlow * vHeat * vHeat;",
+            "outgoingLight = mix( uLatent * ( 0.06 + 1.5 * pow( 1.0 - saturate( abs( dot( normal, normalize( vViewPosition ) ) ) ), 2.0 ) ) + totalDiffuse * 0.42 + totalSpecular * 1.3 + totalEmissiveRadiance, outgoingLight, max( vDeveloped, lnOver ) );",
+            "if ( lnUnder > 0.5 ) outgoingLight = uGhost * 0.5 + ( uGlow * pow( vHeat, 4.0 ) + vec3( 4.4, 0.28, 0.75 ) * vHeat * vHeat * ( 1.0 - vHeat ) );",
             "#include <opaque_fragment>",
           ].join("\n"));
       };
@@ -742,15 +744,17 @@
       }
       const ex = L[1][0] - L[0][0] + 2 * mxy, ey = L[1][1] - L[0][1] + 2 * mxy;
       const top = Math.max(L[1][2], P.maxH);                                  // the highest point above the substrate
-      const d = Math.max(Math.hypot(ex, ey), 2.2 * top, 12 * job.optics.w0);
+      // The subject fills the picture: the region is what is written, with a narrow margin, not the
+      // glass and the resist around it (both go on beyond the edge of the picture, as they do in reality).
+      const d = Math.max(Math.hypot(ex, ey), 1.1 * top, 6 * job.optics.w0);
       const H = this.H = Math.max(1.3 * top + 2 * job.optics.zR, 0.11 * d);  // how deep the liquid is drawn
       const centre = [(L[0][0] + L[1][0]) / 2, (L[0][1] + L[1][1]) / 2];
-      const fitH = Math.max(H * 1.05, 0.2 * d);
-      const fit = this.fit = { size: [d, fitH], target: [centre[0], centre[1], zs * fitH * 0.24] };
+      const fitH = Math.max(1.05 * top, 0.12 * d);
+      const fit = this.fit = { size: [0.94 * d, fitH], target: [centre[0], centre[1], zs * fitH * 0.44] };
       // the whole sample, where it lies when the job has ended (it differs when the stage moved)
       const S = P.sample, n = P.n, endO = n ? [P.org[2 * n - 2], P.org[2 * n - 1]] : [0, 0];
       const sd = Math.max(Math.hypot(S[1][0] - S[0][0] + 2 * mxy, S[1][1] - S[0][1] + 2 * mxy), d);
-      this.fitAll = wide ? fit : { size: [sd, fitH], target: [(S[0][0] + S[1][0]) / 2 - endO[0], (S[0][1] + S[1][1]) / 2 - endO[1], zs * fitH * 0.24] };
+      this.fitAll = wide ? fit : { size: [sd, fitH], target: [(S[0][0] + S[1][0]) / 2 - endO[0], (S[0][1] + S[1][1]) / 2 - endO[1], zs * fitH * 0.44] };
       this.D = o.duration > 0 ? +o.duration : clamp(2.6 + 1.15 * Math.sqrt((job.timeline || []).filter(function (e) { return e.kind === "write"; }).length), 4, 14);
       const map = this.map = timeMap(job, this.D);
       for (let k = 0; k < n; k++) { P.dim[4 * k + 2] = map.uOf(P.t0[k]); P.dim[4 * k + 3] = map.uOf(P.t1[k]); }
@@ -763,8 +767,9 @@
       const setting = {
         size: (o.view && o.view.size) || fit.size, target: (o.view && o.view.target) || fit.target,
         azimuth: view.azimuth !== undefined ? view.azimuth : 34, elevation: view.elevation !== undefined ? view.elevation : flip ? -12 : 19,
-        zoom: (o.view && o.view.zoom) || 1,
+        zoom: (o.view && o.view.zoom) || 1, fill: false,
         orbit: flip ? { minElevation: -80, maxElevation: 40 } : true,
+        light: flip ? { elevation: -50 } : {},                                  // what hangs from the glass is lit from below
         shadowSize: 1.3 * Math.hypot(P.moves ? sd : d, fitH),
         paused: !o.autoplay, still: 0, units: "µm",
         label: "A 3D view of a print job in two-photon lithography.",   // the first picture says more (see _frame)
@@ -788,10 +793,10 @@
       // drop is millimetres across). Where the stage moves, the disc covers every place it visits.
       const ob = P.origins, travel = Math.hypot(ob[1][0] - ob[0][0], ob[1][1] - ob[0][1]);
       const sc = this.sampleCentre = [centre[0] + (ob[0][0] + ob[1][0]) / 2, centre[1] + (ob[0][1] + ob[1][1]) / 2];
-      this.substrate = stage.substrate({ shape: "disc", size: 1.14 * d + travel, thickness: d / 6, material: "glass", grid: nice(d / 5.5), side: flip ? "bottom" : "top", center: sc });
-      this.liquid = stage.resist({ shape: "disc", size: 1.02 * d + travel, height: H, side: flip ? "bottom" : "top", center: sc });
+      this.substrate = stage.substrate({ shape: "disc", size: 1.7 * d + travel, thickness: d / 6, material: "glass", soft: true, grid: nice(d / 5.5), side: flip ? "bottom" : "top", center: sc });
+      this.liquid = stage.resist({ shape: "disc", size: 1.5 * d + travel, height: H, side: flip ? "bottom" : "top", center: sc });
       const op = job.optics;
-      this.laser = stage.laser({ na: op.na, n: op.n, from: "below", voxel: [P.maxW, P.maxH], length: d * 0.75, falloff: 1.1 });
+      this.laser = stage.laser({ na: op.na, n: op.n, from: "below", voxel: [P.maxW, P.maxH], length: d * 0.85, fade: 0.5, falloff: 1.5, beam: 1.7 });
       this.laser.show(false);
       const shared = this.shared = sharedUniforms(stage, flip, 2 * Math.PI / (0.55 * Math.max(P.maxW, 0.5 * op.w0)));
       shared.uDevelop.value.z = 0.2 * P.maxH;
@@ -900,7 +905,7 @@
         const c = [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return new T.Vector3(b[i & 1][0], b[(i >> 1) & 1][1], zs * b[(i >> 2) & 1][2]); });
         const pts = [];
         [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]].forEach(function (e) { pts.push(c[e[0]], c[e[1]]); });
-        this.frame = new T.LineSegments(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: new T.Color(window.Stage3D.look.accent), transparent: true, opacity: 0.55, depthWrite: false }));
+        this.frame = new T.LineSegments(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: new T.Color(window.Stage3D.look.accent), transparent: true, opacity: 0.32, depthWrite: false }));
         this.frame.renderOrder = 41;
         this.stage.scene.add(this.frame);
       }

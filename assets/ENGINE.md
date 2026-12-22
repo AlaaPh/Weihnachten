@@ -155,9 +155,13 @@ The conventions, which are the same as those of `Anim.loop` in `assets/common.js
 | `units` | the unit of length of the scene, for the scale bar. Metric units are converted (0.2 µm is written 200 nm) | `"µm"` |
 | `unitScale` | how many `units` one length unit of the scene is | `1` |
 | `scaleBar` | `false` hides it | `true` |
-| `light` | `{ azimuth, elevation, intensity, shadow }` of the key light; `shadow` is the darkness of shadows, 0…1 | 55° to the left of the first view, 52° high, 2.4, 0.82 |
+| `light` | `{ azimuth, elevation, intensity, shadow, rim }` of the key light; `shadow` is the darkness of shadows, 0…1; `rim` the strength of the lamp behind the scene. An `elevation` below 0 lights the scene from below (for a structure that hangs from the glass) | 72° to the left of the first view, 50° high, 2.7, 0.82, 2.6 |
+| `intro` | `false`: no glide of the camera when the picture first comes into view (2.2 s, from a little farther away; never under reduced motion). `stage.view` is the final view from the first moment on | `true` |
+| `fill` | `false`: keep exactly to `size`. Otherwise, on glass with a `soft` edge and when the page gave no `zoom`, the camera comes up to a third nearer, so that the structure and not the glass fills the picture. Worked out once, with the first picture; `setView` with a `size` or a `zoom` ends it | on |
+| `crevices` | `false`: no shade in crevices (ambient occlusion) | on |
+| `quality` | `"high"`: never simplify the picture. By default a stage that draws a dozen pictures in a row slower than 45 ms each takes fewer pixels and leaves out the shade in crevices, then the mirror image. `Stage3D.quality = "high"` says so for a whole page (for making pictures of it on a slow computer) | `"auto"` |
 | `shadows`, `shadowSize` | `false` for none; the width of the region that gets shadows (give it when `setView` will later show a larger region than the first one) | on, 1.3 × the diagonal of `size` |
-| `bloom`, `bloomThreshold` | the strength of the glow, 0 for none; and how many times brighter than white something must be to glow (the focus and a just-exposed line are 12 to 14, so they glow; a lamp mirrored in gold does not) | `0.7`, `4` |
+| `bloom`, `bloomThreshold` | the strength of the glow, 0 for none; and how many times brighter than white something must be to glow (the focus and a just-exposed line are 12 to 14, so they glow; a lamp mirrored in gold does not) | `0.8`, `4` |
 | `exposure`, `ambient` | overall brightness; the strength of the soft light of the studio | `1`, `1` |
 | `paused` | `true` to start paused | `false` |
 | `still` | the time (seconds) shown when the visitor asked for reduced motion; choose a moment that shows the point of the picture | `0` |
@@ -216,9 +220,11 @@ calls can be chained.
 | `grid` | the spacing of a faint grid on the surface, 0 for none | `1` |
 | `at` | the height z of the surface that carries the structure | `0` |
 | `side` | `"top"`: the body lies below `at`. `"bottom"`: it lies above, and the structure hangs from it (dip-in writing) | `"top"` |
+| `soft` | `true`: polished dark glass without a visible rim, which goes on beyond `size` and fades into the dark | `true` for a glass disc with neither `thickness` nor `fade: false` |
+| `mirror` | how strongly the surface mirrors what stands on it, 0 for not at all. Under liquid resist it never does: the two have nearly the same refractive index | `1` on soft glass, else `0.7` |
 | `fade` | `true`: the side wall fades out away from the surface, which says "this is far thicker than drawn" | `true` for glass |
 | `center` | `[x, y]` | `[0, 0]` |
-| `shadow` | the darkness of the shadows that fall on the surface, or `false` | 0.34 on glass, 0.5 on silicon |
+| `shadow` | the darkness of the shadows that fall on the surface, or `false` | 0.72 on soft glass, 0.5 on other glass, 0.6 on silicon |
 | `look` | options for its material, e.g. `{ opacity: 0.16 }` | |
 
 ### `stage.resist(options)`: the liquid photoresist, a clear amber volume
@@ -229,7 +235,10 @@ calls can be chained.
 | `size` | the diameter, or `[x, y]` of a slab | `10` |
 | `height` | how high it stands | `4` |
 | `at`, `side`, `center` | as for the substrate; `side: "bottom"` lets it hang below `at` | `0`, `"top"`, `[0, 0]` |
-| `look` | options for its material, for another clear liquid: `{ color: "#aab4ff", opacity: 0.05 }` is immersion oil | amber, 0.11 |
+| `look` | options for its material, for another clear liquid: `{ color: "#aab4ff", opacity: 0.05 }` is immersion oil | amber, 0.032: almost clear, so that what is written inside can be seen |
+
+A disc has a rounded rim. A disc and a slab absorb along the line of sight: golden where they are
+thin, deep amber where one looks through more liquid. The strength of it is not a measured value.
 
 `setLevel(h)` lowers the surface (development drains it; `resist.height` is the full height),
 `setOpacity(a)` fades it (1 is the normal look, 0 is gone).
@@ -244,14 +253,15 @@ calls can be chained.
 | `length` | how far the cone is drawn towards the objective | the size of the view |
 | `beyond` | how far past the focus, where the light spreads out again | 0.35 × `length` |
 | `fade` | from this share of `length` on the cone fades out; 1 ends it sharply (at a lens) | `0.45` |
-| `falloff` | how fast the cone gets fainter away from the focus; 0.5 keeps it visible all the way to a lens | `1.2` |
+| `falloff` | how fast the cone gets fainter away from the focus; 0.5 keeps it visible all the way to a lens | `1.5` |
 | `interfaces` | `[{ z, n }, ...]` (at most two): beyond the plane z, on the objective's side of it, the refractive index is n. The cone bends there as Snell's law says. An air objective below a cover slip whose top is at 0: `[{ z: -170, n: 1 }]` | none |
+| `beam` | a factor on the light of the cone alone, next to the focus; the print player uses 1.7 | `1` |
 | `brightness`, `color` | a factor on the light; a colour of the look or of CSS | `1`, `"laser"` |
 
 `focusAt([x, y, z])` moves the focus. `setPower(p)`, p from 0 to 1: the cone follows p, the glow of
 the focus p squared, as two-photon absorption does. `show(false)` switches it off.
 `angle(n)` is the half angle in degrees, in the medium of the focus or in one of index n.
-`set({ na, n, voxel, length, beyond, fade, falloff, interfaces, brightness })` changes any of these later.
+`set({ na, n, voxel, length, beyond, fade, falloff, interfaces, brightness, beam })` changes any of these later.
 
 The laser is not a mesh: a shader adds its light to the finished picture and knows the depth of the
 scene, so a rod hides the light behind it. Its brightness is the one thing that is not to scale
@@ -349,14 +359,20 @@ The text over the canvas (labels, status line, scale bar, the notice without Web
 | what | how it looks |
 | --- | --- |
 | the laser | `#ff2e5f` with a pink-white core. It is the only red thing in a picture |
-| liquid resist | a translucent amber, `#f2c94c` at low opacity |
-| written polymer | a cool white (`#f2f5ff`) with a violet shade (`#7078e8`); the shade comes from the light of the studio |
-| latent polymer | a faint amber: exposed, but still in the liquid |
-| glass | a faint blue-violet |
+| liquid resist | a clear amber made from `#f2c94c`, deeper where it is thicker, with a bright rim |
+| written polymer | a pearl white (`#dfe4f0`), a little translucent, with bright edges and a cool shade; the shade comes from the light of the studio |
+| latent polymer | warm amber with bright edges: exposed, but still in the liquid. In reality it is nearly invisible there; the colour is chosen to be seen |
+| glass | a faint cool blue; soft glass is nearly black and mirrors what stands on it |
 | metals | gold, silver, silicon with their real reflectance |
 
-The light is a studio: a large soft lamp above and to the left, a violet wall opposite, a narrow
-lamp behind for a rim on edges, and one key light that throws soft shadows on the substrate. Tone
+The light is a dark studio with a few bright lamps: a large soft one above and to the left, two
+narrow cool strips behind, and one key light that is fixed to the scene and throws soft shadows on
+the substrate. The studio and a rim light behind the scene walk around with the camera, so that a
+turned scene is lit as well as the first view. The spot of the laser lights up what stands around it
+(like the brightness of the cone, that is not to scale). Dry glass and silicon show a mirror image,
+which costs a second drawing of the scene at half the size, only while there is one. A material of
+your own that sets `onBeforeCompile` keeps the translucency of polymer by calling
+`Stage3D.shade(shader)` first. Tone
 mapping keeps the colours of the look as they are and compresses only what is brighter than white;
 what is brighter than white (the focus, a hot line) gets a restrained glow.
 
@@ -369,6 +385,8 @@ what is brighter than white (the focus, a hot line) gets a restrained glow.
 | `Stage3D.look` | the colours |
 | `Stage3D.coneAngle(na, n)` | → the half angle of the light cone in degrees, `asin(na / n)` |
 | `Stage3D.voxelSize({ na, n, wavelength })` | → `[width, height]` of the two-photon focus in the unit of the wavelength (default 0.78 µm): the full width at half maximum of the squared intensity, an estimate (physics rule 3). NA 1.4 in n = 1.52: 0.22 × 0.53 µm |
+| `Stage3D.shade(shader)` | the translucency and the bright edges of polymer, for the `onBeforeCompile` of a `MeshStandardMaterial` of your own |
+| `Stage3D.quality` | `"auto"`, or `"high"` (see the option `quality`) |
 | `Stage3D.supported()` | → is there WebGL at all? |
 | `Stage3D.THREE` | three.js, once a stage exists (the same as `stage.THREE`) |
 | `Stage3D.version` | the version of the stage, a string: `"1.0"` (as `Plot.version`) |

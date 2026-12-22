@@ -7,38 +7,88 @@
 <meta name="description" content="How a femtosecond laser writes 3D structures a few hundred nanometres small: eighteen short modules, each with an animation you can play with.">
 <link rel="stylesheet" href="assets/style.css">
 <style>
-/* Home page only: the hero, the course overview, and how the course was made. */
-.hero{position:relative;overflow:hidden;color-scheme:dark;color:var(--ink);border-block:1px solid var(--stage-line);
-  background:radial-gradient(60% 80% at 74% 46%,#1c2358 0%,rgba(28,35,88,0) 70%),
-    radial-gradient(circle at 1px 1px,rgba(150,160,255,.10) 1px,transparent 1.5px) 0 0/26px 26px,var(--stage)}
-#hero{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.hero-in{position:relative;max-width:var(--wide);margin:0 auto;padding:clamp(30px,5vw,60px) var(--gutter) 0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px 36px;align-items:center}
-.eyebrow{margin:0 0 18px;font:500 13.5px/1.4 var(--mono);color:var(--glow)}
-.hero h1{font-size:clamp(34px,4.6vw,54px);max-width:18ch;margin-bottom:20px}
-.hero .lead{color:#b7bdde;max-width:46ch}
+/* Home page only: the film, the two large pictures, the course overview, and how the course was made. */
+.hero,.panel{--night:#02051a;position:relative;overflow:hidden;color-scheme:dark;color:var(--ink);background:var(--night)}
+.hero-stage{position:absolute;inset:0;margin:0}
+.hero-media{position:absolute;right:-4%;top:50%;width:88%;aspect-ratio:16/9;transform:translateY(-52%);
+  -webkit-mask:linear-gradient(90deg,transparent,#000 26%),linear-gradient(transparent,#000 14%,#000 80%,transparent);-webkit-mask-composite:source-in;
+  mask:linear-gradient(90deg,transparent,#000 26%),linear-gradient(transparent,#000 14%,#000 80%,transparent);mask-composite:intersect}
+.hero-media img,.hero-media video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero-media video{opacity:0;transition:opacity .9s}
+.hero-media video.on{opacity:1}
+.hero-in{position:relative;max-width:var(--wide);margin:0 auto;padding:48px var(--gutter);min-height:clamp(520px,calc(100svh - 150px),860px);display:flex;align-items:center;pointer-events:none}
+.hero-text{max-width:min(510px,46vw);pointer-events:auto}
+.eyebrow{margin:0 0 20px;font:500 13.5px/1.4 var(--mono);color:var(--mute)}
+.hero h1{font-size:clamp(min(37px,8.4vw),3.85vw,50px);line-height:1.08;letter-spacing:-.034em;margin-bottom:22px;max-width:none}
+.hero .lead{color:#b9bfda;max-width:44ch;font-size:clamp(17px,1.45vw,19px)}
 .mark{position:relative;white-space:nowrap}
-.mark::after{content:"";position:absolute;left:0;right:0;bottom:-.08em;height:3px;border-radius:2px;background:var(--laser);box-shadow:0 0 12px var(--laser),0 0 2px #fff;
-  transform-origin:0 50%;animation:write-line 1.3s .5s cubic-bezier(.6,0,.2,1) both}
+.mark::after{content:"";position:absolute;left:0;right:0;bottom:-.06em;height:2px;background:var(--laser);transform-origin:0 50%;animation:write-line 1.3s .5s cubic-bezier(.6,0,.2,1) both}
 @keyframes write-line{from{transform:scaleX(0)}}
 .cta{display:flex;flex-wrap:wrap;gap:12px;margin:30px 0 0}
-.cta a{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;font-weight:600;font-size:16px;text-decoration:none;transition:background .15s,border-color .15s,transform .15s}
-.cta .go{background:#fff;color:#0a0d1b;box-shadow:0 0 0 0 rgba(255,46,95,0)}
-.cta .go:hover{background:#fff;color:#0a0d1b;transform:translateY(-1px);box-shadow:0 8px 30px -8px rgba(255,46,95,.8)}
-.cta .go span{transition:transform .15s}
-.cta .go:hover span{transform:translateX(3px)}
-.cta .more{border:1px solid #3a427c;color:var(--ink);background:rgba(10,13,27,.35);backdrop-filter:blur(6px)}
-.cta .more:hover{border-color:var(--laser);color:var(--ink)}
-.progress{margin:14px 0 0;min-height:1.5em;font:400 13px/1.5 var(--mono);color:var(--mute)}
-.hero-stage{position:relative;height:clamp(330px,42vw,500px);cursor:grab;touch-action:pan-y}
-.hero-stage.turning{cursor:grabbing}
-.hero-stage button{position:absolute;right:0;top:0;min-height:32px;min-width:0;padding:4px 12px;font-size:13px;border-color:#343b72;background:rgba(21,26,58,.7);color:var(--mute)}
-.facts{position:relative;max-width:var(--wide);margin:clamp(12px,2vw,28px) auto 0;padding:0 var(--gutter)}
-.facts dl{margin:0;padding:22px 0 30px;border-top:1px solid rgba(120,130,220,.28);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 28px}
+.cta a,.go{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;font-weight:600;font-size:16px;text-decoration:none;transition:background .15s,border-color .15s}
+.go{background:#fff;color:#0a0d1b}
+.go:hover{background:#dfe3f6;color:#0a0d1b}
+.go span{transition:transform .15s}
+.go:hover span{transform:translateX(3px)}
+.cta .more{border:1px solid #3d4468;color:var(--ink)}
+.cta .more:hover{border-color:#fff;color:var(--ink)}
+.progress{margin:14px 0 0;font:400 13px/1.5 var(--mono);color:var(--mute)}
+.progress:empty{display:none}
+/* what a picture is: under every computed picture */
+.what{margin:0;font-size:13.5px;line-height:1.5;color:#979ebf;max-width:74ch;text-wrap:pretty}
+.what a{color:inherit}
+.what a:hover{color:#fff}
+.hero-foot{position:relative;max-width:var(--wide);margin:0 auto;padding:0 var(--gutter) 26px;display:flex;align-items:flex-end;justify-content:space-between;gap:20px}
+.hero-foot button{flex:none;min-height:36px;padding:5px 14px;font-size:13.5px;border-color:#3d4468;color:#c9cee6}
+.hero-foot button[hidden]{display:none}
+.facts{position:relative;max-width:var(--wide);margin:0 auto;padding:0 var(--gutter)}
+.facts dl{margin:0;padding:24px 0 34px;border-top:1px solid #1e2443;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 28px}
 .facts div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px}
 .facts dd{margin:0;font:500 clamp(18px,2.2vw,24px)/1.3 var(--mono);color:var(--ink);white-space:nowrap}
 .facts dt{font-size:14px;line-height:1.4;color:#a9b0d4}
-@media (min-width:900px){.hero-in{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}}
 @media (max-width:700px){.facts dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:820px){
+  .hero-stage{position:relative;inset:auto;height:min(96vw,60svh);overflow:hidden}
+  .hero-media{right:auto;left:0;top:0;width:100%;height:100%;aspect-ratio:auto;transform:none;-webkit-mask:linear-gradient(#000 78%,transparent);mask:linear-gradient(#000 78%,transparent)}
+  .hero-media img,.hero-media video{object-position:90% 50%}
+  .hero-in{min-height:0;padding-block:10px 34px}
+  .hero-text{max-width:560px}
+  .hero-foot{flex-direction:column-reverse;align-items:flex-start}
+}
+@media (max-width:400px){.cta a{width:100%;justify-content:center}}
+
+/* a full-width picture with its words underneath */
+.panel{--night:#060009;border-top:1px solid #1a1430}
+.panel-pic{-webkit-mask:linear-gradient(#000 82%,transparent);mask:linear-gradient(#000 82%,transparent);display:block;width:100%;height:auto;aspect-ratio:16/9;max-height:82svh;object-fit:cover;object-position:62% 60%}
+.panel-in{max-width:var(--wide);margin:0 auto;padding:clamp(26px,3.4vw,44px) var(--gutter) clamp(40px,5vw,64px);display:grid;gap:14px 44px;grid-template-columns:minmax(0,1fr)}
+.big{font-size:clamp(32px,4.4vw,54px);line-height:1.04;letter-spacing:-.032em;margin:0;text-wrap:balance}
+.panel p.say,.shows p.say{margin:0 0 22px;font-size:18px;line-height:1.55;color:var(--mute);max-width:56ch;text-wrap:pretty}
+.panel p.say{color:#b9bfda}
+.panel .what{margin-top:26px}
+@media (min-width:900px){.panel-in{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media (max-width:640px){.panel-pic{-webkit-mask:linear-gradient(#000 82%,transparent);mask:linear-gradient(#000 82%,transparent);aspect-ratio:5/6}}
+
+/* the showcase: one large picture, two beside each other */
+.shows{max-width:var(--wide);margin:0 auto;padding:clamp(52px,7vw,96px) var(--gutter) 0}
+.shows-head{display:grid;gap:14px 44px;grid-template-columns:minmax(0,1fr);margin-bottom:28px;align-items:end}
+@media (min-width:900px){.shows-head{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.shows-head p.say{margin:0}}
+.shows-grid{display:grid;gap:26px 20px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.piece{display:block;color:var(--ink);text-decoration:none}
+.piece:first-child{grid-column:1/-1}
+.piece:hover{color:var(--ink)}
+.piece span.pic{display:block;overflow:hidden;border-radius:18px;background:#02051a;aspect-ratio:16/9}
+.piece:first-child span.pic{aspect-ratio:2/1}
+.piece img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+.piece:hover img{transform:scale(1.025)}
+.piece b{display:block;margin:12px 0 2px;font-size:18px;line-height:1.3;letter-spacing:-.01em}
+.piece small{display:block;font-size:14.5px;line-height:1.45;color:var(--mute)}
+.shows-foot{display:grid;gap:18px 44px;margin-top:28px;align-items:center}
+@media (min-width:900px){.shows-foot{grid-template-columns:auto minmax(0,1fr)}}
+.shows-foot .go{background:var(--ink);color:var(--bg);justify-self:start}
+.shows-foot .go:hover{background:var(--mute);color:var(--bg)}
+.shows-foot .what{color:var(--mute)}
+.shows-foot .what a:hover{color:var(--ink)}
+@media (max-width:560px){.shows-grid{grid-template-columns:minmax(0,1fr)}.piece:first-child span.pic{aspect-ratio:16/9}}
 
 main{padding-top:clamp(40px,6vw,72px);scroll-margin-top:60px}
 .course-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 32px;margin-bottom:28px}
@@ -48,32 +98,27 @@ main{padding-top:clamp(40px,6vw,72px);scroll-margin-top:60px}
 .find input{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:10px 18px}
 .find input:focus{outline:2px solid var(--laser);outline-offset:1px;border-color:transparent}
 .find p{margin:8px 0 0;min-height:1.5em;font:400 13px/1.5 var(--mono);color:var(--mute);max-width:none}
-.chapter{display:grid;grid-template-columns:minmax(0,1fr);gap:18px 44px;padding:30px 0 34px;border-top:1px solid var(--line);scroll-margin-top:70px}
+.chapter{padding:34px 0 40px;border-top:1px solid var(--line);scroll-margin-top:70px}
 .chapter[hidden]{display:none}
+.chapter-head{display:grid;grid-template-columns:minmax(0,1fr);gap:2px 44px;align-items:baseline;margin-bottom:22px}
 .chapter-head .no{margin:0;font:500 13px/1.4 var(--mono);color:var(--mute)}
-.chapter-head h3{margin:4px 0 6px;font-size:23px;letter-spacing:-.015em}
-.chapter-head p{margin:0;font-size:15.5px;line-height:1.5;color:var(--mute);max-width:44ch}
-.mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:26px 20px}
+.chapter-head h3{margin:0;font-size:27px;letter-spacing:-.02em}
+.chapter-head p{margin:0;font-size:16px;line-height:1.5;color:var(--mute);max-width:52ch}
+@media (min-width:900px){.chapter-head{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.chapter-head .no{grid-column:1/-1}}
+.mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:30px 20px}
+@media (min-width:900px){.mods.pairs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .mod{display:block;text-decoration:none;color:var(--ink)}
 .mod[hidden]{display:none}
 .mod:hover{color:var(--ink)}
-.shot{position:relative;aspect-ratio:2/1;overflow:hidden;border-radius:14px;background:radial-gradient(120% 90% at 50% 0%,#171d42 0%,var(--stage) 62%);border:1px solid var(--stage-line);transition:border-color .15s,transform .2s}
-.shot img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
-.mod:hover .shot img{transform:scale(1.05)}
-.mod:hover .shot{border-color:var(--laser);transform:translateY(-3px);box-shadow:0 18px 40px -22px var(--laser)}
-.shot::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;
-  background:radial-gradient(150px circle at var(--mx,50%) var(--my,50%),rgba(255,70,110,.38),rgba(255,46,95,.08) 45%,transparent 70%)}
-.mod:hover .shot::after{opacity:1}
-.shot span{position:absolute;z-index:1;top:8px;padding:2px 8px;border-radius:999px;font:500 12px/1.5 var(--mono);color:#eceef8;background:rgba(10,13,27,.72);backdrop-filter:blur(4px)}
-.shot .no{left:8px}
-.shot .seen{right:8px;color:#b9f0cf}
-.mod b{display:block;margin:12px 0 4px;font-size:17.5px;line-height:1.3;letter-spacing:-.01em}
-.mod p{margin:0;font-size:14.5px;line-height:1.45;color:var(--mute)}
+.shot{position:relative;aspect-ratio:2/1;overflow:hidden;border-radius:16px;background:#02051a}
+.shot img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+.mod:hover .shot img{transform:scale(1.03)}
+.mod .meta{display:flex;gap:14px;margin:12px 0 0;font:500 13px/1.4 var(--mono);color:var(--mute)}
+.mod b{display:block;margin:2px 0 4px;font-size:18.5px;line-height:1.3;letter-spacing:-.012em}
+.mod:hover b{text-decoration:underline;text-decoration-color:var(--laser);text-decoration-thickness:2px;text-underline-offset:4px}
+.mod p{margin:0;font-size:15px;line-height:1.45;color:var(--mute);max-width:52ch}
+.previews{color:var(--mute);margin:0 0 40px}
 .none{padding:30px 0;border-top:1px solid var(--line);color:var(--mute)}
-@media (min-width:900px){
-  .chapter{grid-template-columns:230px minmax(0,1fr)}
-  .chapter-head{position:sticky;top:84px;align-self:start}
-}
 .sources{display:grid;grid-template-columns:minmax(0,1fr);gap:18px 44px;margin-top:10px;padding:34px 0 10px;border-top:1px solid var(--line);scroll-margin-top:70px}
 .sources h2{margin:0 0 8px;font-size:23px;letter-spacing:-.015em}
 .sources p{margin:0;font-size:15.5px;line-height:1.5;color:var(--mute)}
@@ -106,12 +151,17 @@ main{padding-top:clamp(40px,6vw,72px);scroll-margin-top:60px}
 <body>
 <header class="site"><a class="home" href="index.html">Direct <span>Laser</span> Writing</a><a href="board.html">Task board</a></header>
 
-<section class="hero">
-  <canvas id="hero" role="img" aria-label="Animation: a cut-out of a sample, about ten micrometres across. A glass cover slip carries a film of liquid photoresist. Laser light arrives from below in a very wide cone and comes to a focus inside the resist. The focus writes a woodpile lattice rod by rod, layer by layer. Then the unexposed resist dissolves and the solid lattice stands on the glass."></canvas>
+<section class="hero" aria-labelledby="title">
+  <figure class="hero-stage">
+    <div class="hero-media" id="film">
+      <img src="assets/renders/hero-1600.webp" srcset="assets/renders/hero-640.webp 640w, assets/renders/hero-1600.webp 1600w, assets/renders/hero-2400.webp 2400w" sizes="(max-width:820px) 180vw, 88vw" width="2400" height="1350" fetchpriority="high"
+        alt="Computed picture: four polished silver ribbons wind upward side by side on black glass, two turns each, every one starting a quarter turn after its neighbour. As a film they turn slowly.">
+    </div>
+  </figure>
   <div class="hero-in">
     <div class="hero-text">
       <p class="eyebrow">An animated course · 18 modules</p>
-      <h1>How a laser writes structures <span class="mark">hundreds of times finer</span> than a hair</h1>
+      <h1 id="title">How a laser writes structures <span class="mark">hundreds of times finer</span> than a hair</h1>
       <p class="lead">Direct laser writing hardens a liquid resist only in the focus of a femtosecond laser, one tiny volume at a time. Eighteen short modules take you from the first two photons to the finished structure, each with an animation you can play with.</p>
       <p class="cta">
         <a class="go" href="modules/01-what-is-dlw/index.html">Start with module 1 <span aria-hidden="true">→</span></a>
@@ -119,9 +169,10 @@ main{padding-top:clamp(40px,6vw,72px);scroll-margin-top:60px}
       </p>
       <p class="progress" id="progress"></p>
     </div>
-    <div class="hero-stage" title="Drag to turn the sample">
-      <button type="button" data-play>Pause</button>
-    </div>
+  </div>
+  <div class="hero-foot">
+    <p class="what"><a href="showcase/index.html#model=silver-helices">Four silver helices</a>, each 3 µm across, after Waller et al. (2021). Computed, not a photograph: the shape comes from this site's dose model, the light is path-traced in Blender, and the smooth surface is idealised.</p>
+    <button type="button" id="film-button" hidden>Pause the film</button>
   </div>
   <div class="facts">
     <dl>
@@ -130,6 +181,38 @@ main{padding-top:clamp(40px,6vw,72px);scroll-margin-top:60px}
       <div><dt>numerical aperture: light from ±67°</dt><dd>NA 1.4</dd></div>
       <div><dt>one voxel, across and along the beam</dt><dd>≈ 0.2 × 0.6 µm</dd></div>
     </dl>
+  </div>
+</section>
+
+<section class="panel" aria-labelledby="lab-h">
+  <img class="panel-pic" src="assets/renders/writing-1600.webp" width="1600" height="900" loading="lazy" decoding="async"
+    alt="Computed picture: a woodpile of amber rods, half finished, inside dark liquid resist. A wide red cone of light narrows to a bright point at the end of the rod being written.">
+  <div class="panel-in">
+    <h2 class="big" id="lab-h">Write one yourself</h2>
+    <div>
+      <p class="say">In the print lab you type a print job, watch the focus write it to scale, and see what is left on the glass after development. Ten short lessons lead from the first line to stitching.</p>
+      <a class="go" href="lab/index.html">Open the print lab <span aria-hidden="true">→</span></a>
+      <p class="what">Computed picture, not a photograph. The rods, the place of the focus and the cone of ±67° come from the simulator. That the infrared beam can be seen, the strong amber colour and the clear edges in the liquid are added so that you can follow what happens.</p>
+    </div>
+  </div>
+</section>
+
+<section class="shows" aria-labelledby="shows-h">
+  <div class="shows-head">
+    <h2 class="big" id="shows-h">What people have built with it</h2>
+    <p class="say">Sixteen structures from the groups in Kaiserslautern and Karlsruhe, redrawn from the dimensions their papers state. Open one to turn it in 3D and see how it is written.</p>
+  </div>
+  <div class="shows-grid">
+    <a class="piece" href="showcase/index.html#model=microdisc"><span class="pic"><img src="assets/renders/microdisc-1600.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Computed picture: a thin amber disc rests like a table top on a round stem half as wide; ribs left by the writing lines run around its rim."></span>
+      <b>Microdisc resonator on a stem</b><small>after Schell et al., Scientific Reports (2013)</small></a>
+    <a class="piece" href="showcase/index.html#model=chiral-woodpile"><span class="pic"><img src="assets/renders/chiral-woodpile-1600.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Computed picture: eight layers of clear amber rods stacked on dark glass, each layer turned by 45 degrees against the one below, so that the stack winds upward like a screw."></span>
+      <b>Chiral woodpile</b><small>after Vaidya et al., Physical Review Letters (2020)</small></a>
+    <a class="piece" href="showcase/index.html#model=nickel-dot"><span class="pic"><img src="assets/renders/nickel-dot-1600.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Computed picture: a flat round disc of warm grey nickel on black glass; the parallel lines it was written with show on its top and make its edge toothed."></span>
+      <b>Nickel microdot</b><small>after Kühl et al., ACS Applied Materials &amp; Interfaces (2026)</small></a>
+  </div>
+  <div class="shows-foot">
+    <a class="go" href="showcase/index.html">See all sixteen <span aria-hidden="true">→</span></a>
+    <p class="what">Computed pictures, not photographs: the shape is the dose model's, the light is path-traced in Blender. Surfaces are smoother than real ones, and the amber is much stronger than the almost clear polymer.</p>
   </div>
 </section>
 
@@ -145,6 +228,7 @@ main{padding-top:clamp(40px,6vw,72px);scroll-margin-top:60px}
     </div>
   </div>
   <div id="chapters"></div>
+  <p class="what previews">The preview pictures are computed, none is a photograph. The amber and silver ones are shapes from the dose model, path-traced in Blender, with surfaces smoother and the amber stronger than in reality; the others show the 3D scenes of the modules.</p>
   <noscript><p class="none">This course is made of animations and needs JavaScript. The modules are in the folder <a href="modules/">modules/</a>.</p></noscript>
 
   <section class="lib" id="library">
@@ -171,7 +255,7 @@ main{padding-top:clamp(40px,6vw,72px);scroll-margin-top:60px}
       <li>S. Maruo, O. Nakamura, S. Kawata, <b>Three-dimensional microfabrication with two-photon-absorbed photopolymerization</b>, Opt. Lett. 22, 132 (1997). <a href="https://doi.org/10.1364/OL.22.000132">doi:10.1364/OL.22.000132</a><span>the first 3D structures</span></li>
       <li>S. Kawata, H.-B. Sun, T. Tanaka, K. Takada, <b>Finer features for functional microdevices</b>, Nature 412, 697 (2001). <a href="https://doi.org/10.1038/35089130">doi:10.1038/35089130</a><span>features below the diffraction limit</span></li>
       <li>J. Serbin et al., <b>Femtosecond laser-induced two-photon polymerization of inorganic–organic hybrid materials for applications in photonics</b>, Opt. Lett. 28, 301 (2003). <a href="https://doi.org/10.1364/OL.28.000301">doi:10.1364/OL.28.000301</a><span>how the voxel grows with dose (module 3)</span></li>
-      <li>M. Deubel et al., <b>Direct laser writing of three-dimensional photonic-crystal templates for telecommunications</b>, Nat. Mater. 3, 444 (2004). <a href="https://doi.org/10.1038/nmat1155">doi:10.1038/nmat1155</a><span>woodpiles, rod spacings (module 15, the picture above)</span></li>
+      <li>M. Deubel et al., <b>Direct laser writing of three-dimensional photonic-crystal templates for telecommunications</b>, Nat. Mater. 3, 444 (2004). <a href="https://doi.org/10.1038/nmat1155">doi:10.1038/nmat1155</a><span>woodpiles, rod spacings (module 15)</span></li>
       <li>N. Tétreault et al., <b>New route to three-dimensional photonic bandgap materials: silicon double inversion of polymer templates</b>, Adv. Mater. 18, 457 (2006). <a href="https://doi.org/10.1002/adma.200501674">doi:10.1002/adma.200501674</a><span>why a polymer woodpile has no complete band gap (module 15)</span></li>
       <li>T. Bückmann et al., <b>Tailored 3D mechanical metamaterials made by dip-in direct-laser-writing optical lithography</b>, Adv. Mater. 24, 2710 (2012). <a href="https://doi.org/10.1002/adma.201200584">doi:10.1002/adma.201200584</a><span>dip-in writing, auxetic lattices (modules 10, 15)</span></li>
       <li>J. Fischer, M. Wegener, <b>Three-dimensional optical laser lithography beyond the diffraction limit</b>, Laser Photonics Rev. 7, 22 (2013). <a href="https://doi.org/10.1002/lpor.201100046">doi:10.1002/lpor.201100046</a><span>feature size, resolution, dose (modules 4, 11, 14)</span></li>
@@ -184,6 +268,7 @@ main{padding-top:clamp(40px,6vw,72px);scroll-margin-top:60px}
       <li>T. Frenzel et al., <b>Large characteristic lengths in 3D chiral elastic metamaterials</b>, Commun. Mater. 2, 4 (2021). <a href="https://doi.org/10.1038/s43246-020-00107-w">doi:10.1038/s43246-020-00107-w</a><span>shrinkage of IP-Dip (module 13, the print lab)</span></li>
       <li>L.-Y. Hsu et al., <b>A facile approach for 4D microprinting of multi-photoresponsive actuators</b>, Adv. Mater. Technol. 8, 2200801 (2022). <a href="https://doi.org/10.1002/admt.202200801">doi:10.1002/admt.202200801</a><span>shrinkage of a liquid-crystal ink (module 13)</span></li>
       <li>J. Schulz et al., <b>3D micro-printing: an enabling technique for arbitrary potential landscapes for photonic quantum-gases</b>, arXiv:2510.21444 (2025). <a href="https://doi.org/10.48550/arXiv.2510.21444">arXiv:2510.21444</a><span>threshold of IP-Dip, working distance of a 63×/1.4 oil objective (modules 4, 10, the print lab)</span></li>
+      <li>P. B. Johnson, R. W. Christy, <b>Optical constants of the noble metals</b>, Phys. Rev. B 6, 4370 (1972), <a href="https://doi.org/10.1103/PhysRevB.6.4370">doi:10.1103/PhysRevB.6.4370</a>, and <b>Optical constants of transition metals</b>, Phys. Rev. B 9, 5056 (1974). <a href="https://doi.org/10.1103/PhysRevB.9.5056">doi:10.1103/PhysRevB.9.5056</a><span>how silver and nickel reflect in the computed pictures; read from refractiveindex.info</span></li>
     </ol>
   </section>
 

@@ -1,0 +1,106 @@
+# Rendered pictures (tools/blender)
+
+These scripts make the still pictures and the film in `assets/renders/`. The website never runs them:
+it only shows the finished files.
+
+**What the pictures are.** Computed pictures, not photographs. The shape comes from the site's own print
+simulator (`assets/lab/sim.js`), run on the GWL script of the showcase entry. The light is path-traced in
+Blender (Cycles). No shape is taken from a figure of a paper. Say this next to a picture, in words such as:
+
+> Computed picture. The shape is the site's dose model; the light is path-traced in Blender. Not a
+> photograph: the smooth surface is idealised.
+
+## Files
+
+| File | What it does |
+|---|---|
+| `field.js` | runs the simulator for one entry and writes the net dose on a grid (`cache/<id>.f32`, `.json`) |
+| `modules.js` | reads the print job a course module opens with, for `field.js --job` (the previews on the home page) |
+| `presets.py` | material, grid, camera and light of every picture |
+| `scene.py` | builds the surface and the scene, and renders a still or a turntable |
+| `writing.py` | the picture "being written": half a woodpile in liquid resist, with the light cone |
+| `publish.py` | makes the WebP files (1600 or 2400 px, and 640 px) and `assets/renders/index.js`, with the alt texts |
+
+## How to run it
+
+Node, and a Python with Blender as a module (used here: bpy 5.3 with numpy, scipy, scikit-image, Pillow).
+From the root of the repository; keep `cache/` and the PNG files out of git:
+
+```bash
+node tools/blender/field.js microdisc --cell 0.075          # the grid spacing in µm stands in presets.py
+python tools/blender/scene.py microdisc /tmp/out/microdisc.png --size 1600x900 --spp 56
+node tools/blender/field.js chiral-woodpile --name writing --until 0.54467 --cell 0.05 --zmargin 3
+python tools/blender/writing.py /tmp/out/writing.png --size 1600x900 --spp 80
+python tools/blender/scene.py hero /tmp/out/film --size 1280x720 --spp 32 --frames 168   # resumes
+ffmpeg -framerate 24 -i /tmp/out/film/%04d.png -c:v libx264 -preset veryslow -crf 19 -pix_fmt yuv420p \
+  -color_primaries bt709 -color_trc bt709 -colorspace bt709 -vf scale=out_color_matrix=bt709 \
+  -movflags +faststart -an assets/renders/hero.mp4
+python tools/blender/publish.py /tmp/out
+```
+
+`omega-antenna` needs `--zmargin 4` (the voxel of the 25x objective is several µm high), and
+`helical-waveguides` and `silver-helices` were made with `--margin 0.5`. `--set key=value` overrides a preset for one try.
+A 1600 x 900 still takes 1 to 15 minutes on four processor cores. Use one Blender at a time.
+
+The previews of the course (`assets/thumbs`) for the modules that open with a print job:
+
+```bash
+node tools/blender/modules.js 03-voxel              # -> cache/03-voxel.job.json
+node tools/blender/field.js 03-voxel --job tools/blender/cache/03-voxel.job.json --cell 0.008 --margin 0.5
+python tools/blender/scene.py 03-voxel /tmp/previews/03-voxel.png --size 960x480 --spp 56
+node tools/thumbs.js --renders /tmp/previews        # makes the JPEG files, and the pictures of the 3D stages
+```
+
+The film turns the four helices by 90 degrees. Each helix starts a quarter turn after its neighbour, so
+the group then looks exactly as it did at the start, and the loop has no seam.
+
+## The physics
+
+**Shape.** The surface is where the net dose equals the dose that hardens the resist. Parts that are not
+joined to the substrate are washed away, as in the simulator. The ribs on the microdisc, the bands on the
+cube and the toothed edge of the nickel dot are the written lines of the simulator, not decoration.
+
+**Refraction.** Polymer and glass have the refractive index 1.52 (IP-Dip; source in `assets/lab/MODEL.md`).
+Reflection and refraction at every surface, and total reflection inside, follow from it (Snell, Fresnel).
+
+**Metals.** Silver and nickel use their measured complex index at 650, 550 and 450 nm, from which the
+reflectance at every angle follows. Values read from refractiveindex.info:
+
+| | n (650 / 550 / 450 nm) | k (650 / 550 / 450 nm) | measured by |
+|---|---|---|---|
+| Silver | 0.052 / 0.060 / 0.040 | 4.409 / 3.597 / 2.648 | Johnson and Christy, Phys. Rev. B 6, 4370 (1972) |
+| Nickel | 1.990 / 1.921 / 1.729 | 4.209 / 3.616 / 2.944 | Johnson and Christy, Phys. Rev. B 9, 5056 (1974) |
+
+**Substrate.** The structure stands in optical contact with the substrate: there is no film of air below it.
+For most pictures it is glass above darkness. For the two structures of the photon gas (`box-potential`,
+`double-well`) it is a mirror, because the paper prints them on the mirror of a micro-cavity.
+
+**Light cone** (`writing.py`). Half angle asin(NA / n) = asin(1.4 / 1.52) = 67 degrees, drawn at its real
+angle. It opens upward because the objective of this print dips into the resist from above; behind the
+focus the light spreads again at the same angle. The bright core has the shape of the voxel, 0.2 by 0.6 µm.
+The place of the focus and the finished part are the simulator's at that moment of the job.
+
+## What is idealised or only an illustration
+
+* **The surface is smoother than a real one.** The dose is filtered with a Gaussian of 12 to 130 nm
+  (`smooth_nm`; 40 nm for the helices, 130 nm for the large antenna ring) and the mesh with a Taubin filter
+  (`rounds`). The threshold is then moved so that the hardened volume does not change. This takes away the
+  grid of the calculation, and with it line roughness finer than the filter. Real silver and nickel from a
+  resist are grainy, often porous, and reflect less.
+* **The amber colour is much stronger than in reality.** A few µm of this polymer are almost clear.
+  The absorption (`tint`, per µm) is chosen for each picture so that small and large structures both show the
+  colour the site uses for resist. Do not compare thickness or material by the colour.
+* **Ray optics.** Light is traced as rays. Structures near the size of a wavelength also diffract light: a real
+  woodpile or grating shows colours that these pictures do not have.
+* **Metals and the simulator.** The simulator knows only polymer resists. For the silver and nickel entries it
+  gives the path and the shape; the metal is put on that shape (see the note on each showcase card).
+* **The lamps** are studio lamps chosen for the picture. The lamp below the slide is seen through the structure
+  only, not on the bare glass.
+* **Shrinkage, sagging and dirt** are left out.
+* **The beam in `writing`.** The near-infrared beam (780 nm) is close to invisible to the eye. That it can be seen, its red colour, how
+  bright it is and how its brightness falls (a little flatter than the true 1/r²) are an illustration. The bright core is drawn as
+  a solid glowing body. In liquid resist the finished polymer is almost invisible, because the two indices
+  differ by very little; here it is drawn with an index step of 1.3 so that it can be seen.
+* **The helical waveguides** come out as bundles of seven thin lines: at the power of that script the lines of the
+  simulator do not merge. In the paper each waveguide is one filled channel
+  (it prints the inverse block and fills it).

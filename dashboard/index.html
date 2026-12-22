@@ -14,7 +14,8 @@
 <main class="library dash">
   <h1>Data</h1>
   <p class="lead">How direct laser writing is really done: which machine, objective, resist, speed and power a paper used, how large its structures are, and which formulas describe the process. Every value stands beside the sentence of the paper it was taken from.</p>
-
+  <details class="lib-trust" id="about">
+    <summary>Read out of the papers by AI and checked against their text by a script and a second AI; no person has checked it yet. <span>What is in it, and how far to trust it</span></summary>
   <!-- The numbers in this block are written again from the data by assets/dashboard.js, so they stay true when data/facts.js changes. -->
   <div class="lib-about">
     <div>
@@ -30,6 +31,7 @@
       <p>It is not complete: only 52 of 139 key papers could be read in full, because most publishers refuse automated downloads; several method papers of the von Freymann group are among the missing. Text extraction damaged some symbols: a micro sign can read “m” or “u”, an exponent can lose its caret. Where a value looks wrong, open its quote, then the paper. Found a mistake? Please <a href="https://github.com/AlaaPh/Weihnachten/issues">open an issue in the repository</a>.</p>
     </div>
   </div>
+  </details>
 
   <noscript><p class="lib-note">This page is built by a script, so it needs JavaScript. The same data is in the file <code>data/facts.json</code> of the repository.</p></noscript>
   <p class="lib-note" id="dash-missing" hidden>The data file <code>data/facts.js</code> did not load, so there is nothing to show. Open the page from a complete copy of the site.</p>
