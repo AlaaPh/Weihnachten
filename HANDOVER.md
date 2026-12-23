@@ -9,6 +9,16 @@ that was on the branch `fancy-look` is in `main`; start new work from `main`, no
 older branches. Before going live all suites in `tools/qa/` and `tools/lab/` and
 `tools/check.py` passed.
 
+* **Also live since 2026-12-23: waveguides and infiltration** (Alaa: "Put now, when we have the files
+  we add new build"). Modules `19-waveguides` and `20-infiltration`; the generator of the hollow
+  block is `assets/lab/channels.js` (read `CHANNELS.md`); the eight lessons are in
+  `assets/lab/waveguide-lessons.js` (read `LESSONS.md`).
+* **Next build, when Alaa sends the files:** the bachelor thesis (selective infiltration from the
+  bottom with a fine needle) and the group's GWL files. Run the GWL files in the simulator, adapt the
+  lessons to the group's style, fill the marked place `id="selective"` in module 20. **Keep the files
+  themselves out of this public repository until Alaa says which parts may be shown.** Invent nothing
+  about the needle step. Open questions: does "from the bottom" mean the end at the glass (assumed);
+  is the wording "bachelor thesis of A. Bayazeed" fine; should lesson 8 keep closing channel 3.
 * Pictures and film: `assets/renders/` (list in `index.js`), made with `tools/blender/` (read its
   `README.md`: commands, physics, what is idealised). Course previews: `tools/thumbs.js`.
 * Known limits: the turnable 3D polymer still looks partly like solid caramel; silver and nickel
