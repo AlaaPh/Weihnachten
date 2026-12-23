@@ -4,6 +4,21 @@ This file is for the agent (or person) who takes over. It says what the owner as
 exists, what is running, what comes next and how to do it. **Keep it true:** when you finish
 something, tick it off in [the work queue](#5-the-work-queue) and change the "state" line below.
 
+**State: 2026-12-23. Live on `main`: the Blender look** (Alaa said yes on 2026-12-23). Everything
+that was on the branch `fancy-look` is in `main`; start new work from `main`, not from `next` or
+older branches. Before going live all suites in `tools/qa/` and `tools/lab/` and
+`tools/check.py` passed.
+
+* Pictures and film: `assets/renders/` (list in `index.js`), made with `tools/blender/` (read its
+  `README.md`: commands, physics, what is idealised). Course previews: `tools/thumbs.js`.
+* Known limits: the turnable 3D polymer still looks partly like solid caramel; silver and nickel
+  models open as amber polymer in 3D (a note there says why); tested in Chromium only, not in
+  Safari or Firefox or on a real phone.
+* Open for Alaa: does "darkness" describe the resist memory well; full-text PDFs of the group's
+  papers; an expert's proofreading.
+
+*Older state, kept for the history. Where it differs from the lines above, those win:*
+
 State: 2026-12-18, 22:00. **On the work branch, built, reviewed and repaired, not live: the resist memory "fade" (Alaa chose option a): the resist keeps its net dose between exposures and loses it with a memory time of 300 ms, a teaching value inside Waller and von Freymann's measured "several hundreds of milliseconds" (run `resist-memory-time`, section 8 last point). Every suite passes on it. Going live with it needs Alaa's word.** **Live since 2026-12-18 (asked for by Alaa): `main` at `a15c601`, a squash of the tested work-branch version `7132d43` (simulator 1.2, memory "recover"); `main` is merged back into the work branch (12537bc), so the next squash carries only what is new.** Earlier state: Outside review by Astra 6 verified and the fixes that needed no decision done; the owner's six decisions are built, reviewed and repaired (sim 1.2), every suite passes; one question is open with the owner: how long the resist remembers (section 8, last point). Work branch of the current session: **`alaa/relaxed-knuth-6x2d3f`** (it holds all of `next` and more; the session may not push to `next`; where this file says `next`, read that branch). On it, built, reviewed by a second agent and fixed: the print physics revision, the print lab page, the data page, the 3D stage and the chart helper, the animations of modules 1 to 15 (3D print jobs or 3D scenes) and the showcase page (16 models from 15 papers). All five parts are switched on in the navigation; the preview pictures are renewed. Every suite passes (see the queue). Not live yet: going live needs the owner's word. Next: the open points of section 8, the deep reading, a last look by a person. Live: **The library is live** (`main` at `3f321c7`, a squash of `next` without
 `assets/lab/`, `tools/lab/` and `data/facts.*`, which are unfinished or unreviewed). Everything else
 new is on the branch `next` (this file too). `next` has `main` merged in, so the next squash merge
