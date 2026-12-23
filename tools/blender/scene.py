@@ -38,8 +38,9 @@ def taubin(v, f, rounds, a=.5, b=-.53):
     return v
 
 
-def surface(cache, name, smooth_nm, rounds):
-    """The surface dose = threshold as vertices, faces and normals, centred, standing on z = 0."""
+def surface(cache, name, smooth_nm, rounds, cut=None):
+    """The surface dose = threshold as vertices, faces and normals, centred, standing on z = 0.
+    cut: x in µm; what lies beyond it is taken away, so that one sees into the structure."""
     from scipy.ndimage import gaussian_filter
     from skimage.measure import marching_cubes
     info = json.loads((cache / f"{name}.json").read_text())
@@ -53,6 +54,8 @@ def surface(cache, name, smooth_nm, rounds):
     dose = gaussian_filter(dose, smooth_nm / 1000 / cell, mode="nearest")
     # a filter makes thin lines thinner; the contour is moved so that the hardened volume stays the same
     dose -= np.partition(dose.ravel(), dose.size - hard)[dose.size - hard]
+    if cut is not None:
+        dose = np.minimum(dose, ((cut - lo[0] - np.arange(nx) * cell[0]) / cell[0])[:, None, None].astype(np.float32))
     dose = np.pad(dose, 1, constant_values=-3)
     v, f, _, _ = marching_cubes(dose, 0.0, spacing=tuple(cell))
     v = v - cell + lo

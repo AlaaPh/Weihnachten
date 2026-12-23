@@ -17,6 +17,8 @@ ALT = {
     "silver-helices": "four polished silver ribbons wind upward side by side on black glass, two turns each, every one starting a quarter turn after its neighbour; the glass mirrors them.",
     "waveguide-couplers": "a slim amber bar lies on dark glass and curls upward at both ends in a quarter circle; light runs along its edges.",
     "helical-waveguides": "twenty-four tall posts on dark glass, each a bundle of seven fine amber lines, all leaning and bending slightly the same way; light from below makes them glow.",
+    "waveguide-block": "a clear amber block with twelve round open channels, arranged in hexagons, stands on a low grid of crossed bars on dark glass.",
+    "waveguide-infiltration": "a clear amber block on a grid of bars, cut open through a column of channels. Some channels hold a blue core over their full height, one is filled only half way, one is empty.",
     "box-potential": "a thin, perfectly flat square plate of amber polymer lies on a softly lit mirror.",
     "double-well": "two round amber pillars stand close together on a mirror; fine concentric rings from the writing path cover their tops.",
     "step-block": "a clear amber block on dark glass; one half of its top is a little higher than the other, with a sharp step between them.",

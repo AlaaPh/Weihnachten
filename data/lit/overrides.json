@@ -1,5 +1,26 @@
 {
  "W2009232227": {"summary": "A silica coating grown by atomic-layer deposition tunes the wavelength at which a hollow line-defect waveguide inside a silicon woodpile guides light. Measurement and calculation agree."},
  "W2150750402": {"summary": "Polymer templates of photonic crystals were written by DLW with their lowest stop band in the telecom range, reported as the first of their kind. The measured spectra agree with simulations."},
- "W3194683778": {"summary": "A 3D micro-printed photonic crystal shows a Weyl point of charge 2 separating into a pair with charge 1 each. The evidence is the angle-resolved near-infrared spectrum, taken with a Fourier-transform spectrometer."}
+ "W3194683778": {"summary": "A 3D micro-printed photonic crystal shows a Weyl point of charge 2 separating into a pair with charge 1 each. The evidence is the angle-resolved near-infrared spectrum, taken with a Fourier-transform spectrometer."},
+ "W4408599894": {"modules": [14, 19]},
+ "W4205128508": {"modules": [14, 19]},
+ "W3191709565": {"modules": [14, 19]},
+ "W3187697593": {"modules": [14, 19, 20]},
+ "W2968882160": {"modules": [14, 19]},
+ "W3003249589": {"modules": [14, 19]},
+ "W2981807836": {"modules": [14, 19, 20]},
+ "W2909846571": {"modules": [14, 19]},
+ "W3200054176": {"modules": [14, 19, 20]},
+ "W2806169778": {"modules": [14, 19]},
+ "W2756762276": {"modules": [14, 19]},
+ "W2609416912": {"modules": [14, 19, 20]},
+ "W2548789840": {"modules": [14, 19]},
+ "W2495124490": {"modules": [14, 19]},
+ "W2000555842": {"modules": [14, 19]},
+ "W2022855675": {"modules": [9, 14, 19]},
+ "W1972519959": {"modules": [5, 14, 19]},
+ "W2006825575": {"modules": [14, 19]},
+ "W2020035344": {"modules": [14, 19]},
+ "W2072442107": {"modules": [14, 19]},
+ "W2037837640": {"modules": [14, 19]}
 }

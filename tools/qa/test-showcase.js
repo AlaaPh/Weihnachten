@@ -111,7 +111,7 @@ for (const e of E) {
   // the whole job developed on a fine grid, where the grid can resolve its lines (the player
   // simulates large jobs only in a framed box, which is no verdict on the whole model)
   const f = Sim.field(job, { box: job.fieldBox, maxCells: 2500000, maxSide: 600 });
-  if (f.resolved !== false && job.segments.length <= 2000) {
+  if (f.resolved !== false && job.segments.length <= 10000) {
     f.addUntil(Infinity);
     const dev = Sim.develop(f);
     ok(dev.stats.keptVolume > 0 && dev.stats.washedParts === 0, e.id + ': the whole model, developed on a fine grid, stands and nothing is washed away', [dev.stats.keptVolume, dev.stats.washedParts, f.cell]);
@@ -145,6 +145,14 @@ for (const e of E) {
     const mids = at.slice(1).map(p => f.sample((p[0] + cx) / 2, (p[1] + cy) / 2, z)).concat(at.slice(1).map((p, i) => { const q = at[1 + (i + 1) % 6]; return f.sample((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, z); }));
     ok(f.sample(cx, cy, z) >= 1 && Math.max(...mids) < 1 && /seven thin strands/.test(ch('helical-waveguides')) && /net dose of each ends before it reaches its neighbours/.test(ch('helical-waveguides')),
       'helical-waveguides: in the field the seven lines of a waveguide stay separate strands, as the card says', mids.map(v => +v.toFixed(3))); }
+  { // waveguide-block: in the field the channels are open, the walls solid and the radius is the stated one; with 40 % power bubbles stay in the walls, as the card says
+    const C = require(ROOT + 'assets/lab/channels.js'), wb = E.find(e => e.id === 'waveguide-block'), d = C.design({ set: 'weak', cols: 4, rows: 3, height: 5 });
+    const look = (design) => { const s = C.simulate(design); s.field.addUntil(Infinity); return C.check(design, s.field); };
+    const good = look(d), weak = look(C.design({ set: 'weak', cols: 4, rows: 3, height: 5, power: 40 }));
+    ok(wb.script === d.script() && good.ok && good.channels.length === 12 && Math.abs(good.radius.mean - 0.37) < 0.01, 'waveguide-block: twelve open channels of the stated radius in one solid block', good.radius);
+    ok(weak.voids > 0 && /with 40 % the simulator leaves bubbles/.test(ch('waveguide-block')), 'waveguide-block: with 40 % power bubbles stay in the walls, as the card says', weak.voids);
+    const lean = Math.hypot(...[0, 1].map(i => d.channels[0].at(d.block[1][2])[i] - d.channels[0].at(d.block[0][2])[i]));
+    ok(lean < 0.2 && lean > 0.1 && /lean by less than 0\.2 µm/.test(ch('waveguide-block')), 'waveguide-block: the channels lean as little as the card says', lean); }
   { // chiral-woodpile: with one pass per rod the layers, 1 µm apart, would not touch (the card says it was tried)
     const cw = E.find(e => e.id === 'chiral-woodpile'), one = cw.script.replace('for $s = 0 to 1', 'for $s = 0 to 0');
     const r1 = GWL.run(one, { machine: { referencePowerMw: 50 } }), j1 = Sim.plan(r1.events, { objective: cw.sim.objective, resist: cw.sim.resist });

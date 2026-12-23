@@ -36,7 +36,7 @@ function ok(cond, name, extra) {
   console.log('FAIL  ' + name + (extra !== undefined ? '   -> ' + (typeof extra === 'string' ? extra : JSON.stringify(extra)) : ''));
 }
 function eq(a, b, name) { ok(a === b, name, 'got ' + JSON.stringify(a) + ', expected ' + JSON.stringify(b)); }
-ok(COURSE.size === 18 && COURSE.get(16) === 7 && COURSE.get(7) === 8 && COURSE.get(15) === 16 && COURSE.get(6) === 6 && COURSE.get(17) === 17, 'the course order of assets/common.js: Safety is module 7', Array.from(COURSE));
+ok(COURSE.size === 20 && COURSE.get(16) === 7 && COURSE.get(7) === 8 && COURSE.get(15) === 18 && COURSE.get(6) === 6 && COURSE.get(17) === 19 && COURSE.get(19) === 16 && COURSE.get(20) === 17, 'the course order of assets/common.js: Safety is module 7, waveguides 16, infiltration 17', Array.from(COURSE));
 
 // ---- the expected counts, from the data
 const journal = p => p.type === 'article' || p.type === 'review';
@@ -606,7 +606,7 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
   // ---------------------------------------------------------------- 7. the frame on other pages
   {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-    for (const [file, wantNav, wantFooter] of [['index.html', NAV('page'), null], ['modules/03-voxel/index.html', NAV('true'), /^Module 3 of 18/], ['modules/17-glossary/index.html', NAV('true'), /^Module 17 of 18/]]) {
+    for (const [file, wantNav, wantFooter] of [['index.html', NAV('page'), null], ['modules/03-voxel/index.html', NAV('true'), /^Module 3 of 20/], ['modules/17-glossary/index.html', NAV('true'), /^Module 19 of 20/]]) {
       const page = await ctx.newPage();
       const errs = [];
       page.on('pageerror', e => errs.push(String(e)));

@@ -19,6 +19,7 @@ Blender (Cycles). No shape is taken from a figure of a paper. Say this next to a
 | `presets.py` | material, grid, camera and light of every picture |
 | `scene.py` | builds the surface and the scene, and renders a still or a turntable |
 | `writing.py` | the picture "being written": half a woodpile in liquid resist, with the light cone |
+| `infiltration.py` | the hollow waveguide block cut open, with some channels filled (module 20): the block is the simulator's, the cut and the blue cores are drawn |
 | `publish.py` | makes the WebP files (1600 or 2400 px, and 640 px) and `assets/renders/index.js`, with the alt texts |
 
 ## How to run it
@@ -48,6 +49,8 @@ The previews of the course (`assets/thumbs`) for the modules that open with a pr
 node tools/blender/modules.js 03-voxel              # -> cache/03-voxel.job.json
 node tools/blender/field.js 03-voxel --job tools/blender/cache/03-voxel.job.json --cell 0.008 --margin 0.5
 python tools/blender/scene.py 03-voxel /tmp/previews/03-voxel.png --size 960x480 --spp 56
+python tools/blender/infiltration.py /tmp/previews/20-infiltration.png --size 960x480 --set "fill=(.8,.84)"
+python tools/blender/infiltration.py /tmp/previews/19-waveguides.png --size 960x480 --full --set az=33 --set el=44 --set "fill=(.8,.84)"
 node tools/thumbs.js --renders /tmp/previews        # makes the JPEG files, and the pictures of the 3D stages
 ```
 

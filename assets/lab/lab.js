@@ -1,14 +1,15 @@
 /* The print lab page (lab/index.html): the editor, the run, the panels, the lessons, the links.
  *
  * Needs, in this order: common.js, plot.js, stage3d.js, lab/gwl.js, lab/sim.js, lab/player.js,
- * lab/lessons.js. Everything works from file://; nothing is fetched.
+ * lab/waveguide-lessons.js, lab/lessons.js. Everything works from file://; nothing is fetched.
  *
  * One run of the job:
  *   LabLessons.begin(script)        GWL.run and PrintSim.plan: problems, variables, log at once
  *   player.load({ result, job })    the 3D picture of exactly that run
  *   field.addUntil(...) in slices   the dose field, without blocking the page
  *   LabLessons.finish(study)        development and what became of every line:
- *                                   the report, the numbers, the dose chart, the lesson's check
+ *                                   the report, the numbers, the dose chart, the lesson's check,
+ *                                   and the two sections (waveguide lessons and free play)
  *
  * For tests and for the curious: window.PrintLabPage
  *   .ready (a promise)  .run({ play }) -> promise of the study  .setScript(text)  .getScript()
@@ -65,6 +66,7 @@
   };
   if (state.lesson !== "free" && !L.lessons.some(function (l) { return l.id === state.lesson; })) state.lesson = L.lessons[0].id;
   function save() { store.write({ v: 1, lesson: state.lesson, scripts: state.scripts, done: state.done }); }
+  const trackOf = function (l) { return L.tracks.filter(function (t) { return t.id === l.track; })[0]; };
   const lessonNow = function () { return L.lessons.filter(function (l) { return l.id === state.lesson; })[0] || null; };
 
   /* -------------------------------------------------------------------------- editor --- */
@@ -335,7 +337,7 @@
 
   function makePlayer(job, play) {
     playerMade = PL.player($("stage"), {
-      job: job, objective: state.objective, resist: state.resist,
+      job: job, objective: state.objective, resist: state.resist, view: takeLook(),
       height: Math.round(Math.min(700, Math.max(440, window.innerHeight - 330))),   // as large as leaves its controls on the first screen
       controls: ["play", "time", "views", "speed"], autoplay: !!play, phase: "write",
     }).then(function (p) {
@@ -345,13 +347,16 @@
     });
     return playerMade;
   }
+  // where a lesson wants to be looked at from: used once, when it opens; after that the visitor's own angle stays
+  let look = null;
+  function takeLook() { const v = look; look = null; return v; }
   function loadPlayer(s, play, id) {
     const job = s.result.ok ? { result: s.result, job: s.job } : s.result;
     if (!playerMade) return makePlayer(job, play);
     lastPlayerLoad = playerMade.then(function (p) {
       if (id !== runId) return p;
       const mode = p.mode;
-      return p.load(job, { objective: s.objective, resist: s.resist, autoplay: !!play,
+      return p.load(job, { objective: s.objective, resist: s.resist, autoplay: !!play, view: takeLook(),
         phase: play ? "write" : mode === "developed" ? "developed" : mode === "dose" ? "dose" : "write" }).then(function () {
         if (id !== runId || !p.job) return p;
         if (play) { p.play(); return p; }
@@ -363,10 +368,15 @@
   function fill(s, id) {
     return new Promise(function (resolve) {
       if (!s.field) { resolve(); return; }
+      let left = 0;
       (function step() {
         if (id !== runId) { resolve(); return; }
+        // Short slices keep the picture moving. Where one drawn frame takes long (a machine without a graphics
+        // card), the slices grow with it, so that the result still comes within a few seconds.
         let r;
-        try { r = s.field.addUntil(Infinity, 14); } catch (e) { resolve(); return; }
+        const waited = left ? performance.now() - left : 0;
+        try { r = s.field.addUntil(Infinity, Math.max(14, Math.min(250, waited))); } catch (e) { resolve(); return; }
+        left = performance.now();
         if (r.done) resolve(); else setTimeout(step, 0);
       })();
     });
@@ -391,7 +401,7 @@
     $("stage-empty").hidden = !(s.result.ok && s.result.stats.paths + s.result.stats.dots === 0);   // an empty glass says why it is empty
     if (!s.result.ok) {
       setRunState(errors.length + (errors.length === 1 ? " error" : " errors") + (errors[0] && errors[0].line ? ", the first in line " + errors[0].line : ""), true);
-      showReport(null); showNumbers(null); showChart(null);
+      showReport(null); showNumbers(null); showChart(null); showSections(null);
       showGrade();
       return loadPlayer(s, false, id).then(function () { return s; });
     }
@@ -403,7 +413,7 @@
       try { L.finish(s); } catch (e) { s.done = true; }
       const st = s.result.stats;
       setRunState((st.paths + st.dots) + (st.paths + st.dots === 1 ? " exposure" : " exposures") + " · " + s.result.problems.filter(function (p) { return p.level === "warning"; }).length + " warnings · " + Math.round(performance.now() - t0) + " ms");
-      showReport(s, false); showNumbers(s, false); showChart(s);
+      showReport(s, false); showNumbers(s, false); showChart(s); showSections(s);
       showGrade();
       return picture.then(function () { return s; }, function () { return s; });
     });
@@ -619,6 +629,69 @@
     });
   });
 
+  /* ------------------------------------------------------------------------ sections --- */
+  // Two flat cuts through what is left after development: one level (seen from above), one upright.
+  const sec = { z: 0, at: 0, axis: "y", touched: {}, tags: [] };
+  function drawSection(canvas, s, plane) {
+    const f = s.field, b = f.box, dev = s.dev, dpr = Math.min(2, window.devicePixelRatio || 1);
+    const iu = plane === "z" ? 0 : plane === "x" ? 1 : 0, level = plane === "z";
+    const lo = b[0][iu], hi = b[1][iu], v0 = level ? b[0][1] : 0, v1 = level ? b[1][1] : b[1][2];
+    const css = canvas.parentNode.clientWidth || 300, padB = level ? 6 : 22, tall = Math.min(300, Math.max(150, css * 0.8));
+    // one scale for both cuts, so that their sizes can be compared
+    const k = Math.min((css - 12) / Math.max(b[1][0] - b[0][0], b[1][1] - b[0][1]), (tall - 28) / Math.max(b[1][1] - b[0][1], b[1][2]));
+    const W = css, H = tall, x0 = (W - k * (hi - lo)) / 2, y1 = H - padB - (level ? (H - padB - k * (v1 - v0)) / 2 : 0);
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); canvas.style.height = H + "px";
+    const g = canvas.getContext("2d"), nu = Math.max(2, Math.round(k * (hi - lo) * dpr)), nv = Math.max(2, Math.round(k * (v1 - v0) * dpr)), im = g.createImageData(nu, nv);
+    const at = function (u, v) { return level ? [u, v, sec.z] : plane === "x" ? [sec.at, u, v] : [u, sec.at, v]; };
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+      const p = at(lo + (hi - lo) * i / (nu - 1), v1 - (v1 - v0) * j / (nv - 1)), d = f.sample(p[0], p[1], p[2]), q = 4 * (i + nu * j);
+      const w = d >= 1 ? (dev.washed[f.indexAt(p[0], p[1], p[2])] > 0 ? 2 : 1) : 0;
+      im.data[q] = w === 1 ? 236 : w === 2 ? 110 : 22; im.data[q + 1] = w === 1 ? 172 : w === 2 ? 118 : 26; im.data[q + 2] = w === 1 ? 74 : w === 2 ? 150 : 44; im.data[q + 3] = 255;
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.putImageData(im, Math.round(x0 * dpr), Math.round((y1 - k * (v1 - v0)) * dpr));
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.font = "12px " + getComputedStyle(document.body).fontFamily; g.textBaseline = "middle";
+    if (!level) { g.fillStyle = "#5c6a8a"; g.fillRect(0, y1, W, 5); g.fillStyle = "#c6cadb"; g.textAlign = "left"; g.fillText("glass", 6, y1 + 14); }
+    // where the other cut runs
+    g.strokeStyle = "rgba(170,177,255,.75)"; g.setLineDash([5, 4]); g.beginPath();
+    const X = function (u) { return x0 + k * (u - lo); }, Y = function (v) { return y1 - k * (v - v0); };
+    if (!level) { g.moveTo(x0, Y(sec.z)); g.lineTo(X(hi), Y(sec.z)); }
+    else if (sec.axis === "x") { g.moveTo(X(sec.at), Y(v0)); g.lineTo(X(sec.at), Y(v1)); } else { g.moveTo(x0, Y(sec.at)); g.lineTo(X(hi), Y(sec.at)); }
+    g.stroke(); g.setLineDash([]);
+    if (level) sec.tags.forEach(function (c) { g.fillStyle = "#fff"; g.textAlign = "center"; g.font = "600 13px " + getComputedStyle(document.body).fontFamily; g.fillText(String(c.number), X(c.x), Y(c.y)); });
+    // the scale bar
+    const bar = [0.5, 1, 2, 5, 10, 20, 50, 100].filter(function (q) { return q * k >= 34; })[0] || 100, r = W - 8;
+    g.fillStyle = "#fff"; g.fillRect(r - bar * k, level ? H - 8 : H - 5, bar * k, 2); g.textAlign = "right"; g.font = "12px " + getComputedStyle(document.body).fontFamily; g.fillText(bar + " µm", r - bar * k - 6, level ? H - 8 : H - 7);
+  }
+  function drawSections() {
+    const s = study, usable = !$("sections").hidden && s && s.done && s.field && s.dev && s.result.ok;
+    ["sec-z", "sec-at", "sec-axis"].forEach(function (id) { $(id).disabled = !usable; });
+    $("sections-empty").hidden = !!usable; $("sections-pair").hidden = !usable;
+    if (!usable) return;
+    const b = s.field.box, k = sec.axis === "x" ? 0 : 1, share = function (v, lo, hi) { return String(Math.round(1000 * (v - lo) / ((hi - lo) || 1))); };
+    sec.z = Math.max(0, Math.min(b[1][2], sec.z)); sec.at = Math.max(b[0][k], Math.min(b[1][k], sec.at));
+    $("sec-z").value = share(sec.z, 0, b[1][2]); $("sec-at").value = share(sec.at, b[0][k], b[1][k]); $("sec-axis").value = sec.axis;
+    $("sec-z-value").textContent = num(sec.z, 2) + " µm"; $("sec-at-value").textContent = num(sec.at, 2) + " µm";
+    $("sec-z").setAttribute("aria-valuetext", num(sec.z, 2) + " micrometres above the glass"); $("sec-at").setAttribute("aria-valuetext", sec.axis + " = " + num(sec.at, 2) + " micrometres");
+    drawSection($("sec-level"), s, "z"); drawSection($("sec-upright"), s, sec.axis);
+  }
+  function showSections(s) {
+    if (s && s.done && s.field && s.dev && !$("sections").hidden) {
+      const l = lessonNow(), b = s.field.box, v = l && l.view;
+      let h = null;
+      if (!v || l.id === "wg-channel") { try { h = L.tools.hollow(s); } catch (e) { h = null; } }
+      sec.tags = h && h.bottom + 0.8 < h.top ? L.tools.numbered(h.channels) : [];
+      if (!sec.touched.z) sec.z = v ? v.z : sec.tags.length ? h.ref.z : b[1][2] / 2;
+      if (!sec.touched.at) { sec.axis = v ? v.axis : "y"; sec.at = v ? v.at : sec.tags.length ? sec.tags[0].y : (b[0][1] + b[1][1]) / 2; }
+    }
+    drawSections();
+  }
+  $("sec-z").addEventListener("input", function () { if (!study || !study.field) return; sec.z = study.field.box[1][2] * this.value / 1000; sec.touched.z = true; drawSections(); });
+  $("sec-at").addEventListener("input", function () { if (!study || !study.field) return; const k = sec.axis === "x" ? 0 : 1, b = study.field.box; sec.at = b[0][k] + (b[1][k] - b[0][k]) * this.value / 1000; sec.touched.at = true; drawSections(); });
+  $("sec-axis").addEventListener("change", function () { sec.axis = this.value; sec.touched.at = true; if (study && study.field) { const k = sec.axis === "x" ? 0 : 1, b = study.field.box; sec.at = (b[0][k] + b[1][k]) / 2; } drawSections(); });
+  if ("ResizeObserver" in window) { let was = 0; new ResizeObserver(function () { const w = $("sections").clientWidth; if (w !== was) { was = w; drawSections(); } }).observe($("sections")); }
+
   /* ------------------------------------------------------------- variables, state, log --- */
   const SETTINGS = [["ScanMode", "Scan mode"], ["ExposureMode", "Exposure"], ["LaserPower", "LaserPower", "%"], ["PowerScaling", "PowerScaling"], ["ScanSpeed", "ScanSpeed", "µm/s"],
     ["ExposureTime", "ExposureTime", "ms"], ["XOffset", "XOffset", "µm"], ["YOffset", "YOffset", "µm"], ["ZOffset", "ZOffset", "µm"], ["StageX", "Stage x", "µm"], ["StageY", "Stage y", "µm"],
@@ -651,29 +724,57 @@
 
   /* ------------------------------------------------------------------------- lessons --- */
   const stepsNav = $("steps");
+  // the lesson after this one in the list of all tracks: after the last basic lesson comes the first waveguide
+  function nextOf(l) { return L.lessons[L.lessons.indexOf(l) + 1] || null; }
+  function lessonButton(parent, l, text) {
+    const b = el("button", state.done[l.id] ? "done" : "", parent, text); b.type = "button";
+    b.title = l.title; b.dataset.lesson = l.id;
+    b.addEventListener("click", function () { openLesson(l.id); });
+    return b;
+  }
   function renderSteps() {
     stepsNav.textContent = "";
-    L.lessons.forEach(function (l) {
-      const b = el("button", state.done[l.id] ? "done" : "", stepsNav, String(l.number)); b.type = "button";
-      b.title = l.title; b.dataset.lesson = l.id;
-      b.setAttribute("aria-label", "Lesson " + l.number + ": " + l.title + (state.done[l.id] ? " (passed)" : ""));
-      if (state.lesson === l.id) b.setAttribute("aria-current", "true");
-      b.addEventListener("click", function () { openLesson(l.id); });
+    L.tracks.forEach(function (t) {
+      const g = el("div", "lab-track", stepsNav); g.setAttribute("role", "group"); g.setAttribute("aria-label", t.title); g.dataset.track = t.id;
+      el("b", "", g, t.title).title = t.note;
+      t.lessons.forEach(function (l) {
+        const b = lessonButton(g, l, String(l.number));
+        b.setAttribute("aria-label", t.title + ", lesson " + l.number + ": " + l.title + (state.done[l.id] ? " (passed)" : ""));
+        if (state.lesson === l.id) b.setAttribute("aria-current", "true");
+      });
+      const n = t.lessons.filter(function (l) { return state.done[l.id]; }).length;
+      el("span", "lab-count", g, n + " of " + t.lessons.length).title = "lessons passed";
     });
-    const n = L.lessons.filter(function (l) { return state.done[l.id]; }).length;
-    el("span", "lab-count", stepsNav, n + " of " + L.lessons.length + " passed");
     const f = el("button", "free", stepsNav, "Free play"); f.type = "button"; f.dataset.lesson = "free";
     if (state.lesson === "free") f.setAttribute("aria-current", "true");
     f.addEventListener("click", function () { openFree(); });
+    // on a narrow screen a track is wider than the page: bring the open lesson into sight
+    stepsNav.querySelectorAll(".lab-track [aria-current]").forEach(function (b) { const g = b.parentNode; g.scrollLeft = b.offsetLeft - g.offsetLeft - g.clientWidth / 2; });
+    renderNeeds();
+  }
+  // the lessons to do first, with a tick on those that are passed
+  function renderNeeds() {
+    const l = lessonNow(), box = $("lesson-needs"), list = l && l.needs ? l.needs.map(function (id) { return L.lessons.filter(function (x) { return x.id === id; })[0]; }) : [];
+    box.textContent = ""; box.hidden = !list.length;
+    if (!list.length) return;
+    const open = list.filter(function (x) { return !state.done[x.id]; }).length;
+    el("span", "", box, open ? "Builds on:" : "Builds on what you have passed:");
+    list.forEach(function (x) {
+      const b = lessonButton(box, x, trackOf(x).title + " " + x.number);
+      b.setAttribute("aria-label", b.textContent + ": " + x.title + (state.done[x.id] ? " (passed)" : ""));
+    });
   }
   function renderBrief() {
     const l = lessonNow(), free = !l;
-    $("lesson-kicker").textContent = free ? "No task, no check" : "Lesson " + l.number + " of " + L.lessons.length;
+    $("lesson-kicker").textContent = free ? "No task, no check" : trackOf(l).title + ", lesson " + l.number + " of " + trackOf(l).lessons.length;
     $("lesson-title").textContent = free ? "Free play" : l.title;
     $("lesson-goal").textContent = free ? "Write anything the subset knows. Load an example, change it, break it, and read what the report says. Your job is kept in this browser, and Copy link under the editor makes an address that opens it anywhere." : l.goal;
     $("lesson-physics").textContent = free ? "Good questions to ask the simulator: what is the thinnest line that still stays? How close can two of them be? What is the steepest overhang that holds? How much power does a dense block need, compared with a single line? Its answers are those of a simplified model; the questions are the ones to take to the real machine." : l.physics;
     const mod = $("lesson-module"); mod.textContent = "";
     if (!free && l.module) { mod.append("The course module that teaches this: "); const a = el("a", "", mod, l.module.title); a.href = "../" + l.module.href; mod.append("."); }
+    $("lesson-note").hidden = !(l && l.note); $("lesson-note").textContent = l && l.note || "";
+    $("physics-h").textContent = free ? "What to ask the simulator" : l.track === "waveguides" ? "Why it is built this way" : "The physics of this lesson";
+    $("sections").hidden = !(free || l.track === "waveguides"); sec.touched = {};
     $("free-examples").hidden = !free;
     $("lesson-steps").hidden = free; $("lesson-actions").hidden = free;
     $("lesson-hints").textContent = ""; state.hints = 0;
@@ -685,19 +786,20 @@
     const l = lessonNow(), ul = $("lesson-steps"), verdict = $("lesson-verdict");
     if (!l || !study) { grade = null; return; }
     grade = L.grade(l, study);
-    const standard = study.objective === "63x" && study.resist === "ip-dip";
+    const m = l.machine, standard = study.objective === m.objective && study.resist === m.resist;
     ul.textContent = "";
     grade.steps.forEach(function (q) { const li = el("li", q.ok ? "ok" : "", ul, q.text); li.dataset.ok = q.ok ? "1" : "0"; });
     let message = grade.message, pass = grade.pass;
-    if (pass && !standard) { pass = false; message = "This would pass, but the lessons are made for the 63× objective and IP-Dip. Set both back to count it."; }
+    if (pass && !standard) { pass = false; message = "This would pass, but the lesson is made for another machine: " + Sim.objectives[m.objective].name + " with " + Sim.resists[m.resist].name + ". Set both back to count it."; }
     const own = ed.value.trim() !== l.solution.trim();
     if (pass && !own) message = "This is the stored solution, and it passes. Change something and find your own way: the lesson counts as passed when your own job does it. " + (l.next || "");
     verdict.textContent = message;
     verdict.className = "lab-verdict" + (pass ? " pass" : "");
     verdict.dataset.pass = pass ? "1" : "0";
     if (pass && own && !state.done[l.id]) { state.done[l.id] = true; save(); renderSteps(); }
-    const next = L.lessons[l.number];   // number is 1-based, so this is the following one
-    $("lesson-next").hidden = !(pass && next);
+    const next = nextOf(l), b = $("lesson-next");
+    b.hidden = !(pass && next);
+    b.textContent = next && next.track !== l.track ? "Go on: " + trackOf(next).title : "Next lesson";
   }
   $("lesson-hint").addEventListener("click", function () {
     const l = lessonNow(); if (!l) return;
@@ -706,7 +808,7 @@
   });
   $("lesson-reset").addEventListener("click", function () { const l = lessonNow(); if (l) { ed.set(l.starter); run({ play: true }); } });
   $("lesson-solution").addEventListener("click", function () { const l = lessonNow(); if (l) { ed.set(l.solution); run({ play: true }); } });
-  $("lesson-next").addEventListener("click", function () { const l = lessonNow(), next = l && L.lessons[l.number]; if (next) { openLesson(next.id); $("lessons").scrollIntoView({ block: "start" }); } });
+  $("lesson-next").addEventListener("click", function () { const l = lessonNow(), next = l && nextOf(l); if (next) { openLesson(next.id); $("lessons").scrollIntoView({ block: "start" }); } });
 
   function setMachine(objective, resist) {
     if (objective && Sim.objectives[objective]) state.objective = objective;
@@ -717,8 +819,8 @@
   function openLesson(which, script) {
     const l = L.lessons.filter(function (x) { return x.id === which || String(x.number) === String(which); })[0];
     if (!l) return Promise.resolve(null);
-    state.lesson = l.id;
-    setMachine("63x", "ip-dip");
+    state.lesson = l.id; look = l.look || null;
+    setMachine(l.machine.objective, l.machine.resist);
     renderSteps(); renderBrief();
     ed.set(typeof script === "string" ? script : typeof state.scripts[l.id] === "string" ? state.scripts[l.id] : l.starter);
     return run({ play: "auto" });
@@ -741,7 +843,7 @@
   })();
 
   /* --------------------------------------------------------------------------- links --- */
-  // #lesson=4   #example=woodpile   #script=<base64url of the UTF-8 text>   (and the player's #gwl=<url-encoded text>)
+  // #lesson=4 (a basic lesson)   #lesson=wg-block (any lesson by its id)   #example=woodpile   #script=<base64url of the UTF-8 text>   (and the player's #gwl=<url-encoded text>)
   function toBase64Url(textValue) {
     const bytes = new TextEncoder().encode(textValue); let bin = "";
     for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));

@@ -698,7 +698,7 @@
   });
   if (SIM) CALCS.push({
     id: "field", title: "5. Writing field and stitching",
-    label: "field sizes: the simulator's objective presets · stage error: course module 16",
+    label: "field sizes: the simulator's objective presets · stage error: course module 18",
     formula: "largest square block inside a round field = field diameter / √2\nblocks along X = 1 + ⌈(X − block) / (block − overlap)⌉        the same along Y\nseams = (nx − 1) · ny + (ny − 1) · nx        stage moves = nx · ny − 1",
     inputs: [
       { id: "s-obj", label: "Objective", options: objectiveOptions, wide: true },
@@ -708,7 +708,7 @@
       { id: "s-overlap", label: "Overlap of neighbouring blocks", unit: "µm", min: 0, max: 1000, step: 0.1 },
       { id: "s-err", label: "Stage error at each move", unit: "µm", min: 0, max: 100, step: 0.1 },
     ],
-    assume: "<b>Assumptions.</b> The field of an objective is the diameter above which a structure is split, as the simulator's presets give it (not a hard limit); blocks are squares written one after another with a stage move between them. The stage error of 1.5 µm that stands here at first is the typical repeatability course module 16 gives; with alignment marks found before each block, module 16 gives about 100 nm. The 2 µm overlap is the starting value of module 16's picture, not a recommendation. Stage time uses the simulator's stage velocity (a value from job-file headers) for a straight move of one block pitch each.",
+    assume: "<b>Assumptions.</b> The field of an objective is the diameter above which a structure is split, as the simulator's presets give it (not a hard limit); blocks are squares written one after another with a stage move between them. The stage error of 1.5 µm that stands here at first is the typical repeatability course module 18 gives; with alignment marks found before each block, module 18 gives about 100 nm. The 2 µm overlap is the starting value of module 18's picture, not a recommendation. Stage time uses the simulator's stage velocity (a value from job-file headers) for a straight move of one block pitch each.",
     compute: function (v) {
       const o = SIM.objectives[v["s-obj"]], X = +v["s-x"], Y = +v["s-y"], b = +v["s-block"], ov = +v["s-overlap"], err = +v["s-err"];
       const fit = o.field / Math.SQRT2, pitch = b - ov;
@@ -734,8 +734,8 @@
         }
       }
       const say = !(pitch > 0) ? "The overlap must be smaller than the block." : n === 1 ? "The footprint fits into one block: no stitching, no seams."
-        : (err === 0 ? "Without a stage error the seams are invisible." : err <= ov ? "The error (" + fix(err, 1) + " µm) is not larger than the overlap (" + fix(ov, 1) + " µm): the second block lands on written material, so no gap opens; a step of up to the error remains at each seam (module 16)."
-          : "The error (" + fix(err, 1) + " µm) is larger than the overlap (" + fix(ov, 1) + " µm): a gap of missing material can open at a seam (module 16).") + widths;
+        : (err === 0 ? "Without a stage error the seams are invisible." : err <= ov ? "The error (" + fix(err, 1) + " µm) is not larger than the overlap (" + fix(ov, 1) + " µm): the second block lands on written material, so no gap opens; a step of up to the error remains at each seam (module 18)."
+          : "The error (" + fix(err, 1) + " µm) is larger than the overlap (" + fix(ov, 1) + " µm): a gap of missing material can open at a seam (module 18).") + widths;
       return { out: out, say: say, warn: b > fit + 1e-9 ? "A square block of " + fmtLen(b) + " does not fit into a round field of " + fmtLen(o.field) + ": its corners lie outside." : "",
         draw: { nx: nx, ny: ny, b: b, pitch: pitch, X: X, Y: Y }, sources: origins(o, [["field", "Field"]]) };
     },

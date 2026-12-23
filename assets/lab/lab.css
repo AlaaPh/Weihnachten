@@ -24,19 +24,26 @@ main.lab .animation :focus-visible,main.lab .ed :focus-visible{outline-color:#aa
 .lab-lesson{margin:0 0 18px;scroll-margin-top:84px}
 .lab-steps{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:3px;margin:-3px}
 .lab-steps::-webkit-scrollbar{display:none}
-.lab-steps button{flex:none;min-height:32px;min-width:36px;padding:4px 10px;border-radius:9px;border-color:transparent;font:500 13.5px/1 var(--mono);color:var(--mute);position:relative}
+.lab-steps button{flex:none;min-height:32px;min-width:32px;padding:4px 8px;border-radius:9px;border-color:transparent;font:500 13.5px/1 var(--mono);color:var(--mute);position:relative}
 .lab-steps button:hover{background:var(--card);border-color:var(--line)}
 .lab-steps button[aria-current=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .lab-steps button.done::after{content:"";position:absolute;right:3px;top:3px;width:6px;height:6px;border-radius:50%;background:var(--laser)}
 .lab-steps button.free{font-family:var(--sans);border-color:var(--line);border-radius:999px;padding-inline:14px}
 .lab-steps .lab-count{flex:none;align-self:center;font:13px var(--mono);color:var(--mute);padding:0 8px}
+.lab-steps{flex-wrap:wrap;gap:4px 18px;align-items:center}
+.lab-track{display:flex;align-items:center;gap:2px;min-width:0;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+.lab-track>b{flex:none;font:600 13.5px/1 var(--sans);margin-right:6px;white-space:nowrap}
+.lab-needs{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:0 0 8px;font-size:13px;color:var(--mute)}
+:where(main.lab) .lab-needs button{min-height:26px;padding:3px 9px;font-size:12.5px;border-radius:999px}
+.lab-needs button.done::before{content:"✓ ";color:var(--laser);font-weight:700}
+.lab-later{margin:12px 0 0;font-size:14px;line-height:1.5}
 .lab-kicker{font:500 12.5px/1.2 var(--mono);color:var(--mute);margin:0 0 4px}
 .lab-goal{margin:4px 0 8px;max-width:70ch;font-size:15px;line-height:1.45}
 .lab-checks{list-style:none;margin:0 0 6px;padding:0;font-size:13.5px;line-height:1.4}
 .lab-checks li{position:relative;padding:2px 0 2px 26px;color:var(--mute)}
 .lab-checks li::before{content:"";position:absolute;left:3px;top:6px;width:11px;height:11px;border-radius:50%;border:1.5px solid var(--mute);box-sizing:border-box}
 .lab-checks li.ok{color:var(--ink)}
-.lab-checks li.ok::before{border-color:var(--laser);background:var(--laser);box-shadow:0 0 0 3px color-mix(in srgb,var(--laser) 22%,transparent)}
+.lab-checks li.ok::before{left:5px;top:3px;width:6px;height:11px;border-radius:0;border:solid #17a589;border-width:0 2.5px 2.5px 0;transform:rotate(42deg)}   /* a green tick: red would read as "wrong" */
 .lab-verdict{margin:4px 0 8px;font-size:13.5px;line-height:1.45;max-width:70ch;min-height:1.5em}
 .lab-verdict.pass{color:var(--ink);font-weight:500}
 .lab-actions{display:flex;flex-wrap:wrap;gap:6px}
@@ -47,6 +54,13 @@ main.lab .animation :focus-visible,main.lab .ed :focus-visible{outline-color:#aa
 .lab-why{margin:0 0 22px}
 .lab-why p{font-size:16px;line-height:1.6;margin:0 0 8px;max-width:80ch;color:var(--ink)}
 .lab-why .lab-module{color:var(--mute)}
+.lab-sections{margin:0 0 22px}
+.lab-sections .animation{margin:0;padding:12px 14px 14px}
+.lab-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}
+.lab-pair figure{margin:0;min-width:0}
+.lab-pair canvas{border-radius:10px;background:#0d1020}
+.lab-pair figcaption{margin-top:8px}
+.lab-pair input[type=range]{width:130px}
 .lab-examples{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
 .lab-examples button{width:100%;height:100%;text-align:left;border-radius:10px;padding:8px 12px;display:block;background:var(--bg)}
 .lab-examples button b{display:block;font-weight:600}
@@ -196,6 +210,7 @@ main.lab .animation :focus-visible,main.lab .ed :focus-visible{outline-color:#aa
   .lab-cards{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:520px){
+  .lab-pair{grid-template-columns:minmax(0,1fr)}
   .ed{font-size:12.5px;--lh:19px;height:300px}
   .ed-gutter{width:36px}
   .ed-paint,.ed-text{padding:10px 8px}

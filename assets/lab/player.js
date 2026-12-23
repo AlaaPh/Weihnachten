@@ -924,6 +924,7 @@
       if (o.caption) c.appendChild(document.createTextNode(o.caption));
       const notes = [], obj = window.PrintSim.objectives[this.objective], res = window.PrintSim.resists[this.resist];
       if (job && this.stage) {
+        if (obj && obj.immersion === "dip-in") notes.push("The print hangs from the glass, so the glass is at the top of this picture: “lower” in a script or lesson (small z) means the end at the glass.");
         notes.push((obj ? obj.name : "") + (res ? ", " + res.name + "." : ".") + " A teaching simulation with a threshold model, not Nanoscribe's software. To scale, except the brightness of the light cone, the thickness of the glass and the size of the drop of resist.");
       }
       this._notes = el("small", "", c, notes.join(" "));

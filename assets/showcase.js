@@ -17,7 +17,7 @@
  *     #model=<id>&group=kit&kind=waveguide&q=word.
  *
  * Classic script, no modules, nothing from the network. It needs common.js, data/papers.js,
- * data/facts.js, stage3d.js, lab/gwl.js, lab/sim.js, lab/player.js and showcase-data.js before it.
+ * data/facts.js, stage3d.js, lab/gwl.js, lab/sim.js, lab/player.js, lab/channels.js and showcase-data.js before it.
  * For tests it leaves window.DLW_SHOWCASE_PAGE = { entries, state, ready, stills, player() }.
  */
 (function () {

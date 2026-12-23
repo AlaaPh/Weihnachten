@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Print lab · Direct laser writing</title>
-<meta name="description" content="Write print jobs in GWL, the language of Nanoscribe's 3D laser printers, and watch them printed and developed in a simulation: dose, threshold, how close lines can be, development. Ten lessons from the first line to stitching. A teaching simulation, not the real machine.">
+<meta name="description" content="Write print jobs in GWL, the language of Nanoscribe's 3D laser printers, and watch them printed and developed in a simulation: dose, threshold, how close lines can be, development. Ten basic lessons from the first line to stitching, and eight that build waveguides, up to a hollow block with numbered channels. A teaching simulation, not the real machine.">
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="stylesheet" href="../assets/lab/lab.css">
 </head>
 <body>
 <!-- assets/common.js adds the navigation, the theme switch and the footer.
-     The page is built by assets/lab/lab.js from assets/lab/lessons.js (the lessons),
+     The page is built by assets/lab/lab.js from assets/lab/lessons.js and waveguide-lessons.js (the lessons),
      assets/lab/gwl.js (the language), assets/lab/sim.js (the physics) and assets/lab/player.js (the 3D picture). -->
 <header class="site"><a class="home" href="../index.html">Direct <span>Laser</span> Writing</a></header>
 <main class="lab">
@@ -33,6 +33,7 @@
         <p class="lab-kicker" id="lesson-kicker">Lesson 1 of 10</p>
         <h2 id="lesson-title">A point and a line</h2>
         <p id="lesson-goal" class="lab-goal"></p>
+        <p id="lesson-needs" class="lab-needs" hidden></p>
         <ul id="lesson-steps" class="lab-checks" aria-label="What the lesson asks for"></ul>
         <p id="lesson-verdict" class="lab-verdict" role="status" aria-live="polite"></p>
         <div class="lab-actions" id="lesson-actions">
@@ -42,6 +43,7 @@
           <button type="button" id="lesson-next" class="primary" hidden>Next lesson</button>
         </div>
         <ol id="lesson-hints" class="lab-hints" aria-live="polite"></ol>
+        <p id="lesson-note" class="lab-note lab-later" hidden></p>
       </div>
     </section>
 
@@ -89,6 +91,20 @@
         <label>Resist <select id="resist"></select></label>
         <p id="machine-note"></p>
       </div>
+
+      <section class="lab-sections" id="sections" aria-labelledby="sections-h" hidden>
+        <h3 id="sections-h">Two cuts through the print</h3>
+        <div class="animation">
+          <div class="lab-pair" id="sections-pair">
+            <figure><div><canvas id="sec-level" role="img" aria-label="A level cut through the developed print, seen from above. Amber is polymer."></canvas></div>
+              <figcaption class="controls"><label>Level cut, at height <span id="sec-z-value"></span> <input id="sec-z" type="range" min="0" max="1000" value="500"></label></figcaption></figure>
+            <figure><div><canvas id="sec-upright" role="img" aria-label="An upright cut through the developed print, seen from the side. Amber is polymer; the glass is at the bottom."></canvas></div>
+              <figcaption class="controls"><label>Upright cut across <select id="sec-axis"><option value="y">y</option><option value="x">x</option></select></label><label>at <span id="sec-at-value"></span> <input id="sec-at" type="range" min="0" max="1000" value="500" aria-label="Place of the upright cut"></label></figcaption></figure>
+          </div>
+          <p class="lab-fine" id="sections-empty">Nothing to cut yet.</p>
+        </div>
+        <p class="lab-fine">Amber: polymer that stays. Grey: polymer that washes away. Dark: empty after development. The dashed line shows where the other cut runs. Both cuts have the same scale. The upright cut stands on the glass; in dip-in writing the 3D picture above shows the print hanging from the glass, so it is the other way up. The cuts come from the dose field, whose samples are about 0.05 to 0.1 µm apart.</p>
+      </section>
 
       <section class="lab-why" aria-labelledby="physics-h">
         <h3 id="physics-h">The physics of this lesson</h3>
@@ -180,6 +196,7 @@
 <script src="../assets/lab/gwl.js"></script>
 <script src="../assets/lab/sim.js"></script>
 <script src="../assets/lab/player.js"></script>
+<script src="../assets/lab/waveguide-lessons.js"></script>
 <script src="../assets/lab/lessons.js"></script>
 <script src="../assets/lab/lab.js"></script>
 </body>

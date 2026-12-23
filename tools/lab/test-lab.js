@@ -30,7 +30,7 @@ const GWL = require(path.join(ROOT, "assets", "lab", "gwl.js"));
 function nodeChecks() {
   for (const l of L.lessons) {
     try {
-      const a = L.grade(l, L.study(l.starter)), b = L.grade(l, L.study(l.solution));
+      const a = L.grade(l, L.study(l.starter, l.machine)), b = L.grade(l, L.study(l.solution, l.machine));
       assert(!a.pass, "the starter script passes its own check");
       assert(b.pass, "the stored solution does not pass: " + b.steps.filter((q) => !q.ok).map((q) => q.text).join(" | "));
       assert(a.steps.length >= 3 && b.steps.length === a.steps.length, "the check gives no list of steps");
@@ -39,7 +39,7 @@ function nodeChecks() {
       for (const key of ["title", "goal", "physics", "next"]) assert(typeof l[key] === "string" && l[key].length > 10, "no " + key);
       assert(l.hints.length >= 2, "fewer than two hints");
       assert(fs.existsSync(path.join(ROOT, l.module.href)), "the module " + l.module.href + " does not exist");
-      ok("node: lesson " + l.number + " (" + l.id + "): starter fails, solution passes");
+      ok("node: " + l.track + " lesson " + l.number + " (" + l.id + "): starter fails, solution passes");
     } catch (e) { bad("node: lesson " + l.number + " (" + l.id + ")", e.message); }
   }
   try {   // what a lesson text announces must be what the model shows
@@ -169,7 +169,7 @@ function nodeChecks() {
   try {
     assert(L.lessons.length >= 10, "fewer than ten lessons");
     for (const x of L.examples) {
-      const s = L.study(x.script);
+      const s = L.study(x.script, x);
       assert(s.result.ok, "example " + x.id + " has an error: " + JSON.stringify(s.result.problems[0]));
       assert(s.job.segments.length + s.job.dots.length > 0, "example " + x.id + " exposes nothing");
     }
@@ -186,6 +186,137 @@ function nodeChecks() {
     assert(big.done && big.strokes.length === 401, "the large job was not studied");
     ok("node: " + L.examples.length + " examples run; empty, broken and large jobs are studied without throwing");
   } catch (e) { bad("node: examples and odd jobs", e.message); }
+}
+
+/* ---- 1b. the track "Build waveguides", in node: other right ways pass, wrong ways fail with a message that helps ---- */
+const track = L.tracks.find((t) => t.id === "waveguides");
+const wg = (id) => track.lessons.find((l) => l.id === id);
+// the solution (or the starter) of a lesson with some pieces of its text replaced; every piece must be there
+function variant(from, pairs) {
+  let s = from;
+  for (const [a, b] of pairs) { assert(s.includes(a), "the script no longer contains " + JSON.stringify(a) + ": adapt this test"); s = s.split(a).join(b); }
+  return s;
+}
+const WRONG = [
+  ["wg-line", "lines 0.3 µm apart", [["$hatch = 0.2", "$hatch = 0.3"]], /do not join/],
+  ["wg-line", "two layers only", [["$layers = 3", "$layers = 2"]], /wide and 0\.\d+ µm high/],
+  ["wg-line", "layers 0.8 µm apart", [["$slice = 0.3", "$slice = 0.8"]], /do not join|away/],
+  ["wg-line", "too short", [["$length = 10", "$length = 6"]], /now 6\.\d µm/],
+  ["wg-line", "written 1 µm above the glass", [["0.1 + $l", "1 + $l"]], /washes away/],
+  ["wg-line", "too much power", [["LaserPower 50", "LaserPower 90"]], /lower LaserPower/],
+  ["wg-line", "too little power", [["LaserPower 50", "LaserPower 34"]], /more power/],
+  ["wg-bend", "four pieces", [["$n = 24", "$n = 4"]], /more points/],
+  ["wg-bend", "a half circle", [["/ 2 * $p", "* $p"]], /now 18\d degrees/],
+  ["wg-bend", "lines moved sideways, not each with its own radius", [["$x = $r * cos($a)", "$x = $bend * cos($a) + $r - $bend"], ["$y = $r * sin($a)", "$y = $bend * sin($a)"]], /now 0\.\d+ to/],
+  ["wg-row", "spacing 1.2", [["1.65", "1.2"]], /now 1\.2 µm/],
+  ["wg-row", "spacing 1: the cores merge", [["1.65", "1.0"]], /now 1\)/],
+  ["wg-row", "four cores", [["$cores = 5", "$cores = 4"]], /now 4\)/],
+  ["wg-helix", "half the radius", [["$radius = 1 ", "$radius = 0.5 "]], /now 0\.5 µm/],
+  ["wg-helix", "half a turn", [["$pitch = 8 ", "$pitch = 16 "]], /now 0\.5\d turns/],
+  ["wg-helix", "sideways only", [["$cy = $radius * sin($a)", "$cy = 0"]], /to and fro/],
+  ["wg-honeycomb", "no zigzag", [["(1 - 2 * mod($k + $m, 2)) * $spacing / 4", "0"]], /zigzag/],
+  ["wg-honeycomb", "every row starts the same way", [["mod($k + $m, 2)", "mod($k, 2)"]], /at most/],
+  ["wg-honeycomb", "spacing 2", [["1.65", "2"]], /now 2 µm/],
+  ["wg-channel", "a square hole", [["sqrt($d)", "$r"]], /not round/],
+  ["wg-channel", "the second part is missing", [["      $a $y $z\n      $x1 $y $z\n      Write\n    else", "    else"]], /no closed ring/],
+  ["wg-channel", "too narrow", [["$r = 0.5 ", "$r = 0.3 "]], /now 0\.2\d µm/],
+  ["wg-channel", "layers too far apart", [["$slice = 0.3 ", "$slice = 0.7 "]], /away|bubbles/],
+  ["wg-channel", "one closed layer in the middle", [["for $l = 0 to 6", "for $l = 0 to 6\n if $l == 3\n set $r = 0\n else\n set $r = 0.5\n end"]], /polymer/],
+  ["wg-block", "lifted, but without feet", [["for $l = 0 to 5", "for $l = 0 to -1"]], /washes away/],
+  ["wg-block", "feet under the channels", [["($k - $cols / 2) * $dx + ($i - 1) * 0.12", "($k - ($cols - 1) / 2) * $dx + ($i - 1) * 0.12"]], /half shut by a foot/],
+  ["wg-block", "a closed wall around the feet", [["% ---- the block, layer", "for $l = 0 to 5\n set $z = 0.1 + $l * $feet / 6\n $x0 $y0 $z\n $x1 $y0 $z\n $x1 $y1 $z\n $x0 $y1 $z\n $x0 $y0 $z\n Write\nend\n% ---- the block, layer"]], /no way out to the side/],
+  ["wg-block", "too little power", [["LaserPower 50", "LaserPower 40"]], /bubbles/],
+  ["wg-block", "channels too narrow", [["$r = 0.37 ", "$r = 0.2 "]], /now 0\.1\d to/],
+  ["wg-block", "one row only", [["$rows = 2 ", "$rows = 1 "]], /now 2\)/],
+  ["wg-select", "no end closed", [["$closed = 3 ", "$closed = 0 "]], /none is closed/],
+  ["wg-select", "channel 4 closed", [["$closed = 3 ", "$closed = 4 "]], /now closed: channel 4/],
+  ["wg-select", "the upper end closed", [["and $l < 2", "and $l > 5"]], /channel 3: polymer closes the end/],
+  ["wg-select", "closed all the way up", [["and $l < 2", "and $l < 9"]], /now 5\)/],
+  ["wg-select", "the mark at channel 3", [["$x0 - 0.5", "$x1 + 0.5"], ["$x $y $z\n    $x0 $y $z", "$x $y $z\n    $x1 $y $z"]], /corner of channel 3/],
+  ["wg-select", "the mark at channel 4", [["$y = $y0 + $i * 0.15", "$y = $y1 - $i * 0.15"]], /corner of channel 4/],
+];
+const RIGHT = [
+  ["wg-line", "along y instead of x", "solution", [["$x0 $y $z", "$y $x0 $z"], ["$x1 $y $z", "$y $x1 $z"]]],
+  ["wg-line", "there and back in one trajectory per layer", "solution", [["    $x0 $y $z\n    $x1 $y $z\n    Write\n  end", "    if mod($i, 2) == 0\n      $x0 $y $z\n      $x1 $y $z\n    else\n      $x1 $y $z\n      $x0 $y $z\n    end\n  end\n  Write"]]],
+  ["wg-line", "without any loop", null, "InvertZAxis 1\nLaserPower 50\nScanSpeed 10000\n" + [0.1, 0.4, 0.7].map((z) => [-0.4, -0.2, 0, 0.2, 0.4].map((y) => "-5 " + y + " " + z + "\n5 " + y + " " + z + "\nWrite\n").join("")).join("")],
+  ["wg-bend", "somewhere else, eight pieces", "solution", [["$n = 24", "$n = 8"], ["$x = $r * cos($a)", "$x = 3 - $r * cos($a)"]]],
+  ["wg-row", "along y, seven cores", "solution", [["$cores = 5", "$cores = 7"], ["$x0 $y $z", "$y $x0 $z"], ["$x1 $y $z", "$y $x1 $z"]]],
+  ["wg-helix", "turning the other way", "solution", [["$a = 2 *", "$a = -2 *"]]],
+  ["wg-helix", "written as seven rising curves, not in layers", null, "InvertZAxis 1\nLaserPower 50\nScanSpeed 10000\nvar $x = 0\nvar $y = 0\nvar $z = 0\nvar $u = 0\nvar $v = 0\nvar $q = 0\nvar $i = 0\nfor $q = 0 to 6\n  if $q == 0\n    set $u = 0\n    set $v = 0\n  else\n    set $u = 0.17 * cos($q * 1.0471976)\n    set $v = 0.17 * sin($q * 1.0471976)\n  end\n  for $i = 0 to 80\n    set $z = 0.1 * $i + 0.05\n    set $x = cos(0.785398 * $z) + $u\n    set $y = sin(0.785398 * $z) + $v\n    $x $y $z\n  end\n  Write\nend\n"],
+  ["wg-honeycomb", "larger", "solution", [["$cols = 4 ", "$cols = 6 "], ["$rows = 3 ", "$rows = 4 "]]],
+  ["wg-channel", "the split made a little larger", "solution", [["$r * $r -", "($r + 0.05) * ($r + 0.05) -"]]],
+  ["wg-block", "three by three channels", "solution", [["$cols = 2 ", "$cols = 3 "], ["$rows = 2 ", "$rows = 3 "]]],
+  ["wg-block", "the block of channels.js, on its two-layer grid", null, require(path.join(ROOT, "assets", "lab", "channels.js")).script({ cols: 2, rows: 2, height: 2.4 })],
+  ["wg-select", "a missing corner as the mark", "solution", [["  for $i = 0 to 2\n    set $y = $y0 + $i * 0.15\n    set $x = $x0 - 0.5\n    $x $y $z\n    $x0 $y $z\n    Write\n  end\n", ""], ["    set $a = $x0 ", "    set $a = $x0\n    if $y < $y0 + 0.45\n      set $a = $x0 + 0.45\n    end\n"]]],
+];
+// what the last hints say, typed in: a learner who follows them must arrive
+const HINTS = {
+  "wg-line": [["$hatch = 0.4", "$hatch = 0.2"], ["$lines = 3", "$lines = 5"], ["var $i = 0\n", "var $i = 0\nvar $l = 0\n"], ["for $i = 0 to $lines - 1", "for $l = 0 to 2\nset $z = 0.1 + $l * 0.3\nfor $i = 0 to $lines - 1"], ["  Write\nend", "  Write\nend\nend"]],
+  "wg-bend": [["var $c = 0", "var $p = 0\nvar $a = 0\nvar $x = 0\nvar $y = 0"], ["    set $c = $r * 0.7071\n    $r 0 $z\n    $c $c $z\n    0 $r $z\n", "for $p = 0 to 24\nset $a = 3.14159265 / 2 * $p / 24\nset $x = $r * cos($a)\nset $y = $r * sin($a)\n$x $y $z\nend\n"]],
+  "wg-row": [["var $hatch", "var $spacing = 1.65\nvar $c = 0\nvar $k = 0\nvar $hatch"], ["for $l = 0 to 2", "for $k = 0 to 4\nset $c = $k * $spacing\nfor $l = 0 to 2"], ["$y = ($i", "$y = $c + ($i"], ["  end\nend", "  end\nend\nend"]],
+  "wg-helix": [["var $cx = 0", "var $radius = 1\nvar $pitch = 8\nvar $a = 0\nvar $cx = 0"], ["set $cx = 0", "set $a = 2 * $pi * $z / $pitch\nset $cx = $radius * cos($a)"], ["set $cy = 0", "set $cy = $radius * sin($a)"]],
+  "wg-honeycomb": [["set $cx = $k * $spacing", "set $cx = $k * $spacing * sqrt(3) / 2"], ["set $cy = $m * $spacing", "set $cy = $m * 1.5 * $spacing + (1 - 2 * mod($k + $m, 2)) * $spacing / 4"]],
+  "wg-channel": [["    $x0 $y $z\n    $x1 $y $z\n    Write\n", "set $d = $r * $r - $y * $y\nif $d > 0\nset $a = -sqrt($d)\n$x0 $y $z\n$a $y $z\nWrite\nset $a = sqrt($d)\n$a $y $z\n$x1 $y $z\nWrite\nelse\n$x0 $y $z\n$x1 $y $z\nWrite\nend\n"]],
+  "wg-block": [["$feet = 0 ", "$feet = 1.6 "], ["% ---- the block, layer", "for $l = 0 to 5\nset $z = 0.1 + $l * $feet / 6\nfor $k = 0 to $cols\nfor $i = 0 to 2\nset $x = ($k - $cols / 2) * $dx + ($i - 1) * 0.12\n$x $y0 $z\n$x $y1 $z\nWrite\nend\nend\nend\n% ---- the block, layer"]],
+  "wg-select": [["  % a ring around", "for $i = 0 to 2\nset $y = $y0 + $i * 0.15\nset $x = $x0 - 0.5\n$x $y $z\n$x0 $y $z\nWrite\nend\n  % a ring around"], ["        if $d > 0", "set $n = $m * $cols + $k + 1\nif $n == 3 and $l < 2\nset $d = 0\nend\n        if $d > 0"]],
+};
+function waveguideChecks() {
+  const study = (id, s) => { const l = wg(id), t = Date.now(), st = L.study(s, l.machine); const g = L.grade(l, st); return { g, st, ms: Date.now() - t }; };
+  const open = (g) => g.steps.filter((q) => !q.ok).map((q) => q.text).join(" | ") || g.message;
+  let slowest = 0;
+  const run = (name, fn) => { try { ok("node: " + name, fn()); } catch (e) { bad("node: " + name, e.message); } };
+  run("two tracks: ten basics, then eight lessons that build waveguides, each with its own numbers", () => {
+    assert(L.tracks.length === 2 && L.tracks[0].id === "basics" && L.tracks[0].lessons.length === 10, "the basics are not the ten that were there");
+    assert(L.tracks[0].lessons.map((l) => l.id).join() === "line,threshold,speed,proximity,support,loop,woodpile,curves,array,stitching", "the basics changed");
+    assert(track.lessons.map((l) => l.id).join() === "wg-line,wg-bend,wg-row,wg-helix,wg-honeycomb,wg-channel,wg-block,wg-select", "the ids of the track changed: modules link to them");
+    for (const t of L.tracks) t.lessons.forEach((l, i) => assert(l.number === i + 1 && L.lessons.includes(l), "wrong number of " + l.id));
+    const ids = L.lessons.map((l) => l.id);
+    assert(new Set(ids).size === ids.length, "an id is used twice");
+    track.lessons.forEach((l) => assert(l.needs.length && l.needs.every((n) => ids.indexOf(n) >= 0 && ids.indexOf(n) < ids.indexOf(l.id)), l.id + " needs a lesson that comes later or does not exist"));
+    track.lessons.forEach((l) => assert(l.hints.length >= 3, l.id + " has fewer than three hints"));
+  });
+  for (const [id, name, pairs, says] of WRONG) run(id + ", wrong: " + name, () => {
+    const { g, ms } = study(id, variant(wg(id).solution, pairs)); slowest = Math.max(slowest, ms);
+    assert(!g.pass && g.steps.length, "it passes, or has an error: " + g.message);
+    assert(says.test(open(g)), "the message does not help: " + open(g));
+  });
+  for (const [id, name, from, pairs] of RIGHT) run(id + ", another right way: " + name, () => {
+    const { g, ms } = study(id, from ? variant(wg(id)[from], pairs) : pairs); slowest = Math.max(slowest, ms);
+    assert(g.pass, open(g));
+  });
+  for (const id of Object.keys(HINTS)) run(id + ": following the hints passes", () => { const { g } = study(id, variant(wg(id).starter, HINTS[id])); assert(g.pass, open(g)); });
+  run("waveguide lessons: every script uses only commands the reference lists, declares its variables and says that power and speed are the simulator's", () => {
+    const known = new Set(GWL.reference.map((r) => r.name.toLowerCase()));
+    for (const l of track.lessons) for (const s of [l.starter, l.solution]) {
+      const r = GWL.run(s, { machine: { referencePowerMw: 50, fieldDiameter: 200, configuration: "dip-in" } });
+      assert(!r.problems.length, l.id + ": " + JSON.stringify(r.problems[0]));
+      GWL.tokenize(s).forEach((line) => line.forEach((t) => { if (t.kind === "command" || t.kind === "keyword" || t.kind === "function") assert(known.has(t.text.toLowerCase()), l.id + " uses " + t.text); assert(t.kind !== "unknown", l.id + ": unknown word " + t.text); }));
+      assert(/Power and speed are values of the simulator: test every recipe on your machine/.test(s), l.id + " does not say whose numbers these are");
+    }
+    assert(track.lessons.some((l) => /tested on your machine/.test(l.next)), "no text says that a recipe must be tested on the machine");
+  });
+  run("waveguide lessons: the numbers in the texts are those of the paper and of the model", () => {
+    const C = require(path.join(ROOT, "assets", "lab", "channels.js")).sets.weak, text = (id) => { const l = wg(id); return [l.goal, l.physics, l.next].concat(l.hints).join(" "); };
+    assert(new RegExp("var \\$spacing = " + C.spacing + " ").test(wg("wg-block").solution) && new RegExp("var \\$r = " + C.radius + " ").test(wg("wg-block").solution), "the block does not have the spacing and radius of the paper");
+    assert(text("wg-helix").includes("radius of " + C.helixRadius + " µm and a pitch of " + C.helixPitch + " µm") && Math.abs(C.turns * C.helixPitch - 468) < 0.5 && /468 µm/.test(text("wg-block")), "the helix or the height is not the paper's");
+    const k = L.study(wg("wg-line").starter, wg("wg-line").machine).strokes[0], m = /about ([\d.]+) µm wide and ([\d.]+) µm high at this dose/.exec(text("wg-line"));
+    assert(m && Math.abs(k.width - m[1]) < 0.005 && Math.abs(k.height - m[2]) < 0.005, "lesson 1 says " + (m && m[0]) + ", the model gives " + k.width.toFixed(3) + " and " + k.height.toFixed(3));
+    const line = (h) => study("wg-line", variant(wg("wg-line").solution, [["$hatch = 0.2", "$hatch = " + h]])).g;
+    assert(line(0.25).pass && !line(0.3).pass, "lesson 1's next step says that lines 0.25 µm apart join and lines 0.3 µm apart do not");
+    const off = (n) => +/now ([\d.]+) µm/.exec(study("wg-bend", variant(wg("wg-bend").solution, [["$n = 24", "$n = " + n]])).g.steps[1].text)[1];
+    const e4 = off(4), e8 = off(8);
+    assert(e4 / e8 > 3 && e4 / e8 < 5, "lesson 2 says that half the length makes a quarter of the error; the model gives " + e4 + " and " + e8);
+    assert(/now 5\)/.test(study("wg-row", variant(wg("wg-row").solution, [["1.65", "1.1"]])).g.steps[0].text), "lesson 3 says that cores 1.1 µm apart nearly touch; they are no longer five");
+    return "error of the bend " + e4 + " and " + e8 + " µm";
+  });
+  run("the announcement of the selective step: one marked place with exactly what is known", () => {
+    const notes = L.lessons.filter((l) => l.note);
+    assert(notes.length === 1 && notes[0].id === "wg-select", "the note stands in " + notes.length + " lessons");
+    assert(notes[0].note.includes("This was done in the bachelor thesis of A. Bayazeed, from the bottom, with a fine needle. The details follow."), "the note changed: " + notes[0].note);
+    const rest = L.lessons.map((l) => [l.goal, l.physics, l.next, l.starter, l.solution].concat(l.hints).join(" ")).join(" ");
+    assert(!/needle|Bayazeed|thesis/i.test(rest), "another text speaks of the needle or the thesis");
+  });
+  run("the results come fast enough", () => { assert(slowest < 4000, "the slowest variant took " + slowest + " ms"); return "slowest variant " + slowest + " ms, simulator and check together"; });
 }
 
 /* ---- 2. the page ---- */
@@ -244,14 +375,15 @@ async function pageChecks() {
     {
       const { ctx, page, errs } = await open(browser, { width: 1280 });
       for (const l of L.lessons) {
-        await check("page: lesson " + l.number + " (" + l.id + "): starter fails, solution passes", async () => {
+        await check("page: " + l.track + " lesson " + l.number + " (" + l.id + "): starter fails, solution passes", async () => {
           const a = await runIn(page, l.id, l.starter);
           assert(a.pass === false && a.shown === "0", "the starter passes in the page");
           assert(a.steps >= 3, "no list of steps is shown");
-          const b = await runIn(page, l.id, l.solution);
+          const t0 = Date.now(), b = await runIn(page, l.id, l.solution), took = Date.now() - t0;
+          assert(took < 15000, "the result took " + took + " ms, on this machine without a graphics card");
           assert(b.pass === true, "the solution does not pass in the page (" + b.okSteps + " of " + b.steps + " steps)");
           assert(b.okSteps === b.steps && b.report >= 3 && b.numbers >= 6 && b.rows >= 1, "report, numbers or table are empty");
-          return b.steps + " steps";
+          return b.steps + " steps, " + took + " ms";
         });
       }
       await check("page: a passed lesson is remembered only for the learner's own job, and the next lesson is offered", async () => {
@@ -413,6 +545,51 @@ async function pageChecks() {
       assert(!a.errs.length && !b.errs.length, a.errs.concat(b.errs).join("\n"));
     });
 
+    // the two tracks
+    await check("tracks: each has its own progress; the basics to do first are named and can be opened; a lesson by id opens dip-in", async () => {
+      const { ctx, page, errs } = await open(browser, { hash: "#lesson=wg-block" });
+      const read = () => page.evaluate(() => ({ lesson: window.PrintLabPage.state.lesson, objective: window.PrintLabPage.study.objective, kicker: document.getElementById("lesson-kicker").textContent,
+        counts: [...document.querySelectorAll(".lab-track")].map((t) => t.dataset.track + " " + t.querySelectorAll("button").length + " " + t.querySelector(".lab-count").textContent),
+        needs: document.getElementById("lesson-needs").hidden ? [] : [...document.querySelectorAll("#lesson-needs button")].map((b) => b.dataset.lesson + (b.classList.contains("done") ? "+" : "")),
+        cuts: !document.getElementById("sections").hidden, next: document.getElementById("lesson-next").hidden ? "" : document.getElementById("lesson-next").textContent }));
+      let m = await read();
+      assert(m.lesson === "wg-block" && m.objective === "63x-dill" && m.kicker === "Build waveguides, lesson 7 of 8", JSON.stringify(m));
+      assert(m.counts.join("|") === "basics 10 0 of 10|waveguides 8 0 of 8" && m.needs.join() === "wg-honeycomb,wg-channel" && m.cuts, JSON.stringify(m));
+      await runIn(page, "wg-channel", wg("wg-channel").solution + "% mine\n");
+      await runIn(page, "wg-block", wg("wg-block").starter);
+      m = await read();
+      assert(m.counts.join("|") === "basics 10 0 of 10|waveguides 8 1 of 8" && m.needs.join() === "wg-honeycomb,wg-channel+", "progress of the tracks: " + JSON.stringify(m));
+      await page.click("#lesson-needs button[data-lesson=wg-honeycomb]");
+      await page.waitForFunction(() => window.PrintLabPage.state.lesson === "wg-honeycomb");
+      await runIn(page, "stitching", L.tracks[0].lessons[9].solution);
+      m = await read();
+      assert(m.objective === "63x" && !m.cuts && !m.needs.length && m.next === "Go on: Build waveguides", "after the last basic lesson: " + JSON.stringify(m));
+      await page.click("#lesson-next");
+      await page.waitForFunction(() => window.PrintLabPage.state.lesson === "wg-line");
+      await runIn(page, "wg-select", wg("wg-select").solution);
+      m = await page.evaluate(() => ({ next: document.getElementById("lesson-next").hidden, note: document.getElementById("lesson-note").textContent, log: document.querySelectorAll("#log li").length }));
+      assert(m.next && /A\. Bayazeed/.test(m.note) && m.log === 6, "the last lesson: " + JSON.stringify(m));
+      await ctx.close();
+      assert(!errs.length, errs.join("\n"));
+    });
+    await check("cuts: polymer and empty channels are drawn where the field has them; the sliders and the axis work; numbers mark the channels", async () => {
+      const { ctx, page, errs } = await open(browser, { hash: "#lesson=wg-line" });
+      await runIn(page, "wg-select", wg("wg-select").solution);
+      const m = await page.evaluate(() => {
+        const set = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event(e.tagName === "SELECT" ? "change" : "input")); };
+        const amber = (id) => { const c = document.getElementById(id), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] > 140 && d[i + 1] < 200 && d[i + 2] < 110) n++; return n / (c.width * c.height); };
+        const out = { block: amber("sec-level") }, z = document.getElementById("sec-z-value").textContent;
+        set("sec-z", 150); out.feet = amber("sec-level"); out.z = [z, document.getElementById("sec-z-value").textContent];
+        set("sec-z", 1000); out.top = amber("sec-level");
+        out.y = amber("sec-upright"); set("sec-axis", "x"); out.x = amber("sec-upright"); set("sec-at", 0); out.edge = amber("sec-upright");
+        return out;
+      });
+      await ctx.close();
+      assert(m.block > 0.2 && m.feet < 0.6 * m.block && m.feet > 0.02 && m.top < 0.005, "the level cut: " + JSON.stringify(m));
+      assert(m.y > 0.05 && m.x > 0.05 && m.edge < 0.005 && m.z[0] !== m.z[1], "the upright cut: " + JSON.stringify(m));
+      assert(!errs.length, errs.join("\n"));
+    });
+
     // the player in the page
     await check("the player plays the job, marks the line being written, and shows what is left after development", async () => {
       const { ctx, page, errs } = await open(browser, { width: 1100, height: 800, hash: "#example=bridge" });
@@ -476,6 +653,7 @@ function repoChecks() {
 
 (async () => {
   nodeChecks();
+  waveguideChecks();
   try { await pageChecks(); } catch (e) { bad("the page tests could not run", (e && e.stack) || e); }
   repoChecks();
   if (SHOTS) console.log("pictures: " + SHOTS);

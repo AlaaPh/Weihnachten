@@ -63,11 +63,12 @@ How the names were resolved (confirmed in the OpenAlex database): AG von Freyman
 | Live site | https://alaaph.github.io/Weihnachten/ (built from `main` by `.github/workflows/site.yml` on every push to `main`) |
 | Work branch | `next` (pushing to it builds nothing; merge into `main` to go live) |
 | Rules for agents in this repo | `AGENTS.md` (read it; the section on physics that must stay right is binding) |
-| The course | `index.html`, `modules/NN-name/index.html` (18 modules), `assets/style.css`, `assets/common.js`, `assets/home.js` |
+| The course | `index.html`, `modules/NN-name/index.html` (20 modules), `assets/style.css`, `assets/common.js`, `assets/home.js` |
 | 3D stage | `assets/stage3d.js`, reference `assets/ENGINE.md`, demo `tools/demo/stage3d.html`, three.js bundled in `assets/vendor/` |
 | Charts | `assets/plot.js`, reference `assets/PLOT.md`, demo `tools/demo/plot.html` |
 | GWL research | `data/gwl.json` (147 commands, fact-checked; use `teaching_subset` and `do_not_implement_yet`) |
 | Print lab (being built) | `assets/lab/` (gwl.js, sim.js, player.js, lab.js, lessons.js and their .md files), `lab/index.html`, tests in `tools/lab/` |
+| Hollow waveguide block | `assets/lab/channels.js`, reference `assets/lab/CHANNELS.md`, test `tools/lab/test-hollow.js`; used by modules 19-waveguides and 20-infiltration and by the showcase |
 | Literature pipeline | `tools/lit/` (authors.py, harvest.py, select.py, crossref.py), results in `data/lit/` |
 | Checks | `python3 tools/check.py`, `node tools/qa/pages.js`, `node tools/qa/view.js <page> dark 1280` |
 | Briefs given to the builder agents | `tools/handover/workflows/*.js` (the full specifications, as workflow scripts) |
@@ -115,13 +116,14 @@ the pipeline (section 6).
 
 The site gets five parts, all in the same look, all working offline from `file://`:
 
-1. **Course**: the 18 modules. Their animations are rebuilt on the 3D stage. Most of them become
+1. **Course**: the 20 modules (18 at first; 19-waveguides and 20-infiltration came later). Their animations are rebuilt on the 3D stage. Most of them become
    **real print jobs shown in the embedded player** ("open this job in the print lab"): modules
    1, 3, 4, 5, 7, 8, 10, 11, 12, 13, 14, 15. Hand-made scenes for 2 (one-photon against
    two-photon absorption), 6 (the setup), 9 (the three objective configurations; scene (b) of the
    stage demo is the start). 16, 17, 18 need no 3D.
 2. **Print lab** (`lab/`): type GWL, watch it printed in 3D with dose, threshold, proximity and
-   development, get a report; ten lessons.
+   development, get a report; ten basic lessons and eight that build waveguides
+   (`assets/lab/waveguide-lessons.js`, notes in `assets/lab/LESSONS.md`).
 3. **Showcase** (`showcase/`): structures made by the von Freymann group and at KIT, each as an
    original 3D model with its citation and a script that opens in the print lab. Never copy a
    figure; redraw from the dimensions the paper states.

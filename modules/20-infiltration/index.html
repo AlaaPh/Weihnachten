@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Infiltration: filling hollow channels · Direct laser writing</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+.animation .controls label{min-width:0}
+.animation .fine{margin:10px 6px 2px;font-size:13px;line-height:1.5;color:var(--mute);max-width:110ch}
+.animation .say{margin:14px 6px 4px;font-size:16px;line-height:1.5;max-width:90ch;min-height:3em}
+.animation .numbers{display:flex;flex-wrap:wrap;gap:8px 30px;margin:14px 6px 0}
+.animation .numbers div{min-width:0}
+.animation .numbers dt{font-size:12.5px;line-height:1.35;color:var(--mute)}
+.animation .numbers dd{margin:2px 0 0;font:500 17px/1.3 var(--mono)}
+.animation [hidden]{display:none!important}
+.animation .main{background:var(--laser);border-color:var(--laser);color:#fff;font-weight:600}
+.animation button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 26%,transparent)}
+main>.body{max-width:74ch;text-wrap:pretty}
+.build{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 44px}
+.build a{display:block;padding:16px 18px 18px;border:1px solid var(--line);border-radius:16px;color:var(--ink);text-decoration:none;transition:border-color .15s}
+.build a:hover{border-color:var(--laser)}
+.build small{display:block;font:500 12.5px/1.4 var(--mono);color:var(--laser)}
+.build b{display:block;margin:4px 0;font-size:18px;line-height:1.3}
+.build span{display:block;font-size:15px;line-height:1.5;color:var(--mute)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 2px 0}
+.tabs button{min-height:40px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 36px;margin:16px 6px 0}
+.split h3{margin:0 0 4px;font:500 13px/1.4 var(--mono);color:var(--mute)}
+.split p{margin:0 0 8px;font-size:15.5px;line-height:1.55;max-width:62ch}
+.out{list-style:none;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;margin:16px 6px 0;padding:0}
+.out li{display:flex;flex-direction:column;font:500 12px/1.3 var(--mono);color:var(--mute);text-align:center}
+.out i{position:relative;display:block;height:64px;margin:0 0 5px;border-radius:7px;border:1px dashed #30364f;overflow:hidden}
+.out li.on i{border-style:solid;border-color:#5560b4}
+.out i::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(var(--v,0)*100%);background:linear-gradient(#ff7a9a,#ff2e5f)}
+.out li.on{color:var(--ink)}
+/* the script behind the block */
+.job{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 26px;align-items:start}
+.job .plan{position:sticky;top:76px}
+.job canvas{border-radius:12px}
+.code{margin:0;padding:0;list-style:none}
+.code li{padding:12px 0 14px;border-top:1px solid var(--stage-line)}
+.code li:first-child{border-top:0;padding-top:2px}
+.code pre{margin:0 0 7px;padding:9px 12px;border-radius:9px;background:#0f1323;border:1px solid var(--stage-line);font:12.5px/1.6 var(--mono);overflow-x:auto;color:#e6e8f6;scrollbar-width:thin}
+.code pre s{text-decoration:none;display:inline-block;width:2.7em;color:#747ba3;user-select:none}
+.code p{margin:0 2px;font-size:15.5px;line-height:1.55}
+.code code,.split code{font-size:.9em}
+.job h3{margin:0 0 8px;font-size:19px;line-height:1.3}
+.animation details{margin:14px 6px 2px;font-size:14px;color:var(--mute)}
+.animation details pre{max-height:380px;overflow:auto;margin:8px 0 0;font:12.5px/1.55 var(--mono);color:var(--ink)}
+figure.render{margin:8px 0 52px}
+figure.render img{display:block;width:100%;height:auto;border-radius:18px;background:#02051a}
+figure.render figcaption{margin:10px 4px 0;font-size:14px;line-height:1.5;color:var(--mute);max-width:100ch}
+.soon{padding:16px 20px;border-radius:14px;border:1px dashed var(--accent);background:var(--band)}
+.soon b{display:block;font:500 13px/1.4 var(--mono);color:var(--accent);margin-bottom:4px}
+.refs{font-size:15px;line-height:1.55;padding-left:20px}
+.refs li{margin:0 0 6px}
+@media (max-width:860px){.job,.split,.build{grid-template-columns:minmax(0,1fr)}.job .plan{position:static;margin-bottom:18px}}
+@media (max-width:560px){.animation label:has(input[type=range]){display:grid;grid-template-columns:1fr auto;width:100%}.animation label input[type=range]{grid-column:1/-1;order:1;width:100%}.animation #liquid{max-width:100%}.out{grid-template-columns:repeat(6,minmax(0,1fr))}.out i{height:44px}.animation .numbers{gap:8px 20px}.animation .numbers dd{font-size:15px}}
+</style>
+</head>
+<body>
+<!-- assets/common.js adds the navigation, the course rail, the key points beside the text
+     and the previous/next links. Keep this header, the footer and the order of the parts. -->
+<header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a></header>
+<main>
+  <h1>Infiltration: filling hollow channels</h1>
+  <p class="lead">The printed block has empty channels. A liquid resist fills them by itself, and heat makes it solid. Only then are they waveguides.</p>
+
+  <div class="animation" id="filling">
+    <canvas id="scene" style="height:min(560px, 100vw)"></canvas>
+    <div class="controls">
+      <button type="button" class="main" id="start">Start the filling</button>
+      <label>Time <input id="time" type="range" min="0" max="1000" value="0"> <span id="time-val">0 s</span></label>
+      <label>Upper ends <select id="end"><option value="open">open</option><option value="closed">closed</option></select></label>
+      <button type="button" id="cut" aria-pressed="true">Cut open</button>
+    </div>
+    <div class="controls">
+      <label>Channel radius <input id="radius" type="range" min="0.3" max="0.6" step="0.01" value="0.37"> <span id="radius-val"></span></label>
+      <label>Channel length <input id="length" type="range" min="100" max="1000" step="10" value="470"> <span id="length-val"></span></label>
+      <label>Liquid <select id="liquid"></select></label>
+      <label>Viscosity <input id="eta" type="range" min="0" max="3.6" step="0.01" value="1.7"> <span id="eta-val"></span></label>
+      <label>Contact angle <input id="theta" type="range" min="0" max="120" step="1" value="30"> <span id="theta-val"></span></label>
+    </div>
+    <dl class="numbers">
+      <div><dt>Capillary pressure</dt><dd id="r-pressure"></dd></div>
+      <div><dt id="r-time-name">Time to fill</dt><dd id="r-time"></dd></div>
+      <div><dt>Liquid stands at</dt><dd id="r-now"></dd></div>
+      <div><dt>Shown</dt><dd id="r-speed"></dd></div>
+    </dl>
+    <p class="say" id="verdict" role="status"></p>
+    <p class="fine">Radius and distance of the channels are to scale. The height is not: the picture shows a block 5 µm high, and its height stands for the whole channel length you set. The liquid enters at the lower ends here; in the block of 2022 a drop was put on the structure. The numbers follow from the Lucas-Washburn law. Surface tension (35 mN/m) and contact angle are teaching values, because no measured ones for SU8-2 on IP-Dip were found. The blue of the liquid is chosen; SU-8 is nearly clear. A teaching simulation, not a measurement.</p>
+  </div>
+
+  <p class="body">Building the block is the first skill to learn. These three lessons in the print lab lead you there step by step:</p>
+  <nav class="build" aria-label="Lessons in the print lab">
+    <a href="../../lab/index.html#lesson=wg-channel"><small>Print lab</small><b>The inverse: a channel</b><span>Write a solid block and leave one round channel in it, from the glass to the open top.</span></a>
+    <a href="../../lab/index.html#lesson=wg-block"><small>Print lab</small><b>A hollow block on feet</b><span>Lift a block with several channels off the glass, so that both ends are open.</span></a>
+    <a href="../../lab/index.html#lesson=wg-select"><small>Print lab</small><b>Tell the channels apart</b><span>Add a mark, give every channel a number, and use the number in the script.</span></a>
+  </nav>
+
+  <h2>The script behind the block</h2>
+  <p class="body">A hole cannot be written. The laser can only make polymer, so the script writes everything <em>around</em> the channels and stops at their walls. Go through the seven parts. The drawing shows the paths of one layer, seen from above, exactly as the script makes them.</p>
+
+  <div class="animation" id="job">
+    <div class="tabs" id="parts" role="group" aria-label="Parts of the script" style="margin-top:0"></div>
+    <div class="job" style="margin-top:18px">
+      <div class="plan">
+        <canvas id="plan" role="img" aria-label="" style="width:100%"></canvas>
+        <div class="controls">
+          <label>Layer <input id="layer" type="range" min="0" max="18" value="2"> <span id="layer-val"></span></label>
+        </div>
+        <div class="controls">
+          <label>Spacing <input id="s-spacing" type="range" min="1.4" max="2.4" step="0.05" value="1.65"> <span id="s-spacing-val"></span></label>
+          <label>Radius <input id="s-radius" type="range" min="0.3" max="0.6" step="0.01" value="0.37"> <span id="s-radius-val"></span></label>
+          <label>Columns <input id="s-cols" type="range" min="2" max="6" step="1" value="4"> <span id="s-cols-val"></span></label>
+          <label>Rows <input id="s-rows" type="range" min="1" max="4" step="1" value="3"> <span id="s-rows-val"></span></label>
+          <label>Leave closed <select id="s-closed"></select></label>
+        </div>
+        <p class="fine" id="plan-note" role="status"></p>
+        <p style="margin:8px 6px 0"><a class="lab-link" id="open-lab" href="../../lab/index.html">Open this script in the print lab</a></p>
+      </div>
+      <div>
+        <h3 id="part-title"></h3>
+        <ol class="code" id="code"></ol>
+      </div>
+    </div>
+    <details><summary>The whole script</summary><pre id="gwl" tabindex="0"></pre></details>
+    <p class="fine">Line numbers are those of the whole script. Comments are left out in the short pieces. The powers belong to the simulator of this site. They are not a recipe for a real machine.</p>
+  </div>
+
+  <h2>Why the liquid climbs</h2>
+  <p class="body">SU8 wets the wall of the channel, so its surface curves. The surface tension of this curved front pulls on the liquid. For a contact angle θ, a surface tension γ and a channel radius r the pull is <b>p&nbsp;=&nbsp;2γ&nbsp;cos&nbsp;θ&nbsp;/&nbsp;r</b>. In a channel of 0.37 µm radius it is larger than the pressure of the air around us (with the teaching values of the first picture).</p>
+  <p class="body">The viscosity η holds the liquid back, and more so the longer the filled part is. The filled length L therefore grows with the square root of time: <b>L²&nbsp;=&nbsp;γ&nbsp;r&nbsp;cos&nbsp;θ&nbsp;·&nbsp;t&nbsp;/&nbsp;(2η)</b> (<a href="https://doi.org/10.1103/physrev.17.273">Washburn 1921</a>). Twice the length takes four times as long. A thinner channel pulls harder and still fills more slowly. Gravity is too weak to matter here, so up and down are equally fast.</p>
+  <p class="body">For SU8-2 and half a millimetre the law gives one to three seconds. This is a best case, and it fits the caption of a published picture series of the filling: “Microscope images are taken at intervals of a few seconds” (<a href="https://doi.org/10.1088/1367-2630/aa7c82">Jörg et al. 2017</a>). Do not confuse SU8-2 with SU-8 2002: the names look alike, but SU-8 2002 is about six times thinner.</p>
+
+  <h2>From the printed block to the waveguide</h2>
+  <p class="body">Five steps. Choose one and watch it.</p>
+  <div class="animation" id="steps">
+    <canvas id="steps-scene" style="height:min(500px, 96vw)"></canvas>
+    <div class="tabs" id="step-tabs" role="group" aria-label="The five steps"></div>
+    <div class="split">
+      <div><h3>What happens</h3><p id="step-what"></p></div>
+      <div><h3>What the papers say</h3><p id="step-source"></p></div>
+    </div>
+    <p class="fine">A drawn block, 5 µm of a sample about half a millimetre high. The times are shortened. In dip-in writing the block hangs from the glass; here it stands, so that you can look into it.</p>
+  </div>
+
+  <figure class="render">
+    <img src="../../assets/renders/waveguide-infiltration-1600.webp" srcset="../../assets/renders/waveguide-infiltration-640.webp 640w, ../../assets/renders/waveguide-infiltration-1600.webp 1600w" sizes="(max-width:1280px) 94vw, 1168px" width="1600" height="900" loading="lazy"
+      alt="Computed picture: a clear amber block on a grid of bars, cut open through a row of channels. Some channels hold a blue core over their full height, one is filled only half way, the others are empty.">
+    <figcaption>Computed picture, not a photograph. The block is the result of this site's print simulator, cut open along one column of channels. The filled cores are drawn in; one of them is still filling. The light is path-traced in Blender. Amber and blue are chosen: both materials are nearly clear.</figcaption>
+  </figure>
+
+  <h2>Choose the channels</h2>
+  <p class="body">A channel guides light only when it is filled. An empty one holds air, whose refractive index is lower than that of the block. So the choice of filled channels decides where light can go. Filling only chosen channels is called <b>selective infiltration</b>. Choose channels in the picture or with the buttons, and send light into one of them.</p>
+  <div class="animation" id="choose-box">
+    <canvas id="choose-scene" style="height:min(520px, 100vw)"></canvas>
+    <div class="controls" id="choose"></div>
+    <div class="controls">
+      <span class="tabs" id="presets" role="group" aria-label="Ready-made choices" style="margin:0"></span>
+      <label>Light enters channel <select id="input"></select></label>
+      <label>Length of the sample <input id="z" type="range" min="0" max="468" step="4" value="120"> <span id="z-val"></span></label>
+    </div>
+    <ol class="out" id="out" aria-label="Share of the light in every channel at the end of the sample"></ol>
+    <p class="say" id="light-say" role="status"></p>
+    <p class="fine">A calculation with coupled waveguides: light passes only between filled neighbours, with 16 300 per metre. This value was calculated by the authors of the 2017 paper for this spacing and radius at 810 nm. The bend of the helix, losses and light that leaves the cores are left out. The height of the picture stands for the length you set. The glow shows the share of the light; real light at 810 nm cannot be seen.</p>
+  </div>
+
+  <h2 id="selective">Selective infiltration in the laboratory</h2>
+  <!-- PLACE FOR THE DETAILS of the selective step. When the file with the bachelor thesis is there: replace the
+       paragraph below (class "soon") by its description, with the source in the list "Sources". The 3D view is ready
+       for it: DLWChannels setSide() and setNeedle(), see assets/lab/CHANNELS.md, "For the selective step".
+       Until then write nothing about the method here that is not in this paragraph. -->
+  <p class="soon"><b>Details follow</b>Selective infiltration was done in the bachelor thesis of A. Bayazeed, from the bottom, with a fine needle. The details follow.</p>
+
+  <h2>What can go wrong</h2>
+  <ul>
+    <li><b>A closed end.</b> The air cannot leave. The liquid squeezes it together and stops when the air pushes back as hard as the liquid pulls (<a href="https://doi.org/10.1088/1674-1056/27/2/024701">Zhao et al. 2018</a>). The same happens when liquid covers both ends at once: the air is then caught in the middle.</li>
+    <li><b>Threads in the channel.</b> Thin polymer threads can stop the liquid. The group therefore soaked a structure in the solvent gamma-butyrolactone for an hour first. The SU8 then enters the wet channels by diffusion (<a href="https://doi.org/10.1038/s41467-022-33894-6">Schulz et al. 2022</a>).</li>
+    <li><b>Too much solvent.</b> SU8 loses volume when it is baked, and can shrink back into the channel. The same paper therefore asks to dilute it as little as possible.</li>
+    <li><b>Channels that are not washed out.</b> A long, thin channel needs a long development.</li>
+  </ul>
+
+  <h2>Sources</h2>
+  <ul class="refs">
+    <li>C. Jörg, F. Letscher, M. Fleischhauer, G. von Freymann, Dynamic defects in photonic Floquet topological insulators, New J. Phys. 19, 083003 (2017), <a href="https://doi.org/10.1088/1367-2630/aa7c82">doi:10.1088/1367-2630/aa7c82</a>: the block, the filling, the bake, both refractive indices, the coupling.</li>
+    <li>Z. Fedorova et al., Limits of topological protection under local periodic driving, Light Sci. Appl. 8, 63 (2019), <a href="https://doi.org/10.1038/s41377-019-0172-8">doi:10.1038/s41377-019-0172-8</a>: the temperatures of the bake.</li>
+    <li>J. Schulz et al., Photonic quadrupole topological insulator using orbital-induced synthetic flux, Nat. Commun. 13, 6597 (2022), <a href="https://doi.org/10.1038/s41467-022-33894-6">doi:10.1038/s41467-022-33894-6</a>: threads, the soak in solvent, shrinking of the SU8.</li>
+    <li>C. Jörg et al., Artificial gauge field switching using orbital angular momentum modes in optical waveguides, Light Sci. Appl. 9, 150 (2020), <a href="https://doi.org/10.1038/s41377-020-00385-6">doi:10.1038/s41377-020-00385-6</a>: resist left on the end face (of samples that were not filled).</li>
+    <li>E. W. Washburn, The Dynamics of Capillary Flow, Phys. Rev. 17, 273 (1921), <a href="https://doi.org/10.1103/physrev.17.273">doi:10.1103/physrev.17.273</a>: the filling law.</li>
+    <li>Zhao, Zhou, Doi, Capillary filling in closed-end nanotubes, Chin. Phys. B 27, 024701 (2018), <a href="https://doi.org/10.1088/1674-1056/27/2/024701">doi:10.1088/1674-1056/27/2/024701</a>: the closed end.</li>
+    <li>M. Vieweg et al., Opt. Express 18, 25232 (2010), <a href="https://doi.org/10.1364/oe.18.025232">doi:10.1364/oe.18.025232</a>: closing single holes of a fibre by two-photon writing.</li>
+    <li>MicroChem data sheets SU-8 2-25 and SU-8 2000.5-2015, and the safety sheet of the SU-8 series: viscosity and density. PubChem, CID 7302: viscosity of gamma-butyrolactone.</li>
+  </ul>
+
+  <h2>Key points</h2>
+  <ul class="keypoints">
+    <li>The script writes the polymer around the channels. Lines stop at each channel and go on behind it.</li>
+    <li>Both ends must stay open: the resist has to get out, the liquid in, and the air out.</li>
+    <li>The curved front of the liquid pulls it in. The filled length grows with the square root of time.</li>
+    <li>A thinner channel pulls harder but fills more slowly. A closed end traps air.</li>
+    <li>After the bake the filled channels have an index of 1.59 in a block of 1.54: they guide light.</li>
+    <li>Every channel has a number. That is what one needs to treat single channels differently.</li>
+  </ul>
+</main>
+<footer class="site"><a href="../../index.html">All modules</a></footer>
+<script src="../../assets/common.js"></script>
+<script src="../../assets/stage3d.js"></script>
+<script src="../../assets/lab/gwl.js"></script>
+<script src="../../assets/lab/sim.js"></script>
+<script src="../../assets/lab/channels.js"></script>
+<script src="flow.js"></script>
+<script src="script.js"></script>
+<script src="module.js"></script>
+</body>
+</html>

@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waveguides · Direct laser writing</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="stylesheet" href="waveguides.css">
+</head>
+<body>
+<!-- assets/common.js adds the navigation, the course rail, the key points beside the text
+     and the previous/next links. Keep this header, the footer and the order of the parts. -->
+<header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a></header>
+<main>
+  <h1>Waveguides</h1>
+  <p class="lead">A waveguide keeps light inside a thin core. Put many cores side by side, and light hops from one to the next. Here you watch the light, and then you build such arrays yourself in GWL.</p>
+  <p class="jump"><a class="first" href="#build">Build one in GWL</a> <a href="#one">One guide</a> <a href="#inverse">Why print it hollow</a> <a href="#group">Real samples</a></p>
+
+  <div class="animation" id="hero">
+    <canvas id="scene" style="height:min(560px, 100vw)"></canvas>
+    <div class="controls">
+      <button data-play>Pause</button>
+      <span class="kinds" id="kinds" role="group" aria-label="Which array">
+        <button type="button" data-kind="pair" aria-pressed="false">Two guides</button>
+        <button type="button" data-kind="row" aria-pressed="true">A row</button>
+        <button type="button" data-kind="honeycomb" aria-pressed="false">Honeycomb, straight</button>
+        <button type="button" data-kind="helix" aria-pressed="false">Honeycomb, helical</button>
+      </span>
+      <button type="button" id="four" aria-pressed="false" hidden>Light in four edge guides</button>
+      <button type="button" id="hand" aria-pressed="false" hidden>Turn the other way</button>
+    </div>
+    <div class="controls">
+      <label>Distance <input id="spacing" type="range" min="1.3" max="2.2" step="0.05" value="1.4"> <span id="spacing-val"></span></label>
+      <label>Wavelength <input id="lambda" type="range" min="600" max="850" step="10" value="710"> <span id="lambda-val"></span></label>
+      <label>Length <input id="length" type="range" min="20" max="470" step="5" value="150"> <span id="length-val"></span></label>
+    </div>
+    <p class="readout" id="readout" data-verdict>
+      <span>Coupling <b id="r-c">–</b></span>
+      <span>One hop, 1/c <b id="r-hop">–</b></span>
+      <span>Still in the start guide <b id="r-start">–</b></span>
+      <span id="r-side-box" hidden>Left / right of the start <b id="r-side">–</b></span>
+      <span>All guides together <b id="r-sum">–</b></span>
+    </p>
+    <div class="under">
+      <div>
+        <h3 id="face-title">The end face</h3>
+        <div id="face" role="radiogroup" aria-labelledby="face-title" aria-describedby="face-help"></div>
+        <p class="barline"><span class="bar" id="face-bar"></span></p>
+        <p class="fineprint" id="face-help">This is what a camera would see at the end. The ring marks the guide where the light starts. Click another guide here or in the picture, or use the arrow keys.</p>
+      </div>
+      <div>
+        <h3>Along the way</h3>
+        <canvas id="along"></canvas>
+        <p class="fineprint" id="along-note"></p>
+      </div>
+    </div>
+    <p class="fineprint" id="fineprint"></p>
+  </div>
+
+  <h2>How it works</h2>
+  <p>
+    A waveguide is a <b>core</b> with a higher refractive index than the material around it, the
+    <b>cladding</b>. Light in the core that meets the wall at a flat angle is reflected back
+    completely. So the light follows the core, also around a gentle bend.
+  </p>
+  <p>
+    The light is not only inside the core. A small part of it reaches a little way into the
+    cladding and fades there: the <b>evanescent tail</b>. When a second core is so close that it
+    lies in this tail, light passes over to it. This is <b>coupling</b>. Between two equal cores the
+    light swings: all of it is in the first core, then all in the second, then back. With many cores
+    it spreads over the array.
+  </p>
+  <p>
+    The coupling falls exponentially with the distance between the cores. In one printed sample it
+    drops to about half when the distance grows from 1.42 to 1.69&nbsp;µm
+    (<a href="https://doi.org/10.1038/s41377-019-0172-8">Fedorova et al. 2019</a>). So every core must
+    be in its place to much better than a micrometre. Direct laser writing can do this. And it is not bound to
+    straight lines in one plane: each core can have its own path in three dimensions.
+  </p>
+  <p>
+    Physicists use such arrays as models. The equation for light along z has the same form as the
+    equation for an electron in time. A picture of the end face is one moment of this motion, and a
+    longer sample shows a later moment
+    (<a href="https://doi.org/10.1088/1367-2630/aa7c82">Jörg et al. 2017</a>).
+  </p>
+  <p>
+    Try it in the picture: choose <b>Honeycomb, helical</b>. In the straight array the light spreads to both
+    sides alike. When all cores turn as helices, more light runs along the edge to one side.
+    Turn the helices the other way, and the light goes to the other side.
+  </p>
+
+  <h2>Key points</h2>
+  <ul class="keypoints">
+    <li>A core guides light when its refractive index is higher than that of the cladding.</li>
+    <li>A thin core guides only one mode. For a round core the condition is V &lt; 2.405.</li>
+    <li>Neighbouring cores exchange light. The coupling falls exponentially with their distance.</li>
+    <li>In GWL an array is one core inside loops. The hollow block is the same pattern turned round: everything is written except the cores.</li>
+    <li>An empty channel does not guide. It becomes a waveguide when it is filled with a material of higher index.</li>
+  </ul>
+
+  <section id="build" aria-labelledby="build-title">
+    <h2 id="build-title">Build it in GWL</h2>
+    <p class="intro">A waveguide array is a small program. It starts with one line and grows step by step into the hollow block. Each step below is a complete job. The marked lines are new in that step. The simulator beside the script runs it.</p>
+    <div class="steps" id="steps" role="group" aria-label="Steps"></div>
+    <div class="bench">
+      <div class="code-side">
+        <h3 id="step-title"></h3>
+        <div class="code" id="code" tabindex="0" role="region" aria-label="The script of this step"></div>
+        <p class="legend"><span class="key"></span> <span id="legend-text">new or changed in this step</span></p>
+      </div>
+      <div class="run-side"><div id="job"></div></div>
+    </div>
+    <div class="explain">
+      <div id="why"></div>
+      <div class="do">
+        <div class="try" id="try-box"><p>Try it here: <code id="try-what"></code></p><button type="button" id="try" aria-pressed="false">Make this change</button><p id="try-say" role="status"></p></div>
+        <p><a class="go" id="open-lab" href="../../lab/index.html">Open and change it in the print lab</a></p>
+        <p><a class="go" id="open-lesson" href="../../lab/index.html">Do the lesson</a></p>
+        <p class="turn"><button type="button" id="prev-step">Back</button> <button type="button" id="next-step">Next step</button></p>
+      </div>
+    </div>
+    <h3>The lessons “Build waveguides”</h3>
+    <p>In the print lab you write the scripts yourself, and the lab checks the result.</p>
+    <ol class="lessons" id="lessons"></ol>
+  </section>
+
+  <section id="one" aria-labelledby="one-title">
+    <h2 id="one-title">One guide</h2>
+    <p class="intro">How thick must a core be? Change the radius and watch the light in it. The first picture shows light as a ray, the second one as a wave.</p>
+    <div class="animation" id="guide">
+      <div class="two">
+        <div>
+          <h3>As a ray: total reflection</h3>
+          <canvas id="ray" style="height:300px" role="img" aria-label="A ray in the core of a waveguide"></canvas>
+        </div>
+        <div>
+          <h3>As a wave: the lowest mode</h3>
+          <canvas id="mode" style="height:300px"></canvas>
+        </div>
+      </div>
+      <div class="controls">
+        <button data-play>Pause</button>
+        <label>Material <select id="g-mat">
+          <option value="1.59,1.54">SU8 1.59 in IP-Dip 1.54 (filled channel)</option>
+          <option value="1.548,1.54">IP-Dip 1.548 in 1.540 (two laser powers)</option>
+          <option value="1,1.54">air 1.00 in IP-Dip 1.54 (empty channel)</option>
+        </select></label>
+        <label>Core radius <input id="g-r" type="range" min="0.2" max="2.4" step="0.01" value="0.49"> <span id="g-r-val"></span></label>
+        <label>Wavelength <input id="g-l" type="range" min="600" max="850" step="10" value="710"> <span id="g-l-val"></span></label>
+        <label>Angle of the ray to the axis <input id="g-a" type="range" min="1" max="30" step="0.5" value="10"> <span id="g-a-val"></span></label>
+      </div>
+      <p class="readout">
+        <span>V number <b id="g-v">–</b></span>
+        <span>Modes <b id="g-modes">–</b></span>
+        <span>Light spot, 1/e² diameter <b id="g-d">–</b></span>
+        <span>Power inside the core <b id="g-core">–</b></span>
+        <span>Steepest guided ray <b id="g-crit">–</b></span>
+      </p>
+      <p class="fineprint">Both pictures are calculated for a round core with constant refractive indices. The ray picture is to scale. It explains why the light stays in, but a core about as thin as the wavelength needs the wave picture.</p>
+    </div>
+    <div class="text">
+      <p>
+        <b>The angle.</b> Light in the core meets the wall. If the angle to the axis is small, all of the light
+        is reflected. For a core of 1.59 in a block of 1.54 the limit is 14.4° to the axis. A steeper ray leaves the core.
+      </p>
+      <p>
+        <b>The size.</b> A core that is too thin holds the light only weakly. The tail then reaches far out, and
+        the light spot becomes larger than the core, not smaller. A core that is too thick guides several modes, and
+        each mode couples differently to the next guide. The V number decides:
+        V = (2πr/λ) · √(n<sub>core</sub>² − n<sub>cladding</sub>²). Below V = 2.405 there is only one mode for each polarization
+        (<a href="https://www.rp-photonics.com/v_number.html">RP Photonics Encyclopedia</a>).
+      </p>
+      <p>
+        <b>The choice.</b> With 1.59 in 1.54 and a wavelength of 810 nm, the largest single-mode radius is 0.78 µm. The published
+        helical arrays use 0.37 and 0.49 µm. The authors write that the diameter is “chosen small enough to still be in the
+        single-mode regime” (<a href="https://doi.org/10.1088/1367-2630/aa7c82">Jörg et al. 2017</a>).
+      </p>
+    </div>
+  </section>
+
+  <section id="inverse" aria-labelledby="inverse-title">
+    <h2 id="inverse-title">Why print it hollow and fill it?</h2>
+    <div class="split">
+      <div class="text">
+        <p>
+          A core needs a higher index than the block around it. One resist alone gives only a small difference. So the group of
+          Georg von Freymann at RPTU prints the <b>inverse</b>: a block of IP-Dip with hollow channels. The
+          developer washes the liquid resist out of the channels. Then the channels are filled with SU8 by capillary forces, and the
+          sample is baked. The filled channels are the cores
+          (<a href="https://doi.org/10.1088/1367-2630/aa7c82">Jörg et al. 2017</a>).
+        </p>
+        <ul>
+          <li><b>A larger index step.</b> It is 0.05: 1.59 for SU8 and 1.54 for IP-Dip. The authors choose this step because it lowers the losses in bends and allows tighter helices.</li>
+          <li><b>Round cores.</b> The channel is written as a circle. A core made of single upright voxels would be taller than wide.</li>
+          <li><b>A free choice of the core.</b> What goes into the channel is decided after printing.</li>
+        </ul>
+        <p>
+          There is a second route without filling. Core and block are written in one step in the same resist, the core with more
+          laser power. The index step is then only 0.006 to 0.008. The cores must be thicker and farther
+          apart, and the sample longer. The table below shows both routes.
+        </p>
+        <p class="links">
+          <a class="go" href="#build" id="to-block">Watch the hollow block being written</a>
+          <a class="go" href="../20-infiltration/index.html">Next module: fill the channels</a>
+        </p>
+      </div>
+      <figure>
+        <img src="../../assets/renders/waveguide-block-1600.webp" srcset="../../assets/renders/waveguide-block-640.webp 640w, ../../assets/renders/waveguide-block-1600.webp 1600w" sizes="(max-width:860px) 92vw, 560px" alt="A block of clear amber polymer on glass with twelve open channels in a honeycomb pattern, standing on a low grid." loading="lazy">
+        <figcaption>The block of step 7 as a computer picture. Its shape comes from the teaching simulation of this site. It is not a photograph.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="group" aria-labelledby="group-title">
+    <h2 id="group-title">Real samples</h2>
+    <p class="intro">What the group of Georg von Freymann built with printed waveguides, with partners at other universities. Distances are from core centre to core centre.</p>
+    <div class="table" tabindex="0" role="region" aria-labelledby="group-title">
+      <table>
+        <thead><tr><th scope="col">What was studied</th><th scope="col">Core radius</th><th scope="col">Distance</th><th scope="col">Length</th><th scope="col">Light</th><th scope="col">Index step, about</th></tr></thead>
+        <tbody>
+          <tr class="route"><th colspan="6" scope="colgroup">Printed hollow, filled with SU8, baked</th></tr>
+          <tr><th scope="row"><a href="https://doi.org/10.1088/1367-2630/aa7c82">Helical cores on a honeycomb with one wrong core at the edge</a><small>The light ran along the edge and did not scatter into the inside. 2017</small></th><td>0.37 µm<br>0.49 µm</td><td>1.65 µm<br>1.40 µm</td><td>468 µm</td><td>810 nm<br>710 nm</td><td>0.05</td></tr>
+          <tr><th scope="row"><a href="https://doi.org/10.1038/s41377-019-0172-8">A row in which one core moves from side to side</a><small>For some speeds of the movement the bound light leaks into the row. 2019</small></th><td>0.52 µm</td><td>1.42 and 1.69 µm</td><td>833 µm</td><td>680 to 810 nm</td><td>0.05</td></tr>
+          <tr><th scope="row"><a href="https://doi.org/10.1038/s41467-022-33894-6">Round and elliptical cores together</a><small>In one of two arrangements, light started in a corner stays there. 2022</small></th><td>0.5 µm (round)</td><td>1.6 and 2.1 µm</td><td>1 mm</td><td>760 nm</td><td>0.05</td></tr>
+          <tr class="route"><th colspan="6" scope="colgroup">Written in one step in one resist, not filled</th></tr>
+          <tr><th scope="row"><a href="https://doi.org/10.1038/s41377-020-00385-6">Twisted light in a chain of diamonds</a><small>The shape of the incoming light decides if it spreads or returns to its start. 2020</small></th><td>1.9 µm</td><td>5.5 µm</td><td>0.25 to 1 mm</td><td>700 nm</td><td>0.008</td></tr>
+          <tr><th scope="row"><a href="https://doi.org/10.1364/oe.447921">Coupling to the neighbour after next</a><small>The angle of a zigzag row sets its size and its sign. 2022</small></th><td>1.3 µm</td><td>4 µm</td><td>2 mm</td><td>600 nm</td><td>0.006</td></tr>
+          <tr><th scope="row"><a href="https://doi.org/10.1002/adom.202302597">A sorter for five modes of twisted light</a><small>2024</small></th><td>changes along z</td><td>changes along z</td><td>4 mm</td><td>750 nm</td><td>0.008</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="text">
+      <p>
+        <b>Other uses of printed waveguides.</b> A <a href="https://doi.org/10.1364/oe.20.017667">photonic wire bond</a> is a free-form
+        polymer guide that links two silicon chips. <a href="https://doi.org/10.1038/lsa.2014.56">Polymer bridges on a chip</a> carry light over
+        the plane of the chip, and a twisted one turns its polarization. In
+        <a href="https://doi.org/10.1063/1.4994806">guides surrounded by air</a>, quarter rings turn the light upwards, so that one objective reaches every port.
+      </p>
+      <p>
+        <b>Waveguides in glass.</b> The first array of helical guides with this one-way edge was not printed in polymer. It was written with
+        laser pulses into glass and was 10 cm long, with neighbours 15 µm apart
+        (<a href="https://doi.org/10.1038/nature12066">Rechtsman et al. 2013</a>). The polymer arrays above are about half a millimetre long.
+      </p>
+    </div>
+  </section>
+
+  <section id="limits" aria-labelledby="limits-title">
+    <h2 id="limits-title">Limits</h2>
+    <div class="split even">
+      <div class="text">
+        <h3>Of the light model on this page</h3>
+        <ul>
+          <li>Light passes only between nearest neighbours. In real arrays a little also reaches the neighbour after next.</li>
+          <li>All cores are equal and perfectly round. There is no loss, no reflection at the end faces and no error of the print.</li>
+          <li>The coupling comes from a textbook formula for small index steps. For the two published helical arrays it gives 16.0 and 22.8 per millimetre. The authors calculated 16.3 and 23. Neither pair of numbers is a measurement.</li>
+          <li>The refractive indices are the same for all wavelengths.</li>
+        </ul>
+      </div>
+      <div class="text">
+        <h3>Of the method</h3>
+        <ul>
+          <li>The channels are about 1 µm wide and about 500 µm long. Washing them out takes time: 45 minutes in PGMEA and 30 minutes in isopropanol in the 2017 paper.</li>
+          <li>The polymer shrinks during development. The block stands on a grid, which spreads the stress and also helps the developer to get out.</li>
+          <li>Light passes only where the filling is complete. How filling works, and what can stop it, is the subject of the next module.</li>
+          <li>The simulator shows where the resist hardens. It does not calculate stress, shrinkage or how firmly a thin rod stands.</li>
+        </ul>
+      </div>
+    </div>
+    <h3>Sources</h3>
+    <ol class="sources">
+      <li>C. Jörg, F. Letscher, M. Fleischhauer, G. von Freymann, Dynamic defects in photonic Floquet topological insulators, New J. Phys. 19, 083003 (2017). <a href="https://doi.org/10.1088/1367-2630/aa7c82">doi:10.1088/1367-2630/aa7c82</a>. The sizes, the refractive indices and the equations of the helical array on this page.</li>
+      <li>Z. Fedorova et al., Limits of topological protection under local periodic driving, Light Sci. Appl. 8, 63 (2019). <a href="https://doi.org/10.1038/s41377-019-0172-8">doi:10.1038/s41377-019-0172-8</a></li>
+      <li>J. Schulz, J. Noh, W. A. Benalcazar, G. Bahl, G. von Freymann, Photonic quadrupole topological insulator using orbital-induced synthetic flux, Nat. Commun. 13, 6597 (2022). <a href="https://doi.org/10.1038/s41467-022-33894-6">doi:10.1038/s41467-022-33894-6</a>. The coupled-mode equations.</li>
+      <li>C. Jörg et al., Artificial gauge field switching using orbital angular momentum modes in optical waveguides, Light Sci. Appl. 9, 150 (2020). <a href="https://doi.org/10.1038/s41377-020-00385-6">doi:10.1038/s41377-020-00385-6</a></li>
+      <li>J. Schulz, C. Jörg, G. von Freymann, Geometric control of next-nearest-neighbor coupling in evanescently coupled dielectric waveguides, Opt. Express 30, 9869 (2022). <a href="https://doi.org/10.1364/oe.447921">doi:10.1364/oe.447921</a></li>
+      <li>J. Schulz, G. von Freymann, Broadband Mode Division Multiplexing of OAM-Modes by a Micro Printed Waveguide Structure, Adv. Opt. Mater. 12, 2302597 (2024). <a href="https://doi.org/10.1002/adom.202302597">doi:10.1002/adom.202302597</a></li>
+      <li>Y. Bromberg, Y. Lahini, R. Morandotti, Y. Silberberg, Quantum and Classical Correlations in Waveguide Lattices, Phys. Rev. Lett. 102, 253904 (2009). <a href="https://doi.org/10.1103/physrevlett.102.253904">doi:10.1103/physrevlett.102.253904</a>. The swing between two guides, and the Bessel functions for a long row.</li>
+    </ol>
+  </section>
+</main>
+<footer class="site"><a href="../../index.html">All modules</a></footer>
+<script src="../../assets/common.js"></script>
+<script src="../../assets/stage3d.js"></script>
+<script src="../../assets/plot.js"></script>
+<script src="../../assets/lab/gwl.js"></script>
+<script src="../../assets/lab/sim.js"></script>
+<script src="../../assets/lab/player.js"></script>
+<script src="../../assets/lab/channels.js"></script>
+<script src="guides.js"></script>
+<script src="steps.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

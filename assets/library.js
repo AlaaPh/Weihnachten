@@ -6,7 +6,7 @@
 //   library/index.html#topic=metals&group=rptu&q=silver&module=10
 //   q        search text                       group    rptu | kit | both
 //   kind     core | made-with | context        topic    the topic with "-" for everything that is not a letter or digit
-//   module   1 to 18, the course number        from, to years
+//   module   1 to 20, the course number        from, to years
 //   type     all | article | review | conference | book-chapter | preprint | dissertation
 //            (left out: journal articles and reviews)
 //   versions 1 = also show an entry that is another version (mostly the conference version) of a listed paper
@@ -128,7 +128,7 @@
     const topic = get("topic");
     if (topic) s.topic = TOPIC_BY_SLUG.get(slug(topic)) || "";
     const module = parseInt(get("module"), 10);
-    if (module >= 1 && module <= Math.max(18, MODULES.length)) s.module = module;
+    if (module >= 1 && module <= Math.max(20, MODULES.length)) s.module = module;
     const from = parseInt(get("from"), 10), to = parseInt(get("to"), 10);
     if (from > FIRST && from <= LAST) s.from = from;
     if (to >= FIRST && to < LAST) s.to = to;

@@ -27,6 +27,16 @@ window.DLW_RENDERS = {
     "small": "assets/renders/helical-waveguides-640.webp",
     "alt": "Computed picture: twenty-four tall posts on dark glass, each a bundle of seven fine amber lines, all leaning and bending slightly the same way; light from below makes them glow."
   },
+  "waveguide-block": {
+    "large": "assets/renders/waveguide-block-1600.webp",
+    "small": "assets/renders/waveguide-block-640.webp",
+    "alt": "Computed picture: a clear amber block with twelve round open channels, arranged in hexagons, stands on a low grid of crossed bars on dark glass."
+  },
+  "waveguide-infiltration": {
+    "large": "assets/renders/waveguide-infiltration-1600.webp",
+    "small": "assets/renders/waveguide-infiltration-640.webp",
+    "alt": "Computed picture: a clear amber block on a grid of bars, cut open through a column of channels. Some channels hold a blue core over their full height, one is filled only half way, one is empty."
+  },
   "box-potential": {
     "large": "assets/renders/box-potential-1600.webp",
     "small": "assets/renders/box-potential-640.webp",

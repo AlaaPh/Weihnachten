@@ -94,7 +94,7 @@ for e in entries:
         "pages": pages, "type": r["type"], "group": r["group"], "cited_by": r["cited_by"],
         "open_access": r.get("oa_url"), "arxiv": r.get("arxiv"),
         "checked": "crossref" if ok else ("openalex only" if not r["doi"] else "doi not confirmed"),
-        "relevance": e["relevance"], "topics": e["topics"], "modules": [m for m in e.get("modules") or [] if 1 <= m <= 18],
+        "relevance": e["relevance"], "topics": e["topics"], "modules": [m for m in e.get("modules") or [] if 1 <= m <= 20],
         "summary": e["summary"], "learn": e.get("learn"), "structure": e.get("structure"), "numbers": numbers,
         "basis": e.get("basis", "abstract"), "second_reader": e.get("second_reader"),
     })

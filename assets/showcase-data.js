@@ -28,6 +28,9 @@
 (function (root) {
   "use strict";
 
+  // The hollow waveguide block has one source of its job: assets/lab/channels.js, which the course modules use too.
+  var CHANNELS = typeof module !== "undefined" && module.exports ? require("./lab/channels.js") : root.DLWChannels;
+
   var HEAD_NOTE = [
     "% STATED  = a number the paper states (the quote is on the showcase card).",
     "% CHOSEN  = chosen for the picture; the paper does not state it.",
@@ -452,7 +455,7 @@
       ["Power and speed", "32 % at 10 000 µm/s", "lines that climb steeply need less power in the simulator"],
     ],
     section: "A section: the first 21 µm of 467 µm, and 24 waveguides of a much larger array.",
-    materialNote: "The paper prints the inverse: a block of IP-Dip with channels, which are then filled with another polymer (SU8). The filled channels are the waveguides. The model draws these cores as if they were printed directly, so that their shape can be seen.",
+    materialNote: "The paper prints the inverse: a block of IP-Dip with channels, which are then filled with another polymer (SU8). The filled channels are the waveguides. The model draws these cores as if they were printed directly, so that their shape can be seen. The block that is really printed is a model of its own: the hollow waveguide block.",
     setup: ["machine", "resist", "configuration", "scanning", "development", "post", "substrate"],
     sim: { objective: "63x-dill", resist: "ip-dip" },
     view: { azimuth: 18, elevation: 14 },
@@ -514,6 +517,42 @@
       "  end",
       "end",
     ]),
+  });
+
+  /* ------------------------------------- 5b. the block with hollow channels: what is printed --- */
+  entries.push({
+    id: "waveguide-block",
+    title: "Hollow waveguide block, before filling",
+    paper: "W2609416912",
+    structure: "Helical waveguide array on a honeycomb lattice (weak-modulation set)",
+    kinds: ["waveguide"],
+    what: "What is really printed to make helical waveguides: the inverse. A block of polymer with open channels stands on a supporting grid. After development the channels are filled with another polymer of higher refractive index, and the filled channels are the waveguides. The model shows the block before it is filled.",
+    uses: [
+      { dim: 0, has: "a = 1.65 µm, R = 0.36 µm, Z = 72 µm, r = 0.37 µm", as: "the distance of neighbouring channels, the radius and the pitch of the helix, and the radius of a channel" },
+      { dim: 1, has: "6.5Z", as: "the real height (468 µm), of which the model shows the first 5 µm" },
+    ],
+    results: [{ has: "about 1.59 for the SU8" }, { has: "the structure is put onto a grid" }, { has: "circular cross-sections" }],
+    described: [
+      "The array is printed as the inverse, with a supporting grid under it.",
+      "The axes of the channels sit on a honeycomb lattice; all helices have the same radius and pitch.",
+    ],
+    chosen: [
+      ["Size of the model", "12 channels (4 along x, 3 rows), 5 µm high", "the real sample is 468 µm high; the simulator cannot compute that. In 5 µm the channels lean by less than 0.2 µm, so the helix cannot be seen"],
+      ["Meaning of a", "the distance between nearest neighbours", "the same reading as for the model of the filled waveguides"],
+      ["Defect", "none", "the paper replaces one waveguide at the edge; this section shows ordinary channels only"],
+      ["Polymer around the outer channels", "0.5 µm", "closes the block at its sides"],
+      ["The grid", "two crossed layers of bars, 1.6 µm high together, each bar 0.36 µm wide", "the paper says only that there is a grid; here every lower opening leads into it, and it is open to its sides"],
+      ["Marker", "a fin 0.5 µm long at one corner", "shows which channel is number 1"],
+      ["How the block is filled with lines", "layers 0.3 µm apart, lines 0.2 µm apart, along x and along y in turn, and one ring 0.11 µm outside the wall of every channel", "with these the simulator gives solid walls and channels of the stated radius"],
+      ["Power and speed", "50 % at 10 000 µm/s", "with 40 % the simulator leaves bubbles in the walls"],
+    ],
+    section: "A section: 5 µm of 468 µm, and 12 channels of a larger array. Across, the channels have their stated size and distance.",
+    materialNote: "This is the printed part only. In the paper the channels are then filled with SU8 and the sample is baked. The model “Helical waveguides on a honeycomb lattice” shows the filled channels alone.",
+    setup: ["machine", "resist", "configuration", "scanning", "development", "post", "substrate"],
+    sim: { objective: "63x-dill", resist: "ip-dip" },
+    view: { azimuth: -28, elevation: 32 },
+    alt: "A solid block with twelve round holes in its free end, arranged in hexagons. The holes run through the whole block. Between the block and the glass stands a grid of crossed bars, open to the sides.",
+    script: CHANNELS.script({ set: "weak", cols: 4, rows: 3, height: 5 }),
   });
 
   /* ------------------------------------------------------------------ 6. box potential --- */
@@ -1276,7 +1315,7 @@
       ["W2401083485", "Micro-optical TIR mirrors"],
       ["W4285181267", "Half-sphere"],
     ] },
-    { reason: "Like a model that is already shown", note: "Test blocks, plates, single lines, posts and the second set of helical waveguides differ from the models on this page only in their numbers. Their sizes are on the Data page.", items: [
+    { reason: "Like a model that is already shown", note: "Test blocks, plates, single lines and posts differ from the models on this page only in their numbers. Their sizes are on the Data page.", items: [
       ["W7171776515", "Block"],
       ["W4321185906", "2D line patterns"],
       ["W4321185906", "Four-layer grid"],
@@ -1290,7 +1329,6 @@
       ["W2990946087", "Parallel silver rod metamaterial (Ishikawa et al.)"],
       ["W2990946087", "Silver line pairs"],
       ["W2948855060", "Test blocks for nanoDMA"],
-      ["W2609416912", "Helical waveguide array on a honeycomb lattice (weak-modulation set)"],
     ] },
   ];
 

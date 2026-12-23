@@ -22,7 +22,7 @@
 <header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a><a href="../../board.html">Task board</a></header>
 <main>
   <h1>Quiz: test yourself</h1>
-  <p class="lead">Twelve questions from all over the course. Pick an answer and you get the explanation at once — with a link back to the module that explains it in full.</p>
+  <p class="lead">Fourteen questions from all over the course. Pick an answer and you get the explanation at once — with a link back to the module that explains it in full.</p>
 
   <div class="animation">
     <canvas id="scene" style="height:200px"></canvas>
@@ -109,7 +109,15 @@ const QUESTIONS = [
   { q: "Which safety rule belongs to the femtosecond laser?",
     a: ["It is safe to look into the beam briefly because the pulses are so short", "Never look into the beam; use the interlock and laser safety eyewear when the beam path is open", "Only the laser room door needs a sign, nothing else"],
     c: 1, why: "The laser is class 3B or class 4: it can damage the eye in an instant, and at 780 nm it is almost invisible. The interlocked housing and proper eyewear are what protect you.",
-    link: "../16-safety/", mod: "Safety in the DLW lab" }
+    link: "../16-safety/", mod: "Safety in the DLW lab" },
+  { q: "You want to print a block with a hollow channel. What does the script do at the channel?",
+    a: ["Each line stops at the wall of the channel and goes on behind it", "It writes the channel with higher laser power", "It writes a solid block, and the developer cuts the channel"],
+    c: 0, why: "The laser hardens resist, it cannot remove it. So the script leaves a gap in every line that meets the channel. The resist in the gap stays liquid, and the developer washes it out through the open ends.",
+    link: "../20-infiltration/", mod: "Infiltration: filling hollow channels" },
+  { q: "When does a hollow channel in a polymer block guide light as a waveguide?",
+    a: ["As soon as it is washed out and empty", "When it is filled with a material of higher refractive index than the block", "When it is filled with any liquid"],
+    c: 1, why: "Total reflection keeps the light in the core only if the core has the higher refractive index. An empty channel holds air, whose index is lower than that of the block.",
+    link: "../19-waveguides/", mod: "Waveguides" }
 ];
 
 const quizBox = document.getElementById("quiz");
@@ -161,7 +169,7 @@ function pick(qi, ai, card, opts, button) {
 }
 
 function finish() {
-  const good = score >= 9;
+  const good = score >= 11;
   resultBox.innerHTML = "<b>You wrote " + score + " of " + QUESTIONS.length + " voxels clean.</b><br>"
     + (good ? "Excellent — the celebration is on the canvas above."
             : "Solid start — follow the module links above and try again.")

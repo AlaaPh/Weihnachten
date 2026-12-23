@@ -72,13 +72,18 @@
 const terms = [
   { term: "AOM", def: "Acousto-Optic Modulator: a device that uses sound waves to diffract and modulate laser light, often used for fast power control.", mod: null },
   { term: "Aspect ratio", def: "The ratio of height to width of a structure. High aspect ratios (tall and thin) are challenging because of shrinkage and stability.", mod: null },
+  { term: "Capillary filling", def: "A liquid that wets the wall of a thin channel is pulled into it by its surface tension. The filled length grows with the square root of time.", mod: "20-infiltration" },
+  { term: "Core and cladding", def: "The two parts of a waveguide. The core carries the light. The cladding is the material around it and has a lower refractive index.", mod: "19-waveguides" },
   { term: "Critical point drying", def: "A way to dry microstructures without capillary forces: the rinsing liquid is exchanged for liquid CO₂, which is then taken past its critical point (31 °C, 74 bar), so no liquid surface ever crosses the structure.", mod: null },
   { term: "Development", def: "Washing away the unexposed (liquid) photoresist after writing, leaving only the hardened structure. See ", mod: "11-development" },
   { term: "Dip-in (DiLL)", def: "Dip-in Lithography: the objective dips directly into the photoresist, which acts as the immersion medium. Allows opaque substrates and structures taller than the working distance.", mod: "09-immersion" },
   { term: "Dose", def: "The exposure a spot of resist receives. With two-photon absorption it grows with the square of the laser power times the exposure time (power² divided by the writing speed).", mod: "10-proximity-dose" },
+  { term: "Evanescent coupling", def: "Light passes from one waveguide to a close neighbour, because its field reaches a little way out of the core. The coupling falls exponentially with the distance.", mod: "19-waveguides" },
   { term: "Femtosecond laser", def: "A laser emitting pulses of about 100 fs. Packing the light into such short pulses gives the very high peak intensity that two-photon absorption needs, at a low average power.", mod: "01-what-is-dlw" },
   { term: "Galvo scanner", def: "Mirrors that tilt to steer the beam rapidly across the sample. Fast (typically 10 mm/s and more) but limited to x and y, with a field about 200 µm across for a 63× objective.", mod: "07-scanning" },
   { term: "Hatching", def: "Filling a sliced layer with parallel lines. The spacing (0.1–0.5 µm) determines surface quality and writing time.", mod: "08-slicing-hatching" },
+  { term: "Infiltration", def: "Filling the hollow channels of a printed structure with a liquid, which is then hardened. In the waveguide arrays of module 16 the filled channels are the waveguide cores.", mod: "20-infiltration" },
+  { term: "Inverse structure", def: "A print that leaves the wanted shape empty: a polymer block with channels in place of waveguides. The empty part is filled afterwards.", mod: "19-waveguides" },
   { term: "IP-Dip", def: "A commercial photoresist from Nanoscribe, optimized for two-photon polymerization at 780 nm.", mod: null },
   { term: "IPA", def: "Isopropyl alcohol: a common solvent used to rinse samples after development.", mod: null },
   { term: "Numerical aperture (NA)", def: "NA = n · sin(α): the refractive index in front of the lens times the sine of the half angle of its light cone. It sets how tightly light can be focused: the focus is about λ/(2 NA) wide. NA ≈ 1.4 for oil immersion (α ≈ 67°).", mod: "13-resolution" },
@@ -95,6 +100,7 @@ const terms = [
   { term: "Threshold", def: "The dose above which the resist hardens. Below it the resist stays liquid, above it it turns solid. This is what allows features narrower than the focus.", mod: "04-threshold" },
   { term: "Two-photon absorption", def: "A nonlinear process where two photons are absorbed together, providing the energy of their sum. Enables 3D confinement.", mod: "02-two-photon-absorption" },
   { term: "Voxel", def: "The smallest hardened volume element: an ellipsoid about 2.7 times longer along the optical axis than wide, at NA 1.4 (the simulator of module 3).", mod: "03-voxel" },
+  { term: "Waveguide", def: "A core with a higher refractive index than the material around it. Light is kept in the core and follows it. An optical fibre is a waveguide.", mod: "19-waveguides" },
   { term: "Woodpile", def: "A photonic crystal of stacked rods, each layer turned by 90° and every second pair shifted by half a rod spacing. Reflects light of certain wavelengths.", mod: "14-structures" }
 ];
 

@@ -1858,7 +1858,8 @@
     "quantum and integrated photonics"
    ],
    "modules": [
-    14
+    14,
+    19
    ],
    "summary": "A talk on waveguide arrays made by 3D micro-printing as quantum simulators, using higher modes and orbital angular momentum selected externally with a spatial light modulator to create switchable artificial gauge fields.",
    "learn": "Read this to learn how printed waveguide arrays can model condensed-matter physics with light.",
@@ -4066,7 +4067,8 @@
     "quantum and integrated photonics"
    ],
    "modules": [
-    14
+    14,
+    19
    ],
    "summary": "Zig-zag waveguide arrays written by DLW show that next-nearest-neighbor coupling can be negative. Tuning the zig-zag angle changes its sign and can null it, and a refined tight-binding model is shown to be more accurate.",
    "learn": "Read this to learn how waveguide geometry sets coupling in DLW arrays.",
@@ -4837,7 +4839,8 @@
     "topological photonics and waveguides"
    ],
    "modules": [
-    14
+    14,
+    19
    ],
    "summary": "A negative next-nearest-neighbor coupling constant was demonstrated in dielectric waveguides made by direct laser writing. Tuning between positive and negative ratios of nearest and next-nearest coupling was shown.",
    "learn": "Read this to learn that a negative next-nearest-neighbor coupling can be shown in waveguides made by direct laser writing.",
@@ -5544,7 +5547,9 @@
     "review or tutorial"
    ],
    "modules": [
-    14
+    14,
+    19,
+    20
    ],
    "summary": "A review of topological models realized in photonic crystals and waveguide arrays made by 3D micro-printing. Index tuning, infiltration and flexible geometry are what the technique offers.",
    "learn": "Read this to learn how 3D micro-printing is used for topological photonics.",
@@ -5913,7 +5918,8 @@
     "quantum and integrated photonics"
    ],
    "modules": [
-    14
+    14,
+    19
    ],
    "summary": "Nanodiamonds with nitrogen-vacancy centers were embedded in 3D waveguides written by DLW. Their spin state was controlled and read out through the waveguide.",
    "learn": "Read this to learn how DLW waveguides can link to quantum emitters and sensors.",
@@ -6840,7 +6846,8 @@
     "topological photonics and waveguides"
    ],
    "modules": [
-    14
+    14,
+    19
    ],
    "summary": "Nanodiamonds with nitrogen vacancy centers were embedded in 3D DLW waveguides, with coupling structures that turn light to the substrate normal. Optically detected magnetic resonance and Rabi oscillations were measured and compared with free-space emission and simulations.",
    "learn": "Read this to learn how DLW waveguides can be combined with spin-based sensors.",
@@ -6877,7 +6884,9 @@
     "quantum and integrated photonics"
    ],
    "modules": [
-    14
+    14,
+    19,
+    20
    ],
    "summary": "This thesis introduces a method for 3D micro-printing waveguides, printing the inverse structure by DLW and filling it with a higher-index material. Waveguide arrays are then used to study interfaces, defects and time-dependent perturbations in Floquet topological systems, and artificial gauge fields from orbital angular momentum.",
    "learn": "Read this to learn how helical waveguide arrays are printed and used as topological model systems.",
@@ -6920,7 +6929,8 @@
     "quantum and integrated photonics"
    ],
    "modules": [
-    14
+    14,
+    19
    ],
    "summary": "A hybrid coupler written by 3D DLW links fibers to waveguide devices from the top with broadband low loss. It allows relaxed alignment tolerance and automated alignment for prototyping.",
    "learn": "Read this to learn how 3D printed couplers link fibers to chips.",
@@ -7112,7 +7122,9 @@
     "quantum and integrated photonics"
    ],
    "modules": [
-    14
+    14,
+    19,
+    20
    ],
    "summary": "A conference talk on how swapping the positions of neighboring sites in a finite SSH chain affects the Thouless pump. Simulations show only one of the edge states is affected, and the authors propose testing it with coupled waveguides printed as an inverse polymer structure and filled with a high-index material.",
    "learn": "Read this to learn how DLW waveguide arrays can serve as a test bed for topological pumping.",
@@ -7683,7 +7695,8 @@
     "topological photonics and waveguides"
    ],
    "modules": [
-    14
+    14,
+    19
    ],
    "summary": "Polymer waveguides from a low-fluorescence negative resist were written by two-photon lithography in earlier work. This talk analyzes and optimizes the 3D coupler structures, which give access to all inputs and outputs through one objective, in simulation and experiment.",
    "learn": "Read this to learn how DLW waveguides and couplers are designed for on-chip quantum optics.",
@@ -8617,7 +8630,8 @@
     "topological photonics and waveguides"
    ],
    "modules": [
-    14
+    14,
+    19
    ],
    "summary": "Polymer waveguides with out-of-plane couplers were written from a negative-tone resist and their performance studied by parameters. Splitters were demonstrated, and the material is compatible with quantum emitters.",
    "learn": "Read this to learn how DLW waveguides and couplers are designed for optical chips.",
@@ -8673,7 +8687,9 @@
     "topological photonics and waveguides"
    ],
    "modules": [
-    14
+    14,
+    19,
+    20
    ],
    "summary": "Waveguide arrays in a negative-tone resist, helically curved to form a Floquet topological system, were used to test time-varying defects. A single dynamic defect leaves the chiral edge current intact, even at strong modulation.",
    "learn": "Read this to learn how DLW waveguide arrays model topological insulators.",
@@ -9512,7 +9528,8 @@
     "quantum and integrated photonics"
    ],
    "modules": [
-    14
+    14,
+    19
    ],
    "summary": "Three-dimensional waveguide networks were written in a low-fluorescence resist on silica with air cladding, with arc-shaped coupling structures that let all ports be addressed through the substrate with one objective. The work covers single-mode limits, first beam splitters and the sources of loss, including bending loss.",
    "learn": "Read this to learn how 3D waveguide networks for quantum optics are written and what limits their loss.",
@@ -9602,7 +9619,8 @@
     "quantum and integrated photonics"
    ],
    "modules": [
-    14
+    14,
+    19
    ],
    "summary": "Single-photon emitters in nanodiamonds are located and characterized in a low-fluorescence resist, and aligned 3D laser lithography with the same instrument adds waveguides in the next step. A proof-of-principle device places one emitter in a crossed-arc waveguide.",
    "learn": "Read this to learn how lithography can be aligned to previously characterized single-photon emitters.",
@@ -10336,7 +10354,8 @@
     "micro-optics"
    ],
    "modules": [
-    14
+    14,
+    19
    ],
    "summary": "Surveys ways to integrate single-photon emitters, with emphasis on a hybrid scheme that pairs diamond defect centers with laser-written photonic structures. Covers waveguides, microresonators and optical antennas and discusses limits, scalability and sensing.",
    "learn": "Read this to learn how DLW structures can be aligned to single-photon emitters.",
@@ -10737,7 +10756,8 @@
    ],
    "modules": [
     9,
-    14
+    14,
+    19
    ],
    "summary": "3D dip-in DLW was used to make polymer devices on chips with Si3N4 waveguides and grating couplers. One is a twisted waveguide that rotates linear polarization, the other a whispering-gallery resonator coupled through polymer waveguides.",
    "learn": "Read this to see DLW adding 3D polymer parts to planar photonic chips.",
@@ -11845,7 +11865,8 @@
    ],
    "modules": [
     5,
-    14
+    14,
+    19
    ],
    "summary": "Two-photon lithography in a resist containing nanodiamonds with nitrogen-vacancy centres gave resonators and waveguides on one chip. Single photons were generated, collected and routed in 3D.",
    "learn": "Read this to see single-photon emitters integrated into laser-written 3D structures.",
@@ -12511,7 +12532,8 @@
     "terahertz and other applications"
    ],
    "modules": [
-    14
+    14,
+    19
    ],
    "summary": "An air waveguide in a silicon 3D photonic bandgap crystal, made by direct laser writing and silicon double inversion, is built for a proposed on-chip particle accelerator design. Spectroscopy shows the accelerating waveguide mode with axial polarization.",
    "learn": "Read this to learn how DLW templates become silicon photonic crystals with embedded waveguides.",
@@ -12990,7 +13012,8 @@
     "photonic crystals"
    ],
    "modules": [
-    14
+    14,
+    19
    ],
    "summary": "Realizes pilot samples of 3D photonic bandgap line-defect waveguides for particle accelerators on a chip, made by DLW and silicon double inversion. Transmittance shows a waveguide mode with axial polarization.",
    "learn": "Read this to learn how DLW combined with silicon double inversion gives 3D photonic bandgap waveguides.",
@@ -13562,7 +13585,8 @@
     "photonic crystals"
    ],
    "modules": [
-    14
+    14,
+    19
    ],
    "summary": "Waveguides inside 3D complete-photonic-bandgap materials were made by DLW and silicon double inversion. Optical characterization agrees with theory.",
    "learn": "Read this to learn how waveguides are built inside a 3D photonic band gap material.",
@@ -14626,7 +14650,8 @@
     "topological photonics and waveguides"
    ],
    "modules": [
-    14
+    14,
+    19
    ],
    "summary": "Photoresist templates for photonic crystal heterostructures with a 3D, 2D and 3D layering were made by DLW. Optical properties agree with theory, which points toward 3D air-waveguide circuits.",
    "learn": "Read this to learn how DLW builds layered photonic crystal heterostructures.",

@@ -19,7 +19,7 @@ const { pathToFileURL } = require("url");
 const { chromium } = require("playwright");
 
 const W = 960, H = 480;
-const BLENDER = ["01-what-is-dlw", "03-voxel", "04-threshold", "08-slicing-hatching", "10-proximity-dose", "11-development", "13-resolution", "14-structures"];
+const BLENDER = ["01-what-is-dlw", "03-voxel", "04-threshold", "08-slicing-hatching", "10-proximity-dose", "11-development", "13-resolution", "14-structures", "19-waveguides", "20-infiltration"];
 const SHARED = { "12-shrinkage": "test-cube", "17-glossary": "twisted-waveguide", "18-quiz": "omega-antenna" };
 // page: another module whose stage is used; view: as in stage.setView; time: seconds; wait: ms the page runs before
 const STAGES = {

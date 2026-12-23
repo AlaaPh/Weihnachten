@@ -18,6 +18,8 @@ PRESETS = {
     "silver-helices": dict(material="silver", cell=.018, smooth_nm=40, rounds=80, az=27, el=13, rough=.14, fill=(.6, .84), lens=70),
     "waveguide-couplers": dict(cell=.05, az=52, el=15, tint=1.6, back=2.2, rim=1.6, fill=(.8, .74), lens=50),
     "helical-waveguides": dict(cell=.04, az=90, el=56, tint=4.0, glow=1.1, back=1.8, rim=.7, fill=(.62, .92), lens=45, focus=.95, dof=.5),
+    "waveguide-block": dict(cell=.045, az=-118, el=30, tint=.36, glow=.45, rough=.06, back=2.6, rim=1.5, key=1.25, fill=(.66, .88), lens=60, dof=.4),
+    "waveguide-infiltration": dict(cell=.045, smooth_nm=60, rounds=40, az=33, el=28, tint=.45, glow=.55, rough=.1, back=3.0, rim=1.7, key=2.6, lift=60, core=.97, fill=(.84, .92), at=(.5, .48), lens=60, dof=.3),   # infiltration.py
     "box-potential": dict(cell=.05, az=27, el=24, tint=2.6, floor="mirror", lens=60, fill=(.76, .6), back=.42, lift=4),
     "double-well": dict(cell=.015, smooth_nm=12, az=66, el=24, tint=2.2, floor="mirror", fill=(.74, .6), back=.26, lift=4),
     "step-block": dict(cell=.045, az=52, el=24, tint=.42, glow=.2, rough=.05, back=2.6, rim=1.4, lift=42, fill=(.7, .66), at=(.5, .47)),

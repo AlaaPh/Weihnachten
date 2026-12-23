@@ -39,7 +39,7 @@
   // folder, short title, chapter (counted from 0), one line for the course overview.
   // The order of this list is the order of the course and gives every module its number; the
   // folders keep their names (stable addresses), so a folder's number need not be its module's
-  // number (16-safety is module 7).
+  // number (16-safety is module 7, 19-waveguides is module 16).
   const MODULES = [
     ["01-what-is-dlw", "What is direct laser writing?", 0, "An overview of how a laser draws in three dimensions, smaller than a micrometre."],
     ["02-two-photon-absorption", "Two-photon absorption", 0, "Why the resist hardens only in the focus: the square of the intensity."],
@@ -56,9 +56,11 @@
     ["12-shrinkage", "Shrinkage and distortion", 3, "Why written structures shrink and distort while developing and drying."],
     ["13-resolution", "Resolution: how small can DLW go?", 4, "Play with wavelength and numerical aperture, then go below the focus size."],
     ["14-structures", "What people build with DLW", 4, "Woodpile crystals, micro-lenses, metamaterials and cell scaffolds, slowly turning."],
+    ["19-waveguides", "Waveguides", 4, "Light held inside a core: arrays of channels, printed as the inverse, for photonics experiments."],
+    ["20-infiltration", "Infiltration: filling hollow channels", 4, "A liquid is drawn into the printed channels and hardened: that makes the waveguide cores."],
     ["15-stitching", "Stitching", 4, "How structures bigger than the writing field are written block by block."],
     ["17-glossary", "Glossary", 5, "Every term from all modules, briefly explained, with a filter box."],
-    ["18-quiz", "Quiz: test yourself", 5, "Twelve questions, each with its explanation."],
+    ["18-quiz", "Quiz: test yourself", 5, "Fourteen questions, each with its explanation."],
   ];
 
   const script = document.currentScript;

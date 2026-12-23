@@ -1,8 +1,13 @@
 /* The lessons and examples of the print lab (lab/index.html), and the function that studies a
  * script for them.
  *
- *   LabLessons.lessons   [{ id, title, goal, physics, module: { href, title }, starter, solution,
- *                           hints: [..], check(study) -> [{ ok, text }], next }]
+ *   LabLessons.tracks    [{ id, title, note, lessons: [..] }]: "Basics" (written here) and "Build
+ *                           waveguides" (assets/lab/waveguide-lessons.js, loaded before this file)
+ *   LabLessons.lessons   the lessons of all tracks in one list, the basics first:
+ *                        [{ id, track, number (in its track), title, goal, physics, module: { href, title },
+ *                           starter, solution, hints: [..], check(study) -> [{ ok, text }], next,
+ *                           machine: { objective, resist } it is made for, needs: [ids of the lessons to do
+ *                           first], note (a marked remark) }]; the last two may be missing
  *   LabLessons.examples  [{ id, title, note, script, objective, resist }]
  *   LabLessons.study(script, { objective, resist, maxCells })   -> study, everything done at once
  *   LabLessons.begin(script, options) -> study without the dose field filled in; the page fills
@@ -23,9 +28,9 @@
  */
 (function (root, factory) {
   "use strict";
-  if (typeof module === "object" && module.exports) module.exports = factory(require("./gwl.js"), require("./sim.js"));
-  else root.LabLessons = factory(root.GWL, root.PrintSim);
-})(typeof self !== "undefined" ? self : this, function (GWL, Sim) {
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./gwl.js"), require("./sim.js"), require("./waveguide-lessons.js"));
+  else root.LabLessons = factory(root.GWL, root.PrintSim, root.WaveguideLessons);
+})(typeof self !== "undefined" ? self : this, function (GWL, Sim, waveguideLessons) {
   "use strict";
 
   /* ------------------------------------------------------------------ studying a script --- */
@@ -882,7 +887,7 @@
   lessons.push({
     id: "stitching", title: "Larger than the field",
     goal: "This line is 300 µm long, but the objective writes well only within about 200 µm. Write it in pieces: move the stage with MoveStageX between them, keep every piece inside the field, and let neighbouring pieces overlap by at least 2 µm.",
-    physics: "The galvo mirrors move the focus only inside the field of the objective, about 200 µm across for the 63× one; towards its edge the focus gets weaker and less sharp. Anything larger is written block by block, with the motorised stage moving the sample in between (module 16). After MoveStageX everything lands displaced by that distance, so each block is written around (0, 0) again. A stage is accurate to micrometres, not nanometres (one manual gives a repeatability better than 1.5 µm), so blocks are made to overlap; the seam stays visible. The stage of the simulator is perfect, and its substrate flat: a real job finds the interface again after every move.",
+    physics: "The galvo mirrors move the focus only inside the field of the objective, about 200 µm across for the 63× one; towards its edge the focus gets weaker and less sharp. Anything larger is written block by block, with the motorised stage moving the sample in between (module 18). After MoveStageX everything lands displaced by that distance, so each block is written around (0, 0) again. A stage is accurate to micrometres, not nanometres (one manual gives a repeatability better than 1.5 µm), so blocks are made to overlap; the seam stays visible. The stage of the simulator is perfect, and its substrate flat: a real job finds the interface again after every move.",
     module: M("15-stitching", "Stitching"),
     starter: [
       "% Lesson 10: one long line",
@@ -964,7 +969,7 @@
     else lines.splice.apply(lines, [firstFor, 0].concat(add, [""]));
     return lines.join("\n");
   }
-  lessons.forEach(function (l, i) { l.number = i + 1; l.starter = declare(l.starter); l.solution = declare(l.solution); });
+  lessons.forEach(function (l, i) { l.number = i + 1; l.track = "basics"; l.machine = { objective: "63x", resist: "ip-dip" }; l.starter = declare(l.starter); l.solution = declare(l.solution); });
 
   // Lesson 10's next step: how long lies between the two exposures of an overlap, with the interface
   // finder before every block and without it, from the simulator's plan of the stored solution (its
@@ -987,6 +992,15 @@
       "Real stitching also shows a step where the stage did not land exactly; the simulator's stage is perfect, a real one is not.";
   })();
 
+  // The second track. Its lessons join the list after the basics; its numbers start at 1 again.
+  var more = waveguideLessons({ fmt: fmt, module: M, washedParts: washedParts, keptVolume: keptVolume, nothingBurnt: nothingBurnt });
+  more.lessons.forEach(function (l, i) { l.number = i + 1; });
+  var tracks = [
+    { id: "basics", title: "Basics", note: "GWL and the printing model, from the first line on.", lessons: lessons.slice() },
+    { id: "waveguides", title: "Build waveguides", note: "From a straight core to a hollow block with numbered channels.", lessons: more.lessons },
+  ];
+  lessons = lessons.concat(more.lessons);
+
   /** Grade a study against a lesson: { pass, steps, message } */
   function grade(lesson, st) {
     if (!st.result || !st.result.ok) {
@@ -998,7 +1012,7 @@
     steps = steps.map(function (q) { return { ok: !!q.ok, text: q.text }; });
     var pass = steps.length > 0 && steps.every(function (q) { return q.ok; }), left = steps.filter(function (q) { return !q.ok; }).length;
     return { pass: pass, steps: steps,
-      message: pass ? "Passed. " + (lesson.next || "") : left === steps.length ? "Not yet. The list shows what the lesson asks for." : "Nearly: " + left + " of " + steps.length + " still open." };
+      message: pass ? "Passed. " + (lesson.next || "") : left === steps.length ? "Not yet. The list shows what the lesson asks for." : (left === 1 ? "Nearly: " : "") + left + " of " + steps.length + " still open." };
   }
 
   /* -------------------------------------------------------------------------- examples --- */
@@ -1030,7 +1044,8 @@
   ];
   examples[2].script = lessons[6].solution.replace("% Lesson 7: a woodpile", "% a woodpile: layers of rods, alternately along x and y");
   examples[4].script = lessons[7].solution.replace("% Lesson 8: a helix from a loop", "% a helix: one trajectory computed with sin and cos");
+  examples = examples.concat(more.examples);
   examples.forEach(function (x) { x.script = declare(x.script); });
 
-  return { lessons: lessons, examples: examples, begin: begin, finish: finish, study: study, grade: grade, version: "1.0" };
+  return { tracks: tracks, lessons: lessons, tools: more.tools, examples: examples, begin: begin, finish: finish, study: study, grade: grade, version: "1.0" };
 });
