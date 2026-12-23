@@ -796,7 +796,7 @@
       this.substrate = stage.substrate({ shape: "disc", size: 1.7 * d + travel, thickness: d / 6, material: "glass", soft: true, grid: nice(d / 5.5), side: flip ? "bottom" : "top", center: sc });
       this.liquid = stage.resist({ shape: "disc", size: 1.5 * d + travel, height: H, side: flip ? "bottom" : "top", center: sc });
       const op = job.optics;
-      this.laser = stage.laser({ na: op.na, n: op.n, from: "below", voxel: [P.maxW, P.maxH], length: d * 0.85, fade: 0.5, falloff: 1.5, beam: 1.7 });
+      this.laser = stage.laser({ na: op.na, n: op.n, from: "below", voxel: [P.maxW, P.maxH], length: d * 0.85, fade: 0.5, falloff: flip ? 1.6 : 1.1, beam: flip ? 2.4 : 3.4 });
       this.laser.show(false);
       const shared = this.shared = sharedUniforms(stage, flip, 2 * Math.PI / (0.55 * Math.max(P.maxW, 0.5 * op.w0)));
       shared.uDevelop.value.z = 0.2 * P.maxH;

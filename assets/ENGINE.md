@@ -235,7 +235,7 @@ calls can be chained.
 | `size` | the diameter, or `[x, y]` of a slab | `10` |
 | `height` | how high it stands | `4` |
 | `at`, `side`, `center` | as for the substrate; `side: "bottom"` lets it hang below `at` | `0`, `"top"`, `[0, 0]` |
-| `look` | options for its material, for another clear liquid: `{ color: "#aab4ff", opacity: 0.05 }` is immersion oil | amber, 0.032: almost clear, so that what is written inside can be seen |
+| `look` | options for its material, for another clear liquid: `{ color: "#aab4ff", opacity: 0.05 }` is immersion oil | amber, 0.016: almost clear, so that what is written inside can be seen |
 
 A disc has a rounded rim. A disc and a slab absorb along the line of sight: golden where they are
 thin, deep amber where one looks through more liquid. The strength of it is not a measured value.
@@ -255,7 +255,7 @@ thin, deep amber where one looks through more liquid. The strength of it is not 
 | `fade` | from this share of `length` on the cone fades out; 1 ends it sharply (at a lens) | `0.45` |
 | `falloff` | how fast the cone gets fainter away from the focus; 0.5 keeps it visible all the way to a lens | `1.5` |
 | `interfaces` | `[{ z, n }, ...]` (at most two): beyond the plane z, on the objective's side of it, the refractive index is n. The cone bends there as Snell's law says. An air objective below a cover slip whose top is at 0: `[{ z: -170, n: 1 }]` | none |
-| `beam` | a factor on the light of the cone alone, next to the focus; the print player uses 1.7 | `1` |
+| `beam` | a factor on the light of the cone alone, next to the focus; the print player uses 3.4, and 2.4 where the structure hangs from the glass | `1` |
 | `brightness`, `color` | a factor on the light; a colour of the look or of CSS | `1`, `"laser"` |
 
 `focusAt([x, y, z])` moves the focus. `setPower(p)`, p from 0 to 1: the cone follows p, the glow of
