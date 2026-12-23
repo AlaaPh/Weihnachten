@@ -4,12 +4,13 @@ az, el   camera direction (0 = from +x, 90 = from +y); lens in mm on a 36 mm sen
 fill     share of the picture the structure may take (width, height); at = where its middle sits (0..1)
 dof      half angle of the camera's aperture cone: 0 sharp everywhere; focus 0 = middle, 1 = nearest point
 key, rim, back, top   light powers relative to the preset light rig; tint = absorption per µm (polymer)
+warm     colour of the lamp on the right; neutral where the colour of the metal itself is to be judged
 lift     height of the rear lamp above the camera's line of sight; glow = lamp under the glass slide
 """
 
 BASE = dict(material="polymer", cell=0.05, smooth_nm=25, rounds=12, az=30, el=20, lens=85, fill=(.74, .74), at=(.5, .5),
             dof=.9, focus=.45, key=1.0, rim=1.0, back=1.0, top=1.0, light=0, lift=46, glow=.6, tint=.35, rough=.12, floor="glass",
-            spin=0, exposure=0.0, dark=(.0062, .0072, .0128))
+            spin=0, exposure=0.0, warm=(1, .74, .50), dark=(.0062, .0072, .0128))
 
 PRESETS = {
     "chiral-woodpile": dict(cell=.05, az=24, el=30, tint=1.0, back=1.8, rim=1.3, fill=(.64, .84), at=(.5, .48)),
@@ -19,14 +20,14 @@ PRESETS = {
     "helical-waveguides": dict(cell=.04, az=90, el=56, tint=4.0, glow=1.1, back=1.8, rim=.7, fill=(.62, .92), lens=45, focus=.95, dof=.5),
     "box-potential": dict(cell=.05, az=27, el=24, tint=2.6, floor="mirror", lens=60, fill=(.76, .6), back=.42, lift=4),
     "double-well": dict(cell=.015, smooth_nm=12, az=66, el=24, tint=2.2, floor="mirror", fill=(.74, .6), back=.26, lift=4),
-    "step-block": dict(cell=.045, az=40, el=24, tint=.9, glow=.5, fill=(.74, .7)),
+    "step-block": dict(cell=.045, az=52, el=24, tint=.42, glow=.2, rough=.05, back=2.6, rim=1.4, lift=42, fill=(.7, .66), at=(.5, .47)),
     "omega-antenna": dict(material="silver", cell=.12, smooth_nm=130, az=-68, el=24, rough=.18, lift=44, key=2.6, rim=1.3, back=2.0, fill=(.84, .7), lens=60),
-    "nickel-dot": dict(material="nickel", cell=.03, smooth_nm=20, az=30, el=19, rough=.2, fill=(.74, .6)),
+    "nickel-dot": dict(material="nickel", cell=.03, smooth_nm=20, az=48, el=24, rough=.2, warm=(1, .96, .92), light=13, key=.7, rim=1.2, back=1.4, fill=(.74, .6)),
     "woodpile-12": dict(cell=.06, az=36, el=17, tint=1.9, glow=.5, rim=1.2, dof=.4, focus=.8, fill=(.94, .8), lens=60),
     "microdisc": dict(cell=.075, az=30, el=11, tint=.35, lift=26, fill=(.78, .72), at=(.5, .46), lens=70),
-    "hatching-blocks": dict(cell=.055, az=68, el=26, tint=.8, glow=.5, fill=(.84, .7)),
+    "hatching-blocks": dict(cell=.055, az=58, el=20, tint=.42, glow=.2, rough=.05, back=2.4, lift=38, fill=(.84, .7)),
     "test-cube": dict(cell=.035, az=31, el=19, tint=.45, glow=.5, fill=(.6, .7)),
-    "line-grating": dict(cell=.025, smooth_nm=15, az=24, el=24, tint=7.0, back=1.8, rim=1.4, dof=.5, fill=(.86, .7), lens=50),
+    "line-grating": dict(cell=.025, smooth_nm=15, az=40, el=30, tint=4.0, glow=.8, rough=.06, back=2.6, lift=44, rim=1.8, dof=.5, fill=(.8, .7), lens=50),
     "twisted-waveguide": dict(cell=.08, smooth_nm=40, az=42, el=16, tint=.7, back=1.6, rim=1.4, dof=.3, focus=.4, fill=(.9, .8), lens=35),
 }
 # the hero turns: four helices, each a quarter turn after the last, look the same again after 90 degrees

@@ -157,7 +157,8 @@
     const look = window.Stage3D && Stage3D.look;
     if (look) [["key-latent", look.latent], ["key-polymer", look.polymer]].forEach(function (pair) {
       const dot = document.querySelector("#" + pair[0] + " circle");
-      if (dot && pair[1]) { dot.style.fill = pair[1]; dot.style.fillOpacity = 1; }
+      if (dot && pair[1]) { dot.style.fill = pair[1]; dot.style.fillOpacity = pair[0] === "key-latent" ? 0.2 : 1;
+        if (pair[0] === "key-latent") { dot.style.stroke = pair[1]; dot.style.strokeWidth = 1.5; dot.setAttribute("r", 4.2); } }   // a clear body with a bright edge, as in the picture
     });
   }, function () { /* the player could not start: the numbers and the text still teach */ });
   window.DLWModule = { get player() { return player; }, script: SCRIPT };

@@ -42,8 +42,8 @@
     ink: "#eceef8",          // --ink
     mute: "#9ba2c4",         // --mute
 
-    polymer: "#dfe4f0",      // written polymer where the light falls on it: a pearl white ...
-    polymerShade: "#7078e8", // ... and the violet of its shade
+    polymer: "#ffb84a",      // written polymer: the honey of the Blender pictures (assets/renders), stronger than in reality
+    polymerShade: "#7078e8", // the cool light that fills its shade
     hot: "#ffeef2",          // resist the focus has just exposed: pink-white
     latent: "#ffa63d",       // exposed but still inside the liquid resist: a clear, warm amber
     glass: "#9caed8",        // glass: a faint cool blue
@@ -190,8 +190,17 @@
       "  float sThrough = pow( saturate( dot( sV, - normalize( sL + normal * 0.45 ) ) ), 3.0 );",
       "  vec3 sBody = diffuseColor.rgb * ( 1.0 - metalnessFactor ) * RECIPROCAL_PI;",
       "  outgoingLight = outgoingLight * mix( 0.86, 1.0, metalnessFactor ) + totalSpecular * 1.6 * ( 1.0 - metalnessFactor );",
-      "  outgoingLight += sBody * sC * ( max( 0.0, sWrap ) * vec3( 0.40, 0.48, 0.95 ) + sThrough * vec3( 1.1, 0.95, 1.0 ) );",
-      "  outgoingLight += sBody * vec3( 0.80, 0.90, 1.25 ) * 1.5 * sF * sF * sF * ( 0.35 + 0.65 * saturate( 0.5 + 0.5 * normal.y ) );",
+      "  outgoingLight += sBody * sC * ( max( 0.0, sWrap ) * vec3( 0.95, 0.70, 0.42 ) + sThrough * vec3( 2.2, 1.35, 0.6 ) );",
+      "  outgoingLight += ( sBody * 0.7 + vec3( 0.10 ) * ( 1.0 - metalnessFactor ) ) * vec3( 1.25, 1.0, 0.72 ) * 1.5 * sF * sF * sF * ( 0.35 + 0.65 * saturate( 0.5 + 0.5 * normal.y ) );",
+      "#ifdef ENVMAP_TYPE_PMREM",
+      "  // a clear body: part of what one sees is the room behind it, bent by n = 1.52 at the near",
+      "  // surface (one bend only, the far surface is left out) and coloured by its way through",
+      "  float sClear = 0.85 * ( 1.0 - metalnessFactor );",
+      "  vec3 sBent = transformDirectionByInverseViewMatrix( refract( - sV, normal, 1.0 / 1.52 ), viewMatrix );",
+      "  vec3 sSeen = min( textureLod( envMap, envMapRotation * sBent, roughnessToMip( 0.12 ) ).rgb + textureLod( envMap, envMapRotation * vec3( sBent.xy, - sBent.z ), roughnessToMip( 0.3 ) ).rgb * 0.5, vec3( 2.4 ) );",
+      "  vec3 sTint = pow( max( diffuseColor.rgb, vec3( 0.0 ) ), vec3( 0.7 + 1.1 * ( 1.0 - sF ) ) );",
+      "  outgoingLight = mix( outgoingLight, sTint * ( sSeen * 2.4 + vec3( 0.16 ) + sC * sThrough * 0.5 + 0.8 * sF * sF ) + totalSpecular * 2.2 + totalDiffuse * 0.16, sClear );",
+      "#endif",
       "}",
       "#endif",
       "#include <opaque_fragment>",
@@ -205,8 +214,8 @@
   }
   function standard(base, o) { return new T.MeshStandardMaterial(Object.assign(base, o || {})); }
   const materials = {
-    // Written and developed polymer: pearl white, a little translucent (see shade above). Its
-    // violet shade comes from the light of the studio, not from the material.
+    // Written and developed polymer: honey, a little translucent (see shade above). The cool
+    // tone in its shade comes from the light of the studio, not from the material.
     polymer(o) { return pearl(standard({ color: color("polymer"), roughness: 0.26, metalness: 0 }, o)); },
     // Exposed resist that still sits in the liquid: its refractive index differs from the liquid's
     // by a few hundredths only, so it is faint.
@@ -1794,7 +1803,9 @@
             "diffuseColor.a = 1.0 - exp( - diffuseColor.a * ( 0.5 + 2.6 * lqWay ) );",
             "diffuseColor.rgb = pow( max( diffuseColor.rgb, vec3( 0.0 ) ), vec3( 0.75 + 0.9 * lqWay ) );",
             "float gBody = saturate(",
-          ].join("\n"));
+          ].join("\n"))
+          // the side wall is where the picture stops, not a wall of glass: only the free surface mirrors the lamps
+          .replace("vec3 gDeep", "gMirror *= smoothstep( 0.05, 0.6, abs( dot( normal, viewMatrix[ 2 ].xyz ) ) );\nvec3 gDeep");
       };
       m.customProgramCacheKey = function () { return key + "-volume"; };
     }
@@ -1925,7 +1936,7 @@
   // Every segment is in one of three states, and the batch can move them together:
   //   latent     exposed, still in the liquid resist: faint and amber        develop(0)
   //   hot        just exposed: bright                                         setHot(length)
-  //   polymer    developed: the cool white                                    develop(1), the default
+  //   polymer    developed: clear honey                                      develop(1), the default
   // develop(u) blends all segments from latent (0) to polymer (1). developAbove(z, soft) develops
   // only what lies above the height z: pass the falling level of the resist. setHot(length)
   // makes the last `length` segments behind the head of the writing glow (0 switches it off).

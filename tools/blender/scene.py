@@ -185,7 +185,7 @@ def studio(p, R, target):
     """Dark field: the lamps stand outside the picture and only what the structure bends or mirrors
     towards the camera is bright. az is counted from the camera."""
     a = p["az"] + p["light"]
-    cool, warm, white = (.50, .66, 1), (1, .74, .50), (1, .97, .93)
+    cool, warm, white = (.50, .66, 1), p["warm"], (1, .97, .93)
     if p["material"] == "polymer":
         softbox(R, target, a + 180, p["el"] + p["lift"], 4.4, 8.0, 3.2, 6 * p["back"], (.80, .88, 1), 1.0)
         softbox(R, target, a - 98, 16, 3.6, 2.2, 4.6, 9 * p["rim"], cool, .9)

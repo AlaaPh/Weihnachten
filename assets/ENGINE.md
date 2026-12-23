@@ -360,7 +360,7 @@ The text over the canvas (labels, status line, scale bar, the notice without Web
 | --- | --- |
 | the laser | `#ff2e5f` with a pink-white core. It is the only red thing in a picture |
 | liquid resist | a clear amber made from `#f2c94c`, deeper where it is thicker, with a bright rim |
-| written polymer | a pearl white (`#dfe4f0`), a little translucent, with bright edges and a cool shade; the shade comes from the light of the studio |
+| written polymer | honey (`#ffb84a`), as in the Blender pictures and far stronger than in reality; a clear body: it shows the studio behind it, bent by n = 1.52 at the near surface only |
 | latent polymer | warm amber with bright edges: exposed, but still in the liquid. In reality it is nearly invisible there; the colour is chosen to be seen |
 | glass | a faint cool blue; soft glass is nearly black and mirrors what stands on it |
 | metals | gold, silver, silicon with their real reflectance |

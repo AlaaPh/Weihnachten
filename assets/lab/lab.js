@@ -388,6 +388,7 @@
     showLog(s.result);
     helpKey = ""; helpAtCaret();
     const errors = s.result.problems.filter(function (p) { return p.level === "error"; });
+    $("stage-empty").hidden = !(s.result.ok && s.result.stats.paths + s.result.stats.dots === 0);   // an empty glass says why it is empty
     if (!s.result.ok) {
       setRunState(errors.length + (errors.length === 1 ? " error" : " errors") + (errors[0] && errors[0].line ? ", the first in line " + errors[0].line : ""), true);
       showReport(null); showNumbers(null); showChart(null);

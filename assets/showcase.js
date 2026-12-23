@@ -126,9 +126,8 @@
   /* --------------------------------------------------- the still: a flat drawing of a job --- */
   // An orthographic view of the planned lines, far ones first, each as a stroke with the width
   // the simulator predicts. It is a drawing of the programmed paths, not of the dose surface.
-  const LOOK = (Stage3D && Stage3D.look) || {};
   function rgb(hex) { const n = parseInt(String(hex || "#ffffff").replace("#", ""), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
-  const C_LIGHT = rgb(LOOK.polymer || "#f2f5ff"), C_SHADE = rgb(LOOK.polymerShade || "#7078e8"), C_STAGE = rgb("#0a0d1b");
+  const C_LIGHT = rgb("#dfe4f0"), C_SHADE = rgb("#7078e8"), C_STAGE = rgb("#0a0d1b");
   function mix(a, b, t) { return "rgb(" + Math.round(a[0] + (b[0] - a[0]) * t) + "," + Math.round(a[1] + (b[1] - a[1]) * t) + "," + Math.round(a[2] + (b[2] - a[2]) * t) + ")"; }
 
   function drawStill(canvas, e, cssW, cssH) {

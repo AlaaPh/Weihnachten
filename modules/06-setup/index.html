@@ -175,21 +175,29 @@
   const power = () => Number(powerIn.value) / 100;
   const pct = (x) => (x * 100).toFixed(x > 0 && x < 0.1 ? 1 : 0) + "\u00a0%";
 
-  const stage = await Stage3D.create("scene", { size: [14.5, 6, 6.6], target: [-2.6, 1.2, 2.5], azimuth: 24, elevation: 20, zoom: 1.3, scaleBar: false, still: 8.5,
+  const stage = await Stage3D.create("scene", { size: [14.5, 6, 6.6], target: [-2.6, 1.2, 2.5], azimuth: 24, elevation: 20, zoom: innerWidth < 700 ? 1.08 : 1.3, scaleBar: false, still: 8.5,
     shadowSize: 20, orbit: { minElevation: 2, maxElevation: 80 },
     label: "The beam path of a direct laser writing setup, not to scale." });
   const THREE = stage.THREE, LOOK = Stage3D.look;
 
   // ---- helpers: everything is a plain mesh of the stage, moved with numbers
-  const METAL = Stage3D.materials.silver({ color: "#8087b8", metalness: 0.55, roughness: 0.5, envMapIntensity: 0.6 });
-  const DARK = Stage3D.materials.silver({ color: "#2b3160", metalness: 0.35, roughness: 0.65, envMapIntensity: 0.4 });
-  const MIRROR = Stage3D.materials.silver({ color: "#b4b9e2", metalness: 0.1, roughness: 0.9, envMapIntensity: 0.2 });   // matt on purpose: a mirror that reflects the lamp of the studio would outshine the beam
+  const METAL = Stage3D.materials.silver({ color: "#b9bdc6", metalness: 0.6, roughness: 0.36, envMapIntensity: 1.3 });    // brushed aluminium
+  const DARK = Stage3D.materials.silver({ color: "#23262d", metalness: 0.7, roughness: 0.42, envMapIntensity: 1.1 });      // black anodised aluminium
+  const MIRROR = Stage3D.materials.silver({ color: "#c9ced8", metalness: 0.25, roughness: 0.75, envMapIntensity: 0.35 });   // matt on purpose: a mirror that reflects the lamp of the studio would outshine the beam
   const Y = new THREE.Vector3(0, 1, 0);
   function put(mesh, at, parent) { mesh.position.set(at[0], at[1], at[2]); if (parent) parent.add(mesh); return mesh; }
-  const box = (size, at, material, parent) => put(stage.mesh(new THREE.BoxGeometry(size[0], size[1], size[2]), material), at, parent);
+  // a machined block: its edges are broken, so that each of them catches a line of light
+  function block(sx, sy, sz) {
+    const c = Math.min(0.045, 0.2 * Math.min(sx, sy, sz)), x = sx / 2 - c, y = sy / 2 - c, k = c * 0.9, shape = new THREE.Shape();
+    shape.moveTo(-x, -y - c + k); shape.lineTo(x, -y - c + k); shape.lineTo(x + c - k, -y); shape.lineTo(x + c - k, y);
+    shape.lineTo(x, y + c - k); shape.lineTo(-x, y + c - k); shape.lineTo(-x - c + k, y); shape.lineTo(-x - c + k, -y); shape.closePath();
+    const g = new THREE.ExtrudeGeometry(shape, { depth: sz - 2 * c, bevelEnabled: true, bevelThickness: c, bevelSize: k, bevelSegments: 2, curveSegments: 1 });
+    g.translate(0, 0, c - sz / 2); return g;
+  }
+  const box = (size, at, material, parent) => put(stage.mesh(block(size[0], size[1], size[2]), material), at, parent);
   function aim(mesh, d) { const l = Math.hypot(d[0], d[1], d[2]) || 1; mesh.quaternion.setFromUnitVectors(Y, new THREE.Vector3(d[0] / l, d[1] / l, d[2] / l)); return l; }
   function post(at, radius) {                               // a post from the table up to a part
-    const m = stage.mesh(new THREE.CylinderGeometry(radius || 0.09, radius || 0.09, at[2], 16), DARK);
+    const m = stage.mesh(new THREE.CylinderGeometry(radius || 0.09, radius || 0.09, at[2], 20), METAL);
     aim(m, [0, 0, 1]); return put(m, [at[0], at[1], at[2] / 2]);
   }
   // a square frame around the optical axis: an outline turned in four steps
@@ -205,13 +213,18 @@
     const m = stage.mesh(new THREE.CylinderGeometry(r1, r0, 1, 20, 1, true), material, { castShadow: false, receiveShadow: false });
     const core = stage.mesh(new THREE.CylinderGeometry(r1 * 0.35, r0 * 0.35, 1, 12, 1, true), new THREE.MeshBasicMaterial({ color: LOOK.hot, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }), { castShadow: false, receiveShadow: false });
     const item = { set(a, b) { [m, core].forEach((x) => { const l = aim(x, [b[0] - a[0], b[1] - a[1], b[2] - a[2]]); x.scale.set(1, l, 1); x.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); }); return item; },
-      power(p) { m.material.opacity = 0.5 * p; core.material.opacity = 0.45 * p; m.visible = core.visible = p > 0; return item; } };
+      power(p) { m.material.opacity = 0.5 * p; core.material.opacity = 0.3 * p; m.visible = core.visible = p > 0; return item; } };
     return item;
   }
 
   // ---- the table and the parts on it
-  stage.substrate({ shape: "slab", size: [16, 7.5], center: [-2.4, 1.2], thickness: 0.5, material: "silicon", grid: 0.5, fade: false });
-  box([2.6, 1.5, 1.5], [-8.6, 0, ZB - 0.1], DARK);                                            // the laser
+  stage.substrate({ shape: "slab", size: [16, 7.5], center: [-2.4, 1.2], thickness: 0.5, material: "silicon", grid: 0, fade: false,
+    look: { color: new THREE.Color("#2a2d33"), metalness: 0.85, roughness: 0.46 } });
+  const NX = 31, NY = 14, holes = new THREE.InstancedMesh(new THREE.CircleGeometry(0.055, 14), new THREE.MeshBasicMaterial({ color: "#020204" }), NX * NY), spot = new THREE.Matrix4();   // the threaded holes of an optical table
+  for (let i = 0; i < NX * NY; i++) holes.setMatrixAt(i, spot.setPosition(-9.9 + 0.5 * (i % NX), -2.05 + 0.5 * Math.floor(i / NX), 0.006));
+  stage.scene.add(holes);
+  box([2.6, 1.5, 1.5], [-8.6, 0, ZB - 0.1], DARK);                                            // the laser, with its cooling fins
+  for (let i = 0; i < 9; i++) box([0.05, 1.3, 0.09], [-9.6 + 0.25 * i, 0, ZB + 0.68], DARK);
   box([0.06, 0.5, 0.5], [-7.31, 0, ZB], METAL);
   box([0.8, 0.6, 0.6], P_AOM, Stage3D.materials.glass({ opacity: 0.3 })); post([P_AOM[0], 0, ZB - 0.3], 0.16);   // the AOM: a crystal on a mount
   box([0.82, 0.62, 0.12], [P_AOM[0], 0, ZB - 0.36], METAL);
@@ -245,7 +258,7 @@
   frame(2.0, 2.75, 4.2, 4.42, DARK);                                                          // the base, which does not move
   [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach((c) => post([AXIS[0] + 2.4 * c[0], AXIS[1] + 2.4 * c[1], 4.2], 0.13));
   frame(1.75, 2.6, 4.44, 4.74, METAL, motorStage);
-  frame(1.02, 1.7, 4.76, 4.95, Stage3D.materials.silver({ color: "#b9bfe6", metalness: 0.5, roughness: 0.45, envMapIntensity: 0.6 }), piezoStage);
+  frame(1.02, 1.7, 4.76, 4.95, Stage3D.materials.silver({ color: "#e2e4e8", metalness: 0.5, roughness: 0.32, envMapIntensity: 1.2 }), piezoStage);
   const slip = stage.mesh(new THREE.CylinderGeometry(1.12, 1.12, 0.08, 48), Stage3D.materials.glass({ opacity: 0.26 }), { layer: Z_GLASS });
   aim(slip, [0, 0, 1]); put(slip, [AXIS[0], AXIS[1], Z_GLASS - 0.04], sample);
   const drop = stage.mesh(new THREE.SphereGeometry(0.85, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2), "resist", { layer: Z_GLASS + 0.2, castShadow: false });

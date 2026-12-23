@@ -178,8 +178,15 @@ main.lab .animation :focus-visible,main.lab .ed :focus-visible{outline-color:#aa
 #unsupported-list li{font-size:13.5px;line-height:1.5}
 #unsupported-list code{font-weight:600}
 
+.lab-picture{position:relative}
+#stage-empty{position:absolute;z-index:3;left:0;right:0;top:min(30%,230px);margin:0 auto;max-width:34em;padding:0 20px;text-align:center;font-size:15px;line-height:1.5;color:#c6cadb;pointer-events:none}
+#stage-empty b{display:block;font-size:20px;font-weight:600;color:#fff}
+
 /* ---------- narrower screens ---------- */
 @media (max-width:1100px){
+  .lab-bench{grid-template-columns:minmax(310px,2fr) minmax(0,3fr);gap:20px}
+}
+@media (max-width:900px){
   .lab-bench{grid-template-columns:minmax(0,1fr)}
   .lab-left{position:static;max-height:none;overflow:visible}
   .ed{height:min(380px,52vh)}

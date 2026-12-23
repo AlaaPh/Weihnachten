@@ -20,7 +20,7 @@
       <nav class="lab-steps" id="steps" aria-label="Lessons"></nav>
     </div>
     <p class="lead">Type a print job, watch the focus write it in 3D and to scale, and see what is left on the glass after development.</p>
-    <p class="lab-honest"><b>A teaching simulation, not the machine:</b> its powers and sizes are those of a model, not of a real print. <a href="#about">What it leaves out</a></p>
+    <p class="lab-honest"><b>A teaching simulation, not the machine:</b> its powers and sizes are those of a model, not of a real print. <a href="#about">What it leaves out</a>. Always check on the real machine.</p>
   </div>
 
   <noscript><p class="lab-note">The print lab is a program, so it needs JavaScript.</p></noscript>
@@ -82,7 +82,7 @@
     </div>
 
     <section class="lab-right" aria-label="The print">
-      <div id="stage"></div>
+      <div class="lab-picture"><div id="stage"></div><p id="stage-empty" hidden><b>Nothing is written yet.</b> Points only collect; the laser runs along them at Write.</p></div>
 
       <div class="lab-machine" id="machine">
         <label>Objective <select id="objective"></select></label>
@@ -159,6 +159,7 @@
             <li><b>Memory.</b> While light falls on a point, the light raises its net dose and inflowing inhibitor lowers it at the rate the floor power sets. Between exposures the net dose of a point that has not hardened fades with a memory time of <span id="about-memory">a few hundred milliseconds</span>: a teaching value, chosen inside the "several hundreds of milliseconds" over which Waller and von Freymann (2016) saw a line widen when its neighbour had been written shortly before, in other resists. So neighbouring lines written milliseconds apart add their net doses, and close lines grow together before they touch: the proximity effect (course module 11). After a second <span id="about-left">only a few percent</span> of a net dose is left. Left out: the rise of the real effect within a few milliseconds, and its reach of several micrometres (diffusion).</li>
             <li><b>Over-exposure.</b> A plain limit on the power of a single pass (IP-Dip: 85 %), the same at every speed. A teaching rule: real damage also depends on what was written before.</li>
             <li><b>Development.</b> Hardened resist that is connected to the glass through hardened resist stays. Everything else is washed away.</li>
+            <li><b>Colour.</b> The amber of resist and polymer is chosen to be seen. A few micrometres of the real polymer are almost clear.</li>
             <li><b>Line sizes.</b> Width and height in the tables are those of a single line taken alone. The Dose and Developed views and the dose chart show the whole job.</li>
           </ul>
           <p class="lab-fine">Every equation and the origin of every constant: <code>assets/lab/MODEL.md</code> in the <a href="https://github.com/AlaaPh/Weihnachten">repository</a>. The language: <code>assets/lab/GWL-SUBSET.md</code>.</p>

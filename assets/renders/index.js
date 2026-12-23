@@ -40,7 +40,7 @@ window.DLW_RENDERS = {
   "step-block": {
     "large": "assets/renders/step-block-1600.webp",
     "small": "assets/renders/step-block-640.webp",
-    "alt": "Computed picture: a glowing amber block on dark glass; one half of its top is a little higher than the other, with a sharp step between them."
+    "alt": "Computed picture: a clear amber block on dark glass; one half of its top is a little higher than the other, with a sharp step between them."
   },
   "omega-antenna": {
     "large": "assets/renders/omega-antenna-1600.webp",
@@ -50,7 +50,7 @@ window.DLW_RENDERS = {
   "nickel-dot": {
     "large": "assets/renders/nickel-dot-1600.webp",
     "small": "assets/renders/nickel-dot-640.webp",
-    "alt": "Computed picture: a flat round disc of warm grey nickel on black glass; the parallel lines it was written with show on its top and make its edge toothed."
+    "alt": "Computed picture: a flat round disc of grey nickel on black glass; the parallel lines it was written with show on its top and make its edge toothed."
   },
   "woodpile-12": {
     "large": "assets/renders/woodpile-12-1600.webp",
@@ -65,7 +65,7 @@ window.DLW_RENDERS = {
   "hatching-blocks": {
     "large": "assets/renders/hatching-blocks-1600.webp",
     "small": "assets/renders/hatching-blocks-640.webp",
-    "alt": "Computed picture: two glowing amber blocks side by side on dark glass; fine lines from the writing path run over their tops, in one direction on one block and crossed on the other."
+    "alt": "Computed picture: two clear amber blocks side by side on dark glass; fine lines from the writing path run over their tops, in one direction on one block and crossed on the other."
   },
   "test-cube": {
     "large": "assets/renders/test-cube-1600.webp",
