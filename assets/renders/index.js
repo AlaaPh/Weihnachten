@@ -1,6 +1,7 @@
 // Written by tools/blender/publish.py; do not edit by hand. Paths are relative to the site's root.
 // What these pictures are: computed, not photographed. The shapes are the dose surfaces of the site's own
-// simulator; the light is path-traced in Blender. See tools/blender/README.md.
+// simulator, and for infiltration-base the drawn parts of assets/lab/base.js; the light is path-traced in Blender.
+// 'note' is the text that must stand next to a picture. See tools/blender/README.md.
 window.DLW_RENDERS = {
   "chiral-woodpile": {
     "large": "assets/renders/chiral-woodpile-1600.webp",
@@ -36,6 +37,18 @@ window.DLW_RENDERS = {
     "large": "assets/renders/waveguide-infiltration-1600.webp",
     "small": "assets/renders/waveguide-infiltration-640.webp",
     "alt": "Computed picture: a clear amber block on a grid of bars, cut open through a column of channels. Some channels hold a blue core over their full height, one is filled only half way, one is empty."
+  },
+  "infiltration-base": {
+    "large": "assets/renders/infiltration-base-1600.webp",
+    "small": "assets/renders/infiltration-base-640.webp",
+    "alt": "Computed picture: the printed base with two liquids, seen from the side on dark glass. A clear amber block, cut in half, stands on a ring in the middle of a large cross. A deep blue liquid runs from a round drop through one open tunnel into its half of the ring and up its channels; a pale green liquid does the same from the other side. An amber wall keeps the two apart, and the middle row of channels stays empty.",
+    "note": "Computed picture, not a photograph. Rebuilt after A. Bayazeed, bachelor thesis, TU Kaiserslautern, 2020; some sizes are read from figures there or chosen by us. The surfaces are idealised, the drops and the curved liquid surfaces are drawn, and the colours only mark the two liquids."
+  },
+  "infiltration-base-empty": {
+    "large": "assets/renders/infiltration-base-empty-1600.webp",
+    "small": "assets/renders/infiltration-base-empty-640.webp",
+    "alt": "Computed picture: the empty base from above, without the block: a round ring with a straight wall across its middle. Two bars run outward in line with the wall and end in stop crosses; two open tunnels lead into the ring from the other two sides, one to each half.",
+    "note": "Computed picture, not a photograph. Rebuilt after A. Bayazeed, bachelor thesis, TU Kaiserslautern, 2020; some sizes are read from figures there or chosen by us. The surfaces are idealised and the amber colour is stronger than in reality."
   },
   "box-potential": {
     "large": "assets/renders/box-potential-1600.webp",

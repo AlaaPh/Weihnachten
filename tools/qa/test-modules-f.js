@@ -6,11 +6,13 @@
  * The filling law and the coupling are compared with a formula or a numerical integration made here, never
  * with numbers copied from the page. The changed print job (one channel left closed) is printed in the
  * simulator. In the browser: every control, the keyboard, both themes, 390 px, reduced motion, no WebGL.
- * The place for the bachelor thesis must be there and must say nothing that nobody has told us.
+ * The infiltration base: shape and sizes come from DLWBase and nowhere else, the 3D picture and the page say what
+ * its flood search finds, every size is marked, the success rates come with their caveat, the puzzle has right
+ * solutions, and nothing on the page names a source that must not be public.
  */
 const fs = require("fs"), path = require("path");
 const ROOT = path.resolve(__dirname, "..", ".."), DIR = path.join(ROOT, "modules", "20-infiltration");
-const Flow = require(path.join(DIR, "flow.js")), Channels = require(path.join(ROOT, "assets", "lab", "channels.js")), GWL = require(path.join(ROOT, "assets", "lab", "gwl.js"));
+const Flow = require(path.join(DIR, "flow.js")), Channels = require(path.join(ROOT, "assets", "lab", "channels.js")), GWL = require(path.join(ROOT, "assets", "lab", "gwl.js")), Base = require(path.join(ROOT, "assets", "lab", "base.js"));
 
 let passed = 0, failed = 0;
 function check(name, ok, detail) {
@@ -70,18 +72,27 @@ function job() {
 /* --------------------------------------------------------------------------- the text --- */
 function words() {
   const html = fs.readFileSync(path.join(DIR, "index.html"), "utf8"), all = html + fs.readdirSync(DIR).filter((f) => /\.js$/.test(f)).map((f) => fs.readFileSync(path.join(DIR, f), "utf8")).join("\n");
-  const place = html.slice(html.indexOf('id="selective"')), soon = (place.match(/<p class="soon">([\s\S]*?)<\/p>/) || [])[1] || "";
-  const said = soon.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-  check("thesis: the marked place is there and says who, from the bottom, with a fine needle, details follow", /Details follow/i.test(said) && /bachelor thesis of A\. Bayazeed/.test(said) && /from the bottom/.test(said) && /fine needle/.test(said), said);
-  check("thesis: it holds no number, no year, no unit and no liquid", !/\d/.test(said) && !/SU-?8|IP-Dip|resist|µm|title|result/i.test(said) && said.length < 260, said);
   const visible = html.replace(/<!--[\s\S]*?-->/g, "").replace(/<(style|script)[\s\S]*?<\/\1>/g, "").replace(/<[^>]+>/g, " ");
-  check("thesis: the name, the thesis and the needle are mentioned nowhere else on the page", ["Bayazeed", "needle", "bachelor"].every((w) => (visible.match(new RegExp(w, "gi")) || []).length === 1) && !/Bayazeed|needle/i.test(all.replace(html, "").replace(/<!--[\s\S]*?-->/g, "").replace(/setNeedle/g, "")));
-  check("thesis: a comment in the page names the place for the details", /<!-- PLACE FOR THE DETAILS/.test(html));
+  const flat = visible.replace(/\s+/g, " "), has = (name, list) => { const miss = list.filter((r) => !r.test(flat)); check(name, miss.length === 0, miss.map(String)); };
+  check("base: the announcement is gone, the section with its anchor is there", !/details follow/i.test(flat) && !/PLACE FOR THE DETAILS/.test(html) && !/fine needle/i.test(flat) && /<h2 id="selective">/.test(html));
+  check("base: it is the first picture, before every heading of the text", html.indexOf('id="base-canvas"') > 0 && html.indexOf('id="base-canvas"') < html.indexOf("<h2") && html.indexOf('id="base-canvas"') < html.indexOf('id="scene"'));
+  has("base: the source is cited with its pages, and called a new drawing", [/A\. Bayazeed, bachelor thesis, TU Kaiserslautern, 2020/, /new drawing, not the original file/, /p\. 35 to 37/]);
+  has("base: the tip does not reach single channels, the base sorts", [/tip does not reach single channels/, /two open tunnels/, /stop tips/]);
+  has("base: what is drawn and not calculated is said", [/speed is not to scale/, /surface of the liquid are drawn/, /drawn by rule, not simulated/, /chosen by us, because the thesis does not give it/]);
+  has("base: the success rates come without the number of samples", [/does not say how many samples stand behind the success rates/, /number of samples not given/]);
+  has("base: the three-resist base is an open problem that did not work", [/Still open: three resists/, /It did not work\./, /never filled completely/]);
+  has("recipes: soak, waiting and bake stand side by side", [/5 minutes, a drop on the whole structure \(p\. 43\)/, /1 hour \( ?Schulz et al\. 2022/, /rest for a night/, /then 3 minutes/, /then 5 minutes/, /does not show that two resists still stay apart/]);
+  has("power: a lower and an upper limit, and a warning about percent", [/below 38 %/, /Threads of polymer/, /37 to 41\.5 %/, /not those of the simulator on this site/]);
+  has("filling time: seconds only for the ideal channel", [/Time to fill, ideal channel/, /Do not plan with it/, /up to a night/, /every channel is bright/]);
+  // only these sources may be cited by name and year, and no path of a computer may slip in
+  const open = ["Bayazeed", "Kaiserslautern", "Landau", "Jörg", "Schulz", "Fedorova", "Zhao", "Washburn"], cited = Array.from(new Set((flat.match(/[A-ZÄÖÜ][a-zäöüß]+(?: et al\.)?,? (?:19|20)\d\d/g) || []).map((c) => c.split(/[ ,]/)[0]))).filter((n) => !/^(December|Block)$/.test(n));
+  check("sources: only cleared works are cited by name and year", cited.length >= 5 && cited.every((n) => open.includes(n)), cited);
+  check("sources: no master's thesis, no path of a computer", !/master('s|s)? thesis/i.test(all) && !/\\\\[a-z]|[A-Z]:\\/.test(html));
   // every DOI must be one of the checked ones (Crossref, 23 December 2026)
   const known = ["10.1088/1367-2630/aa7c82", "10.1038/s41377-019-0172-8", "10.1038/s41467-022-33894-6", "10.1038/s41377-020-00385-6", "10.1103/physrev.17.273", "10.1088/1674-1056/27/2/024701", "10.1364/oe.18.025232"];
   const used = Array.from(new Set((all.match(/doi\.org\/[^"'\\\s<]+/g) || []).map((d) => d.slice(8))));
   check("sources: every link leads to a checked DOI, and all are listed", used.every((d) => known.includes(d)) && known.every((d) => html.includes("doi:" + d)), used);
-  for (const id of ["wg-channel", "wg-block", "wg-select"]) check("lessons: the page links " + id + " before the first explanation", html.indexOf("#lesson=" + id) > 0 && html.indexOf("#lesson=" + id) < html.indexOf("<h2>"));
+  for (const id of ["wg-channel", "wg-block", "wg-select", "wg-stoptip", "wg-joint", "wg-cross", "wg-twobase"]) check("lessons: the page links " + id + " before the first explanation", html.indexOf("#lesson=" + id) > 0 && html.indexOf("#lesson=" + id) < html.indexOf("<h2"));
   check("words: not called Nanoscribe's software, and called a teaching simulation", /teaching simulation/i.test(visible) && !/Nanoscribe/.test(visible));
 }
 
@@ -96,25 +107,93 @@ async function open(browser, o) {
   page.on("console", (m) => { if (m.type() === "error" && !/GL Driver Message/.test(m.text())) log.push(m.text()); });
   page.on("pageerror", (e) => log.push(e.message)); page.on("requestfailed", (r) => log.push("failed: " + r.url()));
   await page.goto(URL_OF);
-  await page.waitForFunction(() => window.DLWModule && DLWModule.view && window.InfiltrationScript, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.DLWModule && DLWModule.view && window.InfiltrationScript && window.BaseScene && BaseScene.stage && (!BaseScene.stage.webgl || BaseScene.ready), null, { timeout: 30000 });
   return { page, log, close: () => ctx.close() };
 }
 const set = (page, id, v) => page.evaluate(([id, v]) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); }, [id, String(v)]);
 const text = (page, id) => page.evaluate((id) => document.getElementById(id).textContent, id).then(plain);
 const show = async (page, id, ready) => { await page.evaluate((id) => document.getElementById(id).scrollIntoView(), id); await page.waitForFunction(ready, null, { timeout: 40000 }); };
 
+/* The base: the picture says what DLWBase finds; steps, switches, story and puzzle work with the keyboard. */
+const counts = (page) => page.evaluate(() => ["A", "B", "mix", "empty"].map((k) => +document.getElementById("base-n-" + k).textContent));
+const same4 = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+async function baseTests(p) {
+  await p.evaluate(() => scrollTo(0, 0));
+  const f = Base.flood(Base.design("V4b")).count, w = Base.flood(Base.design("V4b", { wall: false })).count, all = f.A + f.B + f.closed + f.dry;
+  check("base: it opens with the finished result of the flood search", same4(await counts(p), [f.A, f.B, 0, all - f.A - f.B]), await counts(p));
+  const rows = await p.evaluate(() => Array.from(document.querySelectorAll("#base-table tr")).map((r) => [r.cells[0].textContent.toLowerCase(), r.cells[1].textContent, r.cells[2].querySelector("i").className]));
+  const want = Base.sizes("V4b");
+  check("base: the table shows every size of DLWBase with its mark", rows.length === want.length && want.every((q, i) => rows[i][0] === q.name.toLowerCase() && rows[i][1].startsWith([].concat(q.value).join(", ")) && rows[i][2] === "src " + q.status), rows.length);
+  const steps = await p.$$("#base-steps button"), seen = new Set();
+  check("base: five steps", steps.length === 5);
+  for (const b of steps) { await b.focus(); await p.keyboard.press("Enter"); seen.add(await text(p, "base-say")); }
+  check("base: each step has its own words, by keyboard, and starts to move", seen.size === 5 && await p.evaluate(() => BaseScene.playing));
+  const at = (t) => set(p, "base-time", t / 47 * 1000);
+  await at(1.5); check("base: at the start nothing is filled", same4(await counts(p), [0, 0, 0, all]));
+  await at(19.9); check("base: after resist A its half is full and B is not there", same4(await counts(p), [f.A, 0, 0, all - f.A]), await counts(p));
+  await at(31.9); check("base: after resist B both halves are full", same4(await counts(p), [f.A, f.B, 0, all - f.A - f.B]), await counts(p));
+  await p.focus("#base-wall"); await p.keyboard.press("Space");
+  check("base: without the wall all channels hold a mixture", w.mixed === all && same4(await counts(p), [0, 0, all, 0]) && /mix/.test(await text(p, "base-say")), await counts(p));
+  await at(19.9); check("base: without the wall resist A alone reaches every channel", same4(await counts(p), [all, 0, 0, 0]), await counts(p));
+  await p.click("#base-wall"); await p.click("#base-B"); await at(31.9);
+  check("base: resist B can be left out", same4(await counts(p), [f.A, 0, 0, all - f.A])); await p.click("#base-B");
+  await at(41);
+  check("base: the step with too much resist shows blunt ends, and the liquid gets round them", !(await p.evaluate(() => BaseScene.set.crosses)) && await p.evaluate(() => BaseScene.creep.around) && /runs round the end/.test(await text(p, "base-say")));
+  await p.click("#base-crosses");
+  check("base: with the crosses it does not", !(await p.evaluate(() => BaseScene.creep.around)) && /the liquid stops/.test(await text(p, "base-say")));
+  await at(46); check("base: the result shows the whole block, with rate and caveat", !(await p.evaluate(() => BaseScene.set.cut)) && /90 %.*does not say how many samples/.test(await text(p, "base-say")));
+
+  await show(p, "story", () => BaseStory.ready);
+  const story = await p.$$("#story-steps button");
+  check("story: seven versions", story.length === Base.versions.length && story.length === 7);
+  for (let i = 0; i < story.length; i++) {
+    const v = Base.versions[i]; await story[i].focus(); await p.keyboard.press("Enter");
+    const r = await p.evaluate(() => ({ id: BaseStory.shown.design.version, rate: document.getElementById("story-rate").textContent, bad: document.getElementById("story-problem").textContent, range: document.getElementById("story-range").value }));
+    check("story, " + v.id + ": model, words and success rate belong together", r.id === v.id && r.bad === v.problem && +r.range === i && (v.success ? plain(r.rate).startsWith(v.success + " % (p. " + v.successPage + ")") : /not given/.test(r.rate)), r);
+  }
+  await set(p, "story-range", 1); check("story: the slider chooses a version", await p.evaluate(() => BaseStory.shown.design.version) === "V2");
+
+  await p.evaluate(() => document.getElementById("puzzle").scrollIntoView());
+  for (const q of Base.patterns) {
+    await p.click('#puzzle-modes button[data-mode="' + q.id + '"]'); const c = Base.flood(Base.design("V5", { pattern: q.id })).count;
+    check("puzzle, " + q.id + ": the words give the result of the flood search", new RegExp("Result: " + c.A + " channels with A, " + c.B + " with B").test(await text(p, "puzzle-say")), c);
+  }
+  await p.click('#puzzle-modes button[data-mode="own"]');
+  // against a search of its own: walls as a set of closed doors, one flood for each side
+  const rules = await p.evaluate(() => {
+    const P = BasePuzzle, R = P.rows, C = P.cols, out = [];
+    const mine = (walls) => { const id = (r, c) => (r < 0 ? "A" : r >= R ? "B" : r + "," + c), next = {}; const link = (a, b) => { (next[a] = next[a] || []).push(b); (next[b] = next[b] || []).push(a); };
+      for (let r = 0; r <= R; r++) for (let c = 0; c < C; c++) if (!walls.has("h" + r + c)) link(id(r - 1, c), id(r, c));
+      for (let r = 0; r < R; r++) for (let c = 1; c < C; c++) if (!walls.has("v" + r + c)) link(id(r, c - 1), id(r, c));
+      const reach = (s) => { const seen = new Set([s]), todo = [s]; while (todo.length) (next[todo.pop()] || []).forEach((n) => { if (!seen.has(n)) { seen.add(n); todo.push(n); } }); return seen; }, a = reach("A"), b = reach("B");
+      return Array.from({ length: R * C }, (_, i) => { const k = id(Math.floor(i / C), i % C); return a.has(k) && b.has(k) ? "mixed" : a.has(k) ? "A" : b.has(k) ? "B" : "dry"; }).join(); };
+    let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; let wrong = 0;
+    for (let n = 0; n < 400; n++) { const d = rnd(), w = new Set(P.lines.filter(() => rnd() < d)); if (P.run(w).map((q) => q.liquid).join() !== mine(w)) wrong++; }
+    P.goals.forEach((g) => { const s = P.solution(g); out.push([g.id, P.solved(s, g), Array.from(s).every((k) => { const t = new Set(s); t.delete(k); return !P.solved(t, g); })]); });
+    return { wrong, out };
+  });
+  check("puzzle: 400 random boards agree with a search of the test", rules.wrong === 0, rules.wrong);
+  check("puzzle: every task has a solution, and no piece of wall in it is needless", rules.out.length === 3 && rules.out.every((q) => q[1] && q[2]), rules.out);
+  check("puzzle: without walls everything mixes", /24 channels get a mixture/.test(await text(p, "puzzle-say")));
+  await p.focus('#board .line[tabindex="0"]');
+  for (let i = 0; i < 6; i++) { await p.keyboard.press("Space"); if (i < 5) await p.keyboard.press("ArrowRight"); }
+  check("puzzle: the first task is solved with the keyboard alone", /^Solved with 6 pieces/.test(await text(p, "puzzle-say")), await text(p, "puzzle-say"));
+  await p.click('#board .line[data-k="h22"] .hit'); check("puzzle: a click takes a piece of wall away, and the liquids meet", /A and B still meet/.test(await text(p, "puzzle-say")));
+}
+
 async function browserTests() {
   const { chromium } = require("playwright"), browser = await chromium.launch();
   try {
     for (const [width, scheme] of [[1280, "light"], [1280, "dark"], [390, "light"], [390, "dark"]]) {
       const v = await open(browser, { width, scheme }), label = width + " " + scheme;
-      await show(v.page, "steps", () => !!DLWModule.step && !!DLWModule.step.draw); await show(v.page, "choose-box", () => !!DLWModule.pick.block);
+      await show(v.page, "story", () => BaseStory.ready); await show(v.page, "steps", () => !!DLWModule.step && !!DLWModule.step.draw); await show(v.page, "choose-box", () => !!DLWModule.pick.block);
       await v.page.evaluate(() => document.querySelector(".render").scrollIntoView()); await v.page.waitForTimeout(600);
       const r = await v.page.evaluate(() => ({ over: document.documentElement.scrollWidth - document.documentElement.clientWidth, boxes: Array.from(document.querySelectorAll("main .animation")).every((b) => b.scrollWidth <= b.clientWidth + 1),
-        names: Array.from(document.querySelectorAll("main canvas")).map((c) => [c.getAttribute("role"), (c.getAttribute("aria-label") || "").length]), pic: document.querySelector(".render img").naturalWidth, unnamed: Array.from(document.querySelectorAll("main input, main select")).filter((e) => !e.closest("label")).length }));
+        names: Array.from(document.querySelectorAll("main canvas")).map((c) => [c.getAttribute("role"), (c.getAttribute("aria-label") || "").length]), pic: document.querySelector(".render img").naturalWidth, unnamed: Array.from(document.querySelectorAll("main input, main select")).filter((e) => !e.closest("label")).length, plan: ((c) => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let blue = 0, orange = 0; for (let i = 0; i < d.length; i += 4) { if (d[i + 2] > 200 && d[i] < 80) blue++; if (d[i] > 200 && d[i + 2] < 80) orange++; } return [blue / d.length * 4, orange / d.length * 4]; })(document.getElementById("base-plan")) }));
       check(label + ": no errors, no failed requests", v.log.length === 0, v.log);
       check(label + ": no sideways scroll, nothing sticks out of a stage", r.over <= 0 && r.boxes, r.over);
-      check(label + ": four pictures with a name, every control with a label, the computed picture loads", r.names.length === 4 && r.names.every((n) => n[0] === "img" && n[1] > 40) && r.unnamed === 0 && r.pic > 100, r);
+      check(label + ": eight pictures with a name, every control with a label, the computed picture loads", r.names.length === 8 && r.names.every((n) => n[0] === "img" && n[1] > 40) && r.unnamed === 0 && r.pic > 100, r);
+      check(label + ": the plan of the base shows both resists", r.plan[0] > 0.08 && r.plan[1] > 0.08, r.plan);
       await v.close();
     }
 
@@ -147,7 +226,11 @@ async function browserTests() {
     check("filling: with closed ends it stops at the trapped air, and the words give the share", (await p.evaluate(() => DLWModule.view.block.fills()[0])) < c.stop && new RegExp("stops at " + Math.round(c.stop * 100) + " %").test(await text(p, "verdict")) && await p.evaluate(() => DLWModule.view.lid.visible), await text(p, "verdict"));
     await set(p, "end", "open"); await p.click("#cut"); check("filling: the block can be closed again", await p.evaluate(() => DLWModule.view.block.cut === null));
 
-    // the script
+    await baseTests(p);
+
+    // the script (folded)
+    await p.focus("#script-fold > summary"); await p.keyboard.press("Enter");
+    check("script: the folded part opens with the keyboard, and its drawing gets its width", await p.evaluate(() => document.getElementById("script-fold").open && document.getElementById("plan").clientWidth > 200));
     const S = () => p.evaluate(() => ({ text: InfiltrationScript.text, n: InfiltrationScript.paths.length, channels: InfiltrationScript.design.count, code: Array.from(document.querySelectorAll("#code pre")).map((x) => x.textContent), href: document.getElementById("open-lab").href }));
     const bare = (l) => l.replace(/\s*%.*$/, "").trim(), tabs = await p.$$("#parts button");
     check("script: seven parts", tabs.length === 7);
@@ -186,6 +269,8 @@ async function browserTests() {
 
     const r = await open(browser, { reduced: true });
     await r.page.waitForFunction(() => DLWModule.view.block, null, { timeout: 30000 });
+    await r.page.click("#base-steps button:nth-child(2)");
+    check("reduced motion: a step of the base shows its end at once", !(await r.page.evaluate(() => BaseScene.playing)) && (await counts(r.page))[0] === 26);
     await r.page.click("#start");
     check("reduced motion: the start button shows the filled block at once", await r.page.evaluate(() => DLWModule.view.block.fills().every((u) => u === 1) && !DLWModule.view.playing));
     await show(r.page, "steps", () => !!DLWModule.step && !!DLWModule.step.draw); await r.page.waitForTimeout(500);
@@ -194,6 +279,10 @@ async function browserTests() {
     check("reduced motion: no errors", r.log.length === 0, r.log);
     await r.close();
     const n = await open(browser, { noWebgl: true });
+    await n.page.click("#base-play"); await n.page.click("#base-play");
+    check("without WebGL: the base goes on step by step and shows its plan", same4(await counts(n.page), [26, 0, 0, 39]) && await n.page.evaluate(() => document.getElementById("base-plan-box").classList.contains("large") && document.getElementById("base-plan").height > 60), await counts(n.page));
+    await show(n.page, "story", () => !!BaseStory.stage); await n.page.click("#story-steps button:nth-child(7)");
+    check("without WebGL: the story and the puzzle still work", /100 %/.test(await text(n.page, "story-rate")) && /Result: 28/.test(await text(n.page, "puzzle-say")));
     await n.page.click("#start"); await set(n.page, "input", 3);
     check("without WebGL: the numbers still work, no errors", /^470 of 470/.test(await text(n.page, "r-now")) && /channel/.test(await text(n.page, "light-say")) && n.log.length === 0, n.log);
     await n.close();

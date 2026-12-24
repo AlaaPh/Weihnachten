@@ -88,3 +88,13 @@ td{white-space:nowrap}
 .route th{padding-top:26px;font-weight:620}
 .sources{padding-left:22px;font-size:15px;line-height:1.5}
 .sources li{margin:0 0 8px;max-width:96ch}
+
+/* the table of distances, and the block with two powers */
+.hops{width:100%;min-width:0;max-width:70ch;margin:0 0 20px;border-collapse:collapse;font-size:15.5px;line-height:1.4}
+.hops caption{caption-side:bottom;text-align:left;padding-top:8px;font-size:13.5px;color:var(--mute)}
+.hops th,.hops td{padding:7px 14px 7px 0;text-align:left;font-weight:400;border-bottom:1px solid var(--line)}
+.hops td{white-space:normal}
+.hops thead th{font-size:14px;color:var(--mute);vertical-align:bottom}
+.rings svg{display:block;width:100%;max-width:460px;height:auto;margin:0 auto}
+.rings figcaption span{white-space:nowrap;margin-right:14px}
+.rings figcaption i{display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid var(--line);vertical-align:-1px;margin-right:3px}

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Print lab · Direct laser writing</title>
-<meta name="description" content="Write print jobs in GWL, the language of Nanoscribe's 3D laser printers, and watch them printed and developed in a simulation: dose, threshold, how close lines can be, development. Ten basic lessons from the first line to stitching, and eight that build waveguides, up to a hollow block with numbered channels. A teaching simulation, not the real machine.">
+<meta name="description" content="Write print jobs in GWL, the language of Nanoscribe's 3D laser printers, and watch them printed and developed in a simulation: dose, threshold, how close lines can be, development. Twelve basic lessons from the first line to the z-drive, eight that build waveguides, up to a hollow block with numbered channels, and five that build the parts of a printed base for two liquids. A teaching simulation, not the real machine.">
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="stylesheet" href="../assets/lab/lab.css">
 </head>
@@ -30,7 +30,7 @@
     <div class="lab-left">
     <section class="lab-lesson" id="lessons" aria-labelledby="lesson-title">
       <div class="lab-task">
-        <p class="lab-kicker" id="lesson-kicker">Lesson 1 of 10</p>
+        <p class="lab-kicker" id="lesson-kicker">Lesson 1 of 12</p>
         <h2 id="lesson-title">A point and a line</h2>
         <p id="lesson-goal" class="lab-goal"></p>
         <p id="lesson-needs" class="lab-needs" hidden></p>
@@ -72,7 +72,7 @@
         <summary>All commands of the subset</summary>
         <label class="lab-search"><span>Search</span> <input type="search" id="command-search" placeholder="power, offset, for ..." autocomplete="off"></label>
         <ul id="command-list"></ul>
-        <p class="lab-fine">A: the meaning is in two or more public sources. B: the form is certain, but the meaning or a detail rests on one source or on an inference from real jobs: check this on your machine.</p>
+        <p class="lab-fine">A: the meaning is in two or more public sources. B: the form is certain, but the meaning or a detail rests on one source or on an inference: check this on your machine.</p>
       </details>
 
       <div class="lab-share">
@@ -108,7 +108,9 @@
 
       <section class="lab-why" aria-labelledby="physics-h">
         <h3 id="physics-h">The physics of this lesson</h3>
+        <figure class="lab-figure" id="lesson-figure" hidden></figure>
         <p id="lesson-physics"></p>
+        <div class="lab-sizes" id="lesson-sizes" hidden></div>
         <p class="lab-module" id="lesson-module"></p>
         <div id="free-examples" hidden>
           <h3>Examples to load</h3>

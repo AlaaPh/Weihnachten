@@ -282,6 +282,7 @@
     const LESSONS = [["wg-line", "A straight core", "a bundle of lines"], ["wg-bend", "A smooth bend", "a curve from many points"], ["wg-row", "A row of cores", "one loop sets the spacing"], ["wg-helix", "A helical core", "sin and cos along z"],
       ["wg-honeycomb", "A honeycomb array", "two loops and a zigzag"], ["wg-channel", "The inverse: a channel", "write all but the core"], ["wg-block", "A hollow block on feet", "channels open at both ends"], ["wg-select", "Tell the channels apart", "a number for every channel"]];
     LESSONS.forEach(function (l, i) { const a = make("a", { href: LAB + "#lesson=" + l[0], textContent: (i + 1) + ". " + l[1] }, make("li", {}, $("lessons"))); make("small", { textContent: l[2] }, a); });
+    $("two-powers").href = PrintLab.link(LAB, Object.assign({ script: steps.twoPowers }, MACHINE));
     let now = 0, edited = false, player = null, making = null, rows = [], lit = null;
     const buttons = steps.map(function (s, i) {
       const b = make("button", { type: "button" }, $("steps")); make("b", { textContent: i + 1 }, b); b.append(s.tab); b.addEventListener("click", () => show(i)); return b;

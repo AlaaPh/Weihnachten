@@ -22,7 +22,7 @@
 <header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a><a href="../../board.html">Task board</a></header>
 <main>
   <h1>Quiz: test yourself</h1>
-  <p class="lead">Fourteen questions from all over the course. Pick an answer and you get the explanation at once — with a link back to the module that explains it in full.</p>
+  <p class="lead">Sixteen questions from all over the course. Pick an answer and you get the explanation at once — with a link back to the module that explains it in full.</p>
 
   <div class="animation">
     <canvas id="scene" style="height:200px"></canvas>
@@ -117,11 +117,20 @@ const QUESTIONS = [
   { q: "When does a hollow channel in a polymer block guide light as a waveguide?",
     a: ["As soon as it is washed out and empty", "When it is filled with a material of higher refractive index than the block", "When it is filled with any liquid"],
     c: 1, why: "Total reflection keeps the light in the core only if the core has the higher refractive index. An empty channel holds air, whose index is lower than that of the block.",
-    link: "../19-waveguides/", mod: "Waveguides" }
+    link: "../19-waveguides/", mod: "Waveguides" },
+  { q: "Two resists must reach different channels of one block. How is this done with an infiltration base?",
+    a: ["A very fine needle fills one channel after the other", "A printed base with a wall and two tunnels leads each liquid to its own channels", "Both resists are mixed, and each channel takes the one it needs"],
+    c: 1, why: "A needle is far too big for a channel one micrometre wide. It only brings a drop to the outer end of a tunnel. The wall inside the base decides which channels the liquid can reach (A. Bayazeed, bachelor thesis, TU Kaiserslautern, 2020, p. 35 to 37).",
+    link: "../20-infiltration/", mod: "Infiltration: filling hollow channels" },
+  { q: "A second part is written right beside a finished one. Why is the joint made slanted?",
+    a: ["A slanted face hardens with less laser power", "The liquid resist runs off a slanted face faster", "The finished part shades the focus less, and the second part lies on the first"],
+    c: 2, why: "Beside an upright face, half of the light cone must pass through finished polymer, and a gap can stay open. With a slanted joint the parts lie on top of each other. There is also no straight weak line through the joint.",
+    link: "../15-stitching/", mod: "Stitching" }
 ];
 
 const quizBox = document.getElementById("quiz");
 const resultBox = document.getElementById("result");
+const GOOD = 12;                                 // from this score on there is something to celebrate
 let answered, score;
 
 function buildQuiz() {
@@ -169,7 +178,7 @@ function pick(qi, ai, card, opts, button) {
 }
 
 function finish() {
-  const good = score >= 11;
+  const good = score >= GOOD;
   resultBox.innerHTML = "<b>You wrote " + score + " of " + QUESTIONS.length + " voxels clean.</b><br>"
     + (good ? "Excellent — the celebration is on the canvas above."
             : "Solid start — follow the module links above and try again.")
@@ -209,7 +218,7 @@ Anim.loop(document.getElementById("scene"), (ctx, t, w, h) => {
     ctx.fillStyle = Anim.color("--mute");
     ctx.font = "14px system-ui, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("score 9 or more to celebrate", w / 2, h * 0.3);
+    ctx.fillText("score " + GOOD + " or more to celebrate", w / 2, h * 0.3);
     ctx.textAlign = "left";
     return;
   }

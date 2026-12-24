@@ -9,6 +9,11 @@
 .animation .readout{display:flex;flex-wrap:wrap;gap:4px 22px;margin:10px 6px 12px;font-size:14px;line-height:1.5;color:var(--mute);max-width:none}
 .animation .readout b{font:500 13.5px var(--mono);color:var(--ink)}
 .animation .fineprint{margin:8px 6px 2px;font-size:13px;line-height:1.5;color:var(--mute);max-width:none}
+.times{width:100%;max-width:70ch;margin:0 0 20px;border-collapse:collapse;font-size:15.5px;line-height:1.45}
+.times th,.times td{padding:9px 16px 9px 0;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-weight:400}
+.times thead th{font-size:14px;color:var(--mute)}
+.times td{white-space:nowrap}
+@media (max-width:480px){.times{font-size:14px}.times th,.times td{padding-right:10px}.times td{white-space:normal}}
 .animation .lab-link{font-size:14px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--accent);padding-bottom:1px}
 .animation .lab-link:hover{border-color:var(--laser)}
 </style>
@@ -50,8 +55,22 @@
     insoluble enough to stay; under-exposed lines are attacked as well, so they come out thin and
     deformed or disappear. Over-exposed lines are wider than intended, so the gaps between them
     narrow. The bath time matters too: too short leaves unexposed resist between the structures
-    (scum); too long and the developer attacks the structure itself.
+    (scum). What a bath that is much too long does depends on the resist, so follow its data sheet and test it.
   </p>
+  <p>
+    <b>Solid parts need minutes. Long, thin channels need much longer</b>, because the liquid resist can
+    only leave through their ends. For hollow waveguide blocks in IP-Dip the group in Kaiserslautern gives
+    these times. They differ, and no single recipe has been chosen here:
+  </p>
+  <table class="times">
+    <thead><tr><th scope="col">Hollow blocks in IP-Dip</th><th scope="col">PGMEA</th><th scope="col">Isopropanol</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a href="https://doi.org/10.1088/1367-2630/aa7c82">Jörg et al., 2017</a></th><td>45 min</td><td>30 min</td></tr>
+      <tr><th scope="row"><a href="https://kluedo.ub.rptu.de/frontdoor/index/index/docId/5764">Jörg, dissertation, 2019</a>, p.&nbsp;33</th><td>45 min</td><td>15 min</td></tr>
+      <tr><th scope="row">A. Bayazeed, bachelor thesis, TU Kaiserslautern, 2020, p.&nbsp;23</th><td>20 to 30 min</td><td>20 to 30 min</td></tr>
+      <tr><th scope="row"><a href="https://kluedo.ub.rptu.de/files/9017/finaleDissertation_JulianSchulz_PDF_KLUEDO-1.pdf">Schulz, dissertation, RPTU, 2025</a>, p.&nbsp;31</th><td>1 h</td><td>1 h</td></tr>
+    </tbody>
+  </table>
   <p>
     Drying is the quietest step and the one that breaks most structures. As the liquid leaves the
     narrow gaps, capillary forces pull the lines sideways; thin, tall lines — a high aspect ratio —
@@ -73,6 +92,7 @@
   <ul class="keypoints">
     <li>Development dissolves the resist the laser did not write; what is left is the structure.</li>
     <li>Negative resists are developed for minutes in PGMEA or mr-Dev 600, then rinsed in isopropanol.</li>
+    <li>Long, thin channels need far longer than solid parts, up to about an hour in each bath: the resist can only leave through the ends.</li>
     <li>Under-exposed lines are washed away or come out thin and deformed; over-exposed ones grow wide.</li>
     <li>A bath that is too short leaves unexposed resist between the lines (scum).</li>
     <li>Capillary forces while drying can collapse thin, tall structures; critical point drying avoids them.</li>

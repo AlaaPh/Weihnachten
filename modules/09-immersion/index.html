@@ -66,6 +66,13 @@
     leave room for the objective.
   </p>
   <p>
+    In a script the command <code>InvertZAxis</code> tells the machine on which side of the glass the lens is:
+    1 for dip-in, 0 for oil immersion. Then a larger z in your points means farther from the glass, in both cases.
+    This rule is for scripts whose points grow in z. Some tall parts are written the other way: every layer
+    has z&nbsp;=&nbsp;0, and <code>AddZDrivePosition</code> moves the lens after each layer. There the sign of that step and
+    <code>InvertZAxis</code> must fit together. Test it with a small block before a long job.
+  </p>
+  <p>
     <b>Air objective.</b> With air in between, the NA stays below 1, often far below: voxels are
     several times wider, much longer still, and lines are coarser. Not a fault: for large parts
     a big voxel covers more resist per pass and finishes faster. The picture shows the narrow

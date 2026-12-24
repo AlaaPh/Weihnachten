@@ -114,6 +114,10 @@ function scripts() {
   check("try, helix: the cores are straight", [0.3, 1.5, 3, 4.5, 5.8].every((z) => t5.hard(hx + 0.24, hy, z) && !t5.hard(hx - 0.5, hy, z)));
   const t6 = edit("inverse").reach(0, 0, 1.75, 1, 0, false); check("try, inverse: the channel is too narrow", t6 < 0.3 && t6 > 0.1, t6);
   const block = GWL.run(Channels.script(), { machine: { configuration: "dip-in" } });
+  const two = print(STEPS.twoPowers, 600000), powers = Array.from(new Set(two.job.segments.map((s) => s.power)));
+  check("two powers: the script runs, and the ring gets 1.25 times the power", two.run.ok && !two.run.problems.length && /\$inside = 38 /.test(STEPS.twoPowers) && /\$frame = 1\.25 /.test(STEPS.twoPowers), [two.run.problems, powers]);
+  const wall = [0, 1, 2, 3].map((k) => two.reach(0, 0, 1.5, Math.cos(k * Math.PI / 2), Math.sin(k * Math.PI / 2), false));
+  check("two powers: the channel is open, the block around it is solid", wall.every((x) => near(x, 0.4, 0.04)) && !two.stats.washedParts && [0.7, 1.2, 1.8, 2.3].every((x) => [0.6, 1.5, 2.4].every((z) => two.hard(x, 0, z))), wall);
   check("block: the full script runs", block.ok && !block.problems.some((x) => x.level !== "note"));
   const five = Channels.design().channels[0], p = five.at(1.6), q = five.at(6.6);
   check("block: over its height a channel leans by about 0.16 µm", p && near(Math.hypot(p[0] - q[0], p[1] - q[1]), 0.16, 0.01), [p, q]);
@@ -209,7 +213,11 @@ async function desktop(browser) {
   }
   check("page: 1280 dark, no errors and no sideways scroll", !log.length && (await sideways(page)) <= 0, log);
   const words = await page.evaluate(() => document.querySelector("main").textContent);
-  check("page: the thesis and its method are not described here", !/bayazeed|needle/i.test(words));
+  // the bachelor thesis is cited with its pages; filling with a needle belongs to the next module
+  check("page: the thesis is cited with its pages, its way of filling is left to the next module", /Bayazeed, bachelor thesis, TU Kaiserslautern, 2020, p\.\s25, 26 and 28/.test(words) && !/needle/i.test(words));
+  const hops = await page.evaluate(() => Array.from(document.querySelectorAll(".hops tbody tr")).map((r) => Array.from(r.cells).map((c) => parseFloat(c.textContent))));
+  check("page: the table of distances is the model's", hops.length === 6 && hops.every(function (r) { const c = 1000 * M.coupling(r[0], 0.49, 1.59, 1.54, 0.71); return near(r[1] / c, 1, 0.05) && near(r[2] / (Math.PI / 2 / c), 1, 0.05); }), hops);
+  check("page: the job with two powers opens in the lab", (await page.evaluate(() => document.getElementById("two-powers").getAttribute("href") === PrintLab.link("../../lab/index.html", { script: WaveguideSteps.twoPowers, objective: "63x-dill", resist: "ip-dip" }) && PrintLab.readLink(document.getElementById("two-powers").hash).script === WaveguideSteps.twoPowers)));
   await close();
 }
 async function others(browser) {

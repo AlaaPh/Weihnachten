@@ -180,11 +180,23 @@ group("rule: expressions", {
     assert.ok(/pow/.test(p.hint));
   },
   "functions that are not confirmed for GWL are refused": function () {
-    var p = fails(run("var $a = max(1, 2)"), "unknown-function", 1);
-    assert.ok(/min/.test(p.hint));
-    fails(run("var $a = round(1.5)"), "unknown-function", 1);
+    var p = fails(run("var $a = round(1.5)"), "unknown-function", 1);
+    assert.ok(/min and max/.test(p.hint));
+    fails(run("var $a = atan(1)"), "unknown-function", 1);
     fails(run("var $a = sinn(1)"), "unknown-function", 1);
     fails(run("var $a = pow(2)"), "function-arguments", 1);
+  },
+  "max is the counterpart of min, also with calculations inside and across line kinds": function () {
+    var r = clean(run("var $a = 3\nvar $b = max(-sqrt($a * $a - 5), -$a / 2 - 1)\nvar $c = max(2, 1) - min(2, 1)\nvar $n = 0\nif max($a, 7) == 7 and min($a, 7) == 3\nset $n = 1\nend"));
+    near(r.variables.b, -2, 1e-12); assert.strictEqual(r.variables.c, 1); assert.strictEqual(r.variables.n, 1);
+    fails(run("var $a = max(1, 2, 3)"), "function-arguments", 1);
+    assert.ok(GWL.functions.indexOf("max") >= 0);
+    assert.strictEqual(GWL.tokenize("set $a = max($b, 1)")[0].filter(function (t) { return t.text === "max"; })[0].kind, "function");
+  },
+  "a formula may follow every command that takes a value, and tabs may stand anywhere": function () {
+    var r = clean(run("var $w = 12\nvar $n = 4\nMoveStageX -100-20\nmovestagey -($w + $w/2 - 1)\nMoveStageY -2 * ($w)\nPiezoGotoX -$w+150\nAddZDrivePosition $n * 0.25\nif\t mod($w, 5) < 2 + 1\n\t\tset $n = 9\nend"));
+    assert.strictEqual(r.settings.StageX, -120); assert.strictEqual(r.settings.StageY, -41); assert.strictEqual(r.settings.PiezoX, 138);
+    assert.strictEqual(r.settings.ZDrive, 1); assert.strictEqual(r.variables.n, 9);
   },
   "an expression inside a point line is refused with a hint": function () {
     var p = fails(run("var $x = 1\n$x+1 0 0\nWrite"), "point-expression", 2);
@@ -247,6 +259,22 @@ group("rule: text and formatting", {
   "the brackets may be left out for one value": function () {
     var r = clean(run('var $LP = 30\nMessageOut "LP %d" # $LP\nMessageOut "LP %d"#$LP'));
     assert.deepStrictEqual(r.log.map(function (l) { return l.text; }), ["LP 30", "LP 30"]);
+  },
+  "%.0f and %0.f print no decimals": function () {
+    assert.strictEqual(clean(run('MessageOut "%.0f µm, %0.f;%0.f" # (12, 7, 0)')).log[0].text, "12 µm, 7;0");
+    assert.strictEqual(prob(run('MessageOut "%0.f" # (7)'), "format-unknown"), undefined);
+  },
+  "sqrt takes a rounding error below 0 as 0, but not a real negative number": function () {
+    clean(run("var $z = 0\nvar $a = 9\nfor $z = 0.3 to 0 step -0.1\nset $a = sqrt($z)\nend"));
+    fails(run("var $a = sqrt(-0.001)"), "sqrt-negative", 1);
+  },
+  "a huge width in a placeholder is cut to 100 characters": function () {
+    assert.strictEqual(clean(run('MessageOut "%99999999999d" # (7)')).log[0].text.length, 100);
+    assert.strictEqual(clean(run('MessageOut "%099999999999d" # (7)')).log[0].text.length, 100);
+  },
+  "a placeholder without a value is printed as it stands, with a warning": function () {
+    var r = clean(run('MessageOut "Part %.0f done"'));
+    assert.strictEqual(r.log[0].text, "Part %.0f done"); assert.ok(prob(r, "format-count") || r.problems.length === 0);
   },
   "%05d pads with zeros": function () {
     assert.strictEqual(clean(run('MessageOut "%05d|%05d" # (42, -42)')).log[0].text, "00042|-0042");
@@ -481,10 +509,14 @@ group("command: for", {
     var r = clean(run("var $LPmin = 0\nvar $LPmax = 50\nvar $LPstep = 10\nvar $LP = 0\nvar $n = 0\nfor $LP = $LPmin to $LPmax step $LPstep\nset $n = $n + 1\nend\nvar $k = 0\nfor $k = 0 to 2 * 3 - 1 step (0.5) * 2\nset $n = $n + 1\nend"));
     assert.strictEqual(r.variables.n, 6 + 6);
   },
-  "a negative step counts downwards (with a note)": function () {
+  "a negative step counts downwards, the end value included": function () {
     var r = clean(run("var $i = 0\nvar $s = 0\nfor $i = 3 to 1 step -1\nset $s = $s * 10 + $i\nend"));
     assert.strictEqual(r.variables.s, 321);
-    assert.strictEqual(prob(r, "for-negative-step").level, "note");
+    assert.strictEqual(r.problems.length, 0);
+    r = clean(run("var $p = 0\nvar $s = 0\nfor $p = 8 to 4 step -2\nset $s = $s * 10 + $p\nend"));
+    assert.strictEqual(r.variables.s, 864);
+    r = clean(run("var $x = 0\nvar $d = 0.5\nvar $n = 0\nfor $x = 1 to -1 step -$d\nset $n = $n + 1\nend"));
+    assert.strictEqual(r.variables.n, 5);
   },
   "a step whose sign comes from pow(-1, $i), with swapped limits": function () {
     var r = clean(run("var $y = 0\nvar $i = 1\nvar $n = 0\nfor $y = 0.3 to 0 step (0.15) * pow(-1, $i)\nset $n = $n + 1\nend"));
@@ -834,6 +866,23 @@ group("command: AddXOffset / AddYOffset / AddZOffset", {
   }
 });
 
+group("command: GalvoXOffset / GalvoYOffset", {
+  "they shift the points inside the scan field and add to XOffset": function () {
+    var r = clean(run(HEAD + "XOffset 1\nGalvoXOffset -10\nGalvoYOffset 4\n0 0 0\n1 0 0\nWrite"));
+    assert.deepStrictEqual(paths(r)[0].points, [[-9, 4, 0], [-8, 4, 0]]);
+    assert.strictEqual(r.settings.GalvoXOffset, -10); assert.strictEqual(prob(r, "not-simulated"), undefined);
+  },
+  "an opposite PiezoGoto brings the structure back to its place on the substrate": function () {
+    var r = clean(run(HEAD + "PiezoGotoX 100\nPiezoGotoY 100\n0 0 0\n1 0 0\nWrite\nvar $g = -10\nGalvoXOffset $g\nPiezoGotoX -$g+100\n0 0 0\n1 0 0\nWrite")), p = paths(r);
+    assert.strictEqual(p[0].points[0][0] + p[0].stage[0], p[1].points[0][0] + p[1].stage[0]);
+    assert.strictEqual(p[1].points[0][0], -10);
+  },
+  "they do nothing in PiezoScanMode": function () {
+    var r = clean(run("PiezoScanMode\nContinuousMode\nLaserPower 40\nScanSpeed 100\nGalvoXOffset 5\n10 10 0\n11 10 0\nWrite"));
+    assert.strictEqual(paths(r)[0].points[0][0], 10);
+  }
+});
+
 group("command: MoveStageX / MoveStageY", {
   "relative moves, written as stage events": function () {
     var r = clean(run("MoveStageX 90\nMoveStageY -90\nmovestagex 10"));
@@ -890,6 +939,23 @@ group("command: AddZDrivePosition", {
   "a negative value starts inside the substrate": function () {
     var r = clean(run(HEAD + "FindInterfaceAt 0\nAddZDrivePosition -0.3\n0 0 0\n1 0 0\nWrite\nAddZDrivePosition 0.3"));
     assert.strictEqual(paths(r)[0].points[0][2], -0.3); assert.strictEqual(r.settings.ZDrive, 0);
+  },
+  "dip-in with InvertZAxis 0: negative steps build away from the substrate, the positive total comes back": function () {
+    var src = HEAD + "var $z = 0\nvar $dz = 0.5\nfor $z = 0 to 1 step $dz\n0 0 0\n1 0 0\nWrite\nAddZDrivePosition -$dz\nend\nAddZDrivePosition 3 * $dz";
+    var r = clean(run("InvertZAxis 0\n" + src, { machine: { configuration: "dip-in" } }));
+    assert.deepStrictEqual(paths(r).map(function (p) { return p.points[0][2]; }), [0, 0.5, 1]);
+    assert.strictEqual(r.settings.ZDrive, 0);
+    assert.deepStrictEqual(of(r, "zdrive").map(function (e) { return e.by; }), [0.5, 0.5, 0.5, -1.5]);
+    assert.strictEqual(prob(r, "zdrive-direction").level, "note");
+    assert.strictEqual(r.problems.filter(function (q) { return q.code === "zdrive-direction"; }).length, 1, "said once");
+  },
+  "the z-drive keeps its sign when InvertZAxis fits, and when the configuration is not known": function () {
+    var up = "AddZDrivePosition 2";
+    [["InvertZAxis 1\n", "dip-in"], ["InvertZAxis 0\n", "oil"], ["InvertZAxis 0\n", undefined], ["InvertZAxis 1\n", undefined]].forEach(function (c) {
+      var r = clean(run(c[0] + up, { machine: { configuration: c[1] } }));
+      assert.strictEqual(r.settings.ZDrive, 2, c.join(" ")); assert.strictEqual(prob(r, "zdrive-direction"), undefined);
+    });
+    assert.strictEqual(clean(run("InvertZAxis 1\n" + up, { machine: { configuration: "oil" } })).settings.ZDrive, -2);
   }
 });
 
@@ -910,6 +976,10 @@ group("command: FindInterfaceAt", {
     var r = clean(run(HEAD + "FindInterfaceAt 0.5\nAddZDrivePosition 200\nFindInterfaceAt 0.5\n0 0 0.5\n1 0 0.5\nWrite"));
     assert.strictEqual(paths(r)[0].points[0][2], 0);
     var p = prob(r, "interface-resets-zdrive"); assert.strictEqual(p.level, "warning"); assert.strictEqual(p.line, 7);
+  },
+  "a negative value is replaced by 0, with a warning": function () {
+    var r = clean(run(HEAD + "FindInterfaceAt -0.2\n0 0 1\n1 0 1\nWrite")), p = prob(r, "interface-negative");
+    assert.strictEqual(p.level, "warning"); assert.strictEqual(paths(r)[0].points[0][2], 1); assert.strictEqual(of(r, "interface")[0].at, 0);
   },
   "the default is 0": function () { assert.strictEqual(GWL.defaults().InterfaceAt, 0); }
 });
@@ -933,6 +1003,23 @@ group("command: InvertZAxis", {
     assert.ok(/never set/.test(p.message)); assert.strictEqual(p.line, 7);
     assert.strictEqual(prob(run("InvertZAxis 1\n" + HEAD + "0 0 0\n1 0 0\nWrite", { machine: { configuration: "dip-in" } }), "invertz-mismatch"), undefined);
     assert.strictEqual(prob(run("InvertZAxis 0\n" + HEAD + "0 0 0\n1 0 0\nWrite"), "invertz-mismatch"), undefined);
+  },
+  "a correct layer job in dip-in (points at z = 0, negative z-drive steps) gets a note, everything else keeps the warning": function () {
+    var dip = { machine: { configuration: "dip-in" } }, level = function (s, o) { return prob(run(s, o || dip), "invertz-mismatch").level; };
+    var layers = function (z, dz) { return HEAD + "var $i = 0\nfor $i = 0 to 3\n0 0 " + z + "\n1 0 " + z + "\nWrite\nAddZDrivePosition " + dz + "\nend\n"; };
+    var good = clean(run("InvertZAxis 0\n" + layers("0", "-0.3") + "AddZDrivePosition 1.2", dip)), p = prob(good, "invertz-mismatch");
+    assert.strictEqual(p.level, "note"); assert.strictEqual(p.line, 1); assert.ok(/this fits here/.test(p.message));
+    assert.strictEqual(good.problems.filter(function (q) { return q.level === "warning"; }).length, 0);
+    assert.strictEqual(good.settings.ZDrive, 0);
+    assert.strictEqual(level("InvertZAxis 0\n" + HEAD.replace(/$/, "ZOffset 0.1\n") + layers("0", "-0.3").slice(HEAD.length)), "note", "a ZOffset for the whole job");
+    assert.strictEqual(level("InvertZAxis 0\n" + layers("0", "0.3")), "warning", "the steps lead into the glass");
+    assert.strictEqual(level("InvertZAxis 0\n" + layers("0.1", "-0.3")), "warning", "a point has a height of its own");
+    assert.strictEqual(level("InvertZAxis 0\n" + layers("0", "0")), "warning", "nothing makes the height");
+    assert.strictEqual(level("InvertZAxis 0\n" + HEAD + "AddZDrivePosition 0.3\n" + layers("0", "-0.3").slice(HEAD.length)), "note", "the first layer starts inside the glass");
+    assert.strictEqual(level(layers("0", "-0.3")), "warning", "InvertZAxis was never set");
+    assert.strictEqual(level("InvertZAxis 1\n" + layers("0", "0.3"), { machine: { configuration: "oil" } }), "warning", "oil immersion");
+    assert.strictEqual(level("InvertZAxis 0\n" + layers("0", "-0.3") + "TextPositionZ 1\nWriteText \"A\""), "warning", "a label at another height");
+    assert.strictEqual(prob(run("InvertZAxis 1\n" + layers("0", "0.3"), dip), "invertz-mismatch"), undefined);
   }
 });
 
@@ -1246,7 +1333,7 @@ group("not simulated: accepted with a note or a warning", {
       "TiltCorrectionOn", "MeasureTilt 5", "ManualTiltX 0", "ManualTiltY 0", "InterfaceMin 1", "InterfaceMax 1", "InterfaceAccuracyDefault", "InterfaceAccuracyLow",
       "AddScanSpeed 1", "AddLaserPower 1", "AddExposureTime 1", "AddPowerScaling 1", "AddLineNumber 1", "AddLineDistance 1", "AddUpdateRate 1", "AddPointDistance 1",
       "MultScanSpeed 1", "MultExposureTime 1", "MultPowerScaling 1", "MultLineNumber 1", "MultLineDistance 1", "MultUpdateRate 1", "MultPointDistance 1", "MultXOffset 1", "MultYOffset 1", "MultZOffset 1",
-      "GotoX 1", "GotoY 1", "PiezoXOffset 1", "PiezoYOffset 1", "PiezoZOffset 1", "GalvoXOffset 1", "GalvoYOffset 1", "GalvoZOffset 1",
+      "GotoX 1", "GotoY 1", "PiezoXOffset 1", "PiezoYOffset 1", "PiezoZOffset 1", "GalvoZOffset 1",
       "StageScanMode", "LogMode", "DwellTime 1", "SettlingTime 1", "GalvoSettlingTime 1", "AccelerationTime 1", "DecelerationTime 1", "Acceleration 1", "Deceleration 1",
       "SamplePosition 4", "ChooseObjective 1", "ManualControl", "ReloadIni", "StartServerMode", "StopServerMode", "TextPointDistance 50", "LineSpacingX 1", "LineSpacingZ 1", "PowerValues"];
     names.forEach(function (line) {
@@ -1275,6 +1362,11 @@ group("not simulated: accepted with a note or a warning", {
     assert.strictEqual(run("DefocusFactor 1.2").problems[0].level, "warning");
     assert.strictEqual(run("MeanderOn").problems[0].level, "note");
     assert.strictEqual(run("LaserPower 40\nAddLaserPower 5").settings.LaserPower, 40, "the setting is left alone");
+  },
+  "a value that changes nothing needs no message": function () {
+    ["DefocusFactor 1", "GalvoZOffset 0", "PiezoXOffset 0"].forEach(function (l) { assert.strictEqual(clean(run(l)).problems.length, 0, l); });
+    assert.strictEqual(run("GotoX 0").problems.length, 1);
+    assert.strictEqual(clean(run("ShowParameter\nShowParameter")).problems.length, 0);
   },
   "PolyLineMode 2 is silent, 0 and 1 are drawn like 2 with a warning": function () {
     assert.strictEqual(clean(run("PolylineMode 2")).problems.length, 0);

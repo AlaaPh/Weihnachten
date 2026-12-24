@@ -10,6 +10,15 @@
 .animation .readout b{font:500 13.5px var(--mono);color:var(--ink)}
 .animation .fineprint{margin:8px 6px 2px;font-size:13px;line-height:1.5;color:var(--mute);max-width:none}
 .animation .controls label{min-width:0}
+#joint .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 28px}
+#joint h3{margin:4px 6px 6px;font-size:17px;line-height:1.35}
+#joint svg{display:block;width:100%;height:auto;border-radius:12px;background:linear-gradient(#0d1226,#090c1a)}
+#joint svg text{font:500 13px var(--mono);fill:#eceef8}
+#joint svg .soft{fill:#a9b0d2}
+#joint .controls button[aria-pressed=true]{background:#eceef8;border-color:#eceef8;color:#0a0d1b}
+.after{max-width:74ch}
+.joint-head{margin-top:56px;scroll-margin-top:84px}
+@media (max-width:760px){#joint .two{grid-template-columns:minmax(0,1fr)}#joint svg text{font-size:15px}}
 </style>
 </head>
 <body>
@@ -69,8 +78,11 @@
   <p>
     The fixes come in the slicing step. <i>Overlap</i> the blocks by a few micrometres: while the
     error stays smaller than the overlap, the second pass lands on written material — no gap, and
-    the step hides inside a line wider than the error. <i>Tilt</i> the block borders, so no single
-    straight seam crosses the part. Where that is not enough, the machine finds alignment marks, or the block written before, with its camera and corrects the offset before each block; how much error is left then depends on the machine, the marks and how well the camera finds them.
+    the step hides inside a line wider than the error. One thesis used 2&nbsp;&micro;m
+    (<a href="https://kluedo.ub.rptu.de/files/5909/Dissertation.pdf">Hering, dissertation, TU Kaiserslautern</a>, p.&nbsp;98).
+    More is not better: resist in the overlap gets its dose twice. If the power is already high, it can
+    be over-exposed there (<a href="../10-proximity-dose/index.html">module 11</a>). <i>Tilt</i> the block borders, for two reasons: no single
+    straight seam crosses the part, and the finished block casts less shadow on its neighbour (<a href="#slanted">see below</a>). Where that is not enough, the machine finds alignment marks, or the block written before, with its camera and corrects the offset before each block; how much error is left then depends on the machine, the marks and how well the camera finds them.
   </p>
   <p>
     In the picture: a 100&nbsp;&micro;m pattern in four 60&nbsp;&micro;m fields, written in
@@ -88,10 +100,44 @@
     <li>Every move of the motorised stage lands a little off target (one manual: better than 1.5&nbsp;µm). At a border what counts is the shift of the two blocks against each other: it makes steps, gaps and one long weak seam.</li>
     <li>Overlap each border by more than the error: no gap, and the step hides in the line
       width.</li>
-    <li>Tilted block borders break the straight seam into small staggered steps.</li>
+    <li>Tilted block borders break the straight seam into small staggered steps, and the finished block shades the next one less.</li>
+    <li>The overlap is exposed twice. Make it larger than the error, but not much larger.</li>
     <li>The fields must cover the whole design, tilted borders included.</li>
     <li>Alignment marks, found again before each block, correct most of what is left; how much depends on the machine.</li>
   </ul>
+
+  <h2 class="joint-head" id="slanted">Joints between parts: slanted, not upright</h2>
+  <p class="after">
+    The same question comes up when one part is written beside another, finished one. The light comes as a wide cone.
+    Close to a finished part, some of this cone must pass through hardened polymer. It then reaches the focus
+    weaker and less sharp: the focus lies in the <b>shadow</b> of the part. The resist there may stay liquid, and after
+    development there is a gap. Move the slider and watch how much of the cone is in the way.
+  </p>
+  <div class="animation" id="joint">
+    <div class="two">
+      <div><h3>While the second part is written</h3><svg id="j-light" viewBox="0 0 480 270" role="img" aria-labelledby="j-light-t"><title id="j-light-t"></title><g></g></svg></div>
+      <div><h3>The finished joint</h3><svg id="j-done" viewBox="0 0 480 270" role="img" aria-labelledby="j-done-t"><title id="j-done-t"></title><g></g></svg></div>
+    </div>
+    <div class="controls">
+      <button type="button" id="j-up" aria-pressed="true">Upright, 90&deg;</button>
+      <button type="button" id="j-slant" aria-pressed="false">Slanted, 34&deg;</button>
+      <label>Angle of the face to the glass <input id="j-angle" type="range" min="24" max="90" step="1" value="90"> <span id="j-angle-val">90&deg;</span></label>
+    </div>
+    <p class="readout"><span>Part of the light cone that passes through the finished part: <b id="j-share">50 %</b></span> <span id="j-say" role="status"></span></p>
+    <p class="fineprint">A cut through the middle, to scale: parts 20&nbsp;&micro;m high, a cone of &plusmn;67&deg; (NA&nbsp;1.4), the focus at the foot of the face, the overlap 13&nbsp;&micro;m. The share is counted in this flat cut, by angle; counted over the whole round cone it is a little less for a slanted face (about 5&nbsp;% at 34&deg;). The parts stand on the glass here and the light comes from above; in dip-in writing everything hangs the other way up. How much light is really lost, and how large a gap becomes, is not calculated. The angle of 34&deg; and the overlap are read from a figure of the thesis named below (Fig. 19, p.&nbsp;36), so they are not exact.</p>
+  </div>
+  <p class="after">
+    A slanted joint helps in two ways. <b>Less shadow:</b> most of the cone passes above the sloping face. <b>No straight weak line:</b> the
+    second part does not stand beside the first, it lies on top of it, and the two are written into each other.
+  </p>
+  <p class="after">
+    This comes from the work on a printed <a href="../20-infiltration/index.html#selective">infiltration base</a>. Bars and tunnels were written after the
+    middle part, partly in its shadow. After development there were gaps, and liquid could leak through them.
+    Slanted contact faces closed them. A second rule from the same work: write parts that belong together as one part, for example a whole cross
+    (A.&nbsp;Bayazeed, bachelor thesis, TU Kaiserslautern, 2020, p.&nbsp;36 to 37).
+  </p>
+  <p class="after"><b>The order matters.</b> First write the part whose face looks up. Then write the part that lies on it.
+    You can program such a joint yourself in the lesson <a href="../../lab/index.html#lesson=wg-joint">The slanted joint</a>.</p>
 </main>
 <footer class="site">Task T15 · made by an agent in the workshop · <a href="../../index.html">all modules</a></footer>
 <script src="../../assets/common.js"></script>
@@ -321,6 +367,48 @@
     });
   });
   show(false);
+})();
+</script>
+<script>
+// The joint of two parts: a cut in micrometres, x along the parts, z up. The finished part ends in a face that meets
+// the glass at x = 0 under the angle a. From the foot of the face a ray that leaves at an elevation below a passes through it.
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id), HEIGHT = 20, OVERLAP = 13, HALF = Math.asin(1.4 / 1.52) * 180 / Math.PI, LOW = 90 - HALF;
+  const S = 4.4, X0 = 240, Z0 = 226, X = (x) => X0 + x * S, Z = (z) => Z0 - z * S, rad = (d) => d * Math.PI / 180;
+  const poly = (pts, attrs) => '<polygon points="' + pts.map((p) => X(p[0]).toFixed(1) + "," + Z(p[1]).toFixed(1)).join(" ") + '" ' + attrs + "/>";
+  const word = (x, z, text, more) => '<text x="' + X(x).toFixed(1) + '" y="' + Z(z).toFixed(1) + '" ' + (more || "") + ">" + text + "</text>";
+  const GLASS = '<rect x="0" y="' + Z0 + '" width="480" height="44" fill="#1b2340"/><line x1="0" x2="480" y1="' + Z0 + '" y2="' + Z0 + '" stroke="#5a67a8"/>' +
+    '<text class="soft" x="14" y="' + (Z0 + 27) + '">glass</text><line x1="' + (466 - 20 * S) + '" x2="466" y1="' + (Z0 + 33) + '" y2="' + (Z0 + 33) + '" stroke="#eceef8" stroke-width="2"/><text x="466" y="' + (Z0 + 26) + '" text-anchor="end">20 µm</text>';
+  const share = (a) => Math.max(0, a - LOW) / (2 * HALF);
+  function draw() {
+    const a = +$("j-angle").value, back = HEIGHT / Math.tan(rad(a)), s = share(a), L = 70;
+    const one = [[-60, 0], [-60, HEIGHT], [-back, HEIGHT], [0, 0]];
+    const ray = (e) => [L * Math.cos(rad(e)), L * Math.sin(rad(e))];
+    const fan = (from, to, attrs) => { const p = [[0, 0]]; for (let i = 0; i <= 24; i++) p.push(ray(from + (to - from) * i / 24)); return poly(p, attrs); };
+    // elevations are counted from the right, so the left edge of the cone is at 180 - LOW
+    let g = fan(LOW, 180 - Math.max(LOW, a), 'fill="#ff2e5f" fill-opacity=".34"');
+    g += poly(one, 'fill="#c98a2c" stroke="#ffd48a" stroke-width="1.5"');
+    if (a > LOW) g += fan(180 - a, 180 - LOW, 'fill="#ff2e5f" fill-opacity=".13" stroke="#ff8fa8" stroke-width="1.2" stroke-dasharray="4 4"');
+    g += GLASS + '<circle cx="' + X(0) + '" cy="' + Z(0) + '" r="9" fill="#ff2e5f" fill-opacity=".35"/><circle cx="' + X(0) + '" cy="' + Z(0) + '" r="4" fill="#ffe3ea"/>';
+    g += word(-52, 3, "finished part", 'style="fill:#1c1204"') + word(4, 41, "light cone", 'style="fill:#ffd3dd"') + '<text x="' + X(4) + '" y="' + (Z0 + 27) + '">focus</text>';
+    if (a - LOW > 25) g += word(-50, 27, "in the shadow", 'class="soft"');
+    $("j-light").querySelector("g").innerHTML = g;
+    $("j-light-t").textContent = "Cut: the light cone comes from above to the foot of a finished part whose face stands at " + a + " degrees to the glass. " + Math.round(100 * s) + " percent of the cone passes through the part.";
+    // the finished joint: the second part keeps the same slope and is written OVERLAP into the first
+    const two = [[-back - OVERLAP, HEIGHT], [58, HEIGHT], [58, 0], [-OVERLAP, 0]], both = [[-back - OVERLAP, HEIGHT], [-back, HEIGHT], [0, 0], [-OVERLAP, 0]];
+    let j = poly(one, 'fill="#c98a2c" stroke="#ffd48a" stroke-width="1.5"') + poly(two, 'fill="#7f88f0" fill-opacity=".72" stroke="#c9ceff" stroke-width="1.5"');
+    j += poly(both, 'fill="url(#j-hatch)"') + GLASS + word(-52, 3, "first", 'style="fill:#1c1204"') + word(30, 3, "second", 'style="fill:#0a0d1b"') + word(-back / 2 - OVERLAP / 2, 26, "written into each other", 'text-anchor="middle"');
+    $("j-done").querySelector("g").innerHTML = '<defs><pattern id="j-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="#fff" stroke-opacity=".7" stroke-width="1.6"/></pattern></defs>' + j;
+    $("j-done-t").textContent = "Cut: the second part " + (a > 80 ? "stands beside" : "lies on") + " the first; they overlap by " + OVERLAP + " micrometres.";
+    $("j-angle-val").textContent = a + "°"; $("j-share").textContent = Math.round(100 * s) + " %"; $("j-share").dataset.share = s;
+    $("j-up").setAttribute("aria-pressed", String(a === 90)); $("j-slant").setAttribute("aria-pressed", String(a === 34));
+    $("j-say").textContent = a > 80 ? "Upright: the parts stand side by side, and the seam runs straight through the joint." : a <= 45 ? "Slanted: the second part lies on the first." : "Between the two: better than upright, but still much shadow.";
+  }
+  const set = (a) => { $("j-angle").value = a; draw(); };
+  $("j-angle").addEventListener("input", draw);
+  $("j-up").addEventListener("click", () => set(90)); $("j-slant").addEventListener("click", () => set(34));
+  draw();
 })();
 </script>
 </body>

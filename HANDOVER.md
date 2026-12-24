@@ -13,12 +13,17 @@ older branches. Before going live all suites in `tools/qa/` and `tools/lab/` and
   we add new build"). Modules `19-waveguides` and `20-infiltration`; the generator of the hollow
   block is `assets/lab/channels.js` (read `CHANNELS.md`); the eight lessons are in
   `assets/lab/waveguide-lessons.js` (read `LESSONS.md`).
-* **Next build, when Alaa sends the files:** the bachelor thesis (selective infiltration from the
-  bottom with a fine needle) and the group's GWL files. Run the GWL files in the simulator, adapt the
-  lessons to the group's style, fill the marked place `id="selective"` in module 20. **Keep the files
-  themselves out of this public repository until Alaa says which parts may be shown.** Invent nothing
-  about the needle step. Open questions: does "from the bottom" mean the end at the glass (assumed);
-  is the wording "bachelor thesis of A. Bayazeed" fine; should lesson 8 keep closing channel 3.
+* **Built on the branch `infiltration-base`, not live before Alaa agrees:** the printed infiltration
+  base of A. Bayazeed's bachelor thesis (TU Kaiserslautern, 2020). It is the centre of module 20 (3D
+  scene, how the base grew, puzzle, recipes side by side; the anchor `#selective` stays), a third
+  track of five lessons in the print lab, a card in the showcase and two Blender pictures. All its
+  sizes live in one place, `assets/lab/base.js` (read `BASE.md`), each marked as given in the text,
+  read from a figure, or chosen by us. **Public are only the method, sizes and success rates of the
+  bachelor thesis, in our own words and drawings.** No photo, no copied figure, no original print
+  file, no unpublished work.
+* **Open questions for Alaa:** which recipe is recommended (soak 5 minutes or 1 hour, bake 3 or 5
+  minutes; the pages show both with sources); how many samples stand behind the success rates (the
+  pages say that the number is not given); should lesson 8 keep closing channel 3.
 * Pictures and film: `assets/renders/` (list in `index.js`), made with `tools/blender/` (read its
   `README.md`: commands, physics, what is idealised). Course previews: `tools/thumbs.js`.
 * Known limits: the turnable 3D polymer still looks partly like solid caramel; silver and nickel
@@ -79,6 +84,7 @@ How the names were resolved (confirmed in the OpenAlex database): AG von Freyman
 | GWL research | `data/gwl.json` (147 commands, fact-checked; use `teaching_subset` and `do_not_implement_yet`) |
 | Print lab (being built) | `assets/lab/` (gwl.js, sim.js, player.js, lab.js, lessons.js and their .md files), `lab/index.html`, tests in `tools/lab/` |
 | Hollow waveguide block | `assets/lab/channels.js`, reference `assets/lab/CHANNELS.md`, test `tools/lab/test-hollow.js`; used by modules 19-waveguides and 20-infiltration and by the showcase |
+| Infiltration base | `assets/lab/base.js` (`window.DLWBase`), reference `assets/lab/BASE.md`, test `tools/lab/test-base.js`; used by `modules/20-infiltration/base-*.js`, the five base lessons, the showcase and `tools/blender/base.py` |
 | Literature pipeline | `tools/lit/` (authors.py, harvest.py, select.py, crossref.py), results in `data/lit/` |
 | Checks | `python3 tools/check.py`, `node tools/qa/pages.js`, `node tools/qa/view.js <page> dark 1280` |
 | Briefs given to the builder agents | `tools/handover/workflows/*.js` (the full specifications, as workflow scripts) |
@@ -132,7 +138,8 @@ The site gets five parts, all in the same look, all working offline from `file:/
    two-photon absorption), 6 (the setup), 9 (the three objective configurations; scene (b) of the
    stage demo is the start). 16, 17, 18 need no 3D.
 2. **Print lab** (`lab/`): type GWL, watch it printed in 3D with dose, threshold, proximity and
-   development, get a report; ten basic lessons and eight that build waveguides
+   development, get a report; twelve basic lessons, eight that build waveguides and five
+   that build the infiltration base
    (`assets/lab/waveguide-lessons.js`, notes in `assets/lab/LESSONS.md`).
 3. **Showcase** (`showcase/`): structures made by the von Freymann group and at KIT, each as an
    original 3D model with its citation and a script that opens in the print lab. Never copy a

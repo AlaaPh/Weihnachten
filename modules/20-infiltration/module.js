@@ -38,7 +38,7 @@
     $("eta-val").textContent = (eta < 10 ? eta.toFixed(1) : Math.round(eta)) + " mPa·s";
     $("theta-val").textContent = $("theta").value + "°";
     $("r-pressure").textContent = f.wets ? Math.round(f.pressure / 1000) + " kPa" : "no pull";
-    $("r-time-name").textContent = closed() && f.wets ? "Time until it stops" : "Time to fill";
+    $("r-time-name").textContent = closed() && f.wets ? "Time until it stops" : "Time to fill, ideal channel";
     $("r-time").textContent = f.wets ? Flow.seconds(f.end) : "never";
     $("time-val").textContent = f.wets ? Flow.seconds(hero.t) : "0 s";
     $("r-now").textContent = Math.round(u * H) + " of " + H + " µm";

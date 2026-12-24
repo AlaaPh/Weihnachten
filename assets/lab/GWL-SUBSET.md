@@ -5,7 +5,8 @@ two-photon printers, and turns them into a list of events that the print lab can
 lines, single spots, stage moves, pauses.
 
 **This is a teaching simulation. It is not Nanoscribe's software.** It was built from public
-sources only (see the end of this page); Nanoscribe's own command reference was not available.
+sources only (see the end of this page); Nanoscribe's own command reference was not available. Rules
+that the simulator had to choose are named as its own rule or as an inference.
 A script that runs here is not thereby safe to run on a machine, and a script that a machine
 accepts may be refused here. Where the public sources do not say what the real software does,
 the interpreter takes one behaviour, says in a note that it did so, and this page lists it under
@@ -32,7 +33,9 @@ Units, exactly as researched: coordinates, offsets and stage moves in **µm**; `
 ### Lines and comments (A)
 
 One statement per line. Empty lines and indentation do not matter. `%` starts a comment that runs
-to the end of the line. Command names are not case sensitive.
+to the end of the line. Command names are not case sensitive (`AddZDrivePosition`,
+`addzdriveposition` and `Addzdriveposition` are the same command). A command name that is not known is
+an error, and its message names the line.
 
 ```
 LaserPower 45   % adjust if needed
@@ -63,12 +66,25 @@ Write
 A fourth number is a laser power in % for that point. It is used after `PowerValuesOn` and
 ignored after `PowerValuesOff`; with neither, it is used and a note says that the start-up state
 of a real machine is not public. Each value of a point is a number or a `$variable`, never a
-calculation.
+calculation; spaces or tabs stand between them. Calculate first (`set $x = ...`).
+To switch the power at a place, write the point twice, with the old and the new power.
 
 ```
 PowerValuesOn
 0 0 0 40
 5 0 0 20
+```
+
+A line with a hole in it, written in one stroke:
+
+```
+0 0 0 40
+4 0 0 40
+4 0 0 0
+6 0 0 0
+6 0 0 40
+10 0 0 40
+Write
 ```
 
 ### Variables: var, local, set (A)
@@ -91,7 +107,8 @@ $r 0 0
 ### Expressions (A; some functions B)
 
 `+ - * /`, unary minus and brackets with the usual precedence. Functions: `sin cos` (A) and
-`tan abs sqrt pow mod floor ceil min` (B: one printed script each). Angles are in radians.
+`tan abs sqrt pow mod floor ceil min` (B: one printed script each) and `max` (B: the counterpart of
+`min`, an addition of the simulator). `min` and `max` take two values. Angles are in radians.
 There is no built-in pi and no `^`. Expressions may stand right of `=`, as a command value, as
 `for` limits and in conditions, but not in a point line.
 
@@ -105,6 +122,11 @@ AddXOffset -$side_length/2
 MoveStageX -$numOfRamps * $xmove
 ```
 
+```
+set $left = max(-sqrt($r * $r - $y * $y), -$half)
+AddZDrivePosition $layers * $dz
+```
+
 ### Conditions (A; `not` B)
 
 `== != < <= > >=` between two expressions, joined with `and`, `or`, `not` and brackets. Only
@@ -115,10 +137,11 @@ if $i == 0 or (mod($i, 2) == 1 and $z >= 5)
 elif not $i > 10
 ```
 
-### for (A; counting down B)
+### for (A)
 
 `for $i = a to b [step s]` ... `end`. The end value is included; the step is 1 unless given;
-limits and step may be fractions and expressions.
+limits and step may be fractions and expressions. A negative step counts down, and there the end
+value is included too (one printed script; that the end value is included is an inference).
 
 ```
 for $i = 0 to 0.5 step 0.25
@@ -148,7 +171,9 @@ set $i = $i + 1
 
 Runs another file at this place. The name is written without quotation marks, may contain spaces,
 uses backslashes for folders and cannot contain a variable. The included file sees every `var`
-and all settings and may change them; the changes stay.
+and all settings and may change them; the changes stay. Real scripts use this like a function call:
+set the variables, include the part, set them anew, include it again. When a
+full path is given, the simulator looks for the bare file name.
 
 ```
 AddXOffset 40
@@ -158,8 +183,9 @@ include Marker_63x.gwl
 ### Text and formatting (A)
 
 Text stands in double quotation marks. Values are inserted printf-style after a `#`; the brackets
-may be left out for one value. Supported: `%d %u %05d %f %.1f %1.2f %2.1f`, and `%_2f` (printed
-with two decimals, with a note). `\n` is a line break.
+may be left out for one value. Supported: `%d %u %05d %f %.0f %0.f %.1f %1.2f %2.1f`, and `%_2f` (printed
+with two decimals, with a note). `\n` is a line break. A placeholder without a value is printed as
+it stands (warning).
 
 ```
 MessageOut "%d#%d" # ($LP, $counter)
@@ -222,17 +248,44 @@ LineDistance 100
 | Command | Unit | Grade | Example | What it does |
 |---|---|---|---|---|
 | `XOffset` `YOffset` `ZOffset <v>` | µm | A | `ZOffset 0` | Added to every following point. |
+| `GalvoXOffset` `GalvoYOffset <v>` | µm | B | `GalvoXOffset -10` | Shifts the points inside the scan field, in GalvoScanMode only. |
 | `AddXOffset` `AddYOffset` `AddZOffset <v>` | µm | A | `AddXOffset -20` | Changes the offset by the value. |
 | `MoveStageX` `MoveStageY <d>` | µm | A | `MoveStageX 90` | Moves the stage by a distance, no exposure. |
 | `StageGotoX` `StageGotoY <c>` | µm (assumed) | B | `StageGotoX 0` | Moves the stage to an absolute position. |
 | `CenterStage` | | A | `CenterStage` | Stage back to (0,0). |
 | `PiezoGotoX` `PiezoGotoY` `PiezoGotoZ <c>` | µm, 0 to 300 | B | `PiezoGotoX 150` | Moves the piezo, no exposure. |
-| `AddZDrivePosition <d>` | µm | A | `AddZDrivePosition 200` | Lifts the writing position with the z-drive. |
-| `FindInterfaceAt <z>` | µm | A | `FindInterfaceAt 0.5` | Finds the substrate surface and calls its height z. |
+| `AddZDrivePosition <d>` | µm | A | `AddZDrivePosition 200` | Moves the writing position with the z-drive; the sign depends on `InvertZAxis` (below). |
+| `FindInterfaceAt <z>` | µm | A | `FindInterfaceAt 0.5` | Finds the substrate surface and calls its height z. The simulator replaces a negative value by 0 (its own rule). |
 | `InvertZAxis <0\|1>` | | A | `InvertZAxis 1` | 1 for dip-in (DiLL), 0 for oil immersion. |
 
 Height of a point above the substrate surface = z + ZOffset - (the FindInterfaceAt value) + (the
 sum of the AddZDrivePosition moves since the interface was found).
+
+**Which way the z-drive counts.** With `InvertZAxis` as the configuration needs it (1 for dip-in, 0
+for oil), a positive `AddZDrivePosition` lifts the writing position away from the substrate. A
+dip-in job can also be written with `InvertZAxis 0` (an inference: the command turns the axis); there a *negative* step
+leads away from the substrate, and every layer is written at z = 0:
+
+```
+InvertZAxis 0
+for $z = 0 to $height step $dz
+include layer.gwl
+AddZDrivePosition -$dz
+set $n = $n + 1
+end
+AddZDrivePosition $n * $dz
+```
+
+The last line brings the drive back, so that the next part starts at the surface. The simulator turns
+the sign when it knows the configuration of the lesson, and says so in a note.
+
+**Writing beside the axis.** To keep clear of a vignetted edge of the field, shift the pattern in
+the field and take the shift back with the piezo (an inference: a point is counted from the piezo position):
+
+```
+GalvoXOffset -10
+PiezoGotoX 10
+```
 
 ```
 var $interfacePos = 0.5
@@ -308,23 +361,23 @@ list for the page.
 
 | Command(s) | Why not |
 |---|---|
-| `repeat` | The two sources disagree: the next line runs n or n + 1 times; no real job uses it. The next line runs once here. Use a `for` loop. (warning) |
+| `repeat` | The two sources disagree: the next line runs n or n + 1 times; no public job uses it. The next line runs once here. Use a `for` loop. (warning) |
 | `PowerValues` | Listed next to On/Off; whether it takes a value is unclear. |
 | `PolyLineMode 0`, `1` | Which side they mean is not explained in public; drawn like mode 2. (warning) |
 | `MeanderOn`, `MeanderOff`, `LineStartMode` | One source; order of LineNumber lines in piezo modes; no visible effect documented. |
-| `PointDistance`, `UpdateRate` | Interpolation between points in the piezo modes; start-up state unknown, not modelled. |
+| `PointDistance`, `UpdateRate` | Interpolation between points in the piezo modes, not modelled. UpdateRate is in Hz; the start-up state is unknown. |
 | `PerfectShape`, `PerfectShapeQuality`, `PerfectShapeIntermediate`, `PerfectShapeFast` | One source; trajectory accuracy that no public source puts into numbers. |
 | `psPowerSlope`, `psLoadPowerProfiles`, `psPowerProfile(s)` | The only formula is an untested third-party guess; the profile file format is unknown. |
-| `DefocusFactor`, `InterfacePosition`, `AddDefocus`, `MultDefocus` | One source for the meaning; would stretch heights. (warning) |
+| `DefocusFactor`, `InterfacePosition`, `AddDefocus`, `MultDefocus` | One source for the meaning; would stretch heights. (warning; `DefocusFactor 1`, the default, is silent) |
 | `TiltCorrectionOn`, `MeasureTilt`, `ManualTiltX`, `ManualTiltY` | One source; piezo modes only. The simulated substrate is flat. |
 | `InterfaceMin`, `InterfaceMax`, `InterfaceAccuracyDefault`, `InterfaceAccuracyLow` | Inner settings of the interface finder. |
 | `AddScanSpeed`, `AddLaserPower`, `AddExposureTime`, `AddPowerScaling`, `AddLineNumber`, `AddLineDistance`, `AddUpdateRate`, `AddPointDistance`, `MultScanSpeed`, `MultExposureTime`, `MultPowerScaling`, `MultLineNumber`, `MultLineDistance`, `MultUpdateRate`, `MultPointDistance`, `MultXOffset`, `MultYOffset`, `MultZOffset` | One general sentence in one source, no real use found. The setting is left as it is. (warning) |
-| `GotoX`, `GotoY`, `PiezoXOffset`, `PiezoYOffset`, `PiezoZOffset`, `GalvoXOffset`, `GalvoYOffset`, `GalvoZOffset` | One source each; how they combine with XOffset and the scan mode is not explained. (warning) |
+| `GotoX`, `GotoY`, `PiezoXOffset`, `PiezoYOffset`, `PiezoZOffset`, `GalvoZOffset` | One source each; how they combine with XOffset and the scan mode is not explained. (warning; an offset of 0 is silent) |
 | `StageScanMode` | Called deprecated by its only source. (warning) |
-| `LogMode`, `DwellTime`, `SettlingTime`, `GalvoSettlingTime`, `AccelerationTime`, `DecelerationTime`, `Acceleration`, `Deceleration` | Old or single-source timing commands, some without a stated unit. |
-| `SamplePosition` | Another substrate of a multi-sample holder; the simulator has one. (warning) |
+| `LogMode`, `DwellTime`, `SettlingTime`, `GalvoSettlingTime`, `AccelerationTime`, `DecelerationTime`, `Acceleration`, `Deceleration` | Old or single-source timing commands. `GalvoSettlingTime` is given in ms and `AccelerationTime` in s; others have no stated unit. |
+| `SamplePosition` | Another substrate of a multi-sample holder; the simulator has one, so the structures of several samples fall on the same place. (warning) |
 | `ChooseObjective`, `ManualControl`, `ReloadIni`, `StartServerMode`, `StopServerMode` | Hardware and maintenance; no meaning in a print simulation. |
-| `TextPointDistance`, `LineSpacingX`, `LineSpacingZ` | One source; the unit of TextPointDistance is given as "%" there. |
+| `TextPointDistance`, `LineSpacingX`, `LineSpacingZ` | One source; the unit of `TextPointDistance` is given as "%" there. |
 
 Also not simulated:
 
@@ -347,7 +400,9 @@ Also not simulated:
 ## 4. Deliberately different, or the simulator's own choice
 
 What the real software does in these cases is not documented in public. Every warning and error of
-the interpreter is the simulator's own.
+the interpreter is the simulator's own. These are its own rules:
+an undefined variable ends the job when its line is reached, not before; an unknown command name
+stops the job before it starts; and a negative `FindInterfaceAt` is replaced by 0.
 
 **Errors stop the run.** The whole file is checked first and every line that cannot be read is
 listed; then the script runs until the first such line (or the first error that only shows while
@@ -365,7 +420,10 @@ PowerScaling 1.0, InvertZAxis 0, PolyLineMode 2, FindInterfaceAt 0, TextFontSize
 **LaserPower above 100** (also through `MultLaserPower` or the fourth value) is an error, with a
 hint to use `PowerScaling`.
 
-**Undefined variable, `set` on an undefined name:** errors.
+**Undefined variable:** an error. **`set` on an undefined name:** an error; what
+the machine does is not known.
+
+**Division by zero:** an error; what the machine does is not known.
 
 **Points without Write:** not drawn, warning. **One point before a Write in ContinuousMode:**
 nothing is drawn, warning.
@@ -385,7 +443,7 @@ events, so that a page cannot hang.
 **`mod`** of a negative number returns a value between 0 and the divisor (note). **`%d`** rounds
 a fraction to the nearest whole number (note).
 
-**Functions that are not confirmed** (`max`, `exp`, `log`, `asin`, `acos`, `atan`, `round`, ...)
+**Functions that are not confirmed** (`exp`, `log`, `asin`, `acos`, `atan`, `round`, ...)
 are refused, although a real machine may know them.
 
 **FindInterfaceAt goes back to the surface.** Height added before with `AddZDrivePosition` is set
@@ -393,7 +451,13 @@ to zero, with a warning (one cleanroom guide says the stage "will reset to the i
 location").
 
 **InvertZAxis** is stored and compared with the configuration of the lesson (warning on a
-mismatch). The picture is never mirrored; that is a design choice.
+mismatch). When a dip-in job sets `InvertZAxis 0`, keeps every point at z = 0 and makes the height with
+negative z-drive steps, the warning is only a note, because such a job is correct. On a mismatch the sign of `AddZDrivePosition` is turned (section 2), but the z of the points
+is never mirrored; that is a design choice. In such a script a `ZOffset` therefore shows up above the
+surface, although on the machine it probably leads into the substrate (an inference).
+
+**GalvoXOffset and GalvoYOffset (B)** are added to the points together with XOffset and YOffset, in
+GalvoScanMode only. That they add up is an inference; WriteText ignores them like the other offsets.
 
 **LineNumber (B, an assumption).** The n lines are drawn side by side in the x-y plane, spaced by
 LineDistance, centred on the programmed line, from the right of the direction of travel to the
@@ -410,7 +474,8 @@ are not added; the height is TextPositionZ minus the FindInterfaceAt value. With
 lines are 1.5 font sizes apart.
 
 **PiezoGoto (B).** In GalvoScanMode whatever is written afterwards lands shifted in x and y by
-the piezo position, like after a stage move (the direction is assumed). The piezo starts at 0 and
+the piezo position, like after a stage move (so an equal and opposite piezo move cancels a
+GalvoXOffset). The piezo starts at 0 and
 is set back to 0 by `GalvoScanMode` (one source). In PiezoScanMode the position is only stored.
 
 **StageGoto (B).** Micrometres, with (0,0) the centre of the sample position, which is where a
@@ -474,7 +539,8 @@ Result:
 * `variables`: final values, keyed by name without the `$`.
 * `settings`: the final modal state, keyed by command name: `ScanMode` ("galvo" or "piezo"),
   `ExposureMode` ("continuous" or "pulsed"), `LaserPower`, `PowerScaling`, `ScanSpeed`,
-  `ExposureTime`, `PowerValues` (true, false or null), `XOffset`, `YOffset`, `ZOffset`, `StageX`,
+  `ExposureTime`, `PowerValues` (true, false or null), `XOffset`, `YOffset`, `ZOffset`,
+  `GalvoXOffset`, `GalvoYOffset`, `StageX`,
   `StageY`, `ZDrive`, `InterfaceAt`, `InvertZAxis`, `PiezoX`, `PiezoY`, `PiezoZ`, `LineNumber`,
   `LineDistance`, `PolyLineMode`, `TextPositionX/Y/Z`, `TextFontSize`, `TextLaserPower`,
   `TextScanSpeed`, `LineSpacingY`, `PiezoSettlingTime`, `GalvoAcceleration`, `StageVelocity`,
@@ -492,7 +558,7 @@ Events, in execution order. Every event has `type`, `index`, `line`, `file` and 
 | `dot` | `at [x, y, z]`, `power`, `powerMw`, `exposure` (ms), `scan`, `stage`, `firstLine` |
 | `stage` | `from [sx, sy]`, `to [sx, sy]`, `velocity` (the StageVelocity in force, or null) |
 | `interface` | `at` (the FindInterfaceAt value), `stage` |
-| `zdrive` | `by`, `position` (the sum since the interface was found) |
+| `zdrive` | `by`, `position` (the sum since the interface was found); positive is away from the substrate, whatever the sign in the script |
 | `wait` | `seconds`; for Pause: `seconds: 0, pause: true` |
 | `message` | `text`; for a binary block file also `placeholder: true`, `path`, `stage` |
 | `setting` | `name`, `value` (a key of `settings` and its new value) |

@@ -265,5 +265,44 @@
     s.changed = [];
     s.script = s.text.map(function (l, i) { if (l[0] !== "+") return l; s.changed.push(i + 1); return l.slice(1); }).join("\n") + "\n";
   });
+  // the small job of the part "One block, two laser powers": one channel, circles around it, the last four stronger
+  steps.twoPowers = `% one block, two powers: weak near the channel, a strong ring outside
+GalvoScanMode
+ContinuousMode
+PowerScaling 1.0
+InvertZAxis 1          % dip-in: z counts away from the glass
+ScanSpeed 10000
+
+var $inside = 38       % power near the channel, %
+var $frame = 1.25      % the ring gets this many times more
+var $outside = $inside * $frame
+var $power = $inside
+var $pi = 3.14159265
+var $r = 0
+var $x = 0
+var $y = 0
+var $z = 0
+var $l = 0
+var $c = 0
+var $i = 0
+
+for $l = 0 to 9                  % layer by layer
+  set $z = 0.1 + $l * 0.3
+  for $c = 0 to 10               % circles, from the channel outwards
+    set $r = 0.48 + $c * 0.2
+    set $power = $inside
+    if $c > 6                    % the last four circles are the ring
+      set $power = $outside
+    end
+    LaserPower $power
+    for $i = 0 to 36
+      set $x = $r * cos($i * $pi / 18)
+      set $y = $r * sin($i * $pi / 18)
+      $x $y $z
+    end
+    Write
+  end
+end
+`;
   if (typeof module === "object" && module.exports) module.exports = steps; else root.WaveguideSteps = steps;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -1332,6 +1332,21 @@
     ] },
   ];
 
-  root.DLW_SHOWCASE = { kinds: kinds, entries: entries, omitted: omitted };
+  /* Models that do not come from a paper of the data. They have no script here: their shape is a drawing
+   * of the site (window.DLWBase, assets/lab/base.js), which also holds every size with its source.
+   *  - `after`: the entry behind which the card stands;  `sizes`: the rows of the table, by their key in
+   *    DLWBase.sizes(version);  `lessons`: lessons of the print lab, [id, title]. */
+  const drawn = [
+    { id: "infiltration-base", title: "Infiltration base", after: "waveguide-block", kinds: ["waveguide"], groups: ["rptu"], version: "V4b",
+      cite: "Bayazeed, bachelor thesis, 2020 · TU Kaiserslautern",
+      citation: { names: "A. Bayazeed", title: "Erste Schritte zur Herstellung eines nicht-hermiteschen Systems gekoppelter Wellenleiter durch selektive Infiltration", where: "Bachelor thesis, TU Kaiserslautern (2020)" },
+      what: "A waveguide block has 65 thin open channels. Some of them must be filled with one liquid resist, others with a second one. A needle is far too big for a single channel. So the block stands on a printed base that does the sorting. Two tunnels bring the two liquids in from opposite sides. A wall in the middle keeps them apart. Crosses at the ends of the bars stop a liquid that runs along the outside.",
+      alt: "A tall round block with five rows of thirteen open channels stands on a flat ring. Four arms leave the ring like a plus sign. Two arms are bars that end in a cross with ramps down to the glass. The other two are tunnels of two thin walls, with a ramp on each side near the end. Inside the ring a wall divides the room under the block in two halves, one for each liquid.",
+      view: { azimuth: 32, elevation: 30 },
+      sizes: ["ringHeight", "crossWidth", "crossHeight", "diameters", "columns", "blockRadius", "blockHeight", "wall", "opening", "tunnelGap", "tunnelWall", "tunnelEnd", "barWidth", "barHeight", "crossAt", "crossLength", "jointOverlap", "ringInner", "tunnelHeight", "drawnMax"],
+      lessons: [["wg-stoptip", "The stop tip"], ["wg-joint", "The slanted joint"], ["wg-cross", "The stop cross"], ["wg-twobase", "One base, two liquids"]] },
+  ];
+
+  root.DLW_SHOWCASE = { kinds: kinds, entries: entries, drawn: drawn, omitted: omitted };
   if (typeof module !== "undefined" && module.exports) module.exports = root.DLW_SHOWCASE;
 })(typeof window !== "undefined" ? window : globalThis);

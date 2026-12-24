@@ -8,6 +8,16 @@
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="stylesheet" href="../assets/library.css">
 <link rel="stylesheet" href="../assets/showcase.css">
+<style>
+/* the model that is a drawing and not a script: assets/showcase.js, "the drawn models" */
+.show-stage .controls button[aria-pressed=true]{background:#eceef8;border-color:#eceef8;color:#0a0d1b}
+.base-now{display:flex;flex-wrap:wrap;gap:4px 22px}.base-now b{font-weight:600}
+.base-now i,.show-mark i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:50%;border:1px solid transparent}
+.base-now .a{background:#2f7dff}.base-now .b{background:#ff9b2f}.base-now .m{background:#a274c4}.base-now .e{background:#05070e;border-color:#6b7396}
+.show-mark{display:block;margin-top:2px;font-size:13.5px;line-height:1.45;color:var(--mute)}
+.show-mark i{border-color:var(--ink)}.show-mark.text i{background:var(--ink)}.show-mark.figure i{background:linear-gradient(90deg,var(--ink) 50%,transparent 50%)}
+.show-key{list-style:none;margin:0 0 10px;padding:0}.show-key .show-mark{margin:0 0 3px;font-size:14px}
+</style>
 </head>
 <body>
 <header class="site"><a class="home" href="../index.html">Direct <span>Laser</span> Writing</a></header>
@@ -16,7 +26,7 @@
   <div class="show-top-in">
     <div>
       <h1 id="show-h">Showcase</h1>
-      <p class="lead">Structures that two groups have made by direct laser writing: Georg von Freymann's at RPTU Kaiserslautern-Landau and Martin Wegener's at KIT. Each one is redrawn here as a 3D model from the dimensions its paper states. Turn it, read what it is for, and open it as a print job.</p>
+      <p class="lead">Structures that two groups have made by direct laser writing: Georg von Freymann's at RPTU Kaiserslautern-Landau and Martin Wegener's at KIT. Each one is redrawn here as a 3D model from the dimensions its paper states. One more model, the <a href="#model=infiltration-base">infiltration base</a>, is drawn after a bachelor thesis. Turn it, read what it is for, and open it as a print job.</p>
       <p class="show-top-links"><a class="show-top-go" href="#model=chiral-woodpile">Turn this one in 3D</a><a href="#models">All models</a></p>
     </div>
   </div>
@@ -61,6 +71,7 @@
     <div>
       <h2>What is in it</h2>
       <p><b data-n="models">16</b> models from <b data-n="papers">15</b> papers: <b data-n="rptu">10</b> of structures from the von Freymann group and <b data-n="kit">6</b> from the Wegener group. Every model is a script in the teaching language of the <a href="../lab/index.html">print lab</a>, so you can change it and print it again. The model you open is the script in the 3D simulator.</p>
+      <p>One model more, the <a href="#model=infiltration-base">infiltration base</a>, comes from a bachelor thesis of the von Freymann group (A.&nbsp;Bayazeed, TU Kaiserslautern, 2020). It is a new drawing after the text and the figures, not the original file and not a run of the simulator. Its table says for every size where it comes from.</p>
     </div>
     <div>
       <h2>What the pictures are</h2>
@@ -93,6 +104,7 @@
 <script src="../assets/lab/sim.js"></script>
 <script src="../assets/lab/player.js"></script>
 <script src="../assets/lab/channels.js"></script>
+<script src="../assets/lab/base.js"></script>
 <script src="../assets/showcase-data.js"></script>
 <script src="../assets/renders/index.js"></script>
 <script src="../assets/showcase.js"></script>

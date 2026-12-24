@@ -54,6 +54,23 @@ main.lab .animation :focus-visible,main.lab .ed :focus-visible{outline-color:#aa
 .lab-why{margin:0 0 22px}
 .lab-why p{font-size:16px;line-height:1.6;margin:0 0 8px;max-width:80ch;color:var(--ink)}
 .lab-why .lab-module{color:var(--mute)}
+/* the drawing of a lesson: dark like every picture of the course, in both themes */
+.lab-figure{margin:2px 0 16px;padding:14px 16px 12px;border-radius:16px;background:#0d1020;border:1px solid var(--stage-line);color:#dfe3f7}
+.lab-panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:10px 22px}
+.lab-panel{max-width:460px;min-width:0}
+.lab-panel h4{margin:0 0 4px;font:600 14px/1.35 var(--sans);color:#fff}
+.lab-panel svg{display:block;width:100%;height:auto;font-family:var(--sans)}
+.lab-figure figcaption{margin:8px 0 0;font-size:13px;line-height:1.5;color:#a4abcc;max-width:92ch}
+#lesson-physics{white-space:pre-line}
+.lab-sizes{margin:16px 0 14px;max-width:760px}
+.lab-sizes p{margin:9px 0 0;font-size:13px;line-height:1.5;color:var(--mute)}
+.lab-sizes table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.4}
+.lab-sizes th,.lab-sizes td{padding:6px 14px 6px 0;text-align:left;border-bottom:1px solid var(--line);font-weight:400;vertical-align:baseline}
+.lab-sizes thead th{color:var(--mute);font-size:13px}
+.lab-sizes td:nth-child(2),.lab-sizes td:nth-child(3){white-space:nowrap;font-variant-numeric:tabular-nums}
+.lab-sizes [data-mark]::before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;box-sizing:border-box;border:2px solid var(--accent)}
+.lab-sizes [data-mark=text]::before{background:var(--accent)}
+.lab-sizes [data-mark=chosen]::before{border-radius:1px;border-color:var(--mute)}
 .lab-sections{margin:0 0 22px}
 .lab-sections .animation{margin:0;padding:12px 14px 14px}
 .lab-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}

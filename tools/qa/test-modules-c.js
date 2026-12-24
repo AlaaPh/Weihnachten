@@ -635,6 +635,25 @@ const RUNS = [
   { name: "1280 dark, no WebGL, reduced motion", width: 1280, scheme: "dark", webgl: false, reduced: true },
 ];
 
+// The second picture of folder 15: how much of the light cone passes through the finished part. Counted again here, ray by ray.
+async function slantedJoint(browser) {
+  const where = "15-stitching joint", page = await browser.newPage({ viewport: { width: 390, height: 800 } }), errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.goto("file://" + root + "modules/15-stitching/index.html");
+  const half = Math.asin(1.4 / 1.52) * 180 / Math.PI;
+  const share = (a) => { let inside = 0, n = 200000; for (let i = 0; i < n; i++) { const fromAxis = -half + 2 * half * (i + 0.5) / n; if (fromAxis < 0 && 90 + fromAxis < a) inside++; } return inside / n; };
+  for (const a of [24, 34, 50, 70, 90]) {
+    const got = await page.evaluate((a) => { const s = document.getElementById("j-angle"); s.value = a; s.dispatchEvent(new Event("input")); return { share: +document.getElementById("j-share").dataset.share, title: document.getElementById("j-light-t").textContent }; }, a);
+    check(where, "the share of the cone at " + a + " degrees is the counted one", Math.abs(got.share - share(a)) < 1e-4 && got.title.includes(a + " degrees"), [got, share(a)]);
+  }
+  await page.click("#j-slant"); check(where, "the slanted joint is said to lie on the first part", /lies on the first/.test(await page.textContent("#j-say")) && (await page.getAttribute("#j-slant", "aria-pressed")) === "true");
+  await page.click("#j-up"); check(where, "upright: half of the cone is in the way", (await page.textContent("#j-share")) === "50 %" && /side by side/.test(await page.textContent("#j-say")));
+  const words = await page.evaluate(() => document.querySelector("main").textContent.replace(/\s+/g, " "));
+  check(where, "both reasons and the source with its pages are there", /Less shadow/.test(words) && /No straight weak line/.test(words) && /Bayazeed, bachelor thesis, TU Kaiserslautern, 2020, p\. 36 to 37/.test(words));
+  check(where, "390 px: no sideways scroll, no script errors", (await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0 && !errors.length, errors);
+  await page.close();
+}
+
 (async () => {
   const browser = await chromium.launch();
   const names = Object.keys(MODULES).filter((m) => !only.length || only.some((o) => m.indexOf(o) >= 0));
@@ -719,6 +738,7 @@ const RUNS = [
     console.log((failed === before ? "ok    " : "FAIL  ") + mod + "  (" + RUNS.length + " layouts, " + ((Date.now() - t0) / 1000).toFixed(0) + " s)");
   }
   if (!only.length || only.some((o) => "10-proximity-dose".indexOf(o) >= 0)) await joinedAbove(browser);
+  if (!only.length || only.some((o) => "15-stitching".indexOf(o) >= 0)) await slantedJoint(browser);
   await browser.close();
   console.log(passed + " passed, " + failed + " failed");
   process.exit(failed ? 1 : 0);

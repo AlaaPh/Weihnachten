@@ -1,13 +1,16 @@
 /* The lessons and examples of the print lab (lab/index.html), and the function that studies a
  * script for them.
  *
- *   LabLessons.tracks    [{ id, title, note, lessons: [..] }]: "Basics" (written here) and "Build
- *                           waveguides" (assets/lab/waveguide-lessons.js, loaded before this file)
+ *   LabLessons.tracks    [{ id, title, note, lessons: [..] }]: "Basics" (written here), "Build
+ *                           waveguides" and "Build the infiltration base" (both in
+ *                           assets/lab/waveguide-lessons.js, loaded before this file)
  *   LabLessons.lessons   the lessons of all tracks in one list, the basics first:
  *                        [{ id, track, number (in its track), title, goal, physics, module: { href, title },
  *                           starter, solution, hints: [..], check(study) -> [{ ok, text }], next,
  *                           machine: { objective, resist } it is made for, needs: [ids of the lessons to do
- *                           first], note (a marked remark) }]; the last two may be missing
+ *                           first], note (a marked remark), view (the places of the two cuts), look (the first
+ *                           viewing angle), figure (a drawing: { svg, caption }), sizes (what the real part
+ *                           measures: [name, µm, µm in the lesson, mark, page]) }]; from needs on all may be missing
  *   LabLessons.examples  [{ id, title, note, script, objective, resist }]
  *   LabLessons.study(script, { objective, resist, maxCells })   -> study, everything done at once
  *   LabLessons.begin(script, options) -> study without the dose field filled in; the page fills
@@ -127,7 +130,8 @@
 
   function fmt(v, d) {
     var t = (+v).toFixed(d == null ? 2 : d);
-    return t.indexOf(".") < 0 ? t : t.replace(/0+$/, "").replace(/\.$/, "");
+    if (t.indexOf(".") >= 0) t = t.replace(/0+$/, "").replace(/\.$/, "");
+    return t === "-0" ? "0" : t;
   }
   function nm(um) { return Math.round(um * 1000) + " nm"; }
   function uses(study, word) {
@@ -952,6 +956,123 @@
     next: null, // set below from the simulator's plan of the solution
   });
 
+  // 11 --------------------------------------------------------------------------------------
+  lessons.push({
+    id: "sweep", title: "A power series you can trust",
+    goal: "Six test blocks, each with a frame around it. The power rises from 25 to 50 percent, and the frame gets 1.25 times the power of its block. The log says which block had which power. But two faults are hidden in the script: the labels are wrong, and so are the frames. Find both.",
+    physics: "A new resist, objective or shape needs its own test: the same block again and again, with one number that changes. Below the window the block does not hold, above it the resist burns. The test is only worth something if the label of every block is true. So set the value first, then use it, then report it. And what depends on the value has to be worked out inside the loop, or it keeps its first value for ever. A weak inside with a strong frame is a real recipe: the bachelor thesis of A. Bayazeed (TU Kaiserslautern, 2020, p. 25 to 28 and 41) wrote its hollow blocks so, with less power around the fine channels and more in the ring outside, and it tested the power in steps of half a percent. The percent of one machine are not those of another, and not those of this simulator.",
+    module: M("04-threshold", "The polymerization threshold"),
+    starter: [
+      "% Lesson 11: a power series, with two faults",
+      HEAD + "ScanSpeed 10000",
+      "",
+      "var $first = 25         % power of the first block, percent",
+      "var $step = 5           % from block to block",
+      "var $p = $first         % power of a block",
+      "var $frame = 1.25 * $p  % power of its frame",
+      "var $x0 = 0",
+      "var $x1 = 0",
+      "var $y = 0",
+      "var $z = 0",
+      "var $i = 0",
+      "",
+      "for $i = 0 to 5",
+      "  MessageOut \"block %d: power %.0f\" # ($i + 1, $p)",
+      "  set $p = $first + $step * $i",
+      "  set $x0 = 4 * $i - 11",
+      "  set $x1 = $x0 + 2",
+      "  for $z = 0.1 to 1.2 step 0.3",
+      "    LaserPower $p       % the block",
+      "    for $y = -0.8 to 0.8 step 0.2",
+      "      $x0 $y $z",
+      "      $x1 $y $z",
+      "      Write",
+      "    end",
+      "    LaserPower $frame   % its frame",
+      "    $x0 -1 $z",
+      "    $x1 -1 $z",
+      "    $x1 1 $z",
+      "    $x0 1 $z",
+      "    $x0 -1 $z",
+      "    Write",
+      "  end",
+      "end",
+      "",
+    ].join("\n"),
+    solution: null,
+    hints: [
+      "Read the log and the table of lines side by side. The log says 25 for the first two blocks. And look at the power of the frames in the table: it is always 31.25.",
+      "A script does one line after the other. When MessageOut stands in front of  set $p = ... , it still prints the power of the block before.",
+      "$frame is worked out once, at the top. A variable is a number, not a formula: it does not follow when $p changes.",
+      "At the start of the loop, in this order:  set $p = $first + $step * $i , then  set $frame = 1.25 * $p , then MessageOut.",
+    ],
+    check: function (s) {
+      var q = more.tools.series(s), b = q.blocks, n = b.length, i;
+      var rising = n >= 6 && b.every(function (c, k) { return !k || c.power > b[k - 1].power + 0.5; });
+      var wrong = -1, frame = -1;
+      for (i = 0; i < n && wrong < 0; i++) if (!q.labels[i] || !q.labels[i].some(function (v) { return Math.abs(v - b[i].power) < 0.051; })) wrong = i;
+      for (i = 0; i < n && frame < 0; i++) if (Math.abs(b[i].frame / b[i].power - 1.25) > 0.02 || b[i].round < 0.9) frame = i;
+      var loose = b.filter(function (c) { return !c.stays; }).length;
+      return [
+        { ok: rising, text: "At least six blocks, each with more power than the one before (now " + n + (n ? ": " + b.map(function (c) { return fmt(c.power, 1); }).join(", ") + " %" : "") + ")" },
+        { ok: n > 0 && wrong < 0, text: "The log or a written label gives every block its real power" + (n && wrong >= 0 ? " (now block " + (wrong + 1) + " has " + fmt(b[wrong].power, 1) + " %, but " + (q.labels[wrong] ? "its label says " + fmt(q.labels[wrong][q.labels[wrong].length - 1], 1) : "no label") + ")" : "") },
+        { ok: n > 0 && frame < 0, text: "Every frame has 1.25 times the power of its own block" + (n && frame >= 0 ? " (now block " + (frame + 1) + " has " + fmt(b[frame].power, 1) + " %" + (b[frame].round < 0.9 ? " and no whole frame" : ", its frame " + fmt(b[frame].frame, 1) + " %") + ")" : "") },
+        { ok: loose > 0 && loose < n && b[n - 1].stays && nothingBurnt(s), text: "The series finds the limit: weak blocks wash away, strong ones stay, and nothing burns" + (n ? " (now " + (n - loose) + " of " + n + " stay" + (nothingBurnt(s) ? "" : ", but a line is over-exposed") + ")" : "") },
+      ];
+    },
+    next: "The limit lies between two of your blocks. Zoom in: set $first to 35 and $step to 1 and look for the first block that stays. In a real test add a row with another speed, and print the whole series twice.",
+  });
+  lessons[10].solution = lessons[10].starter.replace("with two faults", "label and frame follow the power").replace("  MessageOut \"block %d: power %.0f\" # ($i + 1, $p)\n  set $p = $first + $step * $i\n", "  set $p = $first + $step * $i\n  set $frame = 1.25 * $p\n  MessageOut \"block %d: power %.0f\" # ($i + 1, $p)\n");
+
+  // 12 --------------------------------------------------------------------------------------
+  lessons.push({
+    id: "zdrive", title: "Higher with the z-drive",
+    goal: "In this job every point lies at z = 0, so all seven layers land on the same place. Leave the points at z = 0 and let the z-drive make the height: one step of 0.3 µm after each layer, until the block is 1.9 to 2.4 µm high. At the end bring the drive back to where it started.",
+    physics: "In galvo writing the piezo moves the focus up and down, and it reaches only about 300 µm. Higher parts need the z-drive of the microscope: AddZDrivePosition moves the whole writing position by a distance, and it stays there until the next move. So a script can keep one flat layer at z = 0 and lift it again and again. Three things go wrong easily. The direction: this is a dip-in job with InvertZAxis 1, so a positive step leads away from the glass. The order: FindInterfaceAt goes back to the glass and drops all steps, so it stands before the loop, never in it. The end: a drive that is not brought back lets the next part begin high up in the liquid.",
+    module: M("09-immersion", "Oil immersion, dip-in and air objectives"), view: { z: 1, axis: "y", at: 0 }, machine: { objective: "63x-dill", resist: "ip-dip" }, look: { azimuth: 24, elevation: -20 },
+    starter: [
+      "% Lesson 12: seven layers on the same place",
+      "InvertZAxis 1           % dip-in: a positive step leads away from the glass",
+      HEAD + "LaserPower 50",
+      "ScanSpeed 10000",
+      "",
+      "var $slice = 0.3        % height of one step, micrometres",
+      "var $layers = 7",
+      "var $y = 0",
+      "var $i = 0",
+      "",
+      "FindInterfaceAt 0       % the glass is z = 0",
+      "for $i = 1 to $layers",
+      "  for $y = -1.4 to 1.4 step 0.2",
+      "    -1.5 $y 0",
+      "    1.5 $y 0",
+      "    Write",
+      "  end",
+      "end",
+      "",
+    ].join("\n"),
+    solution: null,
+    hints: [
+      "The upright cut shows a flat plate: all layers lie on each other. Nothing in the script moves up.",
+      "The command is  AddZDrivePosition  with a distance in micrometres. It belongs into the loop over the layers, after the  end  of the lines.",
+      "So write  AddZDrivePosition $slice  just before the last  end .",
+      "After seven steps the drive stands 2.1 µm higher. The last line of the job takes it back:  AddZDrivePosition -$layers * $slice .",
+    ],
+    check: function (s) {
+      var d = more.tools.drive(s), q = s.dev && s.field ? more.tools.stopTip(s) : null, high = 0, f = s.field;
+      if (f) for (var p = 0; p < f.data.length; p++) if (f.data[p] >= 1) high = Math.max(high, f.box[0][2] + Math.floor(p / (f.dims[0] * f.dims[1])) * f.cell[2]);
+      var flat = isFinite(d.own.lo) && d.own.hi - d.own.lo < 1e-6, up = d.steps.length > 0 && d.steps[0] > 0;
+      return [
+        { ok: high >= 1.85 && high <= 2.45, text: "A block 1.9 to 2.4 µm high" + (high ? " (now " + fmt(high, 1) + " µm" + (d.reset > 1 && high < 1.5 ? ": FindInterfaceAt goes back to the glass every time" : !up && d.steps.length ? ": the steps lead into the glass" : "") + ")" : "") },
+        { ok: flat && up, text: "All points lie at one height, and the z-drive makes the layers" + (!flat ? " (now the points have heights of their own)" : !d.steps.length ? " (now the z-drive never moves)" : !up ? " (now it moves the wrong way)" : "") },
+        { ok: up && Math.abs(d.end) < 1e-6, text: "At the end the z-drive is back where it started" + (Math.abs(d.end) >= 1e-6 ? " (now it stands " + fmt(Math.abs(d.end), 1) + " µm " + (d.end > 0 ? "higher: the next part would begin in the liquid" : "lower: inside the glass") + ")" : "") },
+        { ok: !!q && !q.fault && washedParts(s) === 0 && nothingBurnt(s), text: "The block is solid and stays on the glass" + (q && q.fault ? " (now " + q.fault + ")" : washedParts(s) ? " (now a part washes away)" : nothingBurnt(s) ? "" : " (now a line is over-exposed)") },
+      ];
+    },
+    next: "Leave out the last line and write a second block at another x: it floats, because the drive still stands high. A dip-in job can also be written with InvertZAxis 0; then both signs turn round. Test the sign on your machine with a small, low print first.",
+  });
+  lessons[11].solution = lessons[11].starter.replace("seven layers on the same place", "the z-drive makes the height").replace(/  end\nend\n$/, "  end\n  AddZDrivePosition $slice\nend\nAddZDrivePosition -$layers * $slice     % back, for the next part\n");
+
   // Real jobs declare a loop counter before the loop (what the machine does with an undeclared
   // one is not documented), so every script here does too: the declarations are put in once, here.
   function declare(script) {
@@ -969,7 +1090,7 @@
     else lines.splice.apply(lines, [firstFor, 0].concat(add, [""]));
     return lines.join("\n");
   }
-  lessons.forEach(function (l, i) { l.number = i + 1; l.track = "basics"; l.machine = { objective: "63x", resist: "ip-dip" }; l.starter = declare(l.starter); l.solution = declare(l.solution); });
+  lessons.forEach(function (l, i) { l.number = i + 1; l.track = "basics"; l.machine = l.machine || { objective: "63x", resist: "ip-dip" }; l.starter = declare(l.starter); l.solution = declare(l.solution); });
 
   // Lesson 10's next step: how long lies between the two exposures of an overlap, with the interface
   // finder before every block and without it, from the simulator's plan of the stored solution (its
@@ -992,14 +1113,16 @@
       "Real stitching also shows a step where the stage did not land exactly; the simulator's stage is perfect, a real one is not.";
   })();
 
-  // The second track. Its lessons join the list after the basics; its numbers start at 1 again.
+  // The two other tracks. Their lessons join the list after the basics; their numbers start at 1 again.
   var more = waveguideLessons({ fmt: fmt, module: M, washedParts: washedParts, keptVolume: keptVolume, nothingBurnt: nothingBurnt });
-  more.lessons.forEach(function (l, i) { l.number = i + 1; });
+  var waves = more.lessons.filter(function (l) { return l.track === "waveguides"; }), base = more.lessons.filter(function (l) { return l.track === "base"; });
+  [waves, base].forEach(function (list) { list.forEach(function (l, i) { l.number = i + 1; }); });
   var tracks = [
     { id: "basics", title: "Basics", note: "GWL and the printing model, from the first line on.", lessons: lessons.slice() },
-    { id: "waveguides", title: "Build waveguides", note: "From a straight core to a hollow block with numbered channels.", lessons: more.lessons },
+    { id: "waveguides", title: "Build waveguides", note: "From a straight core to a hollow block with numbered channels.", lessons: waves },
+    { id: "base", title: "Build the infiltration base", note: "The parts of the printed base that leads two liquids to different channels, after A. Bayazeed, bachelor thesis, TU Kaiserslautern, 2020.", lessons: base },
   ];
-  lessons = lessons.concat(more.lessons);
+  lessons = lessons.concat(waves, base);
 
   /** Grade a study against a lesson: { pass, steps, message } */
   function grade(lesson, st) {
@@ -1047,5 +1170,5 @@
   examples = examples.concat(more.examples);
   examples.forEach(function (x) { x.script = declare(x.script); });
 
-  return { tracks: tracks, lessons: lessons, tools: more.tools, examples: examples, begin: begin, finish: finish, study: study, grade: grade, version: "1.0" };
+  return { tracks: tracks, lessons: lessons, tools: more.tools, examples: examples, basePlan: more.plan, begin: begin, finish: finish, study: study, grade: grade, version: "1.0" };
 });

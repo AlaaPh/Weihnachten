@@ -249,7 +249,12 @@ const model = (page, id, live) => page.waitForFunction(([id, live]) => {
 }, [id, live], { timeout: 60000 });
 const sideways = page => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const shownIds = page => page.evaluate(() => Array.from(document.querySelectorAll('.show-card')).filter(c => !c.hidden).map(c => c.dataset.id));
-const expectIds = (group, kind, q) => E.filter(e => {
+// the drawn models (SHOW.drawn, no paper and no script) stand among the paper models, each behind its neighbour
+const DRAWN = SHOW.drawn, ALL = E.slice();
+DRAWN.forEach(d => ALL.splice(ALL.findIndex(e => e.id === d.after) + 1, 0, d));
+const expectIds = (group, kind, q) => ALL.filter(e => {
+  if (e.version) return (!group || e.groups.includes(group)) && (!kind || e.kinds.includes(kind)) && (!q || noAccent(q).split(/\s+/).every(w =>
+    noAccent([e.title, e.what, e.alt, e.citation.names, e.citation.title, e.citation.where, e.kinds.map(k => SHOW.kinds.find(x => x[0] === k)[1]).join(' ')].join(' ')).includes(w)));
   const p = F.get(e.paper), lib = L.get(e.paper);
   if (group && !groupsOf(p).includes(group)) return false;
   if (kind && !e.kinds.includes(kind)) return false;
@@ -266,8 +271,8 @@ const expectIds = (group, kind, q) => E.filter(e => {
   /* ---- the list, and every model opened once (1280 px, light) ---- */
   {
     const { ctx, page, errs } = await open(browser, {});
-    eq(await shownIds(page), E.map(e => e.id), 'all models are listed, in the order of the data');
-    eq(await page.textContent('#count'), E.length + ' models', 'the count');
+    eq(await shownIds(page), ALL.map(e => e.id), 'all models are listed, in the order of the data');
+    eq(await page.textContent('#count'), E.length + DRAWN.length + ' models', 'the count');
     const intro = await page.evaluate(() => Object.fromEntries(Array.from(document.querySelectorAll('[data-n]')).map(n => [n.dataset.n, n.textContent])));
     eq(intro, { models: String(E.length), papers: String(new Set(E.map(e => e.paper)).size),
       rptu: String(E.filter(e => groupsOf(F.get(e.paper)).includes('rptu')).length), kit: String(E.filter(e => groupsOf(F.get(e.paper)).includes('kit')).length),
@@ -283,7 +288,7 @@ const expectIds = (group, kind, q) => E.filter(e => {
         href: c.querySelector('a.show-open').getAttribute('href'), described: c.querySelector('a.show-open').getAttribute('aria-describedby') };
     }));
     for (const c of cards) {
-      const e = E.find(x => x.id === c.id), job = JOBS.get(c.id);
+      const e = ALL.find(x => x.id === c.id), job = JOBS.get(c.id);
       ok(c.ink > 100, c.id + ': the still is drawn', c.ink);
       ok(c.um > 0 && c.barPx > 8 && c.barPx < c.w * 0.5 && c.label === c.um + ' µm', c.id + ': the still has a scale bar', c);
       ok(c.alt.includes(e.alt) && c.described === 'alt-' + c.id, c.id + ': the card has a text alternative');
@@ -451,11 +456,11 @@ const expectIds = (group, kind, q) => E.filter(e => {
     eq(await search('joerg'), expectIds('', '', 'Jorg'), 'search "joerg" finds the same');
     eq(await search('woodpile'), expectIds('', '', 'woodpile'), 'search "woodpile"');
     eq(await page.evaluate(() => location.hash), '#q=woodpile', 'the search word is in the address');
-    eq(await page.textContent('#count'), expectIds('', '', 'woodpile').length + ' of ' + E.length + ' models', 'the count names the part');
+    eq(await page.textContent('#count'), expectIds('', '', 'woodpile').length + ' of ' + ALL.length + ' models', 'the count names the part');
     eq(await search('xyzzy nothing'), [], 'a word that fits nothing: no model');
     ok(await page.isVisible('#empty') && !(await page.isVisible('#grid')), 'the empty list says so');
     await page.click('#reset2');
-    eq(await shownIds(page), E.map(e => e.id), 'reset shows all models again');
+    eq(await shownIds(page), ALL.map(e => e.id), 'reset shows all models again');
     eq(errs, [], 'filters: no console errors');
     await ctx.close();
 
@@ -504,7 +509,7 @@ const expectIds = (group, kind, q) => E.filter(e => {
     // a wrong address does no harm
     await two.page.evaluate(() => { location.hash = '#model=no-such-model&group=mars&kind=nothing'; });
     await two.page.waitForFunction(() => document.getElementById('detail').hidden);
-    eq(await shownIds(two.page), E.map(e => e.id), 'an unknown model, group or kind in the address is ignored');
+    eq(await shownIds(two.page), ALL.map(e => e.id), 'an unknown model, group or kind in the address is ignored');
     eq(two.errs, [], 'address: no console errors');
     await two.ctx.close();
   }
@@ -589,9 +594,54 @@ const expectIds = (group, kind, q) => E.filter(e => {
         rows: document.querySelectorAll('table.stated tbody tr').length, stills: Array.from(document.querySelectorAll('.show-card canvas')).filter(c => c.width > 0).length };
     });
     ok(!!s && s.ink > 100 && s.label.includes(e.alt) && /no WebGL/.test(s.note) && / µm$/.test(s.bar), 'without WebGL, ' + width + ' px: a flat drawing with a scale bar takes the place of the model', s);
-    ok(!!s && s.rows === e.uses.length + (e.usesOther || []).length && s.stills === E.length, 'without WebGL, ' + width + ' px: the facts and the stills are there');
+    ok(!!s && s.rows === e.uses.length + (e.usesOther || []).length && s.stills === ALL.length, 'without WebGL, ' + width + ' px: the facts and the stills are there');
     eq(errs, [], 'without WebGL, ' + width + ' px, ' + scheme + ': no console errors');
     eq(await sideways(page), 0, 'without WebGL, ' + width + ' px: no sideways scroll');
+    await ctx.close();
+  }
+
+  /* ---- the drawn model: the infiltration base ---- */
+  {
+    const Base = require(ROOT + 'assets/lab/base.js'), d = DRAWN[0], size = Base.design(d.version).size, rate = Base.versions.find(v => v.id === d.version);
+    eq([DRAWN.length, d.id], [1, 'infiltration-base'], 'one drawn model');
+    const lessonFile = fs.readFileSync(ROOT + 'assets/lab/waveguide-lessons.js', 'utf8');
+    ok(d.lessons.every(l => lessonFile.includes('id: "' + l[0] + '", title: "' + l[1] + '"')), 'infiltration-base: the lessons it names exist with these titles', d.lessons);
+    for (const [scheme, width] of [['light', 1280], ['dark', 390]]) {
+      const { ctx, page, errs } = await open(browser, { context: { viewport: { width, height: 850 }, colorScheme: scheme }, hash: '#model=' + d.id });
+      await model(page, d.id, true);
+      const s = await page.evaluate(() => ({ title: document.getElementById('detail-h').textContent, gl: window.__gl(), label: document.querySelector('#stage canvas').getAttribute('aria-label'),
+        rows: Array.from(document.querySelectorAll('table.sizes tbody tr')).map(r => [r.dataset.key, r.dataset.status, r.querySelector('.show-value').textContent, r.querySelector('.show-mark').textContent]),
+        now: document.getElementById('base-now').textContent, rate: document.getElementById('detail-rate').textContent, cite: document.querySelector('.show-citation').textContent, scale: document.querySelector('.show-scale-note').textContent,
+        text: document.getElementById('detail').textContent, card: document.querySelector('.show-card[data-id="infiltration-base"] .show-size').textContent }));
+      eq([s.title, s.gl.live], [d.title, 1], 'infiltration-base, ' + width + ' px: opens with one WebGL context');
+      const table = Base.sizes(d.version);
+      eq(s.rows.map(r => r[0]), d.sizes, 'infiltration-base: the table shows the chosen rows');
+      ok(s.rows.every(r => { const t = table.find(x => x.key === r[0]); return t.status === r[1] && r[2].startsWith([].concat(t.value).join(', ')) && r[3].startsWith({ text: 'given in the text', figure: 'read from a figure', chosen: 'chosen by us' }[t.status]) && (!t.page || r[3].includes('p.\u00a0' + t.page)); }),
+        'infiltration-base: every size carries its source and page', s.rows);
+      ok(new Set(s.rows.map(r => r[1])).size === 3, 'infiltration-base: all three kinds of source are shown');
+      ok(/liquid A 26/.test(s.now) && /liquid B 26/.test(s.now) && /wall 13/.test(s.now), 'infiltration-base: 26, 26 and 13 channels', s.now);
+      ok(s.rate.includes(rate.success + ' %') && s.rate.includes('p.\u00a0' + rate.successPage) && s.rate.includes(Base.successNote), 'infiltration-base: the success rate comes with its page and without a number of samples', s.rate);
+      ok(/A\. Bayazeed/.test(s.cite) && /TU Kaiserslautern \(2020\)/.test(s.cite) && /not the original print file/.test(s.text), 'infiltration-base: the thesis is cited, and the drawing is called a drawing');
+      ok(s.card.includes(size.join(' × ')) && s.scale.includes(size.join(' × ')), 'infiltration-base: the size is the one of base.js', s.card);
+      await page.click('#base-wall');
+      ok(/mix in 65 of 65/.test(await page.textContent('#base-now')) && (await page.getAttribute('#base-wall', 'aria-pressed')) === 'false', 'infiltration-base: without the wall all channels mix');
+      await page.click('#base-wall'); await page.click('#base-cut');
+      ok(/liquid A 26/.test(await page.textContent('#base-now')), 'infiltration-base: whole again, the wall sorts again');
+      await page.evaluate(() => { const s = document.getElementById('base-way'); s.value = 30; s.dispatchEvent(new Event('input')); });
+      await page.waitForTimeout(300);
+      ok(/run through the tunnels/.test(await page.textContent('#stage')), 'infiltration-base: the slider goes back into the tunnels');
+      eq(await sideways(page), 0, 'infiltration-base, ' + width + ' px: no sideways scroll');
+      await page.evaluate(id => { document.getElementById('detail').dataset.live = ''; location.hash = '#model=' + id; }, E[0].id);
+      await model(page, E[0].id, true);
+      eq((await page.evaluate(() => window.__gl())).live, 1, 'infiltration-base: its context is gone when another model opens');
+      eq(errs, [], 'infiltration-base, ' + width + ' px, ' + scheme + ': no console errors');
+      await ctx.close();
+    }
+    const { ctx, page, errs } = await open(browser, { noWebgl: true, hash: '#model=' + d.id });
+    await model(page, d.id, false);
+    const f = await page.evaluate(() => { const c = document.querySelector('#stage .show-flat canvas'); return { w: c.width, label: c.getAttribute('aria-label'), note: document.querySelector('.show-flat-note').textContent, bar: document.querySelector('#stage .show-scale b').textContent }; });
+    ok(f.w > 100 && f.label.includes(d.alt) && /no WebGL/.test(f.note) && / µm$/.test(f.bar), 'infiltration-base without WebGL: a flat drawing with a scale bar', f);
+    eq(errs, [], 'infiltration-base without WebGL: no console errors');
     await ctx.close();
   }
 

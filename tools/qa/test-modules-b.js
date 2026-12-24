@@ -485,6 +485,17 @@ const RUNS = [
   check("words", "glossary and module 13 (shrinkage): about 10 % in two papers, the two of data/facts.json", /about 10 % in two papers/.test(entry("Shrinkage")) && /about 10 % in two papers/.test(read("modules/12-shrinkage/index.html")) && !/several papers/.test(gloss + read("modules/12-shrinkage/index.html")));
   check("words", "quiz: the proximity effect needs a resist that still remembers; the print lab's memory time is chosen in the measured range", /a resist that still remembers one line when the next comes adds these doses up/.test(quiz) && /memory time chosen in the measured range/.test(quiz) && !/forgets too fast/.test(quiz));
   check("words", "the home card of folder 10 says that doses add up while the resist remembers them", !/add up and harden more than you intended/.test(common) && /\["10-proximity-dose", "[^"]*", \d, "How the doses of neighbouring lines add up while the resist remembers them\."\]/.test(common));
+  // facts added on 2026-12-23 from theses (each with its page), and sentences that were too general before
+  const flat = (t) => t.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&deg;/g, "°").replace(/&micro;/g, "µ").replace(/\s+/g, " ");
+  const text = (m) => flat(read("modules/" + m + "/index.html"));
+  check("words", "resists: AZ is a brand, with positive and negative resists", /a brand, not a type/.test(text("05-photoresists")) && !/the common AZ|for example AZ resists\)/.test(text("05-photoresists")));
+  check("words", "development: four recipes for hollow blocks side by side, each with its source", (read("modules/11-development/index.html").match(/<th scope="row">/g) || []).length === 4 &&
+    /Bayazeed, bachelor thesis, TU Kaiserslautern, 2020, p\. 23 ?20 to 30 min ?20 to 30 min/.test(text("11-development")) && !/attacks the structure itself/.test(text("11-development")));
+  check("words", "shrinkage: a stretched design is not called shrinkage", /Do not read these numbers as shrinkage/.test(text("12-shrinkage")));
+  check("words", "galvo field: the same size on every page", ["06-setup", "07-scanning", "17-glossary"].every((m) => /about 400 µm across/.test(text(m))));
+  check("words", "glossary: the four words of the base, in the order of the alphabet", ["Infiltration base", "Slanted joint", "Stop tip", "Tunnel"].every((t) => gloss.includes('term: "' + t + '"')) &&
+    (function () { const t = Array.from(gloss.matchAll(/term: "([^"]+)"/g)).map((m) => m[1].toLowerCase()); return t.every((x, i) => !i || t[i - 1].localeCompare(x, "en") <= 0); })());
+  check("words", "quiz: as many questions as the page and its card say", (quiz.match(/\bq: "/g) || []).length === 16 && /Sixteen questions/.test(quiz) && /Sixteen questions/.test(common));
   check("words", "no glossary, quiz or card text says that the print lab's resist forgets too fast or within microseconds", !/forgets too fast|forgets within|within microseconds/.test(gloss + quiz + common));
   const m10 = read("modules/10-proximity-dose/index.html"), l = read("assets/lab/lessons.js");
   check("words", "no unsourced claim that dense patterns need a lower dose or less power", !/may need a lower dose than a\s+single line/.test(m10) && !/close spacing can force a lower dose/.test(m10) && !/dense lattices need less power than single rods/.test(l));

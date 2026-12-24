@@ -265,9 +265,9 @@ function waveguideChecks() {
   const open = (g) => g.steps.filter((q) => !q.ok).map((q) => q.text).join(" | ") || g.message;
   let slowest = 0;
   const run = (name, fn) => { try { ok("node: " + name, fn()); } catch (e) { bad("node: " + name, e.message); } };
-  run("two tracks: ten basics, then eight lessons that build waveguides, each with its own numbers", () => {
-    assert(L.tracks.length === 2 && L.tracks[0].id === "basics" && L.tracks[0].lessons.length === 10, "the basics are not the ten that were there");
-    assert(L.tracks[0].lessons.map((l) => l.id).join() === "line,threshold,speed,proximity,support,loop,woodpile,curves,array,stitching", "the basics changed");
+  run("three tracks: the basics, then eight lessons that build waveguides, then the base, each with its own numbers", () => {
+    assert(L.tracks.length === 3 && L.tracks[0].id === "basics" && L.tracks[0].lessons.length === 12, "the basics are not the twelve that were there");
+    assert(L.tracks[0].lessons.map((l) => l.id).join() === "line,threshold,speed,proximity,support,loop,woodpile,curves,array,stitching,sweep,zdrive", "the basics changed");
     assert(track.lessons.map((l) => l.id).join() === "wg-line,wg-bend,wg-row,wg-helix,wg-honeycomb,wg-channel,wg-block,wg-select", "the ids of the track changed: modules link to them");
     for (const t of L.tracks) t.lessons.forEach((l, i) => assert(l.number === i + 1 && L.lessons.includes(l), "wrong number of " + l.id));
     const ids = L.lessons.map((l) => l.id);
@@ -309,14 +309,158 @@ function waveguideChecks() {
     assert(/now 5\)/.test(study("wg-row", variant(wg("wg-row").solution, [["1.65", "1.1"]])).g.steps[0].text), "lesson 3 says that cores 1.1 µm apart nearly touch; they are no longer five");
     return "error of the bend " + e4 + " and " + e8 + " µm";
   });
-  run("the announcement of the selective step: one marked place with exactly what is known", () => {
+  run("the note on the selective step says what the needle and the base do, and where to go on", () => {
     const notes = L.lessons.filter((l) => l.note);
-    assert(notes.length === 1 && notes[0].id === "wg-select", "the note stands in " + notes.length + " lessons");
-    assert(notes[0].note.includes("This was done in the bachelor thesis of A. Bayazeed, from the bottom, with a fine needle. The details follow."), "the note changed: " + notes[0].note);
-    const rest = L.lessons.map((l) => [l.goal, l.physics, l.next, l.starter, l.solution].concat(l.hints).join(" ")).join(" ");
+    assert(notes.map((l) => l.id).join() === "wg-select,wg-twobase", "the notes stand in " + notes.map((l) => l.id));
+    assert(notes[0].note.includes("The needle does not reach single channels. It is far too big, and it only brings a drop to the base.") && notes[0].note.includes("(A. Bayazeed, bachelor thesis, TU Kaiserslautern, 2020, p. 31 to 40)") && /next track builds the base/.test(notes[0].note), "the note changed: " + notes[0].note);
+    const rest = L.lessons.filter((l) => l.track !== "base" && l.id !== "sweep").map((l) => [l.goal, l.physics, l.next, l.starter, l.solution].concat(l.hints).join(" ")).join(" ");
     assert(!/needle|Bayazeed|thesis/i.test(rest), "another text speaks of the needle or the thesis");
   });
   run("the results come fast enough", () => { assert(slowest < 4000, "the slowest variant took " + slowest + " ms"); return "slowest variant " + slowest + " ms, simulator and check together"; });
+}
+
+/* ---- 1c. the track "Build the infiltration base" and the lessons "sweep" and "zdrive" ---- */
+const base = L.tracks.find((t) => t.id === "base");
+const lesson = (id) => L.lessons.find((l) => l.id === id);
+const WALL = (a, b) => (s) => variant(s, [["$wall = 0.6 ", "$wall = 0 "]]) + "for $z = 0.1 to 2 step 0.3\nfor $y = -0.5 to 0.5 step 0.2\n" + a + " $y $z\n" + b + " $y $z\nWrite\nend\nend\n";
+const jointParts = (s) => { const a = s.indexOf("% ---- part 1"), b = s.indexOf("% ---- part 2"); assert(a > 0 && b > a, "the parts of wg-joint are no longer marked: adapt this test"); return [s.slice(0, a), s.slice(a, b), s.slice(b)]; };
+const LABEL = "  MessageOut \"block %d: power %.0f\" # ($i + 1, $p)\n";
+// [lesson, what is wrong, from, pairs of text or a function, what the message must say]
+const BASE_WRONG = [
+  ["wg-stoptip", "the ramp the wrong way round", "solution", [["(1 - $z / $h)", "$z / $h"]], /end hangs over: the layers get longer/],
+  ["wg-stoptip", "too steep", "solution", [["$ramp = 4 ", "$ramp = 1 "]], /about 4 µm long \(now 0\.\d µm\)/],
+  ["wg-stoptip", "too long", "solution", [["$ramp = 4 ", "$ramp = 8 "]], /the ramp is [67](\.\d)? µm long/],
+  ["wg-stoptip", "every layer longer, but upright", "starter", [["set $end = $full ", "set $end = 5 "]], /now the end is upright/],
+  ["wg-stoptip", "one large step", "starter", [["  set $end = $full     % every layer is as long as the first", "if $z < 1\nset $end = 5\nelse\nset $end = 1\nend"]], /large steps/],
+  ["wg-stoptip", "lines 0.4 µm apart", "solution", [["$hatch = 0.2", "$hatch = 0.4"]], /lines do not join/],
+  ["wg-joint", "closed, but upright", "starter", [["= -0.5\n", "= 0.1\n"], ["= 0.5\n", "= -0.1\n"]], /looks up.*now it is upright/],
+  ["wg-joint", "slanted, with a gap", "solution", [["$over = 0.3 ", "$over = -0.8 "]], /now a gap of 0\.\d µm/],
+  ["wg-joint", "slanted, the lines only touch", "solution", [["$over = 0.3 ", "$over = 0 "]], /only touch/],
+  ["wg-joint", "too much of it written twice", "solution", [["$over = 0.3 ", "$over = 1.5 "]], /1\.5 µm: that much is exposed twice/],
+  ["wg-joint", "the first part hangs over", "solution", [["$foot - $slope * $z", "$slope * $z - $foot"]], /hangs over, so the second part has to be written in its shadow/],
+  ["wg-joint", "the right shape in the wrong order", "solution", (s) => { const p = jointParts(s); return p[0] + p[2] + "\n" + p[1]; }, /hangs over, so the second part has to be written in its shadow/],
+  ["wg-joint", "both parts in one loop", "solution", (s) => { const r = s.replace(/ {2}end\nend\n\n% ---- part 2[^\n]*\nfor[^\n]*\n/, "  end\n"); assert(r !== s, "adapt this test"); return r; }, /take turns, or it is one part/],
+  ["wg-joint", "too steep", "solution", [["$slope = 1.5 ", "$slope = 0.7 "]], /now 0\.7 µm sideways/],
+  ["wg-cross", "the arms run through the middle", "solution", [["    $x -1.1 $z\n    Write\n    $x 1.1 $z\n", ""]], /now 2 times as much path/],
+  ["wg-cross", "upright arms", "solution", [["$x $low $z", "$x -5 $z"], ["$x $tip $z", "$x 5 $z"]], /2 arms end upright/],
+  ["wg-cross", "one arm", "solution", [["    $x $low $z\n    $x -1.1 $z\n    Write\n", ""]], /now 2; one arm is missing/],
+  ["wg-cross", "a gap beside the bar", "solution", [["$x -1.1 $z", "$x -1.6 $z"], ["$x 1.1 $z", "$x 1.6 $z"]], /nothing crosses the bar/],
+  ["wg-cross", "the arms written later", "solution", (s) => { const a = s.indexOf("  % the two side arms"), e = s.lastIndexOf("end"); assert(a > 0, "adapt this test"); return s.slice(0, a) + "end\nfor $z = 0.1 to $h step $slice\n  set $tip = $flat + $ramp * (1 - $z / $h)\n  set $low = -$tip\n" + s.slice(a, e) + "end\n"; }, /goes back down to the glass/],
+  ["wg-cross", "a ramp on the fourth side too", "solution", [["-6 $y $z", "$low $y $z"]], /now 4\).*a ramp on this side too/],
+  ["feet", "the gap is right for the paths, not for the print", "solution", [["$gap = 0.7 ", "$gap = 0.3 "]], /now 0\.\d µm: the lines are wider than their paths/],
+  ["feet", "four feet", "solution", [["$feet = 6 ", "$feet = 4 "]], /outside \(now 4\)/],
+  ["feet", "gaps too wide", "solution", [["$gap = 0.7 ", "$gap = 1.6 "]], /0\.3 to 1 µm wide \(now 1\.\d/],
+  ["feet", "Write only after all feet", "solution", [["      Write\n    end\n  end\nend\n\n% ---- the block", "    end\n  end\n  Write\nend\n\n% ---- the block"]], /outside \(now 1\)/],
+  ["feet", "no feet", "solution", [["$feet - 1", "-1"]], /there are no feet.*washes away/],
+  ["wg-twobase", "the wall is too short", "solution", WALL("-3", "3"), /still a way through, at x = -?3\.\d, y = -?0/],
+  ["wg-twobase", "the wall is too low", "solution", [["abs($y) < $wall ", "abs($y) < $wall and $z < 1.2 "]], /still a way through.*z = 1\.\d/],
+  ["wg-twobase", "a hole in the wall", "solution", [["      $xo $y $z\n      Write\n    elif", "      0 $y $z\n      Write\n      0.8 $y $z\n      $xo $y $z\n      Write\n    elif"]], /still a way through, at x = 0\.\d, y = -?0/],
+  ["wg-twobase", "the wall from opening to opening", "solution", [["    if abs($y) < $wall                   % the wall: from side to side\n      set $a = -$xo\n      $a $y $z\n      $xo $y $z\n      Write\n    elif $xi < $xo", "    -0.4 $y $z\n    0.4 $y $z\n    Write\n    if $xi < $xo"]], /does a wall divide an opening/],
+  ["wg-twobase", "the wall under a row of channels", "solution", [["abs($y) < $wall ", "abs($y - 2) < 0.7 "]], /now not channels 3, 4: polymer closes the lower end/],
+  ["wg-twobase", "no openings", "solution", [["$open = 1.3 ", "$open = 0 "]], /now 0 openings/],
+  ["wg-twobase", "a row of channels on the wall, as its next step says", "solution", [["abs($y) - $py ", "abs($y - 1) - 1 "]], /now not channels 1, 2: polymer closes the lower end/],
+  ["sweep", "only the label repaired", "starter", [[LABEL + "  set $p = $first + $step * $i\n", "  set $p = $first + $step * $i\n" + LABEL]], /block 2 has 30 %, its frame 31\.3 %/],
+  ["sweep", "only the frame repaired", "starter", [["  set $x0 =", "  set $frame = 1.25 * $p\n  set $x0 ="]], /block 2 has 30 %, but its label says 25/],
+  ["sweep", "no labels", "solution", [[LABEL, ""]], /25 %, but no label/],
+  ["sweep", "every block is strong", "solution", [["$first = 25 ", "$first = 45 "], ["$step = 5 ", "$step = 2 "]], /now 6 of 6 stay/],
+  ["sweep", "up to burning", "solution", [["$step = 5 ", "$step = 10 "]], /over-exposed/],
+  ["zdrive", "no way back", "solution", [["AddZDrivePosition -$layers * $slice     % back, for the next part\n", ""]], /now it stands 2\.1 µm higher/],
+  ["zdrive", "the wrong sign", "solution", [["AddZDrivePosition $slice", "AddZDrivePosition -$slice"], ["-$layers * $slice", "$layers * $slice"]], /the steps lead into the glass/],
+  ["zdrive", "the finder in the loop", "solution", [["for $i = 1 to $layers\n", "for $i = 1 to $layers\nFindInterfaceAt 0\n"]], /FindInterfaceAt goes back to the glass every time/],
+  ["zdrive", "the heights in the points", "starter", [["$y 0\n    1.5 $y 0", "$y $z\n    1.5 $y $z"], ["  for $y", "  set $z = 0.3 * $i - 0.3\n  for $y"], ["var $i = 0", "var $i = 0\nvar $z = 0"]], /the points have heights of their own/],
+  ["zdrive", "a step after every line", "solution", [["    Write\n  end\n  AddZDrivePosition $slice\n", "    Write\n    AddZDrivePosition $slice\n  end\n"]], /now 3\d(\.\d)? µm/],
+];
+const BASE_RIGHT = [
+  ["wg-stoptip", "a ramp at both ends, as its next step says", "solution", [["    -5 $y $z", "    $x $y $z"], ["  for $y", "  set $x = -$end\n  for $y"]]],
+  ["wg-stoptip", "lines across the bar", "solution", [["  for $y = 0.1 - $w / 2 to $w / 2 step $hatch\n    -5 $y $z\n    $end $y $z", "  for $x = -5 to $end step $hatch\n    $x -0.9 $z\n    $x 0.9 $z"]]],
+  ["wg-joint", "along y", "solution", [["-5 $y $z", "$y -5 $z"], ["$end $y $z", "$y $end $z"], ["$begin $y $z", "$y $begin $z"], ["    5 $y $z", "    $y 5 $z"]]],
+  ["wg-joint", "the first part on the right, more overlap", "solution", [["    5 $y", "    @ $y"], ["    -5 $y", "    5 $y"], ["    @ $y", "    -5 $y"], ["$foot - $slope * $z", "$slope * $z - $foot"], ["- $over", "+ $over"], ["$over = 0.3 ", "$over = 0.6 "]]],
+  ["wg-cross", "the arms run through and the bar stops", "solution", [["    -6 $y $z\n", "    -6 $y $z\n    -1.1 $y $z\n    Write\n    1.1 $y $z\n"], ["    $x -1.1 $z\n    Write\n    $x 1.1 $z\n", ""]]],
+  ["wg-cross", "higher and wider, as its next step says", "solution", [["$h = 2 ", "$h = 3 "], ["$flat = 1 ", "$flat = 1.5 "], ["$x = -0.9 to 0.9", "$x = -1.5 to 1.3"]]],
+  ["feet", "eight feet", "solution", [["$feet = 6 ", "$feet = 8 "]]],
+  ["feet", "sixteen posts", "solution", (s) => { const a = s.indexOf("% ---- the feet"), b = s.indexOf("% ---- the block"); assert(a > 0 && b > a, "adapt this test"); return s.slice(0, a) + "for $z = 0.1 to 1 step 0.3\nfor $k = 0 to 15\nfor $r = 3.1 to 3.9 step 0.15\nfor $i = 0 to 3\nset $a = $k * $pi / 8 - 0.09 + $i * 0.06\nset $x = $r * cos($a)\nset $y = $r * sin($a)\n$x $y $z\nend\nWrite\nend\nend\nend\n" + s.slice(b); }],
+  ["wg-twobase", "turned by 90 degrees", "solution", (s) => s.replace(/^(\s*)(\$\w+|-?[\d.]+) \$y \$z/gm, "$1$y $2 $z")],
+  ["wg-twobase", "the wall as a part of its own", "solution", WALL("-4.6", "4.6")],
+  ["wg-twobase", "six channels", "solution", [["step 2 * $px", "step $px"]]],
+  ["sweep", "the label written beside the block", "solution", [[LABEL, "  TextPositionX $x0\n  TextPositionY -4\n  TextFontSize 1.5\n  WriteText \"%d\" # $p\n"]]],
+  ["sweep", "eight blocks in finer steps", "solution", [["for $i = 0 to 5", "for $i = 0 to 7"], ["$step = 5 ", "$step = 3 "]]],
+  ["zdrive", "InvertZAxis 0 and the other sign", "solution", [["InvertZAxis 1 ", "InvertZAxis 0 "], ["AddZDrivePosition $slice", "AddZDrivePosition -$slice"], ["-$layers * $slice", "$layers * $slice"]]],
+];
+const BASE_HINTS = {
+  "wg-stoptip": [["var $end = 0", "var $ramp = 4\nvar $end = 0"], ["  set $end = $full ", "  set $end = $full + $ramp * (1 - $z / $h) "]],
+  "wg-joint": [["set $end = -0.5", "set $end = 1.5 - 1.5 * $z"], ["set $begin = 0.5", "set $begin = 1.5 - 1.5 * $z - 0.3"]],
+  "wg-cross": [["var $x = 0", "var $x = 0\nvar $low = 0"], ["  % here the two side arms are missing\n", "set $low = -$tip\nfor $x = -0.9 to 0.9 step $hatch\n$x 1.1 $z\n$x $tip $z\nWrite\n$x $low $z\n$x -1.1 $z\nWrite\nend\n"]],
+  feet: [["var $i = 0", "var $i = 0\nvar $k = 0\nvar $from = 0\nvar $to = 0"], ["  for $r = $r1 + 0.1 to $r2 step $hatch\n    for $i = 0 to 72\n      set $a = 2 * $pi * $i / 72\n", "for $k = 0 to 5\nfor $r = $r1 + 0.1 to $r2 step $hatch\nset $from = 2 * $pi * $k / 6 + 0.35 / $r\nset $to = 2 * $pi * ($k + 1) / 6 - 0.35 / $r\nfor $i = 0 to 12\nset $a = $from + ($to - $from) * $i / 12\n"], ["    Write\n  end\nend\n\n% ---- the block", "Write\nend\nend\nend\n% ---- the block"]],
+  "wg-twobase": [["    if $xi < $xo\n", "if abs($y) < 0.6\nset $a = -$xo\n$a $y $z\n$xo $y $z\nWrite\nelif $xi < $xo\n"]],
+  sweep: [[LABEL + "  set $p = $first + $step * $i\n", "  set $p = $first + $step * $i\n  set $frame = 1.25 * $p\n" + LABEL]],
+  zdrive: [["    Write\n  end\nend\n", "    Write\n  end\nAddZDrivePosition $slice\nend\nAddZDrivePosition -$layers * $slice\n"]],
+};
+function baseChecks() {
+  const make = (from, how) => typeof how === "function" ? how(from) : variant(from, how);
+  const study = (id, s) => { const l = lesson(id), t = Date.now(), g = L.grade(l, L.study(s, l.machine)); return { g, ms: Date.now() - t }; };
+  const open = (g) => g.steps.filter((q) => !q.ok).map((q) => q.text).join(" | ") || g.message;
+  let slowest = 0;
+  const run = (name, fn) => { try { ok("node: " + name, fn()); } catch (e) { bad("node: " + name, e.message); } };
+  run("the base track has five lessons, each after those it needs; every new lesson is tried with at least four mistakes and one other right way", () => {
+    assert(base && L.tracks.indexOf(base) === 2 && base.title === "Build the infiltration base", "the track is missing or stands elsewhere");
+    assert(base.lessons.map((l) => l.id).join() === "wg-stoptip,wg-joint,wg-cross,feet,wg-twobase", "the ids of the track changed: other pages link to them");
+    const ids = L.lessons.map((l) => l.id), fresh = base.lessons.map((l) => l.id).concat("sweep", "zdrive");
+    base.lessons.forEach((l) => assert(l.machine.objective === "63x-dill" && l.needs.length && l.needs.every((n) => ids.indexOf(n) >= 0 && ids.indexOf(n) < ids.indexOf(l.id)), l.id + " needs a lesson that comes later or does not exist"));
+    fresh.forEach((id) => assert(BASE_WRONG.filter((w) => w[0] === id).length >= 4 && BASE_RIGHT.some((r) => r[0] === id) && BASE_HINTS[id] && lesson(id).hints.length >= 3, id + " is tried too little"));
+  });
+  for (const [id, name, from, how, says] of BASE_WRONG) run(id + ", wrong: " + name, () => {
+    const { g, ms } = study(id, make(lesson(id)[from], how)); slowest = Math.max(slowest, ms);
+    assert(!g.pass && g.steps.length, "it passes, or has an error: " + g.message);
+    assert(says.test(open(g)), "the message does not help: " + open(g));
+  });
+  for (const [id, name, from, how] of BASE_RIGHT) run(id + ", another right way: " + name, () => {
+    const { g, ms } = study(id, make(lesson(id)[from], how)); slowest = Math.max(slowest, ms);
+    assert(g.pass, open(g));
+  });
+  for (const id of Object.keys(BASE_HINTS)) run(id + ": following the hints passes", () => { const { g } = study(id, variant(lesson(id).starter, BASE_HINTS[id])); assert(g.pass, open(g)); });
+  run("the new lessons: scripts without a warning, and every script says whose power and speed these are", () => {
+    for (const l of base.lessons.concat(lesson("sweep"), lesson("zdrive"))) for (const s of [l.starter, l.solution]) {
+      const st = L.study(s, l.machine);
+      assert(!st.result.problems.length, l.id + ": " + JSON.stringify(st.result.problems[0]));
+      assert(l.track !== "base" || /Power and speed are values of the simulator: test every recipe on your machine/.test(s), l.id + " does not say whose numbers these are");
+    }
+  });
+  run("the sizes in the lessons and in the drawings are those of assets/lab/base.js, with the same marks and pages", () => {
+    const B = require(path.join(ROOT, "assets", "lab", "base.js")), of = (v) => { const o = {}; B.sizes(v).forEach((s) => { o[s.key] = s; }); return o; };
+    const a = of("V3a"), c = of("V4"), d = of("V4b"), slope = { value: Math.round(10 * d.flank.value / d.flankRise.value) / 10, status: d.flank.status, page: d.flank.page };
+    const want = { "wg-stoptip": [a.barWidth, a.barHeight, a.barRamp], "wg-joint": [c.barWidth, c.barHeight, slope, c.jointOverlap], "wg-cross": [c.crossLength, c.crossWidth, c.crossHeight, c.crossRamp], "wg-twobase": [c.ringOuter, c.ringInner, c.ringHeight, c.opening, c.wall] };
+    let n = 0;
+    for (const id of Object.keys(want)) { const rows = lesson(id).sizes; assert(rows.length === want[id].length, id + ": other rows"); rows.forEach((r, i) => { const w = want[id][i]; n++; assert(r[1] === w.value && r[3] === w.status && (r[3] === "chosen" || r[4] === w.page), id + ", " + r[0] + ": " + JSON.stringify([w.value, w.status, w.page])); }); }
+    const P = L.basePlan || {};
+    Object.keys(P).forEach((k) => { n++; assert(d[k] && d[k].value === P[k], "the drawing has " + k + " = " + P[k] + ", base.js has " + (d[k] && d[k].value)); });
+    assert(Object.keys(P).length > 10, "the drawing gives no sizes");
+    return n + " sizes";
+  });
+  run("the shares of light in the drawing of the shadow are those of a cone of straight rays", () => {
+    const T = Math.asin(1.4 / 1.52), share = (deg) => { const b = deg * Math.PI / 180; let c = 0, a = 0; for (let i = 0; i < 300; i++) { const t = (i + 0.5) * T / 300; for (let j = 0; j < 360; j++) { const w = Math.sin(t); a += w; if (Math.sin(t) * Math.cos((j + 0.5) * Math.PI / 180) * Math.sin(b) + Math.cos(t) * Math.cos(b) < 0) c += w; } } return c / a; };
+    const flat = share(34), up = share(90), text = lesson("wg-joint").figure.panels.map((p) => p.svg).join(" ");
+    assert(Math.abs(T * 180 / Math.PI - 67) < 0.5 && /67 degrees/.test(lesson("wg-joint").figure.caption), "the cone is " + T * 180 / Math.PI);
+    assert(Math.abs(up - 0.5) < 0.01 && /half of the light/.test(text) && Math.abs(flat - 0.05) < 0.01 && /about 5 % of the light/.test(text), "the shares are " + up + " and " + flat);
+    assert(/own estimate/.test(lesson("wg-joint").figure.caption) && /does not compute the shadow/.test(lesson("wg-joint").physics), "it is not said that this is an estimate and not simulated");
+    return (100 * flat).toFixed(1) + " % and " + (100 * up).toFixed(0) + " %";
+  });
+  run("what is said about the thesis has its source: author, university, year and page; success rates come with the missing number of samples", () => {
+    for (const l of L.lessons) {
+      const text = [l.goal, l.physics, l.next, l.note || "", l.figure ? l.figure.caption : ""].concat(l.hints).join(" ");
+      if (!/thesis|Bayazeed/.test(text)) continue;
+      assert(/p\. \d/.test(text), l.id + " speaks of the thesis without a page");
+      assert(l.track === "base" || /bachelor thesis/.test(text) && /Bayazeed/.test(text) && /TU Kaiserslautern, 2020/.test(text), l.id + " does not name the source");
+      if (/\d0 %/.test(l.physics) && l.track === "base") assert(/samples/.test(l.physics), l.id + " gives a success rate without a word on the number of samples");
+    }
+    assert(/A\. Bayazeed, bachelor thesis, TU Kaiserslautern, 2020/.test(base.note), "the track does not name its source");
+  });
+  run("what the next steps of sweep and zdrive announce is what the model shows", () => {
+    const s = lesson("sweep"), m = /set \$first to (\d+) and \$step to (\d+)/.exec(s.next);
+    assert(m && L.grade(s, L.study(variant(s.solution, [["$first = 25 ", "$first = " + m[1] + " "], ["$step = 5 ", "$step = " + m[2] + " "]]), s.machine)).pass, "the finer series does not find the limit");
+    const z = lesson("zdrive"), more = z.solution.replace(/AddZDrivePosition -.*\n/, "") + "for $y = -1 to 1 step 0.2\n5 $y 0\n7 $y 0\nWrite\nend\n";
+    assert(more !== z.solution && L.study(more, z.machine).dev.stats.washedParts === 1, "a block written with the drive still high does not float");
+  });
+  run("the new lessons come fast enough", () => { assert(slowest < 4000, "the slowest variant took " + slowest + " ms"); return "slowest variant " + slowest + " ms"; });
 }
 
 /* ---- 2. the page ---- */
@@ -554,21 +698,33 @@ async function pageChecks() {
         cuts: !document.getElementById("sections").hidden, next: document.getElementById("lesson-next").hidden ? "" : document.getElementById("lesson-next").textContent }));
       let m = await read();
       assert(m.lesson === "wg-block" && m.objective === "63x-dill" && m.kicker === "Build waveguides, lesson 7 of 8", JSON.stringify(m));
-      assert(m.counts.join("|") === "basics 10 0 of 10|waveguides 8 0 of 8" && m.needs.join() === "wg-honeycomb,wg-channel" && m.cuts, JSON.stringify(m));
+      assert(m.counts.join("|") === "basics 12 0 of 12|waveguides 8 0 of 8|base 5 0 of 5" && m.needs.join() === "wg-honeycomb,wg-channel" && m.cuts, JSON.stringify(m));
       await runIn(page, "wg-channel", wg("wg-channel").solution + "% mine\n");
       await runIn(page, "wg-block", wg("wg-block").starter);
       m = await read();
-      assert(m.counts.join("|") === "basics 10 0 of 10|waveguides 8 1 of 8" && m.needs.join() === "wg-honeycomb,wg-channel+", "progress of the tracks: " + JSON.stringify(m));
+      assert(m.counts.join("|") === "basics 12 0 of 12|waveguides 8 1 of 8|base 5 0 of 5" && m.needs.join() === "wg-honeycomb,wg-channel+", "progress of the tracks: " + JSON.stringify(m));
       await page.click("#lesson-needs button[data-lesson=wg-honeycomb]");
       await page.waitForFunction(() => window.PrintLabPage.state.lesson === "wg-honeycomb");
       await runIn(page, "stitching", L.tracks[0].lessons[9].solution);
       m = await read();
-      assert(m.objective === "63x" && !m.cuts && !m.needs.length && m.next === "Go on: Build waveguides", "after the last basic lesson: " + JSON.stringify(m));
+      assert(m.objective === "63x" && !m.cuts && m.next === "Next lesson", "after lesson 10: " + JSON.stringify(m));
+      await runIn(page, "zdrive", lesson("zdrive").solution);
+      m = await read();
+      assert(m.objective === "63x-dill" && m.cuts && !m.needs.length && m.next === "Go on: Build waveguides", "after the last basic lesson: " + JSON.stringify(m));
       await page.click("#lesson-next");
       await page.waitForFunction(() => window.PrintLabPage.state.lesson === "wg-line");
       await runIn(page, "wg-select", wg("wg-select").solution);
       m = await page.evaluate(() => ({ next: document.getElementById("lesson-next").hidden, note: document.getElementById("lesson-note").textContent, log: document.querySelectorAll("#log li").length }));
-      assert(m.next && /A\. Bayazeed/.test(m.note) && m.log === 6, "the last lesson: " + JSON.stringify(m));
+      assert(!m.next && /A\. Bayazeed/.test(m.note) && m.log === 6, "the last waveguide lesson: " + JSON.stringify(m));
+      await page.click("#lesson-next");
+      await page.waitForFunction(() => window.PrintLabPage.state.lesson === "wg-stoptip");
+      m = await page.evaluate(() => ({ kicker: document.getElementById("lesson-kicker").textContent, drawings: document.querySelectorAll("#lesson-figure svg").length, rows: document.querySelectorAll("#lesson-sizes tbody tr").length, marks: [...document.querySelectorAll("#lesson-sizes [data-mark]")].map((e) => e.textContent), cuts: !document.getElementById("sections").hidden }));
+      assert(m.kicker === "Build the infiltration base, lesson 1 of 5" && m.drawings === 2 && m.rows === 3 && m.cuts && m.marks.every((t) => t === "read from a figure, p. 34"), "the first lesson of the base: " + JSON.stringify(m));
+      await runIn(page, "wg-twobase", lesson("wg-twobase").solution);
+      m = await page.evaluate(() => ({ next: document.getElementById("lesson-next").hidden }));
+      assert(m.next, "the last lesson of all still names a next one");
+      await page.evaluate(() => window.PrintLabPage.openLesson("line"));
+      assert(await page.evaluate(() => document.getElementById("lesson-figure").hidden && document.getElementById("lesson-sizes").hidden), "the drawing of another lesson stays");
       await ctx.close();
       assert(!errs.length, errs.join("\n"));
     });
@@ -654,6 +810,7 @@ function repoChecks() {
 (async () => {
   nodeChecks();
   waveguideChecks();
+  baseChecks();
   try { await pageChecks(); } catch (e) { bad("the page tests could not run", (e && e.stack) || e); }
   repoChecks();
   if (SHOTS) console.log("pictures: " + SHOTS);

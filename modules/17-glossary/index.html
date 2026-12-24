@@ -50,11 +50,12 @@
     and show all terms again. The count tells you how many terms match your search.
   </p>
   <p>
-    The 26 terms here cover the full workflow: from the laser and optics (femtosecond laser,
+    The terms here cover the full workflow: from the laser and optics (femtosecond laser,
     numerical aperture, objective) through the writing process (two-photon absorption, voxel,
     threshold, dose) to slicing, hatching, and development. Practical topics like shrinkage,
     the proximity effect, and stitching are included, as well as common materials (IP-Dip,
-    photoresist, photoinitiator) and equipment (galvo scanner, piezo stage, AOM).
+    photoresist, photoinitiator) and equipment (galvo scanner, piezo stage, AOM). The words of the
+    waveguide modules are here too: core and cladding, infiltration base, tunnel, stop tip.
   </p>
 
 
@@ -80,9 +81,10 @@ const terms = [
   { term: "Dose", def: "The exposure a spot of resist receives. With two-photon absorption it grows with the square of the laser power times the exposure time (power² divided by the writing speed).", mod: "10-proximity-dose" },
   { term: "Evanescent coupling", def: "Light passes from one waveguide to a close neighbour, because its field reaches a little way out of the core. The coupling falls exponentially with the distance.", mod: "19-waveguides" },
   { term: "Femtosecond laser", def: "A laser emitting pulses of about 100 fs. Packing the light into such short pulses gives the very high peak intensity that two-photon absorption needs, at a low average power.", mod: "01-what-is-dlw" },
-  { term: "Galvo scanner", def: "Mirrors that tilt to steer the beam rapidly across the sample. Fast (typically 10 mm/s and more) but limited to x and y, with a field about 200 µm across for a 63× objective.", mod: "07-scanning" },
+  { term: "Galvo scanner", def: "Mirrors that tilt to steer the beam rapidly across the sample. Fast (10 to 20 mm/s) but limited to x and y. The field is up to about 400 µm across; fine work stays within 100 to 200 µm, because the light gets weaker towards the edge.", mod: "07-scanning" },
   { term: "Hatching", def: "Filling a sliced layer with parallel lines. The spacing (0.1–0.5 µm) determines surface quality and writing time.", mod: "08-slicing-hatching" },
   { term: "Infiltration", def: "Filling the hollow channels of a printed structure with a liquid, which is then hardened. In the waveguide arrays of module 16 the filled channels are the waveguide cores.", mod: "20-infiltration" },
+  { term: "Infiltration base", def: "A small printed part under a waveguide block that brings one or more liquid resists to chosen channels. Walls keep the liquids apart, tunnels lead them in, stop tips hold them back.", mod: "20-infiltration" },
   { term: "Inverse structure", def: "A print that leaves the wanted shape empty: a polymer block with channels in place of waveguides. The empty part is filled afterwards.", mod: "19-waveguides" },
   { term: "IP-Dip", def: "A commercial photoresist from Nanoscribe, optimized for two-photon polymerization at 780 nm.", mod: null },
   { term: "IPA", def: "Isopropyl alcohol: a common solvent used to rinse samples after development.", mod: null },
@@ -95,9 +97,12 @@ const terms = [
   { term: "Polymerization", def: "The chemical reaction that links monomer molecules into a solid polymer network, triggered by the photoinitiator.", mod: "01-what-is-dlw" },
   { term: "Proximity effect", def: "The light of each line reaches its neighbours, and while the resist still remembers one line's dose the next adds to it, so dense regions harden earlier and wider than isolated lines. In the print lab the remembered dose fades with a memory time chosen inside the several hundred milliseconds measured for two resists: lines written milliseconds apart add up, lines seconds apart hardly (module 11).", mod: "10-proximity-dose" },
   { term: "Shrinkage", def: "Structures shrink during development and drying, by an amount that depends on resist, dose and shape (about 10 % in two papers; see module 13). Anchored bases distort.", mod: "12-shrinkage" },
+  { term: "Slanted joint", def: "The place where two parts meet with a sloping face instead of an upright one, so that the second part lies on the first. The first part then casts less shadow on the focus, and no straight weak line runs through the joint.", mod: "15-stitching" },
   { term: "Slicing", def: "Cutting a 3D model into horizontal layers (0.1–1 µm apart) for layer-by-layer writing.", mod: "08-slicing-hatching" },
   { term: "Stitching", def: "Joining multiple writing fields to create structures larger than the galvo or piezo range.", mod: "15-stitching" },
+  { term: "Stop tip", def: "The end of a printed bar that falls to the glass as a ramp. A liquid that creeps along the bar finds less and less wall to wet, and stops. Three of them around one point make a stop cross.", mod: "20-infiltration" },
   { term: "Threshold", def: "The dose above which the resist hardens. Below it the resist stays liquid, above it it turns solid. This is what allows features narrower than the focus.", mod: "04-threshold" },
+  { term: "Tunnel", def: "Two printed walls side by side that pull a liquid in between them and lead it under a block. It is open at the top, so it is really a trench.", mod: "20-infiltration" },
   { term: "Two-photon absorption", def: "A nonlinear process where two photons are absorbed together, providing the energy of their sum. Enables 3D confinement.", mod: "02-two-photon-absorption" },
   { term: "Voxel", def: "The smallest hardened volume element: an ellipsoid about 2.7 times longer along the optical axis than wide, at NA 1.4 (the simulator of module 3).", mod: "03-voxel" },
   { term: "Waveguide", def: "A core with a higher refractive index than the material around it. Light is kept in the core and follows it. An optical fibre is a waveguide.", mod: "19-waveguides" },

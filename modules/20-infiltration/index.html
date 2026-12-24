@@ -17,12 +17,90 @@
 .animation .main{background:var(--laser);border-color:var(--laser);color:#fff;font-weight:600}
 .animation button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 26%,transparent)}
 main>.body{max-width:74ch;text-wrap:pretty}
-.build{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 44px}
-.build a{display:block;padding:16px 18px 18px;border:1px solid var(--line);border-radius:16px;color:var(--ink);text-decoration:none;transition:border-color .15s}
-.build a:hover{border-color:var(--laser)}
-.build small{display:block;font:500 12.5px/1.4 var(--mono);color:var(--laser)}
-.build b{display:block;margin:4px 0;font-size:18px;line-height:1.3}
-.build span{display:block;font-size:15px;line-height:1.5;color:var(--mute)}
+/* the base */
+.animation .steps button b{font:500 13px/1 var(--mono);color:var(--glow);margin-right:3px}
+.switches{display:inline-flex;flex-wrap:wrap;gap:7px}
+.switches button{min-height:36px;padding:6px 13px}
+.animation .switches button[aria-pressed=false]{color:var(--mute);text-decoration:line-through;text-decoration-thickness:1px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;border:1px solid transparent}
+.dot.a{background:#2f7dff}.dot.b{background:#ff9b2f}.dot.m{background:#a274c4}.dot.e{background:#05070e;border-color:#6b7396}
+.below{display:grid;grid-template-columns:200px minmax(0,1fr);gap:4px 26px;margin:18px 4px 0;align-items:start}
+.fold{margin:36px 0 44px;border-block:1px solid var(--line)}.fold[open]{border-bottom:0}
+.fold>summary{cursor:pointer;padding:18px 34px 18px 0;list-style:none;position:relative}.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::after{content:"";position:absolute;right:8px;top:50%;width:11px;height:11px;margin-top:-9px;border:solid var(--laser);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}.fold[open]>summary::after{transform:rotate(225deg);margin-top:-2px}
+.fold h2{margin:0}.fold summary span{color:var(--mute)}
+.more{margin:0 0 16px}.more summary{cursor:pointer;color:var(--accent)}.more p{margin:10px 0}
+.plan-box small{display:block;margin-top:7px;font-size:12.5px;line-height:1.35;color:var(--mute);text-align:center}
+.plan-box.large,.plan-box.large+div{grid-column:1/-1}
+.below .say{margin-top:0;min-height:6em}
+.src{display:inline-block;width:10px;height:10px;margin-right:8px;border:1.5px solid var(--accent);border-radius:50%}
+.src.text{background:var(--accent)}.src.figure{background:linear-gradient(90deg,var(--accent) 50%,transparent 50%)}
+.key{display:flex;flex-wrap:wrap;gap:4px 22px;margin:10px 0}
+.scroll{overflow-x:auto;scrollbar-width:thin}
+.animation .scroll{max-height:380px;overflow-y:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.5}
+.animation table{font-size:13.5px}
+th,td{padding:7px 14px 7px 0;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.animation th,.animation td{border-color:var(--stage-line)}
+th{font:500 13px/1.4 var(--mono);color:var(--mute)}
+.animation td:nth-child(2),.animation td:nth-child(3){white-space:nowrap}
+.table{margin:0 0 20px}.table table{min-width:560px;max-width:980px}.table td{width:33%}
+.path{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 40px;margin:0 0 20px}
+.path h3{margin:0 0 6px;font:500 13.5px/1.4 var(--mono);color:var(--laser)}
+.path a{display:flex;flex-wrap:wrap;gap:0 12px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}
+.path a b{font-size:17px}.path a:hover b{color:var(--laser)}
+.path a span{font-size:15px;color:var(--mute)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 34px}
+.cols p{font-size:16px;line-height:1.55}
+.cols b,.how b{font-weight:620}
+.cols p>b:first-child{display:block}
+.ladder{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;margin-top:16px}
+.animation .ladder button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px 8px;border-radius:12px;min-width:0}
+.ladder .bar{position:relative;width:min(34px,60%);height:52px;border-radius:5px;background:#0a0d1b;overflow:hidden}
+.ladder .bar i{position:absolute;left:0;right:0;bottom:0;background:var(--accent)}
+.ladder b{font:500 13.5px/1.3 var(--mono)}.ladder small{font-size:12px;color:var(--mute)}
+.controls label.wide{flex-wrap:nowrap;flex:0 1 480px}.wide input[type=range]{flex:1;width:auto;min-width:0}
+#base .s3d-label:not(:empty),#story .s3d-label:not(:empty){padding:2px 8px 3px;border-radius:7px;background:rgba(8,11,24,.74)}
+#story-title{margin:16px 6px 0;font-size:21px}
+.split.three{grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) minmax(0,.7fr)}
+.split h4{margin:0 0 4px;font:500 13px/1.4 var(--mono);color:var(--mute)}
+#story-rate b{font-size:20px}#story-rate small{color:var(--mute)}
+.puzzle{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px 32px;margin-top:18px;align-items:center}
+.puzzle p:not(.say){margin:12px 6px;font-size:15px;line-height:1.5}
+#puzzle-canvas{max-width:480px;margin:0 auto}
+#board{max-width:520px;margin:0 auto;touch-action:pinch-zoom;overflow:visible}
+#board .cell{stroke:#28304e;stroke-width:1;stroke-dasharray:3 5}
+#board .hole{stroke:rgba(255,255,255,.75);stroke-width:1.2}
+#board .want{fill:rgba(5,7,14,.55);stroke-width:4}
+#board .want.ok{opacity:0}
+#board .rim{stroke:#c9c5c3;stroke-width:9;stroke-linecap:round;fill:none}
+#board .line{cursor:pointer;outline:none}
+#board .hit{fill:transparent}
+#board .wall{fill:#fff;opacity:0}
+#board .line:hover .wall{opacity:.35}
+#board .line.on .wall{opacity:1;fill:#f1eeea;stroke:#05070e;stroke-width:1}
+#board .line:focus-visible .wall{stroke:var(--glow);stroke-width:3;opacity:.6}#board .line.on:focus-visible .wall{opacity:1}
+#board .room{font:500 14px var(--sans);fill:#fff}#board .room.dark{fill:#1c0f00}
+.wa{color:#7fb0ff}.wb{color:#ffb566}
+.open-problem{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px 32px;align-items:center;margin:0 0 44px;padding:20px 24px;border:1px dashed var(--accent);border-radius:18px;background:var(--band)}
+.open-problem h3{margin:0 0 6px}.open-problem p{margin:0;font-size:16px;line-height:1.55;max-width:70ch}
+.open-problem svg{display:block;width:100%}
+.open-problem .p{stroke:var(--mute);stroke-width:7}.open-problem path[class^=r]{stroke-width:9;opacity:.9}
+.r1{stroke:#e0567a}.r2{stroke:#2f9e63}.r3{stroke:#2f7dff}
+.open-problem text{font:500 13px var(--sans);fill:var(--ink)}
+.how{list-style:none;counter-reset:how;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 24px;margin:0 0 20px;padding:0}
+.how li{font-size:15.5px;line-height:1.5}
+.how svg{display:block;width:100%;margin:0 0 10px;border-radius:14px;background:var(--band)}
+.how text{font:500 12.5px var(--sans);fill:var(--mute);text-anchor:middle}
+.how .glass{fill:color-mix(in srgb,var(--accent) 26%,var(--bg))}.how .water{fill:#7cc4e8}.how .stage{fill:color-mix(in srgb,var(--ink) 24%,var(--bg))}
+.how .part{fill:var(--resist)}.how .la{fill:#2f7dff}.how .tip{fill:color-mix(in srgb,var(--ink) 40%,var(--bg))}
+.how .arrow{fill:none;stroke:var(--laser);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.how .holes circle{fill:#fff7d6;stroke:#0a0d1b}.how .holes .off{fill:#05070e}
+.how svg circle.stage{fill:#6d7390}
+.window{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:4px;max-width:980px;margin:0 0 16px}
+.window div{padding:14px 16px;font-size:15px;line-height:1.5;background:var(--band);border-top:7px solid var(--line)}
+.window .ok{border-color:#2f9e63}.window .low{border-color:var(--resist);border-radius:14px 0 0 14px}.window .high{border-color:var(--laser);border-radius:0 14px 14px 0}
+.window b{display:block;font-size:17px}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 2px 0}
 .tabs button{min-height:40px}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 36px;margin:16px 6px 0}
@@ -51,12 +129,10 @@ main>.body{max-width:74ch;text-wrap:pretty}
 figure.render{margin:8px 0 52px}
 figure.render img{display:block;width:100%;height:auto;border-radius:18px;background:#02051a}
 figure.render figcaption{margin:10px 4px 0;font-size:14px;line-height:1.5;color:var(--mute);max-width:100ch}
-.soon{padding:16px 20px;border-radius:14px;border:1px dashed var(--accent);background:var(--band)}
-.soon b{display:block;font:500 13px/1.4 var(--mono);color:var(--accent);margin-bottom:4px}
 .refs{font-size:15px;line-height:1.55;padding-left:20px}
 .refs li{margin:0 0 6px}
-@media (max-width:860px){.job,.split,.build{grid-template-columns:minmax(0,1fr)}.job .plan{position:static;margin-bottom:18px}}
-@media (max-width:560px){.animation label:has(input[type=range]){display:grid;grid-template-columns:1fr auto;width:100%}.animation label input[type=range]{grid-column:1/-1;order:1;width:100%}.animation #liquid{max-width:100%}.out{grid-template-columns:repeat(6,minmax(0,1fr))}.out i{height:44px}.animation .numbers{gap:8px 20px}.animation .numbers dd{font-size:15px}}
+@media (max-width:860px){.how{grid-template-columns:repeat(2,minmax(0,1fr))}.job,.split,.split.three,.path,.cols,.puzzle,.open-problem{grid-template-columns:minmax(0,1fr)}.job .plan{position:static;margin-bottom:18px}}
+@media (max-width:560px){.below{grid-template-columns:minmax(0,1fr)}.plan-box{max-width:230px;margin:0 auto}.plan-box.large{max-width:none}.below .say{min-height:9em}.how,.window{grid-template-columns:minmax(0,1fr)}.window div{border-radius:0!important}.how svg{max-width:300px}.open-problem{padding:18px}.open-problem svg{max-width:300px}.ladder{gap:4px}.ladder b{font-size:12px}.animation #base-steps button{padding:7px 11px}.animation label:has(input[type=range]){display:grid;grid-template-columns:1fr auto;width:100%}.animation label input[type=range]{grid-column:1/-1;order:1;width:100%}.animation #liquid{max-width:100%}.out{grid-template-columns:repeat(6,minmax(0,1fr))}.out i{height:44px}.animation .numbers{gap:8px 20px}.animation .numbers dd{font-size:15px}}
 </style>
 </head>
 <body>
@@ -65,8 +141,144 @@ figure.render figcaption{margin:10px 4px 0;font-size:14px;line-height:1.5;color:
 <header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a></header>
 <main>
   <h1>Infiltration: filling hollow channels</h1>
-  <p class="lead">The printed block has empty channels. A liquid resist fills them by itself, and heat makes it solid. Only then are they waveguides.</p>
+  <p class="lead">A printed block has empty channels. A liquid resist fills them by itself, and heat makes it solid. A small printed base under the block can do more: it sends two different resists to different channels.</p>
 
+  <div class="animation" id="base">
+    <canvas id="base-canvas" style="height:min(600px, 108vw)"></canvas>
+    <div class="tabs steps" id="base-steps" role="group" aria-label="The five steps of the picture"></div>
+    <div class="controls">
+      <button type="button" class="main" id="base-play">Play from the start</button>
+      <label>Moment <input id="base-time" type="range" min="0" max="1000" value="0"></label>
+      <span class="switches" role="group" aria-label="Switches">
+        <button type="button" id="base-wall" aria-pressed="true">Wall</button>
+        <button type="button" id="base-crosses" aria-pressed="true">Crosses</button>
+        <button type="button" id="base-cut" aria-pressed="true">Cut open</button>
+        <button type="button" id="base-A" aria-pressed="true"><i class="dot a"></i>Resist A</button>
+        <button type="button" id="base-B" aria-pressed="true"><i class="dot b"></i>Resist B</button>
+      </span>
+    </div>
+    <div class="below">
+      <div class="plan-box" id="base-plan-box"><canvas id="base-plan" role="img" aria-label="The room under the block from above"></canvas><small>The room under the block, from above</small></div>
+      <div>
+        <p class="say" id="base-say" role="status"></p>
+        <dl class="numbers">
+          <div><dt><i class="dot a"></i>channels full of A</dt><dd id="base-n-A"></dd></div>
+          <div><dt><i class="dot b"></i>full of B</dt><dd id="base-n-B"></dd></div>
+          <div><dt><i class="dot m"></i>mixed</dt><dd id="base-n-mix"></dd></div>
+          <div><dt><i class="dot e"></i>not full or empty</dt><dd id="base-n-empty"></dd></div>
+        </dl>
+      </div>
+    </div>
+    <p class="fine">Rebuilt after A. Bayazeed, bachelor thesis, TU Kaiserslautern, 2020 (the fourth base with better crosses, p. 35 to 37). It is a new drawing, not the original file. Which channels a liquid can reach is worked out from the shape. The movement and the surface of the liquid are drawn, and <b>the speed is not to scale</b>. The drop and the tip are drawn too small: real ones are larger than the block. Colours are chosen. In dip-in writing the block hangs from the glass; here it stands.</p>
+    <details><summary>All sizes, and where each one comes from</summary>
+      <p class="key"><span><i class="src text"></i>given in the text of the thesis</span><span><i class="src figure"></i>read from a figure there, 2 to 3 µm or 5 to 10 % uncertain</span><span><i class="src chosen"></i>chosen by us, because the thesis does not give it</span></p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Table of sizes"><table><thead><tr><th>Part</th><th>Size</th><th>Source</th></tr></thead><tbody id="base-table"></tbody></table></div>
+    </details>
+  </div>
+
+  <p class="body">You can build this yourself in the print lab. First learn to print the block, then the parts of the base.</p>
+  <nav class="path" aria-label="Lessons in the print lab">
+    <div><h3>The block</h3>
+      <a href="../../lab/index.html#lesson=wg-channel"><b>The inverse: a channel</b><span>Leave one round hole in a solid block.</span></a>
+      <a href="../../lab/index.html#lesson=wg-block"><b>A hollow block on feet</b><span>Lift it off the glass: both ends are open.</span></a>
+      <a href="../../lab/index.html#lesson=wg-select"><b>Tell the channels apart</b><span>Give every channel a number.</span></a></div>
+    <div><h3>The base</h3>
+      <a href="../../lab/index.html#lesson=wg-stoptip"><b>A stop tip</b><span>A bar that ends in a ramp.</span></a>
+      <a href="../../lab/index.html#lesson=wg-joint"><b>A slanted joint</b><span>Two parts without a gap.</span></a>
+      <a href="../../lab/index.html#lesson=wg-cross"><b>A stop cross</b><span>Three ramps, written as one part.</span></a>
+      <a href="../../lab/index.html#lesson=wg-twobase"><b>A base for two liquids</b><span>Add the wall that keeps them apart.</span></a></div>
+  </nav>
+
+  <h2 id="selective">Selective infiltration: the base does the sorting</h2>
+  <p class="body">Filling only chosen channels, or filling them with different resists, is called <b>selective infiltration</b>. The glass tip does not reach single channels; it is far too big. The trick is a printed base under the block. A wall divides it, and two open tunnels lead to it from outside. A drop of the first resist touches the end of one tunnel, a drop of the second the end of the other. Each tunnel feeds only its own channels. Ramps at the ends of the bars, the <b>stop tips</b>, keep the liquids from running around the base.</p>
+  <div class="cols">
+    <p><b>Why a tunnel pulls.</b> The liquid touches a wall on both sides. It wets them, and this pulls it along. No roof is needed: the “tunnel” is an open trench (p. 33 and 34).</p>
+    <p><b>Why a ramp stops.</b> Towards the tip there is less and less wall to wet. To go on, the liquid would have to make its own surface larger, and that costs energy (p. 33).</p>
+    <p><b>Why joints are slanted.</b> A finished part throws a shadow: the laser cannot fully expose the resist right beside it. With upright faces a gap stayed open and the liquid got out. With slanted faces the parts lie on each other (p. 36 and 37).</p>
+  </div>
+
+  <figure class="render">
+    <img src="../../assets/renders/infiltration-base-1600.webp" srcset="../../assets/renders/infiltration-base-640.webp 640w, ../../assets/renders/infiltration-base-1600.webp 1600w" sizes="(max-width:1280px) 94vw, 1168px" width="1600" height="900" loading="lazy"
+      alt="Computed picture: the printed base with two liquids on dark glass. A clear amber block, cut in half, stands on a ring in the middle of a large cross. A deep blue liquid runs from a round drop through one open tunnel into its half of the ring and up its channels. A pale green liquid does the same from the other side. An amber wall keeps the two apart, and the middle row of channels stays empty.">
+    <figcaption>Computed picture, not a photograph. Rebuilt after A. Bayazeed, bachelor thesis, TU Kaiserslautern, 2020; some sizes are read from figures there or chosen by us. Here resist A is blue and resist B is green. The drops and the surfaces of the liquids are drawn, and the block is cut in half. The thin hollow lines between blue and green are the middle row of channels: it stands on the wall and stays empty.</figcaption>
+  </figure>
+
+  <h2>How the base grew</h2>
+  <p class="body">Nobody drew this base at once. Each version failed in its own way, and the next one answers that failure. Go through the seven steps.</p>
+  <div class="animation" id="story">
+    <canvas id="story-canvas" style="height:min(520px, 96vw)"></canvas>
+    <div class="ladder" id="story-steps" role="group" aria-label="Versions of the base, with their success rate"></div>
+    <div class="controls"><label class="wide">Version <input id="story-range" type="range" min="0" max="6" step="1" value="0"></label>
+      <label id="story-large-box"><input type="checkbox" id="story-large" checked> much liquid</label></div>
+    <h3 id="story-title"></h3>
+    <div class="split three" role="status">
+      <div><h4>New</h4><p id="story-new"></p><p id="story-idea"></p></div>
+      <div><h4>What happened</h4><p id="story-problem"></p></div>
+      <div><h4>Success</h4><p id="story-rate"></p></div>
+    </div>
+    <p class="fine">After A. Bayazeed, bachelor thesis, TU Kaiserslautern, 2020, p. 31 to 40. V1 to V5 are our names. <b>The thesis does not say how many samples stand behind the success rates</b>, so small differences mean little. Many heights of V2, V3 and V5 are not given there and are chosen by us. V3a shows two tests on one sample. The drops and the liquid outside are drawn by rule, not simulated.</p>
+  </div>
+
+  <h2>Puzzle: which wall sends which resist where?</h2>
+  <p class="body">In the last version a pattern of thin walls stands in the middle of the base. It decides for every channel. Look at the three patterns of the thesis, then build your own.</p>
+  <div class="animation" id="puzzle">
+    <div class="tabs" id="puzzle-modes" role="group" aria-label="Patterns" style="margin-top:0">
+      <button type="button" data-mode="checkerboard">Checkerboard</button><button type="button" data-mode="rows">Closed rows</button><button type="button" data-mode="island">Island</button><button type="button" data-mode="own" class="own">Build your own</button>
+    </div>
+    <div class="puzzle" id="puzzle-box">
+      <div>
+        <div id="puzzle-real"><canvas id="puzzle-canvas" role="img" aria-label=""></canvas></div>
+        <div id="puzzle-own" hidden><svg id="board" role="group" aria-label="Board of 6 by 4 channels. Set walls on the lines between them."></svg></div>
+      </div>
+      <div>
+        <p class="say" id="puzzle-say" role="status"></p>
+        <div id="puzzle-tools" hidden>
+          <p>Choose a task. The ring round each channel shows what it wants: <b class="wa">A, full ring</b>, or <b class="wb">B, dashed ring</b>.</p>
+          <div class="tabs" id="puzzle-goals" role="group" aria-label="Task"></div>
+          <p>Click a line between two channels to set or remove a wall, or draw along the lines. With the keyboard: arrow keys, then the space bar.</p>
+          <div class="tabs"><button type="button" id="puzzle-hint">Hint</button><button type="button" id="puzzle-solve">Show a solution</button><button type="button" id="puzzle-clear">Remove all walls</button></div>
+        </div>
+        <div class="tabs"><button type="button" id="puzzle-again">Let the liquids flow again</button></div>
+      </div>
+    </div>
+    <p class="fine">The three patterns: number and distance of the channels are read from photos in the thesis (p. 40); shape and thickness of the walls are ours. They worked in 90 to 100 % of the cases (p. 39, number of samples not given). “Build your own” is a game on a simple board. A checkerboard is not possible there: its channels are joined only across corners.</p>
+  </div>
+
+  <div class="open-problem">
+    <svg viewBox="0 0 420 250" role="img" aria-label="Sketch, not to scale: a base with two levels. Resist 1 flows in the lower level, resist 2 in a channel in the middle, resist 3 in the upper level. Each should reach its own channels."><g fill="none" stroke-linecap="round"><path class="p" d="M20 226H400M20 176H168M252 176H400M30 126H70M168 126V226M252 126V226M100 126H140M280 126H318M350 126H390"/><path class="r1" d="M24 201H120Q148 201 148 172V34" /><path class="r2" d="M210 214V34"/><path class="r3" d="M396 151H300Q268 151 268 122V34"/></g><g class="t"><text x="24" y="246">lower level</text><text x="396" y="168" text-anchor="end">upper level</text><text x="148" y="22" text-anchor="middle">1</text><text x="210" y="22" text-anchor="middle">2</text><text x="268" y="22" text-anchor="middle">3</text></g></svg>
+    <div><h3>Still open: three resists</h3>
+      <p>The thesis also tried a base with a third tunnel. A floor inside divides it into two levels: one resist flows below, one above, and one through a straight channel in the middle (p. 43 to 47). <b>It did not work.</b> Only the middle channels were filled; the outer ones never filled completely (p. 47). The thesis suspects the kinks in the outer channels, or the pattern itself. There was no time left to find out. The sketch shows only the idea, because most sizes are not given.</p></div>
+  </div>
+
+  <h2>How to apply the drop</h2>
+  <p class="body">The block is smaller than the drop and much smaller than the tip. One wrong move can knock it over. With this base the drop stays far from the block, and never goes on top of it.</p>
+  <ol class="how">
+    <li><svg viewBox="0 0 240 130" aria-hidden="true"><path class="glass" d="M24 78H216V88H24Z"/><path class="water" d="M80 88H160Q156 97 120 97T80 88Z"/><path class="stage" d="M12 97H228V110H12Z"/><path class="part" d="M150 58h10v20h-10zM130 73h50v5h-50z"/><text x="120" y="125">water holds the glass</text></svg><b>Fix the glass.</b> Look at the block in the microscope first. A drop of water between glass and stage holds the sample (p. 27).</li>
+    <li><svg viewBox="0 0 240 130" aria-hidden="true"><path class="glass" d="M24 88H216V98H24Z"/><path class="la" d="M34 88Q36 66 58 66T82 88Z"/><path class="tip" d="M60 64L66 66L120 8H104Z"/><path class="part" d="M172 68h10v20h-10zM152 83h50v5h-50z"/><path class="arrow" d="M100 112H60M68 106L60 112L68 118"/><text x="160" y="117">the stage moves</text></svg><b>Load the tip.</b> Put a drop, as small as you can, at the side of the glass, far from the structure. A clamp holds the tip still. The <b>stage</b> moves until the drop touches the tip. Some of it stays there (p. 27 and 28).</li>
+    <li><svg viewBox="0 0 240 130" aria-hidden="true"><path class="glass" d="M10 98H230V108H10Z"/><path class="part" d="M186 34h24v52h-24zM176 86h44v12h-44zM76 86h100v12h-100z"/><path class="la" d="M50 98Q46 70 64 70T84 92L170 90V98Z"/><path class="tip" d="M58 70L66 72L108 8H92Z"/><text x="120" y="125">far end of the tunnel</text></svg><b>Touch the end of the tunnel.</b> Move the structure to the tip. Only the outer end of one tunnel touches the drop. Then take the opposite tunnel for the second resist.</li>
+    <li><svg viewBox="0 0 240 130" aria-hidden="true"><circle class="stage" cx="120" cy="56" r="48"/><g class="holes"><circle cx="90" cy="40" r="7"/><circle cx="110" cy="40" r="7"/><circle cx="130" cy="40" r="7"/><circle cx="150" cy="40" r="7"/><circle cx="90" cy="70" r="7"/><circle class="off" cx="110" cy="70" r="7"/><circle cx="130" cy="70" r="7"/><circle class="off" cx="150" cy="70" r="7"/></g><text x="120" y="125">bright: full · black: empty</text></svg><b>Wait and look.</b> In the microscope a full channel looks bright, an empty one black (p. 28).</li>
+  </ol>
+  <p class="body">SU8 was thinned with the solvent gamma-butyrolactone (p. 29). The mixing ratio and the product name of the tip are not in the thesis.</p>
+
+  <h3>Recipes differ</h3>
+  <p class="body">Sources give different times. No single recipe is agreed on here yet, so they stand side by side. Ask in the laboratory which one is used today.</p>
+  <div class="scroll table" tabindex="0" role="region" aria-label="Recipes compared"><table>
+    <thead><tr><th>Step</th><th>Bayazeed 2020</th><th>Papers and other theses</th></tr></thead>
+    <tbody>
+      <tr><td><b>Soak first</b> in gamma-butyrolactone, then add SU8. It mixes in and also reaches channels that stayed empty before.</td><td>5 minutes, a drop on the whole structure (p. 43)</td><td>1 hour (<a href="https://doi.org/10.1038/s41467-022-33894-6">Schulz et al. 2022</a>); no soak named (<a href="https://doi.org/10.1088/1367-2630/aa7c82">Jörg et al. 2017</a>)</td></tr>
+      <tr><td><b>Wait</b> before the bake</td><td>not given</td><td>tall samples rest for a night (<a href="https://kluedo.ub.rptu.de/frontdoor/index/index/docId/5764">Jörg 2019</a>, p. 41)</td></tr>
+      <tr><td><b>Bake</b> on a hotplate, 10 °C more every minute up to 150 °C</td><td>then 5 minutes; cool slowly on the plate against cracks (p. 30)</td><td>then 3 minutes (<a href="https://doi.org/10.1038/s41377-019-0172-8">Fedorova et al. 2019</a>; Jörg 2019, p. 41) or 5 minutes (Schulz et al. 2022)</td></tr>
+    </tbody></table></div>
+  <p class="body"><b>Be careful with a soak and two resists.</b> After a soak the solvent is everywhere, also outside the tunnels. The thesis does not show that two resists still stay apart then. Slow heating helps in another way: warm resist is thinner and climbs into channels that were still empty (p. 41 and 42).</p>
+
+  <h3>The laser power has a lower and an upper limit</h3>
+  <div class="power">
+    <div class="window" role="img" aria-label="Laser power for the block, from low to high. Too low: the block is weak and warps, and few channels fill. Between: channels stay open. Too high: threads close the channels."><div class="low"><b>Too low</b>The block is weak and warps. In a test from 35 to 45 %, almost no channel filled below 38 % (p. 41).</div><div class="ok"><b>Window</b>Used in the thesis: 37 to 41.5 % for the inner part (p. 25 to 42).</div><div class="high"><b>Too high</b>Threads of polymer grow into the channels and close them (Jörg 2019, p. 40).</div></div>
+    <p class="body">So “as weak as possible” is not the rule. The thesis itself first chose 37 %, then found the limit at 38 % with a power series. Do such a series in small steps. <b>These percent belong to that machine and to 20 000 µm/s.</b> They are not the percent of your machine, and not those of the simulator on this site. A second trick: write the inner part weakly and a ring around it more strongly, at 40 to 70 % (p. 26). The ring keeps the block in shape.</p>
+  </div>
+
+  <h2>Inside one channel</h2>
+  <p class="body">Now look closely at the last part of the way: the liquid climbs in the channels.</p>
   <div class="animation" id="filling">
     <canvas id="scene" style="height:min(560px, 100vw)"></canvas>
     <div class="controls">
@@ -84,7 +296,8 @@ figure.render figcaption{margin:10px 4px 0;font-size:14px;line-height:1.5;color:
     </div>
     <dl class="numbers">
       <div><dt>Capillary pressure</dt><dd id="r-pressure"></dd></div>
-      <div><dt id="r-time-name">Time to fill</dt><dd id="r-time"></dd></div>
+      <div><dt id="r-time-name">Time to fill, ideal channel</dt><dd id="r-time"></dd></div>
+      <div><dt>In the laboratory</dt><dd>up to a night</dd></div>
       <div><dt>Liquid stands at</dt><dd id="r-now"></dd></div>
       <div><dt>Shown</dt><dd id="r-speed"></dd></div>
     </dl>
@@ -92,14 +305,13 @@ figure.render figcaption{margin:10px 4px 0;font-size:14px;line-height:1.5;color:
     <p class="fine">Radius and distance of the channels are to scale. The height is not: the picture shows a block 5 µm high, and its height stands for the whole channel length you set. The liquid enters at the lower ends here; in the block of 2022 a drop was put on the structure. The numbers follow from the Lucas-Washburn law. Surface tension (35 mN/m) and contact angle are teaching values, because no measured ones for SU8-2 on IP-Dip were found. The blue of the liquid is chosen; SU-8 is nearly clear. A teaching simulation, not a measurement.</p>
   </div>
 
-  <p class="body">Building the block is the first skill to learn. These three lessons in the print lab lead you there step by step:</p>
-  <nav class="build" aria-label="Lessons in the print lab">
-    <a href="../../lab/index.html#lesson=wg-channel"><small>Print lab</small><b>The inverse: a channel</b><span>Write a solid block and leave one round channel in it, from the glass to the open top.</span></a>
-    <a href="../../lab/index.html#lesson=wg-block"><small>Print lab</small><b>A hollow block on feet</b><span>Lift a block with several channels off the glass, so that both ends are open.</span></a>
-    <a href="../../lab/index.html#lesson=wg-select"><small>Print lab</small><b>Tell the channels apart</b><span>Add a mark, give every channel a number, and use the number in the script.</span></a>
-  </nav>
+  <h2>Why the liquid climbs</h2>
+  <p class="body">SU8 wets the wall of the channel, so its surface curves. The surface tension of this curved front pulls on the liquid. For a contact angle θ, a surface tension γ and a channel radius r the pull is <b>p&nbsp;=&nbsp;2γ&nbsp;cos&nbsp;θ&nbsp;/&nbsp;r</b>. In a channel of 0.37 µm radius it is larger than the pressure of the air around us (with the teaching values of the first picture).</p>
+  <details class="more body"><summary>How fast? The law behind it</summary>
+  <p>The viscosity η holds the liquid back, and more so the longer the filled part is. The filled length L therefore grows with the square root of time: <b>L²&nbsp;=&nbsp;γ&nbsp;r&nbsp;cos&nbsp;θ&nbsp;·&nbsp;t&nbsp;/&nbsp;(2η)</b> (<a href="https://doi.org/10.1103/physrev.17.273">Washburn 1921</a>). Twice the length takes four times as long. A thinner channel pulls harder and still fills more slowly. Gravity is too weak to matter here, so up and down are equally fast.</p></details>
+  <p class="body" id="real-time">For SU8-2 and half a millimetre the law gives one to three seconds. That is the fastest an open, clean, straight channel with fresh resist can fill. <b>Do not plan with it.</b> The law leaves out the way of the drop to the channels, resist that gets thicker in air within minutes (<a href="https://kluedo.ub.rptu.de/files/9017/finaleDissertation_JulianSchulz_PDF_KLUEDO-1.pdf">Schulz 2025</a>, p. 31), thin threads and trapped air. A published picture series shows a front that passes through the block “at intervals of a few seconds” (<a href="https://doi.org/10.1088/1367-2630/aa7c82">Jörg et al. 2017</a>). Still, tall samples were left to rest for a night before the bake (<a href="https://kluedo.ub.rptu.de/frontdoor/index/index/docId/5764">Jörg 2019</a>, p. 41). So give it time, look in the microscope, and bake only when every channel is bright. Do not confuse SU8-2 with SU-8 2002: the names look alike, but SU-8 2002 is about six times thinner.</p>
 
-  <h2>The script behind the block</h2>
+  <details class="fold" id="script-fold"><summary><h2>The script behind the block</h2><span>How GWL writes a block with holes, part by part</span></summary>
   <p class="body">A hole cannot be written. The laser can only make polymer, so the script writes everything <em>around</em> the channels and stops at their walls. Go through the seven parts. The drawing shows the paths of one layer, seen from above, exactly as the script makes them.</p>
 
   <div class="animation" id="job">
@@ -128,11 +340,7 @@ figure.render figcaption{margin:10px 4px 0;font-size:14px;line-height:1.5;color:
     <details><summary>The whole script</summary><pre id="gwl" tabindex="0"></pre></details>
     <p class="fine">Line numbers are those of the whole script. Comments are left out in the short pieces. The powers belong to the simulator of this site. They are not a recipe for a real machine.</p>
   </div>
-
-  <h2>Why the liquid climbs</h2>
-  <p class="body">SU8 wets the wall of the channel, so its surface curves. The surface tension of this curved front pulls on the liquid. For a contact angle θ, a surface tension γ and a channel radius r the pull is <b>p&nbsp;=&nbsp;2γ&nbsp;cos&nbsp;θ&nbsp;/&nbsp;r</b>. In a channel of 0.37 µm radius it is larger than the pressure of the air around us (with the teaching values of the first picture).</p>
-  <p class="body">The viscosity η holds the liquid back, and more so the longer the filled part is. The filled length L therefore grows with the square root of time: <b>L²&nbsp;=&nbsp;γ&nbsp;r&nbsp;cos&nbsp;θ&nbsp;·&nbsp;t&nbsp;/&nbsp;(2η)</b> (<a href="https://doi.org/10.1103/physrev.17.273">Washburn 1921</a>). Twice the length takes four times as long. A thinner channel pulls harder and still fills more slowly. Gravity is too weak to matter here, so up and down are equally fast.</p>
-  <p class="body">For SU8-2 and half a millimetre the law gives one to three seconds. This is a best case, and it fits the caption of a published picture series of the filling: “Microscope images are taken at intervals of a few seconds” (<a href="https://doi.org/10.1088/1367-2630/aa7c82">Jörg et al. 2017</a>). Do not confuse SU8-2 with SU-8 2002: the names look alike, but SU-8 2002 is about six times thinner.</p>
+  </details>
 
   <h2>From the printed block to the waveguide</h2>
   <p class="body">Five steps. Choose one and watch it.</p>
@@ -153,7 +361,7 @@ figure.render figcaption{margin:10px 4px 0;font-size:14px;line-height:1.5;color:
   </figure>
 
   <h2>Choose the channels</h2>
-  <p class="body">A channel guides light only when it is filled. An empty one holds air, whose refractive index is lower than that of the block. So the choice of filled channels decides where light can go. Filling only chosen channels is called <b>selective infiltration</b>. Choose channels in the picture or with the buttons, and send light into one of them.</p>
+  <p class="body">A channel guides light only when it is filled. An empty one holds air, whose refractive index is lower than that of the block. So the choice of filled channels decides where light can go. Choose channels in the picture or with the buttons, and send light into one of them.</p>
   <div class="animation" id="choose-box">
     <canvas id="choose-scene" style="height:min(520px, 100vw)"></canvas>
     <div class="controls" id="choose"></div>
@@ -167,23 +375,20 @@ figure.render figcaption{margin:10px 4px 0;font-size:14px;line-height:1.5;color:
     <p class="fine">A calculation with coupled waveguides: light passes only between filled neighbours, with 16 300 per metre. This value was calculated by the authors of the 2017 paper for this spacing and radius at 810 nm. The bend of the helix, losses and light that leaves the cores are left out. The height of the picture stands for the length you set. The glow shows the share of the light; real light at 810 nm cannot be seen.</p>
   </div>
 
-  <h2 id="selective">Selective infiltration in the laboratory</h2>
-  <!-- PLACE FOR THE DETAILS of the selective step. When the file with the bachelor thesis is there: replace the
-       paragraph below (class "soon") by its description, with the source in the list "Sources". The 3D view is ready
-       for it: DLWChannels setSide() and setNeedle(), see assets/lab/CHANNELS.md, "For the selective step".
-       Until then write nothing about the method here that is not in this paragraph. -->
-  <p class="soon"><b>Details follow</b>Selective infiltration was done in the bachelor thesis of A. Bayazeed, from the bottom, with a fine needle. The details follow.</p>
-
   <h2>What can go wrong</h2>
   <ul>
     <li><b>A closed end.</b> The air cannot leave. The liquid squeezes it together and stops when the air pushes back as hard as the liquid pulls (<a href="https://doi.org/10.1088/1674-1056/27/2/024701">Zhao et al. 2018</a>). The same happens when liquid covers both ends at once: the air is then caught in the middle.</li>
-    <li><b>Threads in the channel.</b> Thin polymer threads can stop the liquid. The group therefore soaked a structure in the solvent gamma-butyrolactone for an hour first. The SU8 then enters the wet channels by diffusion (<a href="https://doi.org/10.1038/s41467-022-33894-6">Schulz et al. 2022</a>).</li>
+    <li><b>Threads in the channel.</b> Thin polymer threads can stop the liquid. A soak in the solvent gamma-butyrolactone helps: for an hour in one recipe (<a href="https://doi.org/10.1038/s41467-022-33894-6">Schulz et al. 2022</a>), for 5 minutes in another (Bayazeed 2020, p. 43). The SU8 then enters the wet channels by diffusion.</li>
+    <li><b>A gap between base and tunnel.</b> The liquid gets out before it reaches the block. Slanted joints close the gap.</li>
+    <li><b>A drop that is too large.</b> It wets the outside, runs over bars and round their ends, and the resists meet.</li>
     <li><b>Too much solvent.</b> SU8 loses volume when it is baked, and can shrink back into the channel. The same paper therefore asks to dilute it as little as possible.</li>
     <li><b>Channels that are not washed out.</b> A long, thin channel needs a long development.</li>
   </ul>
 
   <h2>Sources</h2>
   <ul class="refs">
+    <li>A. Bayazeed, bachelor thesis, TU Kaiserslautern, 2020: the infiltration base, its versions and success rates, the drop, the soak and the bake. Page numbers without a name on this page belong to it. The drawings here are new.</li>
+    <li>C. Jörg, Interfaces and defects in topological model systems of 3D micro-printed waveguides, dissertation, TU Kaiserslautern, 2019, <a href="https://kluedo.ub.rptu.de/frontdoor/index/index/docId/5764">KLUEDO 5764</a>: the rest for a night, the bake, threads at high power.</li>
     <li>C. Jörg, F. Letscher, M. Fleischhauer, G. von Freymann, Dynamic defects in photonic Floquet topological insulators, New J. Phys. 19, 083003 (2017), <a href="https://doi.org/10.1088/1367-2630/aa7c82">doi:10.1088/1367-2630/aa7c82</a>: the block, the filling, the bake, both refractive indices, the coupling.</li>
     <li>Z. Fedorova et al., Limits of topological protection under local periodic driving, Light Sci. Appl. 8, 63 (2019), <a href="https://doi.org/10.1038/s41377-019-0172-8">doi:10.1038/s41377-019-0172-8</a>: the temperatures of the bake.</li>
     <li>J. Schulz et al., Photonic quadrupole topological insulator using orbital-induced synthetic flux, Nat. Commun. 13, 6597 (2022), <a href="https://doi.org/10.1038/s41467-022-33894-6">doi:10.1038/s41467-022-33894-6</a>: threads, the soak in solvent, shrinking of the SU8.</li>
@@ -191,17 +396,20 @@ figure.render figcaption{margin:10px 4px 0;font-size:14px;line-height:1.5;color:
     <li>E. W. Washburn, The Dynamics of Capillary Flow, Phys. Rev. 17, 273 (1921), <a href="https://doi.org/10.1103/physrev.17.273">doi:10.1103/physrev.17.273</a>: the filling law.</li>
     <li>Zhao, Zhou, Doi, Capillary filling in closed-end nanotubes, Chin. Phys. B 27, 024701 (2018), <a href="https://doi.org/10.1088/1674-1056/27/2/024701">doi:10.1088/1674-1056/27/2/024701</a>: the closed end.</li>
     <li>M. Vieweg et al., Opt. Express 18, 25232 (2010), <a href="https://doi.org/10.1364/oe.18.025232">doi:10.1364/oe.18.025232</a>: closing single holes of a fibre by two-photon writing.</li>
+    <li>J. Schulz, Physik nicht-trivialer Kopplungen in dielektrischen Wellenleiterstrukturen, dissertation, RPTU Kaiserslautern-Landau, 2025, <a href="https://kluedo.ub.rptu.de/files/9017/finaleDissertation_JulianSchulz_PDF_KLUEDO-1.pdf">KLUEDO</a>: SU8 gets thicker in air.</li>
     <li>MicroChem data sheets SU-8 2-25 and SU-8 2000.5-2015, and the safety sheet of the SU-8 series: viscosity and density. PubChem, CID 7302: viscosity of gamma-butyrolactone.</li>
   </ul>
 
   <h2>Key points</h2>
   <ul class="keypoints">
-    <li>The script writes the polymer around the channels. Lines stop at each channel and go on behind it.</li>
-    <li>Both ends must stay open: the resist has to get out, the liquid in, and the air out.</li>
-    <li>The curved front of the liquid pulls it in. The filled length grows with the square root of time.</li>
-    <li>A thinner channel pulls harder but fills more slowly. A closed end traps air.</li>
+    <li>A printed base sorts the liquids, not the tip. The drop only touches the far end of a tunnel.</li>
+    <li>A wall under the block decides which channel gets which resist.</li>
+    <li>Tunnels pull the liquid, ramps (stop tips) stop it, slanted joints leave no gap.</li>
+    <li>Both ends of a channel must stay open: the resist has to get out, the liquid in, and the air out.</li>
+    <li>The filled length grows with the square root of time. A thinner channel fills more slowly.</li>
+    <li>The ideal channel fills in seconds. In the laboratory, wait and look; tall samples rested for a night.</li>
+    <li>Laser power for the block has a lower and an upper limit. Find both with a power series.</li>
     <li>After the bake the filled channels have an index of 1.59 in a block of 1.54: they guide light.</li>
-    <li>Every channel has a number. That is what one needs to treat single channels differently.</li>
   </ul>
 </main>
 <footer class="site"><a href="../../index.html">All modules</a></footer>
@@ -210,7 +418,12 @@ figure.render figcaption{margin:10px 4px 0;font-size:14px;line-height:1.5;color:
 <script src="../../assets/lab/gwl.js"></script>
 <script src="../../assets/lab/sim.js"></script>
 <script src="../../assets/lab/channels.js"></script>
+<script src="../../assets/lab/base.js"></script>
 <script src="flow.js"></script>
+<script src="base-view.js"></script>
+<script src="base-scene.js"></script>
+<script src="base-story.js"></script>
+<script src="base-puzzle.js"></script>
 <script src="script.js"></script>
 <script src="module.js"></script>
 </body>

@@ -9,7 +9,7 @@
  *   field.addUntil(...) in slices   the dose field, without blocking the page
  *   LabLessons.finish(study)        development and what became of every line:
  *                                   the report, the numbers, the dose chart, the lesson's check,
- *                                   and the two sections (waveguide lessons and free play)
+ *                                   and the two sections (all lessons but most basic ones, and free play)
  *
  * For tests and for the curious: window.PrintLabPage
  *   .ready (a promise)  .run({ play }) -> promise of the study  .setScript(text)  .getScript()
@@ -221,7 +221,7 @@
       g.title = entry.grade === "A" ? "A: the meaning is in two or more public sources" : "B: the meaning or a detail rests on one source or on an inference";
       el("p", "", helpBox, entry.summary);
       if (entry.note) el("p", "note", helpBox, entry.note);
-      if (entry.grade === "B" && !/check this on your machine/i.test(entry.note || "")) el("p", "check", helpBox, "This rests on one source or on an inference from real jobs. Check this on your machine.");
+      if (entry.grade === "B" && !/check this on your machine/i.test(entry.note || "")) el("p", "check", helpBox, "This rests on one source or on an inference. Check this on your machine.");
     } else if (kind === "unsupported") {
       const p = el("p", "", helpBox);
       el("span", "form", p, entry.name);
@@ -724,7 +724,7 @@
 
   /* ------------------------------------------------------------------------- lessons --- */
   const stepsNav = $("steps");
-  // the lesson after this one in the list of all tracks: after the last basic lesson comes the first waveguide
+  // the lesson after this one in the list of all tracks: after the last lesson of a track comes the first of the next
   function nextOf(l) { return L.lessons[L.lessons.indexOf(l) + 1] || null; }
   function lessonButton(parent, l, text) {
     const b = el("button", state.done[l.id] ? "done" : "", parent, text); b.type = "button";
@@ -773,14 +773,40 @@
     const mod = $("lesson-module"); mod.textContent = "";
     if (!free && l.module) { mod.append("The course module that teaches this: "); const a = el("a", "", mod, l.module.title); a.href = "../" + l.module.href; mod.append("."); }
     $("lesson-note").hidden = !(l && l.note); $("lesson-note").textContent = l && l.note || "";
-    $("physics-h").textContent = free ? "What to ask the simulator" : l.track === "waveguides" ? "Why it is built this way" : "The physics of this lesson";
-    $("sections").hidden = !(free || l.track === "waveguides"); sec.touched = {};
+    renderFigure(l); renderSizes(l);
+    $("physics-h").textContent = free ? "What to ask the simulator" : l.track !== "basics" ? "Why it is built this way" : "The physics of this lesson";
+    $("sections").hidden = !(free || l.track !== "basics" || l.view); sec.touched = {};
     $("free-examples").hidden = !free;
     $("lesson-steps").hidden = free; $("lesson-actions").hidden = free;
     $("lesson-hints").textContent = ""; state.hints = 0;
     $("lesson-hint").disabled = false; $("lesson-hint").textContent = "Give me a hint";
     $("lesson-next").hidden = true;
     $("lesson-steps").textContent = ""; $("lesson-verdict").textContent = ""; $("lesson-verdict").className = "lab-verdict";
+  }
+  // the drawing of a lesson: one or more small SVG pictures from the lesson file, and a caption
+  function renderFigure(l) {
+    const box = $("lesson-figure"), f = l && l.figure;
+    box.hidden = !f; box.textContent = "";
+    if (!f) return;
+    const row = el("div", "lab-panels", box);
+    f.panels.forEach(function (p) { const one = el("div", "lab-panel", row); el("h4", "", one, p.title); const pic = el("div", "", one); pic.innerHTML = p.svg; });
+    el("figcaption", "", box, f.caption);
+  }
+  // the sizes of a lesson beside those of the real part, each with the mark of its origin
+  const MARKS = { text: "given in the text", figure: "read from a figure", chosen: "chosen by us" };
+  function renderSizes(l) {
+    const box = $("lesson-sizes"), list = l && l.sizes;
+    box.hidden = !list; box.textContent = "";
+    if (!list) return;
+    el("h3", "", box, "The real part and yours");
+    const table = el("table", "", el("div", "lab-scroll", box)), head = el("tr", "", el("thead", "", table)), body = el("tbody", "", table);
+    ["", "Real base", "Here", "Real size is"].forEach(function (t) { el("th", "", head, t).scope = "col"; });
+    list.forEach(function (r) {
+      const tr = el("tr", "", body), unit = r[5] == null ? " µm" : r[5];
+      el("th", "", tr, r[0]).scope = "row"; el("td", "", tr, r[1] + unit); el("td", "", tr, r[2] + unit);
+      el("span", "", el("td", "", tr), MARKS[r[3]] + (r[4] ? ", p. " + r[4] : "")).dataset.mark = r[3];
+    });
+    el("p", "lab-fine", box, "Pages of A. Bayazeed, bachelor thesis, TU Kaiserslautern, 2020. Sizes read from a figure are 5 to 10 % or 2 to 3 µm uncertain. Your sizes are chosen by us, mostly 1 : 10. The script is new, not the one of the thesis.");
   }
   function showGrade() {
     const l = lessonNow(), ul = $("lesson-steps"), verdict = $("lesson-verdict");

@@ -57,10 +57,10 @@
     ["13-resolution", "Resolution: how small can DLW go?", 4, "Play with wavelength and numerical aperture, then go below the focus size."],
     ["14-structures", "What people build with DLW", 4, "Woodpile crystals, micro-lenses, metamaterials and cell scaffolds, slowly turning."],
     ["19-waveguides", "Waveguides", 4, "Light held inside a core: arrays of channels, printed as the inverse, for photonics experiments."],
-    ["20-infiltration", "Infiltration: filling hollow channels", 4, "A liquid is drawn into the printed channels and hardened: that makes the waveguide cores."],
-    ["15-stitching", "Stitching", 4, "How structures bigger than the writing field are written block by block."],
+    ["20-infiltration", "Infiltration: filling hollow channels", 4, "A liquid is drawn into the printed channels and hardened. A printed base sorts two liquids."],
+    ["15-stitching", "Stitching", 4, "How structures bigger than the writing field are written block by block, and how parts are joined."],
     ["17-glossary", "Glossary", 5, "Every term from all modules, briefly explained, with a filter box."],
-    ["18-quiz", "Quiz: test yourself", 5, "Fourteen questions, each with its explanation."],
+    ["18-quiz", "Quiz: test yourself", 5, "Sixteen questions, each with its explanation."],
   ];
 
   const script = document.currentScript;

@@ -5,7 +5,8 @@ it only shows the finished files.
 
 **What the pictures are.** Computed pictures, not photographs. The shape comes from the site's own print
 simulator (`assets/lab/sim.js`), run on the GWL script of the showcase entry. The light is path-traced in
-Blender (Cycles). No shape is taken from a figure of a paper. Say this next to a picture, in words such as:
+Blender (Cycles). No shape is taken from a figure of a paper, with one exception: the infiltration base
+(`base.py`, below) is rebuilt after a thesis. Say this next to a picture, in words such as:
 
 > Computed picture. The shape is the site's dose model; the light is path-traced in Blender. Not a
 > photograph: the smooth surface is idealised.
@@ -20,6 +21,7 @@ Blender (Cycles). No shape is taken from a figure of a paper. Say this next to a
 | `scene.py` | builds the surface and the scene, and renders a still or a turntable |
 | `writing.py` | the picture "being written": half a woodpile in liquid resist, with the light cone |
 | `infiltration.py` | the hollow waveguide block cut open, with some channels filled (module 20): the block is the simulator's, the cut and the blue cores are drawn |
+| `base.py` | the two-liquid base (module 20): the whole sample while it fills, and with `--empty` the base alone. The parts come from `assets/lab/base.js`; the liquids are drawn |
 | `publish.py` | makes the WebP files (1600 or 2400 px, and 640 px) and `assets/renders/index.js`, with the alt texts |
 
 ## How to run it
@@ -37,6 +39,13 @@ ffmpeg -framerate 24 -i /tmp/out/film/%04d.png -c:v libx264 -preset veryslow -cr
   -color_primaries bt709 -color_trc bt709 -colorspace bt709 -vf scale=out_color_matrix=bt709 \
   -movflags +faststart -an assets/renders/hero.mp4
 python tools/blender/publish.py /tmp/out
+```
+
+The infiltration base needs no dose field, only Node for `base.js`:
+
+```bash
+python tools/blender/base.py /tmp/out/infiltration-base.png --size 1600x900 --spp 144
+python tools/blender/base.py /tmp/out/infiltration-base-empty.png --size 1600x900 --spp 128 --empty
 ```
 
 `omega-antenna` needs `--zmargin 4` (the voxel of the 25x objective is several µm high), and
@@ -83,6 +92,17 @@ angle. It opens upward because the objective of this print dips into the resist 
 focus the light spreads again at the same angle. The bright core has the shape of the voxel, 0.2 by 0.6 µm.
 The place of the focus and the finished part are the simulator's at that moment of the job.
 
+**Two-liquid base** (`base.py`). Drawn, not simulated. Parts, channels and the list "which channel gets which
+liquid" come from `DLWBase` (`assets/lab/base.js`, `BASE.md`), rebuilt after A. Bayazeed, bachelor thesis, TU
+Kaiserslautern, 2020. Some sizes are in the text there, some are read from its figures, some are chosen by us. The parts
+are melted into one body on a grid of 0.35 µm and their edges rounded by about 1 µm (chosen). The surface of each liquid
+solves the equation of Young and Laplace, curvature = pressure / surface tension, on a grid of 0.5 µm: high pressure in the
+drop, low pressure in the tunnel. That difference is what draws the liquid in. The liquid holds on to the walls near
+their upper edge, so its surface hangs through between them. The size of the drops and the pressures are chosen, so
+the picture is no measurement. In a filled channel light passes from polymer (1.52) to liquid (1.59, SU-8), without air
+between them; only the channels of the empty middle row have a wall towards air. Half of the block is cut away, and the
+liquids stay as they stand under the whole block.
+
 ## What is idealised or only an illustration
 
 * **The surface is smoother than a real one.** The dose is filtered with a Gaussian of 12 to 130 nm
@@ -100,6 +120,9 @@ The place of the focus and the finished part are the simulator's at that moment 
 * **The lamps** are studio lamps chosen for the picture. The lamp below the slide is seen through the structure
   only, not on the bare glass.
 * **Shrinkage, sagging and dirt** are left out.
+* **The two liquids of the base.** Blue and green only mark them. The channel cores also shine a little by
+  themselves, so that thin ones can be seen. Which channel diameter lies in which row is our choice. The base is shown filled
+  up to the top of the block; a real filling takes time, and the picture says nothing about how often it works.
 * **The beam in `writing`.** The near-infrared beam (780 nm) is close to invisible to the eye. That it can be seen, its red colour, how
   bright it is and how its brightness falls (a little flatter than the true 1/r²) are an illustration. The bright core is drawn as
   a solid glowing body. In liquid resist the finished polymer is almost invisible, because the two indices

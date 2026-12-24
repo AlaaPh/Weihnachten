@@ -97,7 +97,7 @@
     "Starts a comment: everything from % to the end of the line is ignored.", "");
   ref("x y z", "µm; power in %", "A", "points", "<x> <y> <z> [<power>]",
     "Adds one point to the list of the next trajectory; nothing is exposed until Write.",
-    "Each value is a number or a $variable, not a calculation. A fourth value is a laser power for this point; it is used after PowerValuesOn and ignored after PowerValuesOff. Whether a real machine reads it when the script sets neither is not public: the simulator uses it and says so.");
+    "Each value is a number or a $variable, not a calculation; spaces or tabs stand between them. To switch the power at a place, write that point twice, with the old and the new power. A fourth value is a laser power for this point; it is used after PowerValuesOn and ignored after PowerValuesOff. Whether a real machine reads it when the script sets neither is not public: the simulator uses it and says so.");
   cmd("Write", "none", "", "A", "points", "Write",
     "Exposes the points collected so far, as one polyline in ContinuousMode or as single spots in PulsedMode, and empties the list.",
     "A Write with no points does nothing. Points that never get a Write are not drawn; the simulator warns.");
@@ -111,7 +111,7 @@
     "On an unknown name the simulator stops with an error; what the real software does is not documented.");
   ref("for", "", "A", "flow", "for $i = <a> to <b> [step <s>] ... end",
     "Repeats the lines up to its end while the counter runs from a to b; b itself is included and the step is 1 unless given.",
-    "Limits and step are worked out once, when the loop starts. The end test has a small tolerance so that a loop over fractions reaches its last value (the simulator's choice). A negative step counts down; that rests on one printed script." + CHECK);
+    "Limits and step are worked out once, when the loop starts. The end test has a small tolerance so that a loop over fractions reaches its last value (the simulator's choice). A negative step counts down (one printed public script). There, too, the simulator includes the end value; that is an inference from the loops that count up.");
   ref("to", "", "A", "flow", "for $i = <a> to <b>", "Separates the start value from the end value in a for line.", "");
   ref("step", "", "A", "flow", "for $i = <a> to <b> step <s>", "Sets how much the counter of a for loop changes after each pass.", "");
   ref("if", "", "A", "flow", "if <condition> ... [elif <condition> ...] [else ...] end",
@@ -141,17 +141,19 @@
     ref(name, "", grade, "functions", form, summary, note);
   }
   var ONE_SCRIPT = "Seen in one printed script only." + CHECK;
+  var PRINTED_SCRIPT = "Seen in one printed public script.";
   fn("sin", 1, "A", "sin(x)", "Sine of an angle given in radians.", "There is no built-in pi: define it as a number.");
   fn("cos", 1, "A", "cos(x)", "Cosine of an angle given in radians.", "There is no built-in pi: define it as a number.");
   fn("tan", 1, "B", "tan(x)", "Tangent of an angle given in radians.", ONE_SCRIPT);
-  fn("abs", 1, "B", "abs(x)", "The value without its sign.", ONE_SCRIPT);
-  fn("sqrt", 1, "B", "sqrt(x)", "Square root.", ONE_SCRIPT);
+  fn("abs", 1, "B", "abs(x)", "The value without its sign.", PRINTED_SCRIPT);
+  fn("sqrt", 1, "B", "sqrt(x)", "Square root.", PRINTED_SCRIPT);
   fn("pow", 2, "B", "pow(base, exponent)", "The base raised to the exponent.", ONE_SCRIPT);
   fn("mod", 2, "B", "mod(a, b)", "Remainder of a divided by b; b need not be a whole number.",
-    ONE_SCRIPT + " For a negative a the simulator returns a value between 0 and b; the real sign rule is not known.");
+    PRINTED_SCRIPT + " For a negative a the simulator returns a value between 0 and b; the real sign rule is not known.");
   fn("floor", 1, "B", "floor(x)", "Rounds down to a whole number.", ONE_SCRIPT);
-  fn("ceil", 1, "B", "ceil(x)", "Rounds up to a whole number.", ONE_SCRIPT);
-  fn("min", 2, "B", "min(a, b)", "The smaller of two values.", ONE_SCRIPT);
+  fn("ceil", 1, "B", "ceil(x)", "Rounds up to a whole number.", PRINTED_SCRIPT);
+  fn("min", 2, "B", "min(a, b)", "The smaller of two values.", PRINTED_SCRIPT);
+  fn("max", 2, "B", "max(a, b)", "The larger of two values.", "The counterpart of min. No public script uses it: it is an addition of the simulator." + CHECK);
 
   /* --- power and exposure --- */
   cmd("LaserPower", "num", "%", "A", "power", "LaserPower <value>",
@@ -202,6 +204,11 @@
   cmd("AddXOffset", "num", "µm", "A", "position", "AddXOffset <value>", "Changes the current XOffset by the given amount, which may be negative.", "");
   cmd("AddYOffset", "num", "µm", "A", "position", "AddYOffset <value>", "Changes the current YOffset by the given amount, which may be negative.", "");
   cmd("AddZOffset", "num", "µm", "A", "position", "AddZOffset <value>", "Changes the current ZOffset by the given amount, which may be negative.", "");
+  cmd("GalvoXOffset", "num", "µm", "B", "position", "GalvoXOffset <value>",
+    "Shifts the x value of every following point inside the scan field, in GalvoScanMode only; it adds to XOffset.",
+    "It can be set together with PiezoGotoX: a shift of one is taken back by an equal and opposite shift of the other (an inference: a point is counted from the piezo position). The structure then stays where it was and is written in another part of the field, away from a vignetted edge. That it adds to XOffset is an inference." + CHECK);
+  cmd("GalvoYOffset", "num", "µm", "B", "position", "GalvoYOffset <value>",
+    "Shifts the y value of every following point inside the scan field, in GalvoScanMode only; it adds to YOffset.", "See GalvoXOffset." + CHECK);
   cmd("MoveStageX", "num", "µm", "A", "position", "MoveStageX <distance>",
     "Moves the motorised stage by a distance in x without writing, so that everything written afterwards lands displaced by it.",
     "The stage is accurate to micrometres, not nanometres. Only the effect on where structures land is documented, not the sign of the physical motion.");
@@ -224,14 +231,14 @@
     "Moves the piezo to an absolute z position (0 to 300) without writing.",
     "The next point sets z again, so the simulator only stores this position." + CHECK);
   cmd("AddZDrivePosition", "num", "µm", "A", "interface", "AddZDrivePosition <distance>",
-    "Moves the microscope's z-drive by a distance; positive values lift the writing position away from the substrate.",
-    "Used to print higher than the 300 µm of the piezo, or slice by slice with all points at z = 0. The direction is stated for InvertZAxis 1.");
+    "Moves the microscope's z-drive by a distance; positive values lift the writing position away from the substrate when InvertZAxis fits the configuration.",
+    "Used to print higher than the 300 µm of the piezo, or slice by slice with all points at z = 0. The direction for dip-in is stated for InvertZAxis 1. With InvertZAxis 0 on a dip-in objective it should be the other way round, because InvertZAxis turns the axis (an inference): write every layer at z = 0, go on with AddZDrivePosition -$dz, and come back with the positive total. The simulator follows both when it knows the configuration.");
   cmd("FindInterfaceAt", "num", "µm", "A", "interface", "FindInterfaceAt <z>",
     "Searches the substrate surface and calls its height <z>; a point then lies z + ZOffset - <z> above the surface.",
-    "DeScribe writes 0.5 so that the first layer starts half a micrometre inside the substrate and the part sticks. The finder goes back to the surface: height added before with AddZDrivePosition is lost.");
+    "DeScribe writes 0.5 so that the first layer starts half a micrometre inside the substrate and the part sticks. The finder goes back to the surface: height added before with AddZDrivePosition is lost. The value should not be negative: the simulator takes 0 instead (its own rule).");
   cmd("InvertZAxis", "num", "", "A", "interface", "InvertZAxis <0|1>",
     "Tells the machine on which side of the substrate the objective is: 1 for dip-in (DiLL) printing, 0 for oil immersion.",
-    "With the matching value, growing z leads away from the substrate into the resist in both configurations (an inference). The simulator does not mirror the picture; it only compares the value with the configuration of the lesson.");
+    "With the matching value, growing z leads away from the substrate into the resist in both configurations (an inference). A dip-in job can also be written with InvertZAxis 0, when all points stay at z = 0 and negative AddZDrivePosition steps make the height (an inference). The simulator turns the sign of the z-drive in that case, but never mirrors the z of the points.");
 
   /* --- text --- */
   cmd("WriteText", "text", "", "B", "text", "WriteText \"<text>\" [# (<value>, ...)]",
@@ -241,7 +248,7 @@
   cmd("TextPositionY", "num", "µm", "B", "text", "TextPositionY <value>", "Sets the y position of the text.", "Described as the position of 'the first letter of the last line'." + CHECK);
   cmd("TextPositionZ", "num", "µm", "B", "text", "TextPositionZ <value>", "Sets the z position of the text.", "Like a point, the text lies TextPositionZ - the FindInterfaceAt value above the surface; ZOffset is not added." + CHECK);
   cmd("TextFontSize", "num", "µm", "A", "text", "TextFontSize <value>", "Sets the height of capital letters; the default is 5 according to one source.", "");
-  cmd("TextLaserPower", "num", "%", "A", "text", "TextLaserPower <value>", "Sets the laser power used for text, independent of LaserPower.", "Text always uses a PowerScaling of 1.0.");
+  cmd("TextLaserPower", "num", "%", "A", "text", "TextLaserPower <value>", "Sets the laser power used for text, independent of LaserPower.", "Text always uses a PowerScaling of 1.0. The simulator starts with its own value.");
   cmd("TextScanSpeed", "num", "µm/s", "A", "text", "TextScanSpeed <value>", "Sets the writing speed used for text, independent of ScanSpeed.", "");
   cmd("LineSpacingY", "num", "µm", "B", "text", "LineSpacingY <value>",
     "Sets how far the next text line is shifted in y at a line break (\\n); negative values put it below.",
@@ -249,7 +256,7 @@
 
   /* --- messages and pauses --- */
   cmd("MessageOut", "text", "", "A", "messages", "MessageOut \"<text>\" [# (<value>, ...)]",
-    "Writes a line of text into the message log.", "Values are inserted printf-style: %d, %u, %05d, %f, %.1f, %1.2f.");
+    "Writes a line of text into the message log.", "Values are inserted printf-style: %d, %u, %05d, %f, %.0f, %.1f, %1.2f. The simulator prints a placeholder without a value as it stands.");
   ref("ShowVar", "", "A", "messages", "ShowVar $name", "Writes the name and the value of a variable into the message log.", "");
   cmd("Wait", "num", "s", "A", "messages", "Wait <seconds>", "Lets the job rest for the given number of seconds.", "");
   cmd("Pause", "none", "", "A", "messages", "Pause", "Stops the job until the user chooses to continue or to abort.", "The simulator notes the pause and goes on.");
@@ -257,7 +264,7 @@
 
   /* --- settings accepted and stored --- */
   cmd("PiezoSettlingTime", "num", "ms", "A", "stored", "PiezoSettlingTime <value>",
-    "Sets how long the machine waits between switching the laser off at one line and on at the next.", "Stored and shown; it does not change the geometry in the simulator.");
+    "Sets how long the machine waits between switching the laser off at one line and on at the next.", "One public source recommends 100 to 500 ms for piezo printing. Stored and shown; it does not change the geometry in the simulator.");
   cmd("GalvoAcceleration", "num", "V/ms² (one source)", "A", "stored", "GalvoAcceleration <value>",
     "Sets the largest acceleration of the galvo mirrors.", "Stored and shown; it does not change the geometry in the simulator. One paper writes the unit as V/s².");
   cmd("StageVelocity", "num", "µm/s", "A", "stored", "StageVelocity <value>",
@@ -272,7 +279,7 @@
   cmd("SaveMessages", "notext", "", "A", "no effect", "SaveMessages \"<file>\"", "Saves the machine's message log to a file.", NOFX);
   cmd("CapturePhoto", "notext", "", "A", "no effect", "CapturePhoto \"<file>\"", "Saves a picture of the live camera view.", NOFX + " On the machine a short Wait before it avoids blurred pictures.");
   cmd("ShowParameter", "noeffect", "", "A", "no effect", "ShowParameter", "Lists power-adaption and interface-finder parameters in the machine's log.", NOFX);
-  cmd("ZDrivePosition", "noeffect", "", "A", "no effect", "ZDrivePosition", "Writes the current z-drive position into the log; it moves nothing.", NOFX);
+  cmd("ZDrivePosition", "noeffect", "", "A", "no effect", "ZDrivePosition", "Writes the current z-drive position into the log; it moves nothing.", NOFX + " The simulator prints the height since the interface was found; how the machine words it can differ.");
   cmd("TiltCorrectionOff", "noeffect", "", "A", "no effect", "TiltCorrectionOff", "Switches the tilt correction of the piezo modes off.", NOFX);
   cmd("InterfaceAccuracyHigh", "noeffect", "", "A", "no effect", "InterfaceAccuracyHigh", "Asks the interface finder for its high accuracy.", NOFX);
   cmd("Recalibrate", "noeffect", "", "A", "no effect", "Recalibrate", "Measures the laser power scale again.", NOFX);
@@ -287,9 +294,9 @@
 
   var UNSUPPORTED = [];
   var UNSUP = Object.create(null);     /* lower-case name -> { name, reason, level } */
-  function unsup(names, level, reason) {
+  function unsup(names, level, reason, neutral) {     /* neutral: the value that changes nothing, so it needs no message */
     names.split(" ").forEach(function (n) {
-      var u = { name: n, reason: reason, kind: "command", level: level };
+      var u = { name: n, reason: reason, kind: "command", level: level, neutral: neutral };
       UNSUP[n.toLowerCase()] = u;
       UNSUPPORTED.push({ name: n, reason: reason, kind: "command" });
     });
@@ -297,19 +304,20 @@
   function unsupBehaviour(name, reason) { UNSUPPORTED.push({ name: name, reason: reason, kind: "behaviour" }); }
 
   unsup("repeat", "warning",
-    "The two public sources disagree on how often the next line runs (n or n + 1 times) and no real job uses it. The simulator runs the next line once: use a for loop.");
+    "The two public sources disagree on how often the next line runs (n or n + 1 times) and no public job uses it. The simulator runs the next line once: use a for loop.");
   unsup("PowerValues", "note",
     "Listed next to PowerValuesOn and PowerValuesOff, but whether it takes a value is not clear. Use PowerValuesOn or PowerValuesOff.");
   unsup("MeanderOn MeanderOff LineStartMode", "note",
     "One source; they order the LineNumber lines in the piezo modes. No effect a learner could see is documented.");
   unsup("PointDistance UpdateRate", "note",
-    "They steer the interpolation between programmed points in the piezo modes (ConnectPointsOn). The start-up state is not public and the simulator does not model the interpolation.");
+    "They steer the interpolation between programmed points in the piezo modes (ConnectPointsOn). UpdateRate is in Hz; its start value on a machine is not known. The simulator does not model the interpolation.");
   unsup("PerfectShape PerfectShapeQuality PerfectShapeIntermediate PerfectShapeFast", "note",
     "One source; they change how exactly the piezo follows a path, which no public source puts into numbers.");
   unsup("psPowerSlope psLoadPowerProfiles psPowerProfile psPowerProfiles", "note",
     "Power adaption across the field. The only formula is an untested guess by a third party and the profile file format is unknown.");
   unsup("DefocusFactor InterfacePosition AddDefocus MultDefocus", "warning",
-    "One source for the meaning (z multiplied by a factor, counted from the interface). On the machine this would stretch the heights; the simulator leaves them as written.");
+    "One source for the meaning (z multiplied by a factor, counted from the interface). On the machine this would stretch the heights; the simulator leaves them as written. DefocusFactor 1, the default, changes nothing and is accepted without a message.");
+  UNSUP.defocusfactor.neutral = 1;
   unsup("TiltCorrectionOn MeasureTilt ManualTiltX ManualTiltY", "note",
     "One source; tilt correction exists in the piezo modes only and its details are not confirmed. The simulated substrate is flat.");
   unsup("InterfaceMin InterfaceMax InterfaceAccuracyDefault InterfaceAccuracyLow", "note",
@@ -317,14 +325,15 @@
   unsup("AddScanSpeed AddLaserPower AddExposureTime AddPowerScaling AddLineNumber AddLineDistance AddUpdateRate AddPointDistance " +
         "MultScanSpeed MultExposureTime MultPowerScaling MultLineNumber MultLineDistance MultUpdateRate MultPointDistance MultXOffset MultYOffset MultZOffset", "warning",
     "One general sentence in one source and no real use found. On the machine this would change a setting; the simulator leaves the setting as it is. Set the value directly instead.");
-  unsup("GotoX GotoY PiezoXOffset PiezoYOffset PiezoZOffset GalvoXOffset GalvoYOffset GalvoZOffset", "warning",
-    "One source each; how they combine with XOffset and with the scan mode is not explained. The simulator does not move anything.");
+  unsup("GotoX GotoY PiezoXOffset PiezoYOffset PiezoZOffset GalvoZOffset", "warning",
+    "One source each; how they combine with XOffset and with the scan mode is not explained. The simulator does not move anything; the value 0 is accepted without a message.", 0);
+  UNSUP.gotox.neutral = UNSUP.gotoy.neutral = undefined;                    /* a move to 0 is a move */
   unsup("StageScanMode", "warning",
     "The only public source calls it deprecated. The simulator keeps the scan mode it has.");
   unsup("LogMode DwellTime SettlingTime GalvoSettlingTime AccelerationTime DecelerationTime Acceleration Deceleration", "note",
-    "Old or single-source timing commands, some without a stated unit. They do not change the simulated print.");
+    "Old or single-source timing commands. GalvoSettlingTime is given in ms and AccelerationTime in s; others have no stated unit. They do not change the simulated print.");
   unsup("SamplePosition", "warning",
-    "Drives to another substrate of a multi-sample holder. The simulator has one substrate and stays on it.");
+    "Drives to another substrate of a multi-sample holder. The simulator has one substrate and stays on it, so the structures of several samples fall on the same place.");
   unsup("ChooseObjective ManualControl ReloadIni StartServerMode StopServerMode", "note",
     "Hardware and maintenance commands with no meaning inside a print simulation.");
   unsup("TextPointDistance LineSpacingX LineSpacingZ", "note",
@@ -522,7 +531,7 @@
     return out;
   }
 
-  var NOT_CONFIRMED = { "max": 1, "exp": 1, "log": 1, "ln": 1, "log10": 1, "asin": 1, "acos": 1, "atan": 1, "atan2": 1, "round": 1,
+  var NOT_CONFIRMED = { "exp": 1, "log": 1, "ln": 1, "log10": 1, "asin": 1, "acos": 1, "atan": 1, "atan2": 1, "round": 1,
     "sign": 1, "rand": 1, "random": 1, "int": 1, "trunc": 1, "sinh": 1, "cosh": 1, "tanh": 1 };
 
   /* a compiled expression is a function f(R) with f.type "num" or "bool" */
@@ -644,10 +653,10 @@
         f = FUNCS[low];
         if (!f) {
           if (NOT_CONFIRMED[low]) throw new ParseError("The function " + name + "() is not confirmed for GWL.",
-            "The functions seen in real scripts are sin, cos, tan, abs, sqrt, pow, mod, floor, ceil and min." + (low === "max" ? " For a maximum write -min(-a, -b)." : ""), "unknown-function");
+            "The functions seen in real scripts are sin, cos, tan, abs, sqrt, pow, mod, floor, ceil, min and max.", "unknown-function");
           a = nearest(low, Object.keys(FUNCS));
           throw new ParseError("'" + name + "' is not a function the simulator knows.",
-            a ? "Did you mean " + a + "()?" : "The functions are sin, cos, tan, abs, sqrt, pow, mod, floor, ceil and min.", "unknown-function");
+            a ? "Did you mean " + a + "()?" : "The functions are sin, cos, tan, abs, sqrt, pow, mod, floor, ceil, min and max.", "unknown-function");
         }
         this.i += 2; args = [];
         if (!this.peekOp(")")) {
@@ -684,11 +693,13 @@
       case "ceil": return typed(function (R) { return Math.ceil(a(R)); }, "num");
       case "sqrt": return typed(function (R) {
         var v = a(R);
+        if (v < 0 && v > -1e-9) v = 0;                    /* rounding: a loop from 0.3 down to 0 ends at -5.6e-17 */
         if (v < 0) R.fail("sqrt-negative", "sqrt() got the negative number " + show(v) + ".", "A square root needs a number that is 0 or larger.");
         return Math.sqrt(v);
       }, "num");
       case "pow": return typed(function (R) { return Math.pow(a(R), b(R)); }, "num");
       case "min": return typed(function (R) { var x = a(R), y = b(R); return x < y ? x : y; }, "num");
+      case "max": return typed(function (R) { var x = a(R), y = b(R); return x > y ? x : y; }, "num");
       default: return typed(function (R) {                      /* mod */
         var x = a(R), y = b(R);
         if (y === 0) R.fail("division-by-zero", "mod() divides by zero.", "The second value of mod(a, b) must not be 0.");
@@ -857,7 +868,7 @@
       return parseText(d, rest, line, P);
     }
     u = UNSUP[low];
-    if (u) return { op: OP_UNSUPPORTED, line: line, u: u, rest: rest };
+    if (u) return { op: OP_UNSUPPORTED, line: line, u: u, rest: rest, neutral: u.neutral !== undefined && NUM_RE.test(rest) && +rest === u.neutral };
 
     if (ALIASES[low]) sug = ALIASES[low];
     else if (low in P.R.suggest) sug = P.R.suggest[low];
@@ -1023,7 +1034,7 @@
     return {
       ScanMode: "galvo", ExposureMode: "continuous",
       LaserPower: 40, PowerScaling: 1, ScanSpeed: 10000, ExposureTime: 1, PowerValues: null,
-      XOffset: 0, YOffset: 0, ZOffset: 0,
+      XOffset: 0, YOffset: 0, ZOffset: 0, GalvoXOffset: 0, GalvoYOffset: 0,
       StageX: 0, StageY: 0, ZDrive: 0, InterfaceAt: 0, InvertZAxis: 0,
       PiezoX: 0, PiezoY: 0, PiezoZ: 0,
       LineNumber: 1, LineDistance: 0, PolyLineMode: 2,
@@ -1064,6 +1075,7 @@
     this.programs = Object.create(null); this.seen = Object.create(null);
     this.stats = { lines: 0, points: 0, paths: 0, pathLength: 0, dots: 0, textPaths: 0, steps: 0, events: 0, files: 1 };
     this.stageMovedLine = 0; this.stoppedAt = null; this.logFull = false;
+    this.flat = true; this.top = 0; this.lowest = 0;   /* for jobs that make their height with the z-drive: see layerJob */
   }
 
   Runtime.prototype.problem = function (level, code, message, hint, line, file) {
@@ -1074,6 +1086,17 @@
     else if (this.problems.length === this.maxProblems) this.problems.push({ level: "note", line: line, file: f, code: "more-problems", mainLine: p.mainLine,
       message: "There are more problems than the " + this.maxProblems + " listed here.", hint: "Repair the first ones and run the script again." });
     return p;
+  };
+  /* A dip-in job may set InvertZAxis 0 on purpose: all points at z = 0, and the z-drive makes the height, away from the
+     substrate. Whether it does is known only at the end; then the warning about InvertZAxis becomes a note. */
+  Runtime.prototype.layerJob = function () {
+    if (this.expectInvert !== 1 || !this.isSet.InvertZAxis || this.S.InvertZAxis !== 0 || this.errors || !this.flat || !(this.top > -this.lowest)) return;
+    this.problems.forEach(function (p) {
+      if (p.code !== "invertz-mismatch") return;
+      p.level = "note";
+      p.message = "InvertZAxis 0 in a dip-in job: this fits here, because all points lie at z = 0 and negative AddZDrivePosition steps make the height.";
+      p.hint = "As soon as a point has another z, a dip-in job needs InvertZAxis 1." + CHECK;
+    });
   };
   /* a note or warning that is given once per run (key) */
   Runtime.prototype.noteOnce = function (key, level, message, hint, line) {
@@ -1163,6 +1186,8 @@
       p = v[3] === null ? st.p : this.getVar(v[3]);
     }
     if (pend.n === 0) { pend.line = st.line; pend.file = this.file; pend.mainLine = this.mainLine; }
+    if (S.ScanMode === "galvo") { x += S.GalvoXOffset; y += S.GalvoYOffset; }
+    if (z !== 0) this.flat = false;
     pend.x.push(x + S.XOffset); pend.y.push(y + S.YOffset); pend.z.push(z + S.ZOffset);
     if (st.n === 4) {
       if (S.PowerValues === false) {
@@ -1189,9 +1214,11 @@
   Runtime.prototype.beforeExposure = function (st) {
     var S = this.S;
     this.use("ScanMode", st);
+    if (S.ZDrive > this.top) this.top = S.ZDrive;
+    if (S.ZDrive < this.lowest) this.lowest = S.ZDrive;
     if (this.expectInvert >= 0 && S.InvertZAxis !== this.expectInvert) this.noteOnce("invertz-mismatch", "warning",
       "InvertZAxis is " + S.InvertZAxis + (this.isSet.InvertZAxis ? "" : " (never set)") + ", but this job is set up for " + this.configName + " printing, which needs InvertZAxis " + this.expectInvert + ".",
-      "On a real machine the wrong value reverses the z direction of the whole job. Write InvertZAxis " + this.expectInvert + " at the top.", st.line);
+      "On a real machine the other value reverses the z direction of the whole job. Write InvertZAxis " + this.expectInvert + " at the top" + (this.expectInvert === 1 ? ", unless the script is made for it: all points at z = 0 and negative AddZDrivePosition steps." : "."), st.line);
     if (this.stageMovedLine) {
       this.noteOnce("stage-move-interface", "note",
         "The stage was moved (line " + this.stageMovedLine + ") and this is written without finding the interface again.",
@@ -1358,12 +1385,12 @@
 
   function formatText(R, st, fmt, vals) {
     var used = 0, missing = false;
-    var out = fmt.replace(/%(?:%|_(\d+)f|(0?)(\d*)(?:\.(\d+))?([duf])|([A-Za-z]))/g, function (all, under, zero, width, prec, conv, other) {
+    var out = fmt.replace(/%(?:%|_(\d+)f|(0?)(\d*)(?:\.(\d*))?([duf])|([A-Za-z]))/g, function (all, under, zero, width, prec, conv, other) {
       var v, s, w, neg;
       if (all === "%%") return "%";
       if (other !== undefined) {
         R.warnLine("format-unknown", "warning", "The placeholder " + all + " is not known; it is printed as it stands.",
-          "Placeholders seen in real scripts: %d, %u, %05d, %f, %.1f, %1.2f.", st);
+          "Placeholders seen in real scripts: %d, %u, %05d, %f, %.0f, %.1f, %1.2f.", st);
         return all;
       }
       if (used >= vals.length) { missing = true; return all; }
@@ -1373,13 +1400,13 @@
           "It occurs in one tool's output; what the underscore means exactly is not documented." + CHECK, st.line);
         return v.toFixed(Math.min(20, parseInt(under, 10)));
       }
-      if (conv === "f") s = v.toFixed(prec === undefined ? 6 : Math.min(20, parseInt(prec, 10)));
+      if (conv === "f") s = v.toFixed(prec === undefined ? 6 : prec === "" ? 0 : Math.min(20, parseInt(prec, 10)));   /* "%0.f": no decimals */
       else {
         if (Math.abs(v - Math.round(v)) > 1e-9) R.noteOnce("format-rounding", "note", all + " prints a whole number; the value " + show(v) + " is rounded to " + Math.round(v) + " here.",
           "Whether the real machine rounds or cuts off is not documented. Use %.1f to see decimals.", st.line);
         s = String(Math.round(v) === 0 ? 0 : Math.round(v));
       }
-      w = width ? parseInt(width, 10) : 0;
+      w = width ? Math.min(100, parseInt(width, 10)) : 0;       /* a typing error such as %9999999999d must not fill the memory */
       if (s.length < w) {
         if (zero === "0") { neg = s.charAt(0) === "-"; if (neg) s = s.slice(1); while (s.length < w - (neg ? 1 : 0)) s = "0" + s; if (neg) s = "-" + s; }
         else while (s.length < w) s = " " + s;
@@ -1408,6 +1435,7 @@
       ", so the simulator writes the text with " + (!R.isSet.TextLaserPower ? "TextLaserPower " + show(S.TextLaserPower) : "") + (!R.isSet.TextLaserPower && !R.isSet.TextScanSpeed ? " and " : "") + (!R.isSet.TextScanSpeed ? "TextScanSpeed " + show(S.TextScanSpeed) : "") + ".",
       "Text has its own settings and a fixed PowerScaling of 1.0, so labels can come out too weak or burnt although the structure is fine. Set TextLaserPower and TextScanSpeed yourself. (The values used here are the simulator's own choice.)", st.line);
     R.use("TextLaserPower", st); R.use("TextScanSpeed", st);
+    if (S.TextPositionZ !== 0) R.flat = false;
     spacing = S.LineSpacingY;
     if (L > 1 && spacing === null) { spacing = -1.5 * S.TextFontSize; R.use("LineSpacingY", st, spacing); }
     R.noteOnce("text-approximation", "note", "Text is drawn with the simulator's own single-stroke letters; small letters appear as small capitals.",
@@ -1461,6 +1489,8 @@
   HANDLERS.xoffset = function (R, st, v) { R.setS("XOffset", v, st); };
   HANDLERS.yoffset = function (R, st, v) { R.setS("YOffset", v, st); };
   HANDLERS.zoffset = function (R, st, v) { R.setS("ZOffset", v, st); };
+  HANDLERS.galvoxoffset = function (R, st, v) { R.setS("GalvoXOffset", v, st); };
+  HANDLERS.galvoyoffset = function (R, st, v) { R.setS("GalvoYOffset", v, st); };
   HANDLERS.addxoffset = function (R, st, v) { R.setS("XOffset", R.S.XOffset + v, st); };
   HANDLERS.addyoffset = function (R, st, v) { R.setS("YOffset", R.S.YOffset + v, st); };
   HANDLERS.addzoffset = function (R, st, v) { R.setS("ZOffset", R.S.ZOffset + v, st); };
@@ -1487,18 +1517,29 @@
       "What the real machine does outside the range is not public: this warning is the simulator's.", st);
     if (axis !== "Z" && R.S.ScanMode === "galvo") R.noteOnce("piezogoto-shift", "note",
       "PiezoGoto" + axis + " in GalvoScanMode: everything written afterwards lands shifted by the piezo position, like after a stage move.",
-      "That follows from the description of GalvoScanMode (points are relative to the stage and piezo position); it is not stated for the command itself, and the direction is assumed. The simulator's piezo starts at 0." + CHECK, st.line);
+      "That follows from the description of GalvoScanMode (points are relative to the stage and piezo position); an equal and opposite PiezoGotoX therefore undoes a GalvoXOffset. The simulator's piezo starts at 0." + CHECK, st.line);
     R.setS("Piezo" + axis, v, st);
   }
   HANDLERS.piezogotox = function (R, st, v) { piezoGoto(R, st, "X", v); };
   HANDLERS.piezogotoy = function (R, st, v) { piezoGoto(R, st, "Y", v); };
   HANDLERS.piezogotoz = function (R, st, v) { piezoGoto(R, st, "Z", v); };
   HANDLERS.addzdriveposition = function (R, st, v) {
+    if (R.expectInvert >= 0 && R.S.InvertZAxis !== R.expectInvert) {        /* the axis counts the other way round */
+      R.noteOnce("zdrive-direction", "note", "With InvertZAxis " + R.S.InvertZAxis + " in " + R.configName + " printing, a negative AddZDrivePosition leads away from the substrate and a positive one towards it.",
+        R.expectInvert === 1 ? "A job can be built layer by layer in this way: all points at z = 0 and AddZDrivePosition -$dz after each layer (an inference from what InvertZAxis does). With InvertZAxis 1 the sign is the other way round." + CHECK
+                             : "That is the mirror image of the dip-in case; for oil immersion it is an inference." + CHECK, st.line);
+      v = v === 0 ? 0 : -v;
+    }
     R.S.ZDrive += v;
     R.emit({ type: "zdrive", index: 0, line: st.line, file: R.file, mainLine: R.mainLine, by: v, position: R.S.ZDrive });
   };
   HANDLERS.findinterfaceat = function (R, st, v) {
     var S = R.S;
+    if (v < 0) {
+      R.warnLine("interface-negative", "warning", "FindInterfaceAt " + show(v) + ": the value must not be negative; 0 is used instead.",
+        "This is the simulator's rule; what a real machine does with it is not documented. To start inside the substrate use a positive value, for example FindInterfaceAt 0.5.", st);
+      v = 0;
+    }
     if (S.ZDrive !== 0) {
       R.warnLine("interface-resets-zdrive", "warning", "FindInterfaceAt goes back to the substrate surface: the " + show(S.ZDrive) + " µm set with AddZDrivePosition are lost.",
         "To print on top of something, leave FindInterfaceAt out (or comment it out with %) after the z-drive move.", st);
@@ -1512,7 +1553,7 @@
     R.setS("InvertZAxis", v, st);
     if (R.expectInvert >= 0 && v !== R.expectInvert) R.noteOnce("invertz-mismatch", "warning",
       "InvertZAxis " + v + " does not match this job, which is set up for " + R.configName + " printing (InvertZAxis " + R.expectInvert + ").",
-      "On a real machine the wrong value reverses the z direction of the whole job.", st.line);
+      "On a real machine the other value reverses the z direction of the whole job" + (R.expectInvert === 1 ? "; scripts made for it keep all points at z = 0 and build with negative AddZDrivePosition steps." : "."), st.line);
   };
   HANDLERS.linenumber = function (R, st, v) {
     var n = Math.round(v);
@@ -1686,7 +1727,7 @@
           else R.say(st.d.name + (st.fmt !== null && st.fmt !== undefined ? " \"" + R.textOf(st) + "\"" : (st.rest ? " " + st.rest : "")) + "  (accepted; no effect in the simulator)", "info", st);
           break;
         case OP_UNSUPPORTED:
-          R.warnLine("not-simulated", st.u.level, st.u.name + " is recognized but not simulated. " + st.u.reason,
+          if (!st.neutral) R.warnLine("not-simulated", st.u.level, st.u.name + " is recognized but not simulated. " + st.u.reason,
             st.u.name === "repeat" ? "Write the repetition as a for loop." : "The line is skipped.", st);
           R.say(st.u.name + (st.rest ? " " + st.rest : "") + "  (not simulated)", "info", st);
           break;
@@ -1707,7 +1748,6 @@
       R.noteOnce("for-counter", "note", "The counter $" + st.disp + " was not defined before the loop; the simulator defines it.",
         "Every real script found defines the counter first (var $" + st.disp + " = 0). Whether the machine needs that is not documented." + CHECK, st.line);
     }
-    if (s < 0) R.noteOnce("for-negative-step", "note", "This loop counts downwards (negative step).", "One printed script relies on that; nothing else confirms it." + CHECK, st.line);
     tol = Math.abs(s) * 1e-6;
     if (s > 0 ? a > b + tol : a < b - tol) R.warnLine("for-empty", "warning",
       "This loop never runs: it starts at " + show(a) + ", should end at " + show(b) + " and its step is " + show(s) + ".",
@@ -1770,6 +1810,7 @@
       }
     }
     try {
+      R.layerJob();
       if (R.pend.n > 0 && R.stoppedAt === null) R.problem("warning", "points-without-write",
         (R.pend.n === 1 ? "1 point (line " + R.pend.line + ") was" : R.pend.n + " points (from line " + R.pend.line + ") were") + " never followed by Write, so nothing was exposed there.",
         "Add a line 'Write' after the last point of the trajectory. (What the real machine does with such points is not documented.)", R.pend.line, R.pend.file);

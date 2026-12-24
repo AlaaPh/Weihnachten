@@ -47,6 +47,15 @@ PRESETS.update({
     "14-structures": dict(cell=.03, az=31, el=22, tint=3.0, back=1.8, rim=1.3, fill=(.74, .86)),
 })
 
+# the two-liquid base (base.py). look = the point in the middle of the picture, wide = µm across the picture there,
+# R = size of the light rig, reach = how far the lamp below shines (in R), aim = height the lamps point at; drop, ahead, push, pull, wet = the shape of the liquids;
+# ink = colour, share of clear transmission, light of its own (the colours only mark the two liquids)
+PRESETS["infiltration-base"] = dict(rounds=18, az=34, el=36, lens=70, look=(30, 4, 30), wide=705, shift=(0, 0), near=20, dof=.2,
+    tint=.036, amber=(1, .76, .22), below=(1, .71, .38), glow=.36, reach=1.7, rough=.04, back=3.4, rim=2.4, key=2.6, lift=46, R=300, aim=40,
+    bounces=20, exposure=.45, drop=38, ahead=.85, push=.05, pull=.05, wet=.4, steps=1500,
+    inkA=((.01, .07, .85), .93, .07), inkB=((.34, .95, .52), .92, .06))
+PRESETS["infiltration-base-empty"] = dict(PRESETS["infiltration-base"], el=47, az=-56, look=(2, -4, 0), wide=690, lift=70, top=0, near=0, glow=.4, back=2.2, rim=3.0)
+
 
 def get(name):
     p = dict(BASE, id=name)

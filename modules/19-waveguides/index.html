@@ -89,12 +89,29 @@
     Turn the helices the other way, and the light goes to the other side.
   </p>
 
+  <p>
+    Choose the distance with care. A few tenths of a micrometre change the coupling a lot.
+  </p>
+  <table class="hops">
+    <caption>Two equal cores, radius 0.49&nbsp;µm, 1.59 in 1.54, 710&nbsp;nm. Calculated with the model of this page, not measured.</caption>
+    <thead><tr><th scope="col">Distance of the centres</th><th scope="col">Coupling</th><th scope="col">All light has changed over after</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">1.4 µm</th><td>22.8 per mm</td><td>0.07 mm</td></tr>
+      <tr><th scope="row">1.65 µm</th><td>12.9 per mm</td><td>0.12 mm</td></tr>
+      <tr><th scope="row">2 µm</th><td>5.9 per mm</td><td>0.26 mm</td></tr>
+      <tr><th scope="row">2.5 µm</th><td>2.0 per mm</td><td>0.79 mm</td></tr>
+      <tr><th scope="row">3 µm</th><td>0.69 per mm</td><td>2.3 mm</td></tr>
+      <tr><th scope="row">4 µm</th><td>0.08 per mm</td><td>19 mm</td></tr>
+    </tbody>
+  </table>
+
   <h2>Key points</h2>
   <ul class="keypoints">
     <li>A core guides light when its refractive index is higher than that of the cladding.</li>
     <li>A thin core guides only one mode. For a round core the condition is V &lt; 2.405.</li>
     <li>Neighbouring cores exchange light. The coupling falls exponentially with their distance.</li>
     <li>In GWL an array is one core inside loops. The hollow block is the same pattern turned round: everything is written except the cores.</li>
+    <li>Write weakly near the channels, so that they stay open, and strongly in an outer ring, so that the block keeps its shape.</li>
     <li>An empty channel does not guide. It becomes a waveguide when it is filled with a material of higher index.</li>
   </ul>
 
@@ -122,6 +139,7 @@
     <h3>The lessons “Build waveguides”</h3>
     <p>In the print lab you write the scripts yourself, and the lab checks the result.</p>
     <ol class="lessons" id="lessons"></ol>
+    <p>After these, five lessons build the <a href="../../lab/index.html#lesson=wg-stoptip">infiltration base</a>: the printed part under a block that sends two liquids to different channels.</p>
   </section>
 
   <section id="one" aria-labelledby="one-title">
@@ -211,6 +229,40 @@
     </div>
   </section>
 
+  <section id="powers" aria-labelledby="powers-title">
+    <h2 id="powers-title">One block, two laser powers</h2>
+    <p class="intro">A hollow block needs little light near the channels and a firm outside. One power cannot do both. So the block gets two.</p>
+    <div class="split">
+      <div class="text">
+        <p>
+          <b>Weak near the channels.</b> Every exposure makes radicals, and some of them drift into the channel. With much power the resist
+          in the channel hardens too, and the channel is blocked. So the inside is written just above the threshold.
+        </p>
+        <p>
+          <b>Strong at the outside.</b> A weakly written block shrinks more, and a tall one bends. A ring around the block, written with more power,
+          works as a frame. A round block also shrinks evenly to all sides; a square one is pulled out of shape at its edges.
+        </p>
+        <p>
+          <b>What one thesis used.</b> The threshold on that machine was between 35 and 42&nbsp;%. The inside was written with 37&nbsp;%, the ring with 40 to
+          70&nbsp;%. One pictured block has 40&nbsp;% inside and 50&nbsp;% in the ring
+          (A.&nbsp;Bayazeed, bachelor thesis, TU Kaiserslautern, 2020, p.&nbsp;25, 26 and 28).
+        </p>
+        <p><b>Do not copy the percent.</b> A percent belongs to one machine, one lens and one speed. The simulator here has its own scale. Find your own threshold with a dose test first.</p>
+        <p class="links"><a class="go" id="two-powers" href="../../lab/index.html">Try two powers in the print lab</a></p>
+      </div>
+      <figure class="rings">
+        <svg viewBox="0 0 420 330" role="img" aria-labelledby="ring-t"><title id="ring-t">Top view of a round block: a weak middle with nineteen open channels, and a strong ring around it.</title><circle cx="210" cy="165" r="150" fill="#d9822b"/><circle cx="210" cy="165" r="112" fill="#f2c56b"/><circle cx="134.0" cy="165.0" r="8" fill="#0b0f20"/><circle cx="153.0" cy="197.9" r="8" fill="#0b0f20"/><circle cx="172.0" cy="230.8" r="8" fill="#0b0f20"/><circle cx="153.0" cy="132.1" r="8" fill="#0b0f20"/><circle cx="172.0" cy="165.0" r="8" fill="#0b0f20"/><circle cx="191.0" cy="197.9" r="8" fill="#0b0f20"/><circle cx="210.0" cy="230.8" r="8" fill="#0b0f20"/><circle cx="172.0" cy="99.2" r="8" fill="#0b0f20"/><circle cx="191.0" cy="132.1" r="8" fill="#0b0f20"/><circle cx="210.0" cy="165.0" r="8" fill="#0b0f20"/><circle cx="229.0" cy="197.9" r="8" fill="#0b0f20"/><circle cx="248.0" cy="230.8" r="8" fill="#0b0f20"/><circle cx="210.0" cy="99.2" r="8" fill="#0b0f20"/><circle cx="229.0" cy="132.1" r="8" fill="#0b0f20"/><circle cx="248.0" cy="165.0" r="8" fill="#0b0f20"/><circle cx="267.0" cy="197.9" r="8" fill="#0b0f20"/><circle cx="248.0" cy="99.2" r="8" fill="#0b0f20"/><circle cx="267.0" cy="132.1" r="8" fill="#0b0f20"/><circle cx="286.0" cy="165.0" r="8" fill="#0b0f20"/></svg>
+        <figcaption><span><i style="background:#f2c56b"></i> inside: weak</span> <span><i style="background:#d9822b"></i> ring: strong</span> <span><i style="background:#0b0f20"></i> channel: not written</span><br>Seen from above, drawn for this page. Sizes are chosen, not to scale.</figcaption>
+      </figure>
+    </div>
+    <div class="text">
+      <p>
+        <b>A hole is what you leave out.</b> No command writes a hole. The lines stop at its edge and go on behind it. You can end the line with
+        <code>Write</code> and start a new one, or cross the hole with <code>LaserPower 0</code>: then the focus moves, but nothing is exposed.
+      </p>
+    </div>
+  </section>
+
   <section id="group" aria-labelledby="group-title">
     <h2 id="group-title">Real samples</h2>
     <p class="intro">What the group of Georg von Freymann built with printed waveguides, with partners at other universities. Distances are from core centre to core centre.</p>
@@ -259,9 +311,9 @@
       <div class="text">
         <h3>Of the method</h3>
         <ul>
-          <li>The channels are about 1 µm wide and about 500 µm long. Washing them out takes time: 45 minutes in PGMEA and 30 minutes in isopropanol in the 2017 paper.</li>
+          <li>The channels are about 1 µm wide and about 500 µm long. Washing them out takes time: 45 minutes in PGMEA and 30 minutes in isopropanol in the 2017 paper. <a href="../11-development/index.html">Module 12</a> shows more recipes side by side.</li>
           <li>The polymer shrinks during development. The block stands on a grid, which spreads the stress and also helps the developer to get out.</li>
-          <li>Light passes only where the filling is complete. How filling works, and what can stop it, is the subject of the next module.</li>
+          <li>Light passes only where the filling is complete. How filling works, and what can stop it, is the subject of the <a href="../20-infiltration/index.html">next module</a>. It also shows how two liquids reach different channels of one block.</li>
           <li>The simulator shows where the resist hardens. It does not calculate stress, shrinkage or how firmly a thin rod stands.</li>
         </ul>
       </div>
@@ -275,6 +327,7 @@
       <li>J. Schulz, C. Jörg, G. von Freymann, Geometric control of next-nearest-neighbor coupling in evanescently coupled dielectric waveguides, Opt. Express 30, 9869 (2022). <a href="https://doi.org/10.1364/oe.447921">doi:10.1364/oe.447921</a></li>
       <li>J. Schulz, G. von Freymann, Broadband Mode Division Multiplexing of OAM-Modes by a Micro Printed Waveguide Structure, Adv. Opt. Mater. 12, 2302597 (2024). <a href="https://doi.org/10.1002/adom.202302597">doi:10.1002/adom.202302597</a></li>
       <li>Y. Bromberg, Y. Lahini, R. Morandotti, Y. Silberberg, Quantum and Classical Correlations in Waveguide Lattices, Phys. Rev. Lett. 102, 253904 (2009). <a href="https://doi.org/10.1103/physrevlett.102.253904">doi:10.1103/physrevlett.102.253904</a>. The swing between two guides, and the Bessel functions for a long row.</li>
+      <li>A. Bayazeed, Erste Schritte zur Herstellung eines nicht-hermiteschen Systems gekoppelter Wellenleiter durch selektive Infiltration, bachelor thesis, TU Kaiserslautern (2020). The block with two laser powers.</li>
     </ol>
   </section>
 </main>

@@ -14,10 +14,12 @@
  *     that was open before is disposed first, so the page never holds more than one WebGL
  *     context;
  *   - filters by group, kind and search word, and keeps the state in the address:
- *     #model=<id>&group=kit&kind=waveguide&q=word.
+ *     #model=<id>&group=kit&kind=waveguide&q=word;
+ *   - shows the models of SHOW.drawn between them (the infiltration base): no paper and no script, but a
+ *     drawing made from window.DLWBase (assets/lab/base.js), with the source of every size.
  *
  * Classic script, no modules, nothing from the network. It needs common.js, data/papers.js,
- * data/facts.js, stage3d.js, lab/gwl.js, lab/sim.js, lab/player.js, lab/channels.js and showcase-data.js before it.
+ * data/facts.js, stage3d.js, lab/gwl.js, lab/sim.js, lab/player.js, lab/channels.js, lab/base.js and showcase-data.js before it.
  * For tests it leaves window.DLW_SHOWCASE_PAGE = { entries, state, ready, stills, player() }.
  */
 (function () {
@@ -93,7 +95,14 @@
       (paper.authors || []).join(" "), plain(paper.title), paper.venue, paper.year, raw.alt].join(" ")));
     return e;
   }).filter(Boolean);
-  const byId = new Map(entries.map(function (e) { return [e.id, e]; }));
+  // the drawn models stand among them; `entries` stays the list of the paper models
+  const Base = window.DLWBase, drawnEntries = (Base && SHOW.drawn || []).map(function (raw) {
+    return { raw: raw, id: raw.id, drawn: true, groups: raw.groups, problems: [], size: null,
+      search: collapse(fold([raw.title, raw.what, raw.kinds.map(function (k) { return KIND_LABEL.get(k); }).join(" "), raw.citation.names, raw.citation.title, raw.citation.where, raw.alt].join(" "))) };
+  });
+  const all = entries.slice();
+  drawnEntries.forEach(function (d) { const i = all.findIndex(function (e) { return e.id === d.raw.after; }); all.splice(i < 0 ? all.length : i + 1, 0, d); });
+  const byId = new Map(all.map(function (e) { return [e.id, e]; }));
 
   /* ------------------------------------------------ run a script once: the job of an entry --- */
   function dipIn(objective) { const o = Sim.objectives[objective]; return !!o && /dip/i.test(String(o.immersion || "")); }
@@ -258,7 +267,7 @@
       still,
       el("div", { class: "show-card-text" }, [
         el("h3", {}, [link]),
-        el("p", { class: "show-cite" }, [shortCite(e.paper) + " · " + (e.paper.venue || "")]),
+        el("p", { class: "show-cite" }, [e.drawn ? raw.cite : shortCite(e.paper) + " · " + (e.paper.venue || "")]),
         size,
         el("p", { class: "tags" }, groupTags(e).concat(raw.kinds.map(function (k) { return el("span", { class: "tag" }, [KIND_LABEL.get(k)]); }))),
         el("p", { class: "lib-sr", id: "alt-" + e.id }, ["The model in words: " + raw.alt]),
@@ -267,7 +276,7 @@
     cards.set(e.id, { li: li, canvas: canvas, bar: bar, size: size, link: link, drawn: false });
     return li;
   }
-  entries.forEach(function (e) { grid.append(card(e)); });
+  all.forEach(function (e) { grid.append(card(e)); });
 
   function sizeLine(e) {
     if (!e.size) return "The script of this model has an error.";
@@ -276,18 +285,18 @@
   function paintCard(e) {
     const c = cards.get(e.id);
     if (!c || c.drawn) return;
-    prepare(e);
+    if (!e.drawn) prepare(e); else baseShape(e);
     c.drawn = true;
     c.size.textContent = sizeLine(e);
-    if (!e.job) { c.li.classList.add("bad"); return; }
-    const info = drawStill(c.canvas, e, 360, 240);
+    if (!e.drawn && !e.job) { c.li.classList.add("bad"); return; }
+    const info = e.drawn ? drawBase(c.canvas, e, 540, 360) : drawStill(c.canvas, e, 360, 240);
     stills.set(e.id, info);
     c.bar.firstChild.style.width = (info.barShare * 100).toFixed(2) + "%";
     c.bar.lastChild.textContent = info.barUm + " µm";
     c.bar.dataset.um = info.barUm;
   }
   // Draw the stills one after the other, the visible ones first, without blocking the page.
-  const queue = entries.slice();
+  const queue = all.slice();
   let resolveReady; const ready = new Promise(function (r) { resolveReady = r; });
   function pump() {
     const t0 = performance.now();
@@ -337,14 +346,14 @@
       set.inputs.forEach(function (input, key) {
         input.checked = key === state[name];
         const s = Object.assign({}, state); s[name] = key;
-        const count = entries.filter(function (e) { return matches(e, s); }).length;
+        const count = all.filter(function (e) { return matches(e, s); }).length;
         set.counts.get(key).textContent = count;
         set.labels.get(key).classList.toggle("zero", !count);
       });
     });
     // the cards
     let shown = 0;
-    entries.forEach(function (e) {
+    all.forEach(function (e) {
       const c = cards.get(e.id), on = matches(e, state);
       c.li.hidden = !on; if (on) shown++;
       c.link.setAttribute("href", hrefFor({ model: e.id }));
@@ -352,7 +361,7 @@
       c.li.classList.toggle("open", state.model === e.id);
     });
     const filtered = !!(state.group || state.kind || state.q);
-    $("count").textContent = filtered ? shown + " of " + entries.length + " models" : entries.length + " models";
+    $("count").textContent = filtered ? shown + " of " + all.length + " models" : all.length + " models";
     $("reset").hidden = !filtered;
     $("empty").hidden = shown > 0;
     grid.hidden = shown === 0;
@@ -584,9 +593,10 @@
     const mine = token;
     closePlayer();
     if (!id) { detail.hidden = true; detail.textContent = ""; return; }
-    const e = byId.get(id), stage = buildDetail(e);
+    const e = byId.get(id), stage = e.drawn ? buildBase(e) : buildDetail(e);
     detail.hidden = false;
     detail.dataset.id = id;
+    if (e.drawn) { openBase(stage, e, mine); return; }
     if (!e.job) { flatFallback(stage, e, "The script of this model has an error, so there is nothing to draw."); return; }
     if (!PrintLab || !Stage3D || !Stage3D.supported()) {
       flatFallback(stage, e, "This browser has no WebGL, so the model cannot be turned. This is a flat drawing of the lines the script writes, with the width the simulator predicts for each.");
@@ -626,6 +636,167 @@
       if (canvas) canvas.setAttribute("aria-describedby", "detail-alt");
       detail.dataset.live = "1";
     }, function () { if (mine === token) flatFallback(stage, e, "The 3D model could not be started. This is a flat drawing of the lines the script writes."); });
+  }
+
+  /* ------------------------------------------------------------------- the drawn models --- */
+  // The infiltration base. Shapes, sizes and the way of the liquid come from DLWBase; the speed is drawn, not calculated.
+  const LIQUID = { A: "#2f7dff", B: "#ff9b2f", mixed: "#a274c4", part: "#dcd8d2" };
+  const WAY = 5, CLIMB = 5.5, REST = 3, ROUND = WAY + CLIMB + REST;   // seconds: through the base, up the channels, a rest
+  function baseShape(e) {
+    if (!e.design) { e.design = Base.design(e.raw.version, { cut: true }); const s = e.design.size; e.size = { x: s[0], y: s[1], z: s[2] }; }
+    return e.design;
+  }
+  function pick(wall, cut) {
+    const d = Base.design(drawnEntries[0].raw.version, { wall: wall, cut: cut });
+    return { d: d, f: Base.flood(Base.design(drawnEntries[0].raw.version, { wall: wall })) };
+  }
+  const columnsOf = function (p, cut) { return p.f.channels.filter(function (c) { return (c.liquid === "A" || c.liquid === "B" || c.liquid === "mixed") && (!cut || c.x <= 0.01); }); };
+
+  // The flat drawing: every triangle is painted into a small depth buffer, so nothing has to be sorted.
+  function drawBase(canvas, e, cssW, cssH) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(cssW * dpr), H = Math.round(cssH * dpr), F = 2, w = W * F, h = H * F;
+    const d = baseShape(e), p = { d: d, f: Base.flood(Base.design(e.raw.version)) }, v = e.raw.view, az = v.azimuth * Math.PI / 180, elv = v.elevation * Math.PI / 180;
+    const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(elv), se = Math.sin(elv);
+    const P = function (q) { const xr = q[0] * ca + q[1] * sa, yr = -q[0] * sa + q[1] * ca; return [xr, q[2] * ce + yr * se, yr * ce - q[2] * se]; };
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    d.parts.forEach(function (part) { part.mesh.points.forEach(function (q) { const r = P(q); x0 = Math.min(x0, r[0]); x1 = Math.max(x1, r[0]); y0 = Math.min(y0, r[1]); y1 = Math.max(y1, r[1]); }); });
+    const s = Math.min(w * 0.92 / (x1 - x0), h * 0.86 / (y1 - y0)), ox = w / 2 - (x0 + x1) / 2 * s, oy = h * 0.49 + (y0 + y1) / 2 * s;
+    const depth = new Float32Array(w * h).fill(1e9), px = new Uint8ClampedArray(w * h * 4), light = [0.42, -0.38, 0.82];
+    const paint = function (mesh, color, back) {
+      const c = rgb(color), Q = mesh.points.map(function (q) { const r = P(q); return [ox + r[0] * s, oy - r[1] * s, r[2] + (back || 0)]; });
+      mesh.faces.forEach(function (f) {
+        const a = mesh.points[f[0]], b = mesh.points[f[1]], g = mesh.points[f[2]];
+        const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = g[0] - a[0], vy = g[1] - a[1], vz = g[2] - a[2];
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, n = Math.hypot(nx, ny, nz) || 1;
+        const lit = 0.34 + 0.72 * Math.max(0, (nx * light[0] + ny * light[1] + nz * light[2]) / n), A = Q[f[0]], B = Q[f[1]], C = Q[f[2]];
+        const area = (B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1]); if (Math.abs(area) < 1e-9) return;
+        const xa = Math.max(0, Math.floor(Math.min(A[0], B[0], C[0]))), xb = Math.min(w - 1, Math.ceil(Math.max(A[0], B[0], C[0])));
+        const ya = Math.max(0, Math.floor(Math.min(A[1], B[1], C[1]))), yb = Math.min(h - 1, Math.ceil(Math.max(A[1], B[1], C[1])));
+        for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
+          const k1 = ((B[0] - x) * (C[1] - y) - (C[0] - x) * (B[1] - y)) / area, k2 = ((C[0] - x) * (A[1] - y) - (A[0] - x) * (C[1] - y)) / area, k3 = 1 - k1 - k2;
+          if (k1 < 0 || k2 < 0 || k3 < 0) continue;
+          const z = k1 * A[2] + k2 * B[2] + k3 * C[2], i = y * w + x; if (z >= depth[i]) continue;
+          depth[i] = z; px[4 * i] = c[0] * lit; px[4 * i + 1] = c[1] * lit; px[4 * i + 2] = c[2] * lit; px[4 * i + 3] = 255;
+        }
+      });
+    };
+    d.parts.forEach(function (part) { paint(part.mesh, LIQUID.part); });
+    ["A", "B"].forEach(function (k) { paint(Base.liquid(p.f, k), LIQUID[k], -0.4); });
+    columnsOf(p, true).forEach(function (c) { paint(Base.column(c, d.block.z0 - 1, d.block.z1 - 8), LIQUID[c.liquid], -0.4); });
+    canvas.width = w; canvas.height = h;
+    canvas.getContext("2d").putImageData(new ImageData(px, w, h), 0, 0);
+    const want = cssW * 0.26 / (s / F / dpr); let um = 10;
+    [20, 50, 100, 200].forEach(function (q) { if (q <= want) um = q; });
+    return { barUm: um, barShare: um * s / w };
+  }
+
+  function buildBase(e) {
+    const raw = e.raw, d = baseShape(e), story = Base.versions.filter(function (v) { return v.id === raw.version; })[0];
+    const say = { text: "given in the text", figure: "read from a figure", chosen: "chosen by us" };
+    detail.textContent = "";
+    const stage = el("div", { class: "show-stage", id: "stage" });
+    const outside = el("p", { class: "show-outside", id: "detail-outside", role: "status", hidden: "" }, ["This model is not among the models the filters show. ",
+      el("button", { type: "button", id: "detail-reset" }, ["Clear the filters"])]);
+    outside.querySelector("button").addEventListener("click", function () { change({ group: "", kind: "", q: "" }); });
+    const head = el("header", { class: "show-detail-head" }, [
+      el("div", {}, [el("p", { class: "tags" }, groupTags(e).concat(raw.kinds.map(function (k) { return el("span", { class: "tag" }, [KIND_LABEL.get(k)]); }))), el("h3", { id: "detail-h" }, [raw.title])]),
+      el("a", { class: "show-close", href: hrefFor({ model: "" }) }, ["Close the model"]), outside]);
+    const body = el("tbody"), rows = Base.sizes(raw.version);
+    raw.sizes.forEach(function (key) {
+      const r = rows.filter(function (x) { return x.key === key; })[0]; if (!r) return;
+      const count = key === "columns" || key === "rows", value = Array.isArray(r.value) ? r.value.join(", ") : String(r.value);
+      body.append(el("tr", { "data-key": key, "data-status": r.status }, [el("th", { scope: "row" }, [r.name]),
+        el("td", { class: "v" }, [el("span", { class: "show-value" }, [value + (count ? "" : " µm")]), el("span", { class: "show-mark " + r.status }, [el("i", { "aria-hidden": "true" }), say[r.status] + (r.page ? ", p.\u00a0" + r.page : "") + (r.note ? ": " + r.note : "")])])]));
+    });
+    const lessons = raw.lessons || [];
+    const left = el("div", { class: "show-view" }, [stage,
+      el("p", { class: "show-scale-note" }, [el("b", {}, ["Scale. "]), "The whole print is " + d.size[0] + " × " + d.size[1] + " × " + d.size[2] + " µm. The picture is to scale and carries a scale bar. The speed of the liquids is drawn, not calculated."]),
+      el("details", { class: "show-words" }, [el("summary", {}, ["The model in words"]), el("p", { id: "detail-alt" }, [raw.alt])]),
+      el("p", { class: "show-actions" }, [el("a", { class: "show-lab", href: "../modules/20-infiltration/index.html", id: "open-module" }, ["Learn it step by step"]), el("span", {}, ["The module on infiltration shows how the base was developed and how it is filled."])]),
+      lessons.length ? el("p", { class: "show-small", id: "detail-lessons" }, ["Write it yourself in the print lab: "].concat(lessons.map(function (l, i) { return el("span", {}, [i ? ", " : "", el("a", { href: "../lab/index.html#lesson=" + l[0] }, [l[1]])]); }), ["."])) : null,
+    ]);
+    const right = el("div", { class: "show-facts" }, [
+      el("h4", {}, ["What it is for"]), el("p", { class: "show-what" }, [raw.what]),
+      el("h4", {}, ["How well it worked"]),
+      el("p", { class: "show-how", id: "detail-rate" }, ["The thesis gives a success rate of " + story.success + " % for this version (p.\u00a0" + story.successPage + "). " + Base.successNote + " The last version in the thesis stands on a floor plate."]),
+      el("p", { class: "show-warn" }, ["A new drawing after the text and the figures of the thesis. It is not the original print file, and it is not calculated by the simulator."]),
+      el("h4", {}, ["Sizes, and where they come from"]),
+      el("ul", { class: "show-key" }, ["text", "figure", "chosen"].map(function (k) { return el("li", { class: "show-mark " + k }, [el("i", { "aria-hidden": "true" }), Base.status[k]]); })),
+      el("div", { class: "show-table-wrap" }, [el("table", { class: "show-table sizes" }, [el("thead", {}, [el("tr", {}, [el("th", { scope: "col" }, ["Part"]), el("th", { scope: "col" }, ["Size and source"])])]), body])]),
+      el("h4", {}, ["The source"]),
+      el("p", { class: "show-citation" }, [raw.citation.names + ". ", el("cite", { lang: "de" }, [raw.citation.title]), ". " + raw.citation.where + "."]),
+    ]);
+    detail.append(head, el("div", { class: "show-detail-grid" }, [left, right]));
+    return stage;
+  }
+
+  function openBase(holder, e, mine) {
+    const flat = function (why) {
+      const canvas = el("canvas", { role: "img", "aria-label": "Flat drawing of the model. " + e.raw.alt }), bar = el("span", { class: "show-scale", "aria-hidden": "true" }, [el("i"), el("b")]);
+      holder.textContent = "";
+      holder.append(el("div", { class: "animation show-flat" }, [el("div", { class: "show-still" }, [canvas, bar]), el("p", { class: "show-flat-note" }, [why])]));
+      const info = drawBase(canvas, e, 720, 440);
+      bar.firstChild.style.width = (info.barShare * 100).toFixed(2) + "%"; bar.lastChild.textContent = info.barUm + " µm";
+    };
+    if (!Stage3D || !Stage3D.supported()) { flat("This browser has no WebGL, so the model cannot be turned. This is a flat drawing of the base, cut open, with both liquids in it."); return; }
+    const canvas = el("canvas", { style: "height:min(450px, 84vw)" }), set = { wall: true, cut: true };
+    const button = function (key, text) { const b = el("button", { type: "button", "aria-pressed": "true", id: "base-" + key }, [text]); b.addEventListener("click", function () { set[key] = !set[key]; b.setAttribute("aria-pressed", String(set[key])); rebuild(); }); return b; };
+    const slider = el("input", { type: "range", min: "0", max: "100", value: "100", id: "base-way" }), now = el("p", { class: "readout base-now", id: "base-now", role: "status" });
+    holder.append(el("div", { class: "animation" }, [canvas,
+      el("div", { class: "controls" }, [el("button", { type: "button", "data-play": "" }, ["Play"]), button("wall", "Separating wall"), button("cut", "Cut open"), el("label", {}, ["Filled ", slider])]), now]));
+    let stage = null, items = [], fronts = [], columns = [];
+    function rebuild() {
+      items.forEach(function (x) { stage.remove(x); });
+      const T = stage.THREE, p = pick(set.wall, set.cut), make = function (color, more) { return new T.MeshStandardMaterial(Object.assign({ color: color, roughness: 0.5 }, more)); };
+      items = p.d.parts.map(function (part) {
+        const glass = part.kind === "block" && !set.cut;
+        return stage.mesh(Base.geometry(T, part.mesh), glass ? make(LIQUID.part, { transparent: true, opacity: 0.28, depthWrite: false }) : make(LIQUID.part), { castShadow: !glass });
+      });
+      fronts = []; columns = [];
+      ["A", "B"].forEach(function (k) {
+        const reach = { value: 0 }, m = make(LIQUID[k], { roughness: 0.22 });
+        m.onBeforeCompile = function (sh) {
+          sh.uniforms.uReach = reach;
+          sh.vertexShader = "attribute float way;\nvarying float vWay;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvWay = way;");
+          sh.fragmentShader = "uniform float uReach;\nvarying float vWay;\n" + sh.fragmentShader.replace("void main() {", "void main() {\nif (vWay > uReach) discard;");
+        };
+        items.push(stage.mesh(Base.geometry(T, Base.liquid(p.f, k, null, { first: !set.wall })), m, { castShadow: false }));
+        fronts.push({ reach: reach, far: p.f.reach[k] });
+      });
+      columnsOf(p, set.cut).forEach(function (c) {
+        const lo = p.d.block.z0 - 1, hi = p.d.block.z1 - 1, geo = Base.geometry(T, Base.column(c, 0, 1));
+        const item = stage.mesh(geo, make(LIQUID[c.liquid], { roughness: 0.22 }), { castShadow: false });
+        items.push(item); columns.push({ mesh: item.mesh || item.object || item, lo: lo, hi: hi, start: WAY * 0.8, speed: Math.sqrt(c.radius / 2.2) });
+      });
+      const n = p.f.count;
+      now.textContent = "";
+      const cell = function (cls, text, value) { return el("span", {}, [el("i", { class: cls, "aria-hidden": "true" }), text + " ", el("b", {}, [String(value)])]); };
+      if (set.wall) now.append(cell("a", "Channels with liquid A", n.A), cell("b", "with liquid B", n.B), cell("e", "empty, on the wall", n.closed));
+      else now.append(cell("m", "Both liquids mix in", n.mixed + " of 65 channels"), el("span", {}, ["Without the wall there is only one room."]));
+      stage.describe(e.raw.alt + (set.wall ? " Liquid A reaches " + n.A + " channels, liquid B " + n.B + "; " + n.closed + " stand on the wall and stay empty." : " Shown without the wall: both liquids reach all channels and mix."));
+      stage.invalidate();
+    }
+    Stage3D.create(canvas, { size: innerWidth < 600 ? 550 : 470, target: [0, 0, 50], azimuth: e.raw.view.azimuth, elevation: e.raw.view.elevation, crevices: false, paused: true, orbit: { minElevation: 2, maxElevation: 90 }, shadowSize: 700, label: e.raw.alt }).then(function (made) {
+      if (mine !== token) { made.dispose(); return; }
+      stage = made; player = made;
+      stage.substrate({ size: 900, grid: 0, mirror: 0.25 });
+      rebuild();
+      stage.setTime(ROUND - 0.01);
+      let last = -1;
+      stage.onFrame(function (t, dt) {
+        const c = t % ROUND, flow = Math.min(1, c / WAY);
+        if (dt && last === c) return false;
+        last = c;
+        fronts.forEach(function (f) { f.reach.value = c >= WAY ? 1e6 : flow * f.far; });
+        columns.forEach(function (q) { const u = Math.min(1, Math.sqrt(Math.max(0, c - q.start) / (CLIMB - 0.5)) * Math.pow(q.speed, 0.5)), f = c > WAY + CLIMB - 0.3 ? 1 : u; q.mesh.visible = f > 0.002; q.mesh.scale.z = Math.max(0.001, f * (q.hi - q.lo)); q.mesh.position.z = q.lo; });
+        if (document.activeElement !== slider || stage.playing) slider.value = Math.round(100 * Math.min(1, c / (WAY + CLIMB)));
+        stage.status(c < WAY ? "the liquids run through the tunnels" : c < WAY + CLIMB ? "they climb in the channels" : set.wall ? "no channel holds both liquids" : "both liquids are in all channels", c < WAY + CLIMB ? "accent" : LIQUID.A);
+      });
+      slider.addEventListener("input", function () { stage.pause(); stage.setTime(slider.value / 100 * (WAY + CLIMB)); });
+      canvas.setAttribute("aria-describedby", "detail-alt");
+      stage.invalidate();
+      detail.dataset.live = "1";
+    }, function () { if (mine === token) flat("The 3D model could not be started. This is a flat drawing of the base, cut open, with both liquids in it."); });
   }
 
   /* ----------------------------------------------------- why the others have no model --- */
@@ -697,6 +868,6 @@
     }
   });
   window.addEventListener("pagehide", closePlayer);
-  window.DLW_SHOWCASE_PAGE = { entries: entries, state: state, ready: ready, stills: stills, player: function () { return player; }, fold: function (t) { return collapse(fold(t)); }, prepare: prepare };
+  window.DLW_SHOWCASE_PAGE = { entries: entries, all: all, state: state, ready: ready, stills: stills, player: function () { return player; }, fold: function (t) { return collapse(fold(t)); }, prepare: prepare };
   fromHash(true);
 })();
