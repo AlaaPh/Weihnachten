@@ -13,7 +13,7 @@ older branches. Before going live all suites in `tools/qa/` and `tools/lab/` and
   we add new build"). Modules `19-waveguides` and `20-infiltration`; the generator of the hollow
   block is `assets/lab/channels.js` (read `CHANNELS.md`); the eight lessons are in
   `assets/lab/waveguide-lessons.js` (read `LESSONS.md`).
-* **Built on the branch `infiltration-base`, not live before Alaa agrees:** the printed infiltration
+* **Live since 2026-12-24** (Alaa agreed after seeing the pictures): the printed infiltration
   base of A. Bayazeed's bachelor thesis (TU Kaiserslautern, 2020). It is the centre of module 20 (3D
   scene, how the base grew, puzzle, recipes side by side; the anchor `#selective` stays), a third
   track of five lessons in the print lab, a card in the showcase and two Blender pictures. All its
