@@ -3363,6 +3363,327 @@ async function pageChecks() {
       assert(!m.playing, "the player plays although reduced motion was asked for");
       assert(!errs.length, errs.join("\n"));
     });
+
+    /* print it for real: the card that makes files for a real machine. What stands in a file is the matter of
+       tools/lab/test-export.js; here every button gives the file it names, and the page says so. */
+    const NAME = /^[A-Za-z0-9_-]+\.gwl$/;
+    const openCard = async (page) => { if (!await page.evaluate(() => document.getElementById("real-box").open)) await page.click("#to-real"); await page.waitForTimeout(100); };
+    // click a button and take the file that the browser saves: { name, bytes, text }
+    const download = async (page, selector) => {
+      const [d] = await Promise.all([page.waitForEvent("download", { timeout: 30000 }), page.click(selector)]);
+      const bytes = fs.readFileSync(await d.path());
+      return { name: d.suggestedFilename(), bytes, text: bytes.toString("latin1") };
+    };
+    // a file that a machine PC can read, that the interpreter runs without an error, and that says what it is
+    const fits = (f, what, inv) => {
+      assert(NAME.test(f.name), what + ": the file name is \"" + f.name + "\"");
+      assert(!f.bytes.some((b) => b > 126 || (b < 32 && b !== 13 && b !== 10 && b !== 9)), what + ": the file holds bytes that are not plain ASCII");
+      assert(!/[^\r]\n/.test(f.text) && /\r\n$/.test(f.text), what + ": the lines do not all end with CR LF");
+      assert(/^\s*%/.test(f.text) && /DeScribe/.test(f.text), what + ": the file does not say at its top what to do first");
+      const r = GWL.run(f.text.replace(/\r\n/g, "\n"));
+      assert(r.ok && r.events.some((e) => e.type === "path" || e.type === "dot"), what + ": the file has an error or writes nothing");
+      const z = r.events.filter((e) => e.type === "setting" && e.name === "InvertZAxis");
+      assert(z.length >= 1 && z.every((e) => e.value === inv), what + ": InvertZAxis is not " + inv + " in the file");
+      assert(!/^[ \t]*(for|while|include|set|var|local|if)\b/im.test(f.text), what + ": the file is not made of plain points");
+      return r;
+    };
+    const said = (page, id) => page.evaluate((id) => document.querySelector("#" + id + " .lab-real-said").textContent, id);
+    await check("print it for real: the card is closed at first and short; every button gives a file with the right name and content", async () => {
+      const { ctx, page, errs } = await open(browser, { hash: "#lesson=curves" });
+      const first = await page.evaluate(() => ({ open: document.getElementById("real-box").open, h: document.getElementById("real").getBoundingClientRect().height, after: document.getElementById("report").parentNode.nextElementSibling.id }));
+      assert(!first.open && first.h < 90 && first.after === "real", "the card is not one closed line under the print report: " + JSON.stringify(first));
+      await openCard(page);
+      const steps = await page.evaluate(() => [...document.querySelectorAll("#real-steps>li h4")].map((h) => h.textContent));
+      assert(steps.length === 5, "not five steps: " + steps.join(" | "));
+      const words = await page.evaluate(() => document.getElementById("real").innerText);
+      assert(/Nobody has printed one of these files yet/.test(words) && /DeScribe/.test(words) && /person in charge/.test(words), "the card does not say that the files are not tried");
+      assert(!/\b(safe|ready to print|guarantee\w*|tested on a machine)\b/i.test(words), "the card promises something");
+      const out = [];
+      for (const [kind, what] of [["ladder", "the power ladder"], ["series", "the dose test"], ["print", "the print file"]]) {
+        const f = await download(page, "#real-" + kind + " [data-do=save]");
+        fits(f, what, 1);
+        const made = await page.evaluate(() => { const m = window.PrintLabPage.real.made; return { name: m.name, text: m.text, marks: m.marks }; });
+        assert(made.name === f.name && made.text === f.text, what + ": the saved file is not the one that was made");
+        const t = await said(page, "real-" + kind);
+        assert(t.includes(f.name) && /by the model/.test(t), what + ": the page does not say what it saved: " + t);
+        if (kind !== "print") assert(made.marks.length >= 3 && /[Bb]ars and their powers/.test(t) && made.marks.every((q) => !(q.power < 100) || t.includes(q.n + " = " + String(q.power))) && (kind !== "ladder" || /Long bars: 1 = 10 000 µm\/s/.test(t)), what + ": the page does not say what the bars mean: " + t);
+        out.push(f.name);
+      }
+      assert(new Set(out).size === 3, "two files have one name: " + out.join(", "));
+      const s = await download(page, "#save-script");
+      const mine = await page.evaluate(() => window.PrintLabPage.getScript());
+      assert(NAME.test(s.name) && !out.includes(s.name), "the script has the name " + s.name);
+      assert((await page.evaluate(() => document.getElementById("save-state").textContent)).includes(s.name), "the page does not name the saved script");
+      const lines = (t) => t.replace(/\r\n/g, "\n").split("\n").filter((l) => l.trim() && !/^\s*%/.test(l)).map((l) => l.replace(/%.*$/, "").trim());
+      assert(lines(s.text).join("\n") === lines(mine).join("\n"), "the saved script is not what stands in the editor");
+      await ctx.close();
+      assert(!errs.length, errs.join("\n"));
+      return out.join(", ");
+    });
+    await check("print it for real: the z setting is asked once and kept; the files follow it; oil immersion asks nothing", async () => {
+      const { ctx, page, errs } = await open(browser, { hash: "#lesson=curves" });
+      await openCard(page);
+      const auto = await page.evaluate(() => [document.querySelector("input[name=real-z]:checked").value, document.getElementById("real-z-auto").textContent]);
+      assert(auto[0] === "" && /^1, as this job does/.test(auto[1]), "without an answer the job's own setting is not taken: " + JSON.stringify(auto));
+      await page.check("input[name=real-z][value='0']");
+      assert(/check it on your machine/.test(await page.evaluate(() => document.getElementById("real-z-note").textContent)), "the card does not say that dip-in with 0 has no public source");
+      fits(await download(page, "#real-print [data-do=save]"), "the print file with 0", 0);
+      fits(await download(page, "#real-ladder [data-do=save]"), "the ladder with 0", 0);
+      await page.reload(); await page.waitForFunction(() => window.PrintLabPage); await page.evaluate(() => window.PrintLabPage.ready);
+      await openCard(page);
+      assert(await page.evaluate(() => document.querySelector("input[name=real-z]:checked").value) === "0", "the answer is forgotten after a reload");
+      fits(await download(page, "#real-series [data-do=save]"), "the dose test with 0", 0);
+      await page.check("input[name=real-z][value='']");
+      assert(await page.evaluate(() => !("real" in JSON.parse(localStorage.getItem("dlw-print-lab")))), "the answer cannot be taken back");
+      fits(await download(page, "#real-print [data-do=save]"), "the print file with the setting of the job", 1);
+      await page.check("input[name=real-z][value='1']");
+      await page.evaluate(() => window.PrintLabPage.openFree("InvertZAxis 0\nLaserPower 50\nScanSpeed 10000\nFindInterfaceAt 0.2\n-3 0 0.3\n3 0 0.3\nWrite\n", { objective: "63x", resist: "ip-dip" }));
+      assert(await page.evaluate(() => document.getElementById("real-z").hidden && /Oil immersion/.test(document.getElementById("real-z-note").textContent)), "with oil immersion the question stays");
+      fits(await download(page, "#real-print [data-do=save]"), "the print file for oil immersion", 0);
+      await ctx.close();
+      assert(!errs.length, errs.join("\n"));
+    });
+    await check("print it for real: a job with an error can be saved as a script, but gives no print file, and the card says why and where", async () => {
+      const { ctx, page, errs } = await open(browser, { hash: "#lesson=line" });
+      await openCard(page);
+      const broken = "InvertZAxis 1\nLaserPower 50\nScanSpeed 10000\nFindInterfaceAt 0.2\n-3 0 0.2\n3 0 0.2\nWrite\nWrte\n-3 1 0.2\n3 1 0.2\nWrite\n";
+      await runIn(page, "line", broken);
+      const m = await page.evaluate(() => ({ off: [...document.querySelectorAll("#real-print [data-make],#real-series [data-make]")].map((b) => b.disabled), ladder: document.querySelector("#real-ladder [data-make]").disabled,
+        why: document.querySelector("#real-print .lab-real-off").textContent, stop: (document.querySelector("#real-checks li[data-level=error]") || {}).textContent, go: !!document.querySelector("#real-checks li[data-level=error] button") }));
+      assert(m.off.every(Boolean) && !m.ladder, "the buttons are not switched off, or the ladder is, which needs no job: " + JSON.stringify(m));
+      assert(/Switched off: /.test(m.why) && /error/i.test(m.why) && /Save my script/.test(m.why), "the step does not say why, or what still works: " + m.why);
+      assert(/^stop/.test(m.stop || "") && m.go, "the checks do not name the error with its line: " + m.stop);
+      await page.click("#real-checks li[data-level=error] button");
+      const sel = await page.evaluate(() => { const t = document.getElementById("ed-text"); return t.value.slice(t.selectionStart, t.selectionEnd); });
+      assert(sel === "Wrte", "Show line does not lead to the line of the error: " + JSON.stringify(sel));
+      const f = await download(page, "#save-script");
+      assert(/Wrte/.test(f.text), "the script with the error was not saved as it is");
+      // repaired by typing: the card follows, and a click right after a key waits for the run of what stands in the editor
+      await page.evaluate(() => { const t = document.getElementById("ed-text"); t.focus(); });
+      await page.keyboard.type("% ok");
+      await page.waitForFunction(() => !document.querySelector("#real-print [data-make]").disabled, null, { timeout: 15000 });
+      await page.evaluate(() => { const t = document.getElementById("ed-text"), at = t.value.indexOf("LaserPower 50") + 11; t.focus(); t.setSelectionRange(at, at + 2); });
+      await page.keyboard.type("44");
+      const g = await download(page, "#real-print [data-do=save]");
+      assert(/^LaserPower 44\r$/m.test(g.text) && !/^LaserPower 50\r$/m.test(g.text), "the file was made of the job before the last key");
+      // a job too weak to leave anything: no print file, but the dose test is what helps then
+      await runIn(page, "line", broken.replace("Wrte\n", "").replace("LaserPower 50", "LaserPower 20"));
+      const weak = await page.evaluate(() => ({ print: document.querySelector("#real-print [data-make]").disabled, series: document.querySelector("#real-series [data-make]").disabled, why: document.querySelector("#real-print .lab-real-off").textContent }));
+      assert(weak.print && !weak.series && /Nothing stays/.test(weak.why), "a job of which nothing stays: " + JSON.stringify(weak));
+      await ctx.close();
+      assert(!errs.length, errs.join("\n"));
+    });
+    await check("print it for real: a job with included files is saved as one .zip, and its print file is one plain file", async () => {
+      const { ctx, page, errs } = await open(browser, { hash: "#lesson=free" });
+      await page.evaluate(() => { window.PrintLabPage.setScript("InvertZAxis 1\nLaserPower 50\nScanSpeed 10000\nFindInterfaceAt 0.2\ninclude part.gwl\nAddYOffset 2\ninclude part.gwl\n");
+        return window.PrintLabPage.addFiles({ "part.gwl": "-3 0 0.2\n3 0 0.2\nWrite\n" }); });
+      const z = await download(page, "#save-script");
+      assert(/^[A-Za-z0-9_-]+\.zip$/.test(z.name), "the script with its file is saved as " + z.name);
+      const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "dlw-zip-")), "x.zip"); fs.writeFileSync(tmp, z.bytes);
+      const list = spawnSync("python3", ["-I", "-c", "import sys,zipfile\nz=zipfile.ZipFile(sys.argv[1])\nassert z.testzip() is None\nfor n in z.namelist(): print(n, len(z.read(n)))", tmp], { encoding: "utf8" });
+      fs.rmSync(path.dirname(tmp), { recursive: true, force: true });
+      assert(list.status === 0 && /^part\.gwl \d+$/m.test(list.stdout) && list.stdout.trim().split("\n").length === 2, "the .zip does not open, or does not hold the job and its file: " + list.stdout + list.stderr);
+      await openCard(page);
+      const f = await download(page, "#real-print [data-do=save]"), r = fits(f, "the print file", 1);
+      assert(r.events.filter((e) => e.type === "path").length === 2, "the print file does not hold the lines of both includes");
+      await ctx.close();
+      assert(!errs.length, errs.join("\n"));
+      return z.name + ": " + list.stdout.trim().split("\n").join(", ");
+    });
+    await check("print it for real: look at a file in the lab and go back, from free play with its files and from a lesson, also after a reload", async () => {
+      const { ctx, page, errs } = await open(browser, { hash: "#lesson=free" });
+      const mine = "InvertZAxis 1\nLaserPower 47\nScanSpeed 10000\nFindInterfaceAt 0.2\ninclude part.gwl\n";
+      await page.evaluate((mine) => { window.PrintLabPage.setScript(mine); return window.PrintLabPage.addFiles({ "part.gwl": "-3 0 0.2\n3 0 0.2\nWrite\n" }); }, mine);
+      await openCard(page);
+      await page.click("#real-series .lab-real-set summary"); await page.fill("#series-powers", "40, 50 60"); await page.keyboard.press("Tab");
+      const look = async (kind) => { await page.click("#real-" + kind + " [data-do=look]"); await page.waitForFunction((kind) => (window.PrintLabPage.state.look || {}).from === kind, kind); await page.evaluate(() => window.PrintLabPage.real.settle()); };
+      const here = () => page.evaluate(() => ({ lesson: window.PrintLabPage.state.lesson, script: window.PrintLabPage.getScript(), files: Object.keys(window.PrintLabPage.state.free.files).join(), box: document.getElementById("look-box").hidden ? "" : document.getElementById("look-text").textContent,
+        focus: document.activeElement.id || document.activeElement.dataset.make, powers: document.getElementById("series-powers").value, look: !!window.PrintLabPage.state.look }));
+      await look("series");
+      const a = await here(), made = await page.evaluate(() => window.PrintLabPage.real.made);
+      assert(a.lesson === "free" && a.script === made.text.replace(/\r\n/g, "\n") && a.box.includes(made.name) && a.focus === "look-back" && a.files === "", "the made file does not stand in free play: " + JSON.stringify(a).slice(0, 400));
+      assert(made.marks.map((q) => q.power).join() === "40,50,60", "the powers that were typed are not those of the copies: " + JSON.stringify(made.marks));
+      assert(await page.evaluate(() => window.PrintLabPage.study.result.ok && document.querySelector("#real-print [data-make]").disabled && /made file/.test(document.querySelector("#real-print .lab-real-off").textContent)), "a made file is offered to be made into a file again");
+      await page.focus("#ed-text"); await page.keyboard.type("% x"); await page.evaluate(() => window.PrintLabPage.real.settle());
+      assert(/You changed it: /.test((await here()).box), "the line does not say what becomes of a made file that is changed: " + (await here()).box);
+      const kept = await download(page, "#save-script");
+      assert(kept.name === made.name.replace(".gwl", "-changed.gwl") && /^% x/.test(kept.text), "a made file that was changed is not saved under a name of its own: " + kept.name);
+      // the ladder on top of it, and a reload: one way back, to the visitor's own job
+      await look("ladder");
+      await page.reload(); await page.waitForFunction(() => window.PrintLabPage); await page.evaluate(() => window.PrintLabPage.ready);
+      const b = await here();
+      assert(b.look && b.box.length > 10, "after a reload the page does not know that a made file is looked at");
+      await page.click("#look-back"); await page.evaluate(() => window.PrintLabPage.real.settle());
+      const c = await here();
+      assert(c.lesson === "free" && c.script === mine && c.files === "part.gwl" && !c.box && !c.look, "the job from before is not back: " + JSON.stringify(c));
+      assert(c.powers === "40, 50 60" && c.focus === "ladder", "back does not lead to the step it came from: " + JSON.stringify(c));
+      // from a lesson
+      await runIn(page, "curves", L.lessons.find((l) => l.id === "curves").solution + "% mine\n");
+      await openCard(page); await look("print");
+      await page.click("#look-back"); await page.evaluate(() => window.PrintLabPage.real.settle());
+      const d = await here();
+      assert(d.lesson === "curves" && /% mine\n$/.test(d.script), "the job of the lesson is not back: " + JSON.stringify(d).slice(0, 200));
+      await page.click('#steps button[data-lesson="free"]'); await page.evaluate(() => window.PrintLabPage.real.settle());
+      assert((await here()).script === mine, "the job of free play was lost by looking at a file from a lesson");
+      // another job in place of the made file ends the look; the files of free play stay
+      await openCard(page); await look("ladder");
+      await page.click('#examples button[data-example="helix"]'); await page.evaluate(() => window.PrintLabPage.real.settle());
+      const e = await here();
+      assert(!e.look && !e.box && e.files === "part.gwl", "an example that is opened over a made file: " + JSON.stringify(e).slice(0, 300));
+      await ctx.close();
+      assert(!errs.length, errs.join("\n"));
+    });
+    await check("print it for real: from a lesson to the calibration box and back; the small model names the real sizes", async () => {
+      const { ctx, page, errs } = await open(browser, { hash: "#lesson=wg-cross" });
+      await openCard(page);
+      const note = await page.evaluate(() => { const n = document.getElementById("real-model"); return n.hidden ? "" : n.textContent; }), size = lesson("wg-cross").sizes[0];
+      assert(/small teaching model/.test(note) && note.includes(size[1] + " µm (here " + size[2] + " µm)"), "the card does not say how large the real part is: " + note);
+      const mine = await page.evaluate(() => window.PrintLabPage.getScript());
+      await page.click("#real-to-calib"); await page.evaluate(() => window.PrintLabPage.real.settle());
+      let m = await page.evaluate(() => ({ lesson: window.PrintLabPage.state.lesson, script: window.PrintLabPage.getScript(), focus: document.activeElement.id, box: document.getElementById("look-text").textContent, model: document.getElementById("real-model").hidden }));
+      assert(m.lesson === "free" && m.script === mine && m.focus === "calib-threshold" && /job of the lesson/.test(m.box) && !m.model, "the job of the lesson does not stand in free play with the two fields at hand: " + JSON.stringify(m).slice(0, 400));
+      await page.keyboard.type("30"); await page.keyboard.press("Tab"); await page.keyboard.type("70"); await page.keyboard.press("Tab");
+      await page.evaluate(() => window.PrintLabPage.real.settle());
+      m = await page.evaluate(() => ({ cal: document.getElementById("real-cal").textContent, on: !document.querySelector("#real-print [data-make]").disabled }));
+      assert(/yours now/.test(m.cal) && /30\u00a0%/.test(m.cal) && /70\u00a0%/.test(m.cal), "step 2 does not say that the lab uses the visitor's numbers: " + m.cal);
+      await page.click("#look-back"); await page.evaluate(() => window.PrintLabPage.real.settle());
+      assert(await page.evaluate((mine) => window.PrintLabPage.state.lesson === "wg-cross" && window.PrintLabPage.getScript() === mine, mine), "the lesson is not back as it was");
+      // what was changed in free play goes home with the job
+      await page.click("#real-to-calib"); await page.focus("#ed-text"); await page.keyboard.type("% changed"); await page.keyboard.press("Enter");
+      await page.click("#look-back"); await page.evaluate(() => window.PrintLabPage.real.settle());
+      assert(await page.evaluate((mine) => window.PrintLabPage.state.lesson === "wg-cross" && window.PrintLabPage.getScript() === "% changed\n" + mine, mine), "a change that was made in free play is lost on the way back to the lesson");
+      await runIn(page, "curves", L.lessons.find((l) => l.id === "curves").starter);
+      assert(await page.evaluate(() => document.getElementById("real-model").hidden), "a basic lesson is called a small model of something");
+      await ctx.close();
+      assert(!errs.length, errs.join("\n"));
+    });
+    await check("print it for real: powers that cannot be are refused in words, and nothing is saved", async () => {
+      const { ctx, page, errs } = await open(browser, { hash: "#lesson=curves" });
+      let got = 0; page.on("download", () => got++);
+      await openCard(page);
+      await page.click("#real-series .lab-real-set summary"); await page.fill("#series-powers", "40, 120");
+      await page.click("#real-series [data-do=save]"); await page.waitForTimeout(700);
+      assert(/^The powers are up to/.test(await page.evaluate(() => document.getElementById("real-powers").textContent)), "the step still names copies while the list cannot be used");
+      assert(/^No file: The powers are up to/.test(await said(page, "real-series")) && await page.evaluate(() => document.getElementById("series-powers").getAttribute("aria-invalid")) === "true", "a power of 120 % is taken: " + await said(page, "real-series"));
+      await page.fill("#series-powers", "35,5 40");
+      await page.click("#real-series [data-do=save]"); await page.waitForTimeout(400);
+      assert(/^No file: The powers have to rise/.test(await said(page, "real-series")), "35,5 40 is read as 5, 35 and 40: " + await said(page, "real-series"));
+      await page.click("#real-ladder .lab-real-set summary"); await page.fill("#ladder-from", "60"); await page.fill("#ladder-to", "30");
+      await page.click("#real-ladder [data-do=save]"); await page.waitForTimeout(400);
+      assert(/^No file: The first power/.test(await said(page, "real-ladder")), "a ladder that goes down is taken: " + await said(page, "real-ladder"));
+      assert(got === 0, "a file was saved all the same");
+      await ctx.close();
+      assert(!errs.length, errs.join("\n"));
+    });
+    await check("print it for real: the visitor's own two numbers choose the powers of the dose test, and copies outside them are named", async () => {
+      const { ctx, page, errs } = await open(browser, { hash: "#lesson=line" });
+      await runIn(page, "line", L.lessons.find((l) => l.id === "line").solution);
+      await openCard(page); await page.click("#real-to-calib");
+      await page.fill("#calib-threshold", "8"); await page.fill("#calib-damage", "20"); await page.keyboard.press("Tab");
+      await page.evaluate(() => window.PrintLabPage.real.settle());
+      const step = (id) => page.evaluate((id) => document.getElementById(id).textContent, id);
+      assert(/from 8\u00a0% to 20\u00a0%, chosen by your own numbers/.test(await step("real-powers")), "step 3 does not follow the two numbers: " + await step("real-powers"));
+      let f = await download(page, "#real-series [data-do=save]"), marks = await page.evaluate(() => window.PrintLabPage.real.made.marks.map((m) => m.power));
+      assert(marks.length === 7 && marks.every((p) => p >= 8 && p <= 20) && /_dip-in_dose_test_job\.gwl$/.test(f.name), "the copies lie outside the numbers of the visitor: " + marks);
+      // the job itself is far above the second number: the step says so before the save, the page after it, and the file too
+      assert(/too strong/.test(await step("real-print")) && /Show the checks/.test(await step("real-print")), "step 4 does not name the open check: " + await step("real-print"));
+      f = await download(page, "#real-print [data-do=save]");
+      assert(/Look at this before you print: .*too strong/.test(await said(page, "real-print")) && /still ask about: [^.]*too strong/.test(f.text.replace(/\r\n% +/g, " ")), "a save with open checks does not say so: " + await said(page, "real-print"));
+      await page.click("#real-print .lab-real-open button");
+      assert(await page.evaluate(() => { const h = document.getElementById("real-checks-h"), t = h.getBoundingClientRect().top; return document.activeElement === h && t >= 0 && t < innerHeight; }), "Show the checks does not lead there");
+      await page.click("#real-series .lab-real-set summary"); await page.fill("#series-powers", "15, 30, 40"); await page.keyboard.press("Tab"); await page.waitForTimeout(600);
+      assert(/Copies outside your two numbers/.test(await step("real-series")) && /Copies 2 and 3 of the dose test: too strong/.test(await step("real-checks")), "typed powers above the visitor's own limit pass in silence: " + await step("real-series"));
+      await ctx.close();
+      assert(!errs.length, errs.join("\n"));
+    });
+    await check("print it for real: oil and dip-in files differ in name; a job that does not say which is asked about; several powers are explained", async () => {
+      const { ctx, page, errs } = await open(browser, { hash: "#lesson=free" });
+      const job = "GalvoScanMode\nLaserPower 50\nScanSpeed 10000\nFindInterfaceAt 0\n0 0 0.1\n0 5 0.1\nWrite\n0 0 0.4\n0 5 0.4\nWrite\n0 0 0.7\n0 5 0.7\nWrite\n";
+      await page.evaluate((job) => window.PrintLabPage.openFree(job), job); await openCard(page); await page.evaluate(() => window.PrintLabPage.real.settle()); await page.waitForTimeout(200);
+      const oil = await page.evaluate(() => ({ machine: window.PrintLabPage.study.objective, note: document.getElementById("real-z-note").textContent, step: document.getElementById("real-print").textContent, checks: document.getElementById("real-checks").textContent }));
+      assert(oil.machine === "63x" && /does not say whether it is for oil or dip-in/.test(oil.note) && /Dip-in or oil\?/.test(oil.step) && /no InvertZAxis line/.test(oil.checks), "a job without InvertZAxis becomes a file for oil in silence: " + JSON.stringify(oil).slice(0, 500));
+      const a = await download(page, "#real-ladder [data-do=save]"), b = await download(page, "#real-print [data-do=save]");
+      await page.evaluate((job) => window.PrintLabPage.openFree("InvertZAxis 1\n" + job), job); await page.evaluate(() => window.PrintLabPage.real.settle()); await page.waitForTimeout(200);
+      const c = await download(page, "#real-ladder [data-do=save]"), d = await download(page, "#real-print [data-do=save]");
+      assert(/_oil_/.test(a.name) && /_oil_/.test(b.name) && /_dip-in_/.test(c.name) && /_dip-in_/.test(d.name) && /^InvertZAxis 0\r$/m.test(a.text) && /^InvertZAxis 1\r$/m.test(c.text), "the names do not tell oil and dip-in apart: " + [a.name, b.name, c.name, d.name].join(", "));
+      assert(/“Invert Z-Axis” of NanoWrite/.test(await page.evaluate(() => document.getElementById("real-z-note").textContent)), "the card does not name the button of NanoWrite");
+      await runIn(page, "sweep", L.lessons.find((l) => l.id === "sweep").solution); await openCard(page); await page.waitForTimeout(200);
+      const best = await page.evaluate(() => document.getElementById("real-best").textContent), made = await page.evaluate(() => window.GWLExport.defaults({ objective: "63x-dill", resist: "ip-dip", job: window.PrintLabPage.study.result }).main);
+      assert(/several powers/.test(best) && best.includes("divided by " + made), "step 4 does not say what to do with a job of several powers: " + best);
+      await ctx.close();
+      assert(!errs.length, errs.join("\n"));
+      return [a.name, c.name].join(", ");
+    });
+    await check("print it for real: a file saved for another z setting or another machine is not left standing as if it fitted", async () => {
+      const { ctx, page, errs } = await open(browser, { hash: "#lesson=line" });
+      await runIn(page, "line", L.lessons.find((l) => l.id === "line").solution); await openCard(page);
+      const names = {}; for (const kind of ["ladder", "series", "print"]) names[kind] = (await download(page, "#real-" + kind + " [data-do=save]")).name;
+      await page.check("input[name=real-z][value='0']"); await page.waitForTimeout(300);
+      for (const kind of ["ladder", "series", "print"]) {
+        const t = await said(page, "real-" + kind);
+        assert(t.includes(names[kind]) && /was made for InvertZAxis 1/.test(t) && /Save it again/.test(t) && !/Given to your browser/.test(t), kind + ": after the answer 0 the step still shows the file for 1 as good: " + t);
+      }
+      const f = await download(page, "#real-print [data-do=save]"), t = await said(page, "real-print");
+      assert(/^InvertZAxis 0\r$/m.test(f.text) && f.name !== names.print && /Given to your browser/.test(t) && !/was made for/.test(t), "the file saved again is not announced as the one in force: " + t);
+      await page.check("input[name=real-z][value='1']"); await page.waitForTimeout(300);
+      assert(/was made for InvertZAxis 0/.test(await said(page, "real-print")), "back at 1 the file for 0 is not marked: " + await said(page, "real-print"));
+      const row = await page.evaluate(() => { const r = document.createRange(), n = document.getElementById("real-speed"); r.selectNodeContents(n); return r.getClientRects().length; });
+      assert(row === 1 && await page.evaluate(() => getComputedStyle(document.getElementById("real-speed")).whiteSpace) === "nowrap", "the speed of the row may break in the middle of the number");
+      await ctx.close();
+      assert(!errs.length, errs.join("\n"));
+    });
+    await check("print it for real on a phone: a made file comes into view with its line and the way back; the focus is never lost", async () => {
+      const { ctx, page, errs } = await open(browser, { width: 390, height: 844, hash: "#lesson=line" });
+      await runIn(page, "line", L.lessons.find((l) => l.id === "line").solution);
+      await openCard(page);
+      for (const kind of ["ladder", "series", "print"]) {
+        await page.focus("#real-" + kind + " [data-do=look]"); await page.keyboard.press("Enter");
+        await page.waitForFunction((kind) => (window.PrintLabPage.state.look || {}).from === kind, kind); await page.evaluate(() => window.PrintLabPage.real.settle()); await page.waitForTimeout(500);
+        const m = await page.evaluate(() => { const r = document.getElementById("look-box").getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), h: innerHeight, focus: document.activeElement.id, text: document.getElementById("look-text").textContent }; });
+        assert(m.top >= 0 && m.bottom <= m.h && m.focus === "look-back", kind + ": the line with the way back is not in sight, or has not the focus: " + JSON.stringify(m));
+        assert(kind === "print" ? !/It is a test/.test(m.text) : /It is a test/.test(m.text) && (kind !== "ladder" || /as it should be/.test(m.text)), kind + ": the line does not say what to expect: " + m.text);
+        await page.keyboard.press("Enter"); await page.waitForFunction(() => document.getElementById("look-box").hidden); await page.evaluate(() => window.PrintLabPage.real.settle()); await page.waitForTimeout(500);
+        const b = await page.evaluate(() => { const a = document.activeElement, li = a.closest("li"), r = a.getBoundingClientRect(); return { at: a.tagName, step: li && li.id, seen: r.top >= 0 && r.bottom <= innerHeight }; });
+        assert(b.step === "real-" + kind && b.seen, kind + ": the way back ends on " + JSON.stringify(b));
+      }
+      await ctx.close();
+      assert(!errs.length, errs.join("\n"));
+    });
+    for (const [width, scheme] of [[1280, "light"], [390, "dark"]]) {
+      await check("print it for real at " + width + " px, " + scheme + ": with the keyboard alone, nothing scrolls sideways, and no request leaves the page", async () => {
+        const { ctx, page, errs } = await open(browser, { width, scheme, height: 844, hash: "#lesson=curves" });
+        const sent = []; page.on("request", (r) => { if (!/^(file|blob|data):/.test(r.url())) sent.push(r.url()); });
+        await page.focus("#to-real"); await page.keyboard.press("Enter");
+        const at = () => page.evaluate(() => { const a = document.activeElement; return a.id || (a.dataset.make ? a.dataset.make + "-" + a.dataset.do : a.name || a.getAttribute("aria-label") || a.tagName + " " + a.textContent.slice(0, 30)); });
+        assert(/SUMMARY Print it for real/.test(await at()), "the way to the card does not end on the card: " + await at());
+        await page.keyboard.press("Enter"); assert(!await page.evaluate(() => document.getElementById("real-box").open), "Enter does not close the card");
+        await page.keyboard.press("Space"); assert(await page.evaluate(() => document.getElementById("real-box").open), "Space does not open the card");
+        await page.waitForTimeout(200);
+        const seen = [];
+        for (let i = 0; i < 24 && !seen.includes("real-developed"); i++) { await page.keyboard.press("Tab"); seen.push(await at()); }
+        for (const w of ["real-z", "ladder-save", "ladder-look", "real-to-calib", "series-save", "series-look", "print-save", "print-look", "real-developed"]) assert(seen.includes(w), "Tab does not reach " + w + ": " + seen.join(", "));
+        const nameless = await page.evaluate(() => [...document.querySelectorAll("#real button,#real input,#real summary,#look-box button,#save-script")].filter((n) => !((n.labels && n.labels.length) || n.getAttribute("aria-label") || n.textContent.trim())).map((n) => n.outerHTML.slice(0, 80)));
+        assert(!nameless.length, "controls without a name: " + nameless.join(" | "));
+        await page.focus("#real-ladder [data-do=save]");
+        const [d] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("Enter")]);
+        assert(NAME.test(d.suggestedFilename()), "the file is called " + d.suggestedFilename());
+        await page.evaluate(() => document.querySelectorAll("#real details").forEach((q) => { q.open = true; }));
+        await page.waitForTimeout(200);
+        const m = await page.evaluate(() => ({ over: document.documentElement.scrollWidth - document.documentElement.clientWidth, wide: [...document.querySelectorAll("#real *")].filter((n) => n.getClientRects().length && !n.closest("pre") && n.getBoundingClientRect().right > document.documentElement.clientWidth + 1).length,
+          low: Math.min(...[...document.querySelectorAll(".lab-real-go button")].map((b) => b.getBoundingClientRect().height)) }));
+        if (SHOTS) await page.locator("#real").screenshot({ path: path.join(SHOTS, "lab-real-" + width + "-" + scheme + ".png") });
+        await page.focus("#real-print [data-do=look]"); await page.keyboard.press("Enter");
+        await page.waitForFunction(() => document.activeElement.id === "look-back"); await page.evaluate(() => window.PrintLabPage.real.settle());
+        const line = await page.evaluate(() => { const r = document.getElementById("look-box").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
+        await page.keyboard.press("Enter"); await page.waitForFunction(() => document.getElementById("look-box").hidden);
+        await ctx.close();
+        assert(m.over <= 0 && m.wide === 0, "the open card is wider than the page: " + JSON.stringify(m));
+        assert(m.low >= (width < 500 ? 40 : 32), "the buttons are only " + m.low + " px high");
+        assert(line, "the line that says what is looked at is not in sight");
+        assert(!sent.length, "requests left the page: " + sent.join(", "));
+        assert(!errs.length, errs.join("\n"));
+      });
+    }
   } finally { await browser.close(); }
 }
 

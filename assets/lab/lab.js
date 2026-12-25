@@ -1,7 +1,8 @@
 /* The print lab page (lab/index.html): the editor, the run, the panels, the lessons, the links.
  *
  * Needs, in this order: common.js, plot.js, stage3d.js, lab/gwl.js, lab/sim.js, lab/player.js,
- * lab/waveguide-lessons.js, lab/lessons.js. Everything works from file://; nothing is fetched.
+ * lab/waveguide-lessons.js, lab/lessons.js, lab/export.js (without the last one the page runs, but makes no files for
+ * a real machine). Everything works from file://; nothing is fetched and nothing is sent.
  *
  * One run of the job:
  *   LabLessons.begin(script)        GWL.run and PrintSim.plan: problems, variables, log at once
@@ -27,6 +28,7 @@
  *   .ready (a promise)  .run({ play }) -> promise of the study  .setScript(text)  .getScript()
  *   .study  .grade  .state  .player  .openLesson(id or number)  .openFree(script, machine)  .link()
  *   .shown  .stale  .held  .choice  .channels  .outcome  .addFiles({ name: text })  .removeFile(name)
+ *   .real { made: the last file that was made, settle() -> promise of the study of the text in the editor }
  */
 (function () {
   "use strict";
@@ -137,6 +139,14 @@
      One sentence says what happened to the jobs, until the visitor closes it (`notice`: { moved: for how many
      lessons a job was set back }, kept in the store). A kept job that is the present starter of its lesson is no
      loss and is not counted. */
+  /* What is looked at in free play in place of the visitor's job (see lookAt), as it was stored: { name, kind, from,
+     edited, machine, back }, or null. What a link or an example named for a visit (back.visit) ends with that visit. */
+  function lookFrom(v) {
+    const b = plain(v) ? plain(v.back) : null, m = plain(v) ? plain(v.machine) : null;
+    if (!b || !m || !/^(file|job)$/.test(v.kind) || typeof b.lesson !== "string" || !Sim.objectives[m.objective] || !Sim.resists[m.resist]) return null;
+    return { name: String(v.name || ""), kind: v.kind, from: /^(ladder|numbers|series|print)$/.test(v.from) ? v.from : "", edited: !!v.edited, machine: { objective: m.objective, resist: m.resist },
+      back: { lesson: b.lesson, script: typeof b.script === "string" ? b.script : null, files: cleanFiles(b.files), powers: typeof b.powers === "string" ? b.powers : "", visit: null, look: lookFrom(b.look) } };
+  }
   const STORE_VERSION = 3;
   const older = Object.keys(kept).length > 0 && kept.v !== STORE_VERSION;
   let notice = plain(kept.notice) && kept.notice.moved > 0 ? { moved: Math.round(kept.notice.moved) } : null;
@@ -158,6 +168,8 @@
     given: plain(kept.given) || {},  // per lesson: true while its job is the solution that "Show a solution" loaded, untouched
     cal: calsFrom(kept, older),      // the visitor's calibrations, per resist and objective (see calibration)
     free: freeFrom(kept.free, +kept.v || 0),
+    real: { invertZ: plain(kept.real) && (kept.real.invertZ === 0 || kept.real.invertZ === 1) ? kept.real.invertZ : null },      // the z setting of the visitor's machine (see "print it for real")
+    look: typeof (plain(kept.scripts) || {}).free === "string" ? lookFrom(kept.look) : null,
     objective: FREE.objective, resist: FREE.resist, hints: 0,   // the machine in use for this run: the lesson's, or free play's (its base, or what the job chose)
     filesKept: true,
   };
@@ -165,7 +177,18 @@
   function save() {
     const all = { v: STORE_VERSION, lesson: state.lesson, scripts: state.scripts, done: state.done, own: state.own, given: state.given, cal: state.cal, free: state.free };
     if (notice) all.notice = notice;
+    if (state.real.invertZ !== null) all.real = state.real;
+    if (state.look) all.look = state.look;
     state.filesKept = store.write(all);
+    // a made file that is too large to be kept: the job that waits for it is kept in its place
+    if (!state.filesKept && state.look && state.look.kind === "file") {
+      const b = state.look.back;
+      if (b.look) all.look = b.look; else delete all.look;
+      all.scripts = Object.assign({}, state.scripts); if (b.script === null) delete all.scripts.free; else all.scripts.free = b.script;
+      all.free = Object.assign({}, state.free, { files: b.files });
+      store.write(all);
+      return;
+    }
     if (state.filesKept || !Object.keys(state.free.files).length) return;
     // more than the browser keeps for a page: everything but the included files is kept
     all.free = Object.assign({}, state.free, { files: {} });
@@ -876,7 +899,7 @@
       // an objective that holds against the job: chosen in the menu, or named by a link or an example
       why = m.by;
       text = m.by === "hand" ? "You chose the objective (" + name + "). " :
-        (m.by === "link" ? "The link" : "The example") + " names the machine (" + name + " with " + Sim.resists[state.resist].name + "): it holds for this visit and is not stored as yours. ";
+        ({ link: "The link", example: "The example", file: "The file you look at", job: "The lesson" })[m.by] + " names the machine (" + name + " with " + Sim.resists[state.resist].name + "): it holds for this visit and is not stored as yours. ";
       text += pair ? (m.by === "hand" ? "It" : "The objective") + " stays until the InvertZAxis line of the job changes." : (m.by === "hand" ? "It" : "The objective") + " stays until you choose another: a job chooses only between the two 63× objectives.";
       if (inv && inv.value !== null && study.result.axisTurned) text += " With it the z axis of this job is turned: see the note under the editor.";
       if (moved && moved.text !== ed.value) moved = null;
@@ -908,7 +931,7 @@
     }
     // what a link or an example brought holds for the visit, also where the job chose the objective
     if (!m.sticky && visit && (f.hand || f.resist !== visit.resist)) {
-      text += " The " + (visit.by === "example" ? "example" : "link") + " brought its machine for this visit; your own (" + shortName(f.hand ? f.objective : FREE.objective) + " with " + Sim.resists[f.resist].name + ") is kept.";
+      text += " The " + (visit.by === "job" ? "lesson" : visit.by) + " brought its machine for this visit; your own (" + shortName(f.hand ? f.objective : FREE.objective) + " with " + Sim.resists[f.resist].name + ") is kept.";
       if (!more) more = ["Use my own machine", "machine-auto", function () { leaveChoice(); }];
     }
     p.dataset.why = why;
@@ -971,6 +994,7 @@
   let stale = null;       // { line }: the job in the editor has an error and wrote nothing; the page still shows `shown`
   let held = null;        // { line, mark, block }: the line or the block being typed is not finished; the page waits with running (see autoRun)
   let outcomeNow = null;  // what the study found, for the picture (player.setOutcome)
+  let lastRun = Promise.resolve(null);      // the promise of the last run (see settle)
   const runState = $("run-state");
   // a visitor who asked for reduced motion gets the finished print; it plays only when they press Run or Play
   const calm = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -1319,9 +1343,9 @@
     if (held) { held = null; ed.setOpen(null); }
     const id = ++runId, t0 = performance.now(), long = opts.begun || opts.said ? null : longJob(ed.value);
     state.scripts[state.lesson] = ed.value;
-    if (!long) return runNow(opts, id, t0);
+    if (!long) return lastRun = runNow(opts, id, t0);
     setRunState(long); runState.dataset.working = "reading";
-    return afterPaint().then(function () { return id === runId ? runNow(opts, id, t0) : study; });
+    return lastRun = afterPaint().then(function () { return id === runId ? runNow(opts, id, t0) : study; });
   }
   function runNow(opts, id, t0) {
     const script = ed.value;
@@ -1334,7 +1358,7 @@
     showProblems(s.result);
     showVariables(s.result);
     showLog(s.result);
-    showChoice(); showFiles(s.result);
+    showChoice(); showFiles(s.result); showReal(true);
     helpKey = ""; helpAtCaret();
     const errors = s.result.problems.filter(function (p) { return p.level === "error"; });
     if (!s.job) return failed(s, id, errors);
@@ -1369,6 +1393,7 @@
       showReport(s, false); showNumbers(s, false); showChart(s); showSections(s);
       showGrade();
       giveOutcome(outcomeOf(s));
+      showReal(false);
       const after = function () { laterChannels(s, id); return s; };
       return picture.then(after, after);
     });
@@ -1381,7 +1406,7 @@
     setRunState(count(errors.length, "error") + (pl.line ? ", the first in " + placeText(pl) : "") + (keeps ? " · the picture and the numbers show the last job that ran" : ""), true);
     runState.dataset.script = "error"; runState.dataset.print = "none";
     $("stage-empty").hidden = true;
-    showGrade();
+    showGrade(); showReal(false);
     if (!keeps) {
       setStale(null);
       showReport(null); showNumbers(null); showChart(null); showSections(null);
@@ -2498,6 +2523,7 @@
     $("lesson-next").hidden = true; $("lesson-back").hidden = true; $("lesson-after").hidden = true;
     $("lesson-steps").textContent = ""; $("lesson-verdict").textContent = ""; $("lesson-verdict").className = "lab-verdict";
     folds.routine = folds.notes = folds.errors = folds.report = false;      // another job: its messages start folded
+    if ($("series-powers")) $("series-powers").value = "";                  // (the powers of a dose test belong to one job)
   }
   // the drawing of a lesson: one or more small SVG pictures from the lesson file, and a caption
   function renderFigure(l) {
@@ -2651,7 +2677,7 @@
     state.lesson = l.id; look = l.look || null;
     shown = null; setStale(null);                     // the job of another lesson is not "the last job that ran" of this one
     setMachine(l.machine.objective, l.machine.resist);
-    showChoice(); showFiles(null);
+    showChoice(); showFiles(null); showReal(true);
     renderSteps(); renderBrief();
     // (a text that is handed in, by a link or by a program, is not the learner's own when it is the stored solution)
     if (typeof script === "string") { if (script.trim() === l.solution.trim()) state.given[l.id] = true; else delete state.given[l.id]; }
@@ -2664,9 +2690,11 @@
       two 63× objectives until the InvertZAxis line of the job changes); without one the job chooses, starting from
       63× dip-in. Without `machine`, free play comes back as it was left: with its own machine, or with what the
       link or example of this visit named. */
-  function openFree(script, machine) {
+  function openFree(script, machine, looking) {
     state.lesson = "free";
     shown = null; setStale(null);
+    // (another job takes the place of what was looked at: the look ends; looking: the text of lookAt itself)
+    if (typeof script === "string" && !looking) endLook();
     const f = state.free, text = typeof script === "string" ? script : typeof state.scripts.free === "string" ? state.scripts.free : L.examples[0].script;
     if (machine) {
       // the machine that the link or the example names holds for this visit; it is not written into free play's own (state.free)
@@ -2680,6 +2708,7 @@
       if (plain(machine.files)) { const got = cleanFiles(machine.files); Object.keys(got).forEach(function (k) { if (got[k].length <= FILE_MAX) f.files[k] = got[k]; }); }
       choice = null;
     }
+    if (state.look) lookVisit(text);
     // (the InvertZAxis lines of the job and of its files, as they stand now: a named objective holds until they change)
     if (machine && visit) visit.invert = invertKey(text);
     const m = machineOf(text);
@@ -2779,6 +2808,374 @@
   });
   window.addEventListener("hashchange", function () { openFromHash(); });
 
+  /* ------------------------------------------------------------- print it for real --- */
+  /* The card "Print it for real" (#real): files for a real machine, made by assets/lab/export.js (window.GWLExport) in
+     this browser. The page only asks, shows and saves; what stands in a file and what a check says is decided there.
+       state.real   { invertZ }: the z setting of the visitor's machine, asked once and stored: 1, 0, or null (not known:
+                    the file takes what the job says, and 1 for dip-in when it says nothing). With oil immersion nothing
+                    is asked: the file says 0.
+       state.look   a made file, or the job of a lesson, that stands in the editor of free play in place of the job that
+                    was there: { name, kind: "file" | "job", from: the step of the card it came from, edited, machine,
+                    back: { lesson, script, files, visit, look } }. One click brings back what was there before (lookBack).
+     A file is always made of the job that the page shows: when the editor is ahead of the picture, the job runs first. */
+  const X = window.GWLExport || null;
+  const realBox = $("real"), realOpen = $("real-box");
+  const REAL_OFF = { stop: "Switched off: ", file: "This is a made file already. Go back to your job to make files of it." };
+  // the study as export.js wants it
+  function realJob(s) {
+    const l = isFree() ? null : lessonNow();
+    return { result: s.result, job: s.job, report: s.done ? reportOf(s) : [], objective: s.objective, resist: s.resist, calibration: calNow(), lesson: l,
+      script: s.script, files: isFree() ? state.free.files : {}, name: jobName() };
+  }
+  // a name for the files: that of the lesson or the example the job came from, or that of the made file
+  function jobName() {
+    if (isFree() && state.look && state.look.kind === "file") return state.look.name.replace(/\.[a-z]+$/i, "") + (state.look.edited ? "-changed" : "");
+    const l = lessonNow(), from = state.look && state.look.kind === "job" ? state.look.back.lesson : null, x = l || from ? null : L.examples.filter(function (e) { return e.script.trim() === ed.value.trim(); })[0];
+    return (l ? l.id : from || (x ? x.id : "my-part")).replace(/[^A-Za-z0-9_-]+/g, "-");
+  }
+  const isDip = function (objective) { return Sim.objectives[objective].immersion === "dip-in"; };
+  // what the file says when the visitor answers nothing: the job's own InvertZAxis, else that of the objective
+  function realDefaults(s) { return X.defaults({ objective: state.objective, resist: state.resist, job: s ? s.result : null, calibration: calNow() }); }
+  function realOpts(s, defaults) {
+    const o = Object.assign({}, defaults || realDefaults(s));
+    if (isDip(state.objective)) { if (state.real.invertZ !== null) o.invertZ = state.real.invertZ; } else o.invertZ = 0;
+    o.name = jobName();
+    const powers = readPowers();
+    if (powers.list) o.powers = powers.list; else delete o.powers;                       // (missing: chosen around the power of the job)
+    ["from", "to", "step"].forEach(function (k) { const v = percent($("ladder-" + k).value); if (v) o[k] = v; });
+    return o;
+  }
+  // the powers typed for the dose test: { list } or { bad: why }; an empty field leaves them to export.js. They have to rise as
+  // they are typed: "35,5 40", meant as 35.5 and 40, would else become 5, 35 and 40
+  function readPowers() {
+    const words = $("series-powers").value.split(/[\s,;%]+/).filter(Boolean), list = words.map(Number);
+    if (!words.length) return { list: null };
+    if (list.length > 20 || list.some(function (p) { return !(p > 0 && p <= 100); })) return { list: null, bad: "The powers are up to 20 numbers above 0 and up to 100, for example 35, 40, 45." };
+    if (list.some(function (p, i) { return i && p <= list[i - 1]; })) return { list: null, bad: "The powers have to rise from copy to copy, for example 35, 37.5, 40 (with a decimal point)." };
+    return { list: list };
+  }
+  // is what is typed in the fields of this step something that a file can be made of? Says so at the step when not
+  function realFieldsFit(kind) {
+    if (kind === "series") {
+      const bad = readPowers().bad || ""; $("series-powers").setAttribute("aria-invalid", bad ? "true" : "false");
+      return bad;
+    }
+    if (kind !== "ladder") return "";
+    const d = realDefaults(null), v = {};
+    let bad = false;
+    ["from", "to", "step"].forEach(function (k) {
+      const f = $("ladder-" + k), typed = f.value.trim() !== "" || !f.validity.valid, p = percent(f.value), wrong = typed && (!f.validity.valid || p === null || p > 100);
+      f.setAttribute("aria-invalid", wrong ? "true" : "false"); bad = bad || wrong; v[k] = p || d[k];
+    });
+    return bad ? "The powers of the ladder are numbers above 0 and up to 100." : v.from >= v.to ? "The first power of the ladder must be below the last one." : "";
+  }
+  // a run that is under way, or still to come because the editor is ahead of the picture, ends first
+  function settle(n) {
+    n = n || 0;
+    const there = function () { return study && study.script === ed.value && (study.done || !study.job); };
+    if (there() || n > 4) return Promise.resolve(study);
+    return Promise.resolve(study && study.script === ed.value ? lastRun : run({ play: false })).then(function () { return there() ? study : settle(n + 1); });
+  }
+  function saveFile(f) {
+    // (as plain bytes: a browser that knows the type "text" may add .txt to the name)
+    const url = URL.createObjectURL(new Blob([f.bytes || f.text], { type: f.type === "application/zip" ? f.type : "application/octet-stream" })), a = el("a", "", document.body);
+    a.href = url; a.download = f.name; a.hidden = true; a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  }
+  function makeFile(kind) {
+    const s = study, ctx = s ? realJob(s) : null, o = realOpts(s);
+    if (kind === "ladder") return X.ladder(Object.assign(o, { objective: state.objective, resist: state.resist, calibration: calNow() }));
+    return kind === "series" ? X.series(ctx, o) : X.print(ctx, o);
+  }
+  const pct = function (v) { return num(v, 1) + "\u00a0%"; };
+  const size3 = function (v) { return v && v.length === 3 && v.every(isFinite) ? v.map(function (q) { return num(q, q < 10 ? 1 : 0); }).join("\u00a0×\u00a0") + "\u00a0µm" : ""; };
+  const kilo = function (n) { return n < 1000 ? n + " bytes" : n < 1e6 ? num(n / 1000, n < 1e4 ? 1 : 0) + " kB" : num(n / 1e6, 1) + " MB"; };
+  // what was made, under the buttons of its step
+  function sayFile(box, f, saved, open) {
+    box.textContent = "";
+    if (!f.ok) { el("p", "lab-real-why", box, "No file: " + (f.why || "it could not be made.")); return; }
+    // the bars: one number for each copy; in a ladder one for each step, and long bars for the row (its speed)
+    const marks = f.marks || [], rows = marks.filter(function (m, i) { return m.row && marks.findIndex(function (q) { return q.row === m.row; }) === i; }), one = marks.filter(function (m) { return !m.row || m.row === rows[0].row; });
+    const st = f.stats || {}, p = el("p", "", box, saved ? "Given to your browser to save: " : "Made: ");
+    el("code", "", p, f.name);
+    p.append([rows.length ? count(rows.length, "row") + " of " + count(one.length, "step") : st.copies > 1 ? num(st.copies) + " copies" : "", size3(st.size), st.lines ? num(st.lines) + " lines of text" : "", st.bytes ? kilo(st.bytes) : "", st.seconds ? "about " + seconds(st.seconds) + " of writing by the model" : ""]
+      .filter(Boolean).map(function (t) { return ", " + t; }).join("") + ".");
+    if (one.length) {
+      const d = one.length > 9 ? el("details", "", box) : null, q = d ? el("p", "", d) : el("p", "", box), words = rows.length ? "Short bars and their powers" : "Bars and their powers";
+      if (d) d.prepend(el("summary", "", null, words)); else q.append(words + ": ");
+      q.append(one.map(function (m) { return m.n + " = " + pct(m.power); }).join(", ") + ".");
+      if (rows.length) q.append(" Long bars: " + rows.map(function (m) { return m.row + " = " + num(m.speed) + " µm/s"; }).join(", ") + ".");
+    }
+    if (open && open.length) { const q = el("p", "", box); el("b", "", q, "Look at this before you print:"); q.append(" " + open.join("; ") + ". The file says so too."); }
+    if (f.remarks && f.remarks.length) {
+      const d = el("details", "", box); el("summary", "", d, "What stands at the top of the file");
+      // (the file breaks a long remark and moves the rest of it in; here it runs on)
+      const top = el("pre", "", d, f.remarks.join("\n").replace(/\n {2,}/g, " ")); top.tabIndex = 0; top.setAttribute("aria-label", "The first lines of " + f.name);
+    }
+  }
+  function realMake(kind, act) {
+    const li = $("real-" + kind), box = li.querySelector(".lab-real-said"), wrong = realFieldsFit(kind);
+    if (wrong) { box.textContent = ""; el("p", "lab-real-why", box, "No file: " + wrong); li.querySelector(".lab-real-set").open = true; return Promise.resolve(null); }
+    box.textContent = "Making the file …";
+    return (kind === "ladder" ? Promise.resolve() : settle()).then(afterPaint).then(function () {
+      let f = null;
+      try { f = makeFile(kind); } catch (e) { f = { ok: false, why: "the lab failed on it (" + (e && e.message ? e.message : e) + ")." }; }
+      const look = act === "look" && f.ok;
+      if (f.ok && !look) saveFile(f);
+      sayFile(box, f, !look, openNow[kind]);
+      madeFor[kind] = f.ok ? { name: f.name, saved: !look, on: madeOn() } : null;
+      lastMade = f;
+      if (kind !== "ladder") saidFor = ed.value;
+      return look ? lookAt({ name: f.name, kind: "file", from: kind }, f.text) .then(function () { return f; }) : f;
+    });
+  }
+  /* What a file was made for. The box below a button speaks of a file that the visitor has on disk by now: when the z setting, the
+     objective or the resist changes afterwards, it may no longer look like the right one. */
+  const madeFor = {};                     // for each kind: { name, saved, on: madeOn() }
+  function madeOn() { return { z: realOpts(study).invertZ, objective: state.objective, resist: state.resist }; }
+  function markOld() {
+    const now = madeOn();
+    ["ladder", "series", "print"].forEach(function (kind) {
+      const m = madeFor[kind], box = $("real-" + kind).querySelector(".lab-real-said");
+      if (!m || !box.textContent || (m.on.z === now.z && m.on.objective === now.objective && m.on.resist === now.resist)) return;
+      box.textContent = ""; madeFor[kind] = null;
+      if (!m.saved) return;
+      const p = el("p", "lab-real-why", box, "Do not print the file you saved: "); el("code", "", p, m.name);
+      p.append(" was made for InvertZAxis " + m.on.z + ", " + shortName(m.on.objective) + " with " + Sim.resists[m.on.resist].name + ". The card now says InvertZAxis " + now.z + ", " + shortName(now.objective) + " with " + Sim.resists[now.resist].name + ". Save it again.");
+    });
+  }
+  let openNow = {};                       // what the checks ask about, by name, for each kind of file (see showReal)
+  let lastMade = null;                    // (for the curious, and for the tests)
+  let saidFor = null;                     // the text of the job for which a dose test or a print file was announced
+
+  /* "Look at it in the lab", and "Take this job to free play" of a lesson: the text opens as the job of free play, on
+     the machine it was made for, and what stood there before waits in state.look. */
+  function lookAt(what, text) {
+    state.scripts[state.lesson] = ed.value;
+    if (!isFree()) while (state.look) unlook();                            // (a look that free play still held ends first)
+    const now = state.look, back = now && now.kind === "file" ? now.back :
+      { lesson: state.lesson, script: typeof state.scripts.free === "string" ? state.scripts.free : null, files: state.free.files, powers: $("series-powers").value, visit: visit, look: now || null };
+    state.look = { name: what.name, kind: what.kind, from: what.from || "", edited: false, machine: { objective: state.objective, resist: state.resist }, back: back };
+    state.free.files = {};
+    visit = null;                         // (lookVisit names the machine)
+    const done = openFree(text, null, true);
+    showLook();                           // (the line has to stand there before the page goes to it)
+    // beside the editor the picture comes into view with the line that says what is looked at; in one column that line
+    // leads, and editor and picture follow it
+    const left = document.querySelector(".lab-left"), line = $("look-box");
+    if (!oneColumn || !oneColumn.matches) {
+      $("picture-far").scrollIntoView({ block: "start" });
+      left.scrollTop += line.getBoundingClientRect().top - left.getBoundingClientRect().top - 50;
+    } else line.scrollIntoView({ block: "start" });
+    $("look-back").focus({ preventScroll: true });
+    return done;
+  }
+  // the machine of what is looked at: it holds like that of a link, for this visit, and again after a reload
+  function lookVisit(text) {
+    const m = state.look && state.look.machine;
+    if (visit || !m || !Sim.objectives[m.objective] || !Sim.resists[m.resist]) return;
+    visit = { objective: m.objective, resist: m.resist, sticky: true, invert: invertKey(text), by: state.look.kind };
+  }
+  // the files of the job that waits come back with it, or join the job that takes the place of what was looked at
+  function endLook() {
+    const b = state.look ? state.look.back : null;
+    if (!b) return null;
+    state.look = null;
+    state.free.files = Object.assign({}, cleanFiles(b.files), state.free.files);
+    return b;
+  }
+  // takes the last look back, without opening anything: what waited is in its place again. Returns { look, back }.
+  function unlook() {
+    const w = state.look, b = w.back, text = state.scripts.free;
+    state.look = b.look; state.free.files = cleanFiles(b.files);
+    if (b.script === null) delete state.scripts.free; else state.scripts.free = b.script;
+    visit = b.lesson === "free" ? b.visit : null;
+    // the job of a lesson that was changed in free play goes home as it is now; the one it replaces is kept (Back to my job)
+    const l = L.lessons.filter(function (x) { return x.id === b.lesson; })[0] || null;
+    if (l && w.kind === "job" && w.edited && typeof text === "string") {
+      const was = state.scripts[l.id];
+      if (typeof was === "string" && was.trim() !== l.starter.trim() && was.trim() !== l.solution.trim()) state.own[l.id] = was;
+      delete state.given[l.id]; state.scripts[l.id] = text;
+    }
+    return { look: w, back: b, lesson: l };
+  }
+  function lookBack() {
+    if (!state.look) return Promise.resolve(study);
+    state.scripts.free = ed.value;
+    const u = unlook(), done = u.lesson ? openLesson(u.lesson.id) : openFree();
+    $("series-powers").value = u.back.powers || "";
+    // back to the step of the card that the file came from
+    if (u.look.from && X) {
+      realOpen.open = true;
+      const li = $("real-" + u.look.from), b = li.querySelector("[data-do=look]") || $("real-to-calib");
+      li.scrollIntoView({ block: "center" }); b.focus({ preventScroll: true });
+      // (the button is switched off until the job has run again; it may stay off: then the step itself takes the focus. A browser takes
+      // the focus from a button that is switched off only with the next picture, so a look at once would still find it there)
+      const again = function () {
+        const at = document.activeElement;
+        if (at && at !== document.body && !(at === b && b.disabled)) return;
+        if (b.disabled) li.tabIndex = -1;
+        (b.disabled ? li : b).focus({ preventScroll: true });
+      };
+      Promise.resolve(done).catch(function () { /* (said elsewhere) */ }).then(function () { return settle(); }).then(afterPaint).then(again, again);
+    }
+    return done;
+  }
+  function showLook() {
+    const box = $("look-box"), w = isFree() ? state.look : null;
+    box.hidden = !w;
+    if (!w) return;
+    const l = L.lessons.filter(function (x) { return x.id === w.back.lesson; })[0];
+    const turned = w.kind === "file" && !X.labTurnsX && study && study.script === ed.value && study.result.axisTurned;
+    $("look-text").textContent = w.kind === "file" ?
+      "This is the file " + w.name + ", in free play." +
+        (w.from === "ladder" ? " It is a test: the weakest steps have to wash away and the strongest ones have to burn, so the report below is full of warnings. That is as it should be." :
+          w.from === "series" ? " It is a test: weak copies may wash away and strong ones may burn." : "") + (turned ? " It is written for InvertZAxis " + (isDip(state.objective) ? "0" : "1") + ". With that setting the machine turns x and z together; the lab turns only z, so the picture here is the mirror image of the part." : "") +
+        (w.edited ? " You changed it: Save my script keeps your changes, going back drops them." : "") :
+      "This is the job of the lesson “" + (l ? l.title : "") + "”, in free play, where your own numbers count.";
+    $("look-back").textContent = l ? "Back to the lesson" : "Back to my job";
+    box.dataset.kind = w.kind;
+  }
+
+  // the checks, in the style of the print report: what stops first, then what to look at; what is fine is one line
+  const CHECK_LEVEL = { stop: "error", look: "warning", fine: "good" };
+  function showChecks(list) {
+    const ul = $("real-checks"), of = function (level) { return list.filter(function (c) { return c.level === level; }); }, stop = of("stop"), look = of("look"), fine = of("fine");
+    ul.textContent = "";
+    const item = function (parent, c) {
+      const li = el("li", "", parent); li.dataset.level = CHECK_LEVEL[c.level]; li.dataset.code = c.id;
+      el("span", "lab-rated", li, c.level);
+      el("b", "", li, " " + c.title.replace(/\.$/, "") + "."); li.append(" " + c.text);
+      // (a line of the job; a line of an included file only when the check names the line that includes it as well)
+      if (c.line) { const pl = placeOf(c.file && c.mainLine ? c : { line: c.line }); placeButton(li, pl, "Show " + placeText(pl, true)); }
+    };
+    stop.concat(look).forEach(function (c) { item(ul, c); });
+    if (fine.length) foldItem(ul, "checks", count(fine.length, "check") + (fine.length === 1 ? " is fine" : " are fine"), fine.map(function (c) { return c.title.replace(/\.$/, ""); }).join("; ") + ".", fine.length, function (inner) { fine.forEach(function (c) { item(inner, c); }); });
+    $("real-checks-h").textContent = "Checks of this job" + (stop.length || look.length ? ": " + [stop.length ? stop.length + " stop" : "", look.length ? look.length + " to look at" : ""].filter(Boolean).join(", ") : "");
+  }
+  // is a file of this step switched off, and in which words?
+  function realOff(kind, why) {
+    const li = $("real-" + kind), p = li.querySelector(".lab-real-off");
+    p.dataset.why = why === REAL_OFF.file ? "file" : "stop";
+    li.querySelectorAll("[data-make]").forEach(function (b) { b.disabled = !!why; });
+    p.textContent = ""; p.hidden = !why;
+    if (!why) return;
+    p.append(why + " ");
+    if (/^Switched off/.test(why)) { const b = el("button", "", p, "Save my script"); b.type = "button"; b.addEventListener("click", saveScript); p.append(" still works."); }
+  }
+  /* The checks stand below the five steps; what they ask about is named beside the buttons as well. The two that hold for every
+     job (teaching values, the right glass) are left out, and for the dose test what is said about the powers of the job. */
+  function realAsk(kind, list) {
+    const p = $("real-" + kind).querySelector(".lab-real-open"), ask = list.filter(function (q) { return q.level === "look" && (!q.only || q.only === kind) && !/^(calibration|glass)$/.test(q.id) && !(kind === "series" && /^(weak|strong|part|nothing)$/.test(q.id)); });
+    openNow[kind] = ask.map(function (q) { return q.title.replace(/\.$/, ""); });
+    p.textContent = ""; p.hidden = !ask.length;
+    if (!ask.length) return;
+    p.append("Look at this first: " + openNow[kind].join("; ") + ". ");
+    const b = el("button", "", p, "Show the checks"); b.type = "button";
+    b.addEventListener("click", function () { const h = $("real-checks-h"); h.tabIndex = -1; h.scrollIntoView({ block: "start" }); h.focus({ preventScroll: true }); });
+  }
+  /* Brings the card up to date with the job on the page: after every run, and when the card opens. While it is closed
+     nothing is checked. waiting: a run is under way. */
+  function showReal(waiting) {
+    if (!X || !realBox) return;
+    showLook();
+    // (what was said about a file of another job goes)
+    if (saidFor !== null && saidFor !== ed.value) { saidFor = null; ["series", "print"].forEach(function (kind) { $("real-" + kind).querySelector(".lab-real-said").textContent = ""; }); }
+    if (!realOpen.open) return;
+    if (!(isFree() && state.look && state.look.kind === "file")) markOld();     // (a made file that is looked at brings its own setting)
+    const s = study, l = lessonNow(), dip = isDip(state.objective), w = isFree() ? state.look : null, made = !!(w && w.kind === "file");
+    // the machine
+    const wrote = !!(s && s.result.invertZAxis && s.result.invertZAxis.set), pair = $("real-pair"); pair.textContent = "";
+    pair.append("For " + shortName(state.objective) + " with " + Sim.resists[state.resist].name + ". Load the same objective, holder and resist on the machine. ");
+    const ch = el("button", "", pair, "Change"); ch.type = "button"; ch.setAttribute("aria-label", "Change the objective or the resist"); ch.addEventListener("click", function () { $("machine").scrollIntoView({ block: "center" }); objSel.focus({ preventScroll: true }); });
+    const d = realDefaults(s), auto = d.invertZ, mine = state.real.invertZ;
+    $("real-z").hidden = !dip;
+    document.querySelectorAll("input[name=real-z]").forEach(function (r) { r.checked = r.value === (mine === null ? "" : String(mine)); });
+    $("real-z-auto").textContent = auto + (wrote ? ", as this job does" : ", as the public manuals do for dip-in");
+    $("real-z-note").textContent = !dip ? "Oil immersion: the files say InvertZAxis 0, and the button “Invert Z-Axis” of NanoWrite has to match." + (s && !wrote && !made ? " This job does not say whether it is for oil or dip-in. For a dip-in machine write InvertZAxis 1 at its top." : "") :
+      "Look it up: open a job that printed well on your machine and read the number near its top. The button “Invert Z-Axis” of NanoWrite has to match it. Your answer is kept in this browser." +
+      ((mine === null ? auto : mine) === 0 ? (s && s.result.axisTurned ? "" : " With 0 the file turns x and z together and counts z downwards, below 0: the part is meant to come out the same.") + " No public manual shows dip-in printing with 0: check it on your machine." : "");
+    // step 2: the numbers in use
+    const c = calNow(), k = calScale();
+    $("real-speed").textContent = num(Sim.resists[state.resist].referenceSpeed);
+    $("real-cal").textContent = l ? "The lessons keep the teaching values: your numbers go into free play, and this job comes along." :
+      c ? "The lab uses yours now: " + [c.threshold ? "hardens from " + pct(c.threshold) : "", c.damage ? "burns above " + pct(c.damage) : ""].filter(Boolean).join(", ") + "." :
+        "Now the lab uses teaching values (" + pct(k.threshold) + " and " + pct(k.damage) + ").";
+    $("real-to-calib").textContent = l ? "Take this job to free play" : "Type them in";
+    // a lesson that builds a small model of a real part says so, with the sizes of the real one
+    const from = l || (w && w.kind === "job" ? L.lessons.filter(function (x) { return x.id === w.back.lesson; })[0] : null), note = $("real-model");
+    note.hidden = !(from && (from.sizes || from.track !== "basics")); note.textContent = "";
+    if (!note.hidden) {
+      el("b", "", note, "This is the small teaching model."); note.append(" " + (from.sizes ? "The real part is larger: " + from.sizes.filter(function (r) { return r[1] !== r[2]; }).slice(0, 3).map(function (r) {
+        const unit = r[5] == null ? " µm" : r[5]; return r[0].charAt(0).toLowerCase() + r[0].slice(1) + " " + r[1] + unit + " (here " + r[2] + unit + ")"; }).join(", ") + ". " + (l ? "All sizes stand above, under “The real part and yours”." : "All sizes stand in the lesson, under “The real part and yours”.") :
+        "It is made for learning and is not the finished part of a device."));
+    }
+    // the fields: what is taken when they are empty
+    ["from", "to", "step"].forEach(function (q) { $("ladder-" + q).placeholder = d[q] == null ? "" : String(d[q]); });
+    const typed = readPowers(), copies = made || typed.bad ? null : typed.list || d.powers, own = !typed.list && c && d.main && d.powers && (c.threshold || c.damage);
+    $("series-powers").placeholder = d.powers ? d.powers.join(", ") : "";
+    $("real-powers").textContent = copies && copies.length ? (copies.length === 1 ? "Now one copy, at " : "Now " + copies.length + " copies, from " + pct(copies[0]) + " to ") + pct(copies[copies.length - 1]) + (own && !(c.threshold && c.damage && c.damage <= c.threshold) ? ", chosen by your own numbers." : ".") : typed.bad || "";
+    // step 4: what to do with the best copy
+    $("real-best").textContent = !made && d.several && d.main ? "This job has several powers, and the copies change all of them by one factor: the power of the best copy divided by " + num(d.main, 1) + ". Multiply every power of the job by it." : "Write the power of the best copy into the job.";
+    // the checks and what they switch off
+    const wait = waiting || !s || (s.job && !s.done);
+    $("real-checks").hidden = $("real-checks-h").hidden = made;
+    if (made) { openNow = {}; ["series", "print"].forEach(function (kind) { realOff(kind, REAL_OFF.file); realAsk(kind, []); }); return; }
+    if (wait) {
+      // the list of the run before stays until the new one is there, so that the card does not jump while somebody types;
+      // the buttons stay as they are, and a click waits for the end of the run (settle)
+      $("real-checks-h").textContent = "Checks of this job: working it out …";
+      return;
+    }
+    let list = [];
+    try { list = X.check(realJob(s), realOpts(s, d)) || []; } catch (e) { list = [{ id: "check-failed", level: "stop", title: "The checks failed", text: String(e && e.message ? e.message : e) }]; }
+    showChecks(list);
+    // (a stop that names one kind of file holds for that one only: a job of which nothing stays can still have a dose test)
+    ["series", "print"].forEach(function (kind) {
+      const stops = list.filter(function (q) { return q.level === "stop" && (!q.only || q.only === kind); });
+      realOff(kind, stops.length ? REAL_OFF.stop + stops.map(function (q) { return q.title.replace(/\.$/, ""); }).join("; ") + "." : "");
+      realAsk(kind, stops.length ? [] : list);
+    });
+  }
+  function saveScript() {
+    const f = X.script({ script: ed.value, files: isFree() ? state.free.files : {}, name: jobName(), objective: state.objective, resist: state.resist }), said = $("save-state");
+    lastMade = f;
+    if (!f.ok) { said.textContent = "Not saved: " + (f.why || "the file could not be made."); return; }
+    saveFile(f);
+    // (what export.js says about a .zip, about an include line that needs a hand, and about a text that is written differently)
+    const zip = f.type === "application/zip", about = (f.remarks || []).filter(function (t) { return /WriteText|folder of another PC|same name|^Unpack/.test(t); });
+    said.textContent = "Given to your browser to save: " + f.name + (zip ? ", the job with its " + count(Object.keys(state.free.files).length, "file") : ", the text of the editor") + "." +
+      ((f.remarks || []).some(function (t) { return /^Signs/.test(t); }) ? " Signs like µ are plain letters in it, because the PC of a machine may not read them." : "") + (about.length ? " " + about.join(" ") : "");
+  }
+  function openReal() {
+    realOpen.open = true;
+    realBox.scrollIntoView({ block: "start" });
+    realOpen.querySelector("summary").focus({ preventScroll: true });
+  }
+  if (X && realBox) {
+    realBox.hidden = false; $("save-script").hidden = false; $("to-real").hidden = false;
+    $("save-script").addEventListener("click", saveScript);
+    $("to-real").addEventListener("click", function (e) { e.preventDefault(); openReal(); });
+    realOpen.addEventListener("toggle", function () { showReal(false); });
+    realBox.querySelectorAll("[data-make]").forEach(function (b) { b.addEventListener("click", function () { realMake(b.dataset.make, b.dataset.do); }); });
+    document.querySelectorAll("input[name=real-z]").forEach(function (r) { r.addEventListener("change", function () { state.real.invertZ = r.value === "" ? null : +r.value; save(); showReal(false); }); });
+    // (a little later: the change comes with the press on a button, and a line more or less would move that button away from under the pointer)
+    $("series-powers").addEventListener("change", function () { realFieldsFit("series"); setTimeout(function () { showReal(false); }, 300); });
+    ["from", "to", "step"].forEach(function (k) { $("ladder-" + k).addEventListener("change", function () { realFieldsFit("ladder"); }); });
+    $("real-to-calib").addEventListener("click", function () {
+      if (isFree()) { toCalibration(); return; }
+      const l = lessonNow();
+      lookAt({ name: l.title, kind: "job", from: "numbers" }, ed.value);
+      toCalibration();
+    });
+    $("real-developed").addEventListener("click", function () {
+      $("picture").scrollIntoView({ block: "center" });
+      if (player && player.job) Promise.resolve(player.seek(1)).then(function () { return player.setPhase("developed"); }).catch(function () { /* the picture says why */ });
+    });
+    $("look-back").addEventListener("click", function () { lookBack(); });
+    ed.on("input", function () { if (isFree() && state.look && !state.look.edited) { state.look.edited = true; showLook(); } });
+  }
+
   /* --------------------------------------------------------------------------- start --- */
   machineNote(); showChoice(); showFiles(null);
   let first = null;
@@ -2793,6 +3190,7 @@
     getScript: function () { return ed.value; },
     openLesson: openLesson, openFree: openFree, link: link,
     addFiles: addFiles, removeFile: removeFile,
+    real: { settle: settle, get made() { return lastMade; } },
     lessons: L,
     get study() { return study; },
     get shown() { return shown; },        // the last job that ran: what picture, report and numbers show

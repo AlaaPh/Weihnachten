@@ -195,6 +195,26 @@ bachelor thesis, TU Kaiserslautern, 2020 (p. 31 to 40), at 1 : 10. The scripts a
 * `zdrive` uses `InvertZAxis 1` with positive steps, as public sources describe it. `InvertZAxis 0`
   with negative steps passes too.
 
+## The card "Print it for real"
+
+It stands under the print report, in lessons and in free play, and makes GWL files for a machine (`export.js`, read `EXPORT.md`).
+For the lessons this matters:
+
+* No lesson was changed for it. The lessons teach with `FindInterfaceAt 0`, so their first line lies on the glass and not in it. Public
+  jobs start about 0.5 µm inside. The check "The part starts on the glass, not in it" says so in every such lesson, and its advice was
+  tried on the solutions: with it something still stands. For a job of one layer it is one more layer below, not a larger
+  `FindInterfaceAt`, which would sink the only layer into the glass.
+* A solution that leaves nothing on the glass gives no print file in a lesson, only a dose test. In free play without the visitor's
+  own numbers that is a question, not a stop.
+* Lessons keep the teaching values. The calibration box exists only in free play: step 2 of the card takes the job there.
+* The waveguide and base lessons are small models. `wg-stoptip`, `wg-joint`, `wg-cross` and `wg-twobase` show the real sizes on the card;
+  the others say in one sentence that the part is not the finished part of a device.
+* A power ladder or a dose test opened in the lab is a test: weak steps wash away and strong ones burn. The line above the editor says so,
+  because the report below it is full of warnings then.
+
+* The box below a button speaks of a file that the visitor has on disk by then. When the z setting, the objective or the resist changes afterwards, it
+  says for what the file was made and asks to save it again.
+
 ## Tests
 
 `node tools/lab/test-lab.js` (`--quick` leaves out the check of all pages): every starter fails, every

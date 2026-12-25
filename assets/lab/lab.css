@@ -298,6 +298,63 @@ ul.lab-problems.capped{max-height:148px;overflow:hidden;-webkit-mask-image:linea
 .lab-report .lab-fold-in{margin:2px 0 0;padding:0}
 .lab-report .lab-fold-in li{border-top:0;padding-left:20px}
 .lab-report .lab-fold-in li::before{display:none}
+
+/* ---------- print it for real: files for a machine ---------- */
+/* closed it is one line like the other cards; open: a word, the machine, five steps, the checks */
+.lab-share a{color:var(--accent);font-weight:600}
+.lab-share #save-state{flex:1 1 100%}
+.lab-share #save-state:empty{display:none}
+.lab-real,#picture-far,.lab-look{scroll-margin-top:84px}
+.lab-look{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 8px;padding:7px 11px;border-left:3px solid var(--accent);border-radius:0 9px 9px 0;background:var(--note);color:var(--note-ink);font-size:13px;line-height:1.45}
+.lab-look span{flex:1 1 240px;overflow-wrap:anywhere}
+:where(main.lab) .lab-look button{min-height:32px;padding:4px 11px;font-size:13px}
+.lab-real>details>summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;cursor:pointer;list-style:none;border-radius:8px}
+.lab-real>details>summary::-webkit-details-marker{display:none}
+.lab-real>details>summary::before{content:"+";flex:none;width:14px;margin-right:-6px;color:var(--accent);font-weight:700;font-size:18px;line-height:1}
+.lab-real>details[open]>summary::before{content:"−"}
+.lab-real>details>summary h3{margin:0}
+.lab-real>details>summary span{color:var(--mute);font-size:14px}
+.lab-real summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.lab-real h4{margin:0;font-size:15px;font-weight:650;line-height:1.35}
+.lab-real p{margin:0}
+.lab-real-word{max-width:80ch;font-size:14px;line-height:1.5;color:var(--mute)}
+.lab-real>details>.lab-real-word{margin:12px 0 12px}
+.lab-real-word b{color:var(--ink)}
+.lab-real>details>.lab-real-model{margin:0 0 12px;padding:8px 12px;border-left:3px solid var(--resist);border-radius:0 9px 9px 0;background:var(--card);font-size:13.5px;line-height:1.5;max-width:84ch}
+.lab-real-machine{margin:0 0 16px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:14px;line-height:1.5}
+.lab-real-machine fieldset{display:flex;flex-wrap:wrap;gap:4px 18px;margin:8px 0 0;padding:0;border:0;min-width:0}
+.lab-real-machine legend{padding:0 0 4px;font-weight:600}
+.lab-real-machine legend code{font:600 13px var(--mono)}
+.lab-real-machine label{display:inline-flex;align-items:center;gap:6px;min-height:28px;cursor:pointer}
+.lab-real-machine .lab-fine{margin:4px 0 0}
+:where(main.lab) .lab-real-machine button,:where(main.lab) .lab-real-off button{min-height:28px;padding:3px 10px;font-size:12.5px}
+.lab-real-steps{list-style:none;counter-reset:real;margin:0 0 18px;padding:0}
+.lab-real-steps>li{counter-increment:real;position:relative;padding:12px 0 14px 42px;border-top:1px solid var(--line);font-size:14.5px;line-height:1.5}
+.lab-real-steps>li::before{content:counter(real);position:absolute;left:2px;top:11px;width:26px;height:26px;border-radius:50%;box-sizing:border-box;border:1.5px solid var(--accent);color:var(--accent);font:600 13px/23px var(--mono);text-align:center}
+.lab-real-steps>li>p{max-width:78ch;color:var(--mute)}
+.lab-real-go{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:7px 0 0}
+:where(main.lab) .lab-real-go button{min-height:34px;padding:5px 13px;font-size:13.5px}
+.lab-real-go button[data-do=save]{font-weight:600}
+.lab-real-go button:disabled{opacity:.5;cursor:not-allowed}
+.lab-real-set{margin:6px 0 0;font-size:13px}
+.lab-real-set>summary,.lab-real-said summary{display:inline-block;cursor:pointer;color:var(--accent);font-weight:600;border-radius:6px;padding:2px 4px;margin-left:-4px;font-size:13px}
+.lab-real-fields{display:flex;flex-wrap:wrap;gap:6px 14px;padding:4px 0 2px}
+.lab-real-fields label{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--mute)}
+.lab-real-fields input{width:5em;font:inherit;padding:4px 7px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.lab-real-fields input[type=text]{width:min(22em,100%);box-sizing:border-box}
+.lab-real-fields input[aria-invalid=true]{border-color:var(--laser)}
+.lab-real-steps>li>.lab-real-off{margin-top:8px;padding:6px 10px;border-left:3px solid var(--laser);border-radius:0 8px 8px 0;background:rgba(255,46,95,.07);color:var(--ink);font-size:13.5px}
+.lab-real-steps>li>.lab-real-off[data-why=file]{border-left-color:var(--accent);background:var(--card)}
+.lab-real-steps>li>.lab-real-open{margin-top:8px;padding:6px 10px;border-left:3px solid var(--resist);border-radius:0 8px 8px 0;background:var(--card);color:var(--ink);font-size:13.5px}
+:where(main.lab) .lab-real-open button{min-height:28px;padding:3px 10px;font-size:12.5px}
+#real-speed{white-space:nowrap}
+.lab-real-said{font-size:13.5px;line-height:1.5}
+.lab-real-said:not(:empty){margin-top:8px;padding:7px 11px;border-left:3px solid #39b88a;border-radius:0 8px 8px 0;background:var(--card)}
+.lab-real-said:has(.lab-real-why){border-left-color:var(--laser)}
+.lab-real-said code{font:600 12.5px var(--mono);overflow-wrap:anywhere}
+.lab-real-said pre{margin:4px 0 2px;padding:9px 11px;max-height:240px;overflow:auto;border-radius:8px;background:#0e111b;color:#e8eaf6;font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.lab-real .lab-real-checks-h{margin:0 0 4px;scroll-margin-top:104px}
+.lab-real .lab-report .lab-rated{margin-right:0}
 .lab-numbers{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px 18px;margin:0 0 12px}
 .lab-numbers div{min-width:0}
 .lab-numbers dt{font-size:12.5px;color:var(--mute);line-height:1.3}
@@ -385,6 +442,12 @@ ul.lab-problems.capped{max-height:148px;overflow:hidden;-webkit-mask-image:linea
   .lab-steps button.free{margin-left:auto}
   /* the buttons under the check of a lesson: as high as the numbers */
   :where(main.lab) .lab-actions button{min-height:40px}
+  .lab-real,#picture-far,.lab-look{scroll-margin-top:104px}
+  .lab-real-steps>li{padding-left:36px}
+  .lab-real-steps>li::before{left:0}
+  :where(main.lab) .lab-real-go button,:where(main.lab) .lab-look button,:where(main.lab) .lab-share button{min-height:40px}
+  .lab-real-machine label{min-height:36px}
+  .lab-real-machine label:first-of-type{flex:1 1 100%}
 }
 @media (max-width:520px){
   .lab-pair{grid-template-columns:minmax(0,1fr)}

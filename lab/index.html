@@ -11,7 +11,8 @@
 <body>
 <!-- assets/common.js adds the navigation, the theme switch and the footer.
      The page is built by assets/lab/lab.js from assets/lab/lessons.js and waveguide-lessons.js (the lessons),
-     assets/lab/gwl.js (the language), assets/lab/sim.js (the physics) and assets/lab/player.js (the 3D picture). -->
+     assets/lab/gwl.js (the language), assets/lab/sim.js (the physics), assets/lab/player.js (the 3D picture) and
+     assets/lab/export.js (the files for a real machine). -->
 <header class="site"><a class="home" href="../index.html">Direct <span>Laser</span> Writing</a></header>
 <main class="lab">
   <div class="lab-top">
@@ -60,6 +61,7 @@
         <span class="lab-state" id="run-state" role="status" aria-live="polite"></span>
         <button type="button" id="run" class="primary" title="Run the job and play it from the start (Ctrl+Enter)">Run</button>
       </div>
+      <p class="lab-look" id="look-box" role="status" hidden><span id="look-text"></span> <button type="button" id="look-back">Back to my job</button></p>
       <div class="ed" id="editor">
         <div class="ed-gutter" id="ed-gutter" aria-hidden="true"></div>
         <div class="ed-body">
@@ -104,8 +106,11 @@
 
       <div class="lab-share">
         <button type="button" id="copy-link">Copy link</button>
+        <button type="button" id="save-script" title="Saves what stands in the editor as a .gwl file on this computer. With included files: all of them in one .zip file." hidden>Save my script</button>
+        <a id="to-real" href="#real" hidden>Print it for real</a>
         <input type="text" id="link" readonly aria-label="A link that opens this job in the print lab" hidden>
         <span id="copy-state" role="status" aria-live="polite"></span>
+        <span id="save-state" role="status" aria-live="polite"></span>
       </div>
     </section>
     </div>
@@ -158,6 +163,67 @@
         <section class="lab-card wide" aria-labelledby="report-h">
           <h3 id="report-h">Print report</h3>
           <ul class="lab-report" id="report"></ul>
+        </section>
+
+        <!-- Files for a real machine: made by assets/lab/export.js, shown by the part "print it for real" of lab.js. -->
+        <section class="lab-card wide lab-real" id="real" aria-labelledby="real-h" hidden>
+          <details id="real-box">
+            <summary><h3 id="real-h">Print it for real</h3> <span>Files for a Nanoscribe printer, in five steps</span></summary>
+            <p class="lab-real-word"><b>Nobody has printed one of these files yet.</b> Copy a file to the PC of the machine and look at its 3D preview in DeScribe first: that is Nanoscribe’s program for print jobs. Ask the person in charge of the machine before you start it in NanoWrite. The files are made in this browser; nothing is uploaded.</p>
+            <p class="lab-real-model" id="real-model" hidden></p>
+            <div class="lab-real-machine">
+              <p id="real-pair"></p>
+              <fieldset id="real-z">
+                <legend>What stands after <code>InvertZAxis</code> in the jobs of your machine?</legend>
+                <label><input type="radio" name="real-z" value="" checked> <span>I do not know: write <span id="real-z-auto">1</span></span></label>
+                <label><input type="radio" name="real-z" value="1"> 1</label>
+                <label><input type="radio" name="real-z" value="0"> 0</label>
+              </fieldset>
+              <p class="lab-fine" id="real-z-note"></p>
+            </div>
+            <ol class="lab-real-steps" id="real-steps">
+              <li id="real-ladder">
+                <h4>Find the powers of your machine</h4>
+                <p>Print a power ladder: single lines on the glass, each a little stronger than the one before, with bars to count.</p>
+                <div class="lab-real-go"><button type="button" data-make="ladder" data-do="save">Save the power ladder</button> <button type="button" data-make="ladder" data-do="look" aria-label="Look at it in the lab: the power ladder">Look at it in the lab</button></div>
+                <details class="lab-real-set"><summary>Change its powers</summary>
+                  <p class="lab-real-fields"><label>From <input type="number" id="ladder-from" min="1" max="100" step="any" inputmode="decimal"> %</label> <label>to <input type="number" id="ladder-to" min="1" max="100" step="any" inputmode="decimal"> %</label> <label>in steps of <input type="number" id="ladder-step" min="0.5" max="50" step="any" inputmode="decimal"> %</label></p>
+                </details>
+                <div class="lab-real-said" role="status" aria-live="polite"></div>
+              </li>
+              <li id="real-numbers">
+                <h4>Type two numbers into the lab</h4>
+                <p>Develop it, look under the microscope and count the bars in the row of <span id="real-speed">10 000</span>&nbsp;µm/s: the lowest power whose line still stands, and the highest whose lines are still clean, with no bubbles. <span id="real-cal"></span></p>
+                <div class="lab-real-go"><button type="button" id="real-to-calib">Type them in</button></div>
+              </li>
+              <li id="real-series">
+                <h4>Test the dose of this job</h4>
+                <p>The same part several times, each copy with another power and with bars to count. A good power lies between the first copy that stands and the first one with bubbles. <span id="real-powers"></span></p>
+                <div class="lab-real-go"><button type="button" data-make="series" data-do="save">Save the dose test</button> <button type="button" data-make="series" data-do="look" aria-label="Look at it in the lab: the dose test">Look at it in the lab</button></div>
+                <details class="lab-real-set"><summary>Change its powers</summary>
+                  <p class="lab-real-fields"><label>Powers of the copies, in % <input type="text" id="series-powers" inputmode="decimal" autocomplete="off" spellcheck="false"></label></p>
+                </details>
+                <p class="lab-real-off" hidden></p>
+                <p class="lab-real-open" hidden></p>
+                <div class="lab-real-said" role="status" aria-live="polite"></div>
+              </li>
+              <li id="real-print">
+                <h4>Print the part</h4>
+                <p><span id="real-best">Write the power of the best copy into the job.</span> Then save it: a header and plain points, with no loops or variables left.</p>
+                <div class="lab-real-go"><button type="button" data-make="print" data-do="save">Save the print file</button> <button type="button" data-make="print" data-do="look" aria-label="Look at it in the lab: the print file">Look at it in the lab</button></div>
+                <p class="lab-real-off" hidden></p>
+                <p class="lab-real-open" hidden></p>
+                <div class="lab-real-said" role="status" aria-live="polite"></div>
+              </li>
+              <li id="real-compare">
+                <h4>Look and compare</h4>
+                <p>Does the print look like the developed picture of the lab? If not, go back to step 2 with your own numbers.</p>
+                <div class="lab-real-go"><button type="button" id="real-developed">Show the developed picture</button></div>
+              </li>
+            </ol>
+            <h4 class="lab-real-checks-h" id="real-checks-h">Checks of this job</h4>
+            <ul class="lab-report" id="real-checks" aria-labelledby="real-checks-h"></ul>
+          </details>
         </section>
 
         <section class="lab-card wide" aria-labelledby="numbers-h">
@@ -226,6 +292,7 @@
             <li><b>Commands the simulator does not know.</b> In free play a line that begins with such a command is skipped with a warning on that line, and the job runs without it. In a lesson it is an error.</li>
             <li><b>Included files.</b> A job with <code>include</code> lines needs those files: give them under the editor with Add files or Paste a file. They are read in this browser and kept there with the job; nothing is uploaded. An include line finds its file by the file name alone, so free play holds one file per name, and says so when a job names two files of one name in two folders. A message about a line of an included file names that line and the line of the job that includes it; a click shows both. A copied link carries the files while the address stays short enough; otherwise the page says that the link holds the main job only. A job is text: a compiled or binary file, as it may lie beside the text file, is not read, and the page says so.</li>
             <li><b>Your own calibration.</b> Under the menus, free play takes two numbers of your machine: the power from which a single line hardens at the speed named there, and the power above which it burns. They belong to one resist with one objective, the pair chosen in the menus, and are kept for that pair; with another pair the fields are empty again. The model keeps its shape and is scaled to them, and report, numbers and picture follow. Where the print report calls a power too weak or too strong and no calibration is set, it says that these are the powers of the model and leads to the two fields. Numbers that come with a link are used for that visit and named as the link's; they are stored only if you keep them. It stays a teaching model, and the lessons keep the teaching values.</li>
+            <li><b>Files for a real machine.</b> “Save my script” under the editor saves the job as it stands, and “Print it for real” under the print report makes three kinds of files: a power ladder, a dose test of the job, and the job itself worked out into plain points. The z setting of your machine is asked once and kept in this browser; nothing is uploaded. What the lab says about a file comes from its model and from public manuals: nobody has printed one of these files yet.</li>
             <li><b>Messages under the editor.</b> The usual lines of a header that the simulator accepts but does not simulate, and the start values it takes for what a job leaves open, are counted in one line that opens on demand. Messages about where the job lies (in the glass, the direction of z, the interface, offsets) come first and are never folded away; the long explanation of such a message waits behind “More about this”. A message that holds for many lines in the same words is said once, with the lines. On a narrow screen a long list is cut, with a button that shows all of it, so that the picture stays near the editor.</li>
             <li><b>A job that stops early.</b> A job with an error on a late line, or one that reaches a limit of the simulator, is drawn and reported up to there, and the report begins with where it stops and why. An error that leaves nothing written keeps the last job that ran on the page, marked as such, with its film paused.</li>
             <li><b>Large jobs and the detail view.</b> The dose field has at most about 1.2 million samples. Where that is too coarse for the lines of a large job, the 3D picture computes the solid surface only in a framed box of a few micrometres around the exposure nearest to the middle of the job: the detail view. Outside the frame the lines stay tubes, each as it would be alone. The report and the numbers still speak of the whole job. Where the samples cannot follow the lines, the verdict of the report comes from the lines themselves and from small boxes with finer samples: the report says so, and the table of lines and the picture follow it, line by line. Where that decides nothing either, the report says that the field is too coarse for a verdict. A job that writes the same place a very large number of times is studied only in its first exposures, and the page says how many. A job with more lines than the page keeps is shown up to that limit and counted to its end: every sum then says whether it is of the part that is shown or of the whole job.</li>
@@ -251,6 +318,7 @@
 <script src="../assets/lab/player.js"></script>
 <script src="../assets/lab/waveguide-lessons.js"></script>
 <script src="../assets/lab/lessons.js"></script>
+<script src="../assets/lab/export.js"></script>
 <script src="../assets/lab/lab.js"></script>
 </body>
 </html>

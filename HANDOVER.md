@@ -32,6 +32,18 @@ older branches. Before going live all suites in `tools/qa/` and `tools/lab/` and
   fates, dotFates, fills, keptVolume) is the only source. The page hands it on in `outcomeOf()` of `lab.js`,
   the player reads `outcome`, the lessons read the facts. Never decide again somewhere else what stays.
   `node tools/lab/test-agree.js` compares all of them on about 190 jobs: run it after every change to the lab.
+* **On the branch `lab-export`, built, reviewed and repaired, not live: GWL files for a real machine.** The card "Print it for
+  real" under the print report of the lab, and "Save my script" beside "Copy link". It makes a power ladder, a dose test of the job
+  and a print file (`assets/lab/export.js`, read `EXPORT.md`: the form, the z setting, the checks, and what is not known). **No file
+  was tried on a machine or opened in DeScribe**, and no text may say more than that. Before it goes live, or at the latest before
+  the first print, somebody with the machine should: open the four kinds of file in DeScribe (F5); compare the header and the
+  direction of z with a job that printed well there, above all for InvertZAxis 0 on dip-in, where the files count z downwards below 0;
+  print the ladder first.
+* **Open about these files:** (a) `gwl.js` turns only z for the InvertZAxis value that does not fit the objective, a machine turns x
+  as well: the lab's picture of such a job is a mirror image. The files follow the machine and the page says so; turning x in `gwl.js` would
+  end it, but changes a documented choice (`data/gwl.json`). (b) The sign of `MoveStageX` with that value rests on one public hint. (c) The lessons
+  start on the glass, public jobs about 0.5 µm inside: change the lessons or leave the check? (d) The limits marked "our own
+  rule" in `EXPORT.md` section 6 want the eye of somebody who runs a machine.
 * **Open questions for Alaa about the print lab:** (a) from which power does a hatched fill close on the real
   machine: with the teaching values of IP-Dip lines 0.25 µm apart in layers of 0.5 µm close from about 59 %
   at 10 000 µm/s, lines 0.2 µm apart in layers of 0.3 µm from about 41 %; the floor (18 %) and the memory
@@ -103,6 +115,7 @@ How the names were resolved (confirmed in the OpenAlex database): AG von Freyman
 | Charts | `assets/plot.js`, reference `assets/PLOT.md`, demo `tools/demo/plot.html` |
 | GWL research | `data/gwl.json` (147 commands, fact-checked; use `teaching_subset` and `do_not_implement_yet`) |
 | Print lab (being built) | `assets/lab/` (gwl.js, sim.js, player.js, lab.js, lessons.js and their .md files), `lab/index.html`, tests in `tools/lab/` |
+| GWL files for a machine (branch `lab-export`) | `assets/lab/export.js`, reference `assets/lab/EXPORT.md`, test `tools/lab/test-export.js`; the card is in `lab/index.html` and `lab.js` ("print it for real") |
 | Hollow waveguide block | `assets/lab/channels.js`, reference `assets/lab/CHANNELS.md`, test `tools/lab/test-hollow.js`; used by modules 19-waveguides and 20-infiltration and by the showcase |
 | Infiltration base | `assets/lab/base.js` (`window.DLWBase`), reference `assets/lab/BASE.md`, test `tools/lab/test-base.js`; used by `modules/20-infiltration/base-*.js`, the five base lessons, the showcase and `tools/blender/base.py` |
 | Literature pipeline | `tools/lit/` (authors.py, harvest.py, select.py, crossref.py), results in `data/lit/` |
@@ -214,6 +227,17 @@ node tools/qa/view.js 03-voxel dark 1280  # one full-page picture after scrollin
 node tools/lab/test-gwl.js && node tools/lab/test-sim.js     # the print engine, once built
 node tools/lab/test-agree.js              # the print lab: report, numbers, table, picture and lesson say the same of some 190 jobs (5 to 7 minutes; --only GROUP)
 ```
+
+GWL files for a machine: after every change to `export.js`, `gwl.js` or `sim.js` run
+
+```bash
+node tools/lab/test-export.js             # every made file read by a reader of its own (10 s; --quick leaves out the simulator)
+node tools/lab/test-lab.js                # the page checks "print it for real" save the files by real download
+```
+
+A new command in a made file needs its source in `data/gwl.json` and a place in the list `ALLOWED` of `export.js`. A change of a sign or of the
+header needs a job worked out by hand in the test, for both z settings. Never let the read-back (`prove`) be skipped, and never write
+that a file is safe or tried.
 
 The literature pipeline (run in a scratch folder outside the repository):
 
