@@ -422,6 +422,19 @@ async function module09(browser) {
     const tall = num(lab.script, /^0 0 ([1-9]\d*)$/m), beyond = lab.findings.filter((f) => /working distance/.test(f));
     check("m09 " + config + ": the line of the lab link is taller than the working distance; PrintSim " + (config === "dip" ? "accepts it with the dip-in objective" : "warns with the oil objective"),
       tall > S.wd && tall < S.reach + 1 && (config === "dip" ? beyond.length === 0 : beyond.length === 1), [tall, lab.findings]);
+    if (config !== "dip") {
+      // The comment of this job says what the print lab does by itself: a job that sets InvertZAxis 1 is a dip-in job, and
+      // the lab changes to that objective. (Choosing the objective by hand first would turn the z axis of this job.)
+      const after = await page.evaluate(([script]) => {
+        const S = window.PrintSim, text = script.replace(/^InvertZAxis 0/m, "InvertZAxis 1"), obj = S.objectives["63x-dill"];
+        const result = window.GWL.run(text, { machine: { referencePowerMw: 50, fieldDiameter: obj.field, configuration: "dip-in" } });
+        const job = S.plan(result.events, { objective: "63x-dill", resist: "ip-dip" });
+        return { changed: text !== script, problems: (result.problems || []).length, beyond: job.findings.filter((f) => /working distance/.test(f.message)).length, segments: job.segments.length };
+      }, [lab.script]);
+      check("m09 " + config + ": the comment of the lab job says what the print lab does (write InvertZAxis 1 and it changes to the dip-in objective), and with that the warning about the working distance is gone",
+        /Then write InvertZAxis 1 below/.test(lab.script) && /the print lab changes to the dip-in objective/.test(lab.script) && !/choose the dip-in objective/.test(lab.script) &&
+        after.changed && after.problems === 0 && after.beyond === 0 && after.segments === 1, [after, lab.script.split("\n").slice(0, 4)]);
+    }
   }
   // working distance is not usable height (Astra 6, finding 11): no configuration claims that nothing limits the height
   {

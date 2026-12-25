@@ -289,7 +289,7 @@
     });
     // a text with its $variables in the face of the code
     const sentence = (node, text) => { node.textContent = ""; text.split(/(\$[a-z]+\w*(?: = [\d.]+)?|LaserPower \d+)/i).forEach((t, i) => (i % 2 ? make("code", { textContent: t }, node) : node.append(t))); };
-    const VIEW = { azimuth: 34, elevation: -14 }, INTO = { azimuth: 34, elevation: -38 };   // INTO: into the open ends of the channels
+    const VIEW = { azimuth: 34, elevation: 14 }, INTO = { azimuth: 34, elevation: 38 };   // from above, glass down. INTO: into the open ends of the channels
     const viewOf = (s) => (s.id === "inverse" || s.id === "block" ? INTO : VIEW);
     const scriptOf = (s) => s.script || DLWChannels.script();
     const current = () => { const s = steps[now], text = scriptOf(s); return edited && s.change ? text.replace(s.change.from, s.change.to) : text; };

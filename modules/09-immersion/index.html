@@ -166,12 +166,15 @@
   // for oil immersion; assets/lab/gwl.js).
   const scriptOf = (name) => {
     const dip = name === "dip";
+    // (the print lab reads the machine from the job: writing InvertZAxis 1 alone moves it to the dip-in objective,
+    // so the comment does not ask the visitor to choose the objective by hand first, which would turn the z axis)
     return ["% One upright line, 250 µm tall: taller than the working distance of the",
       dip ? "% oil-immersion objective. This job is set up for the dip-in objective: run it and read the report."
-        : "% oil-immersion objective. Run it, read the report, then choose the dip-in objective and write InvertZAxis 1.",
+        : "% oil-immersion objective. Run it and read the report. Then write InvertZAxis 1 below:",
+      dip ? "" : "% the print lab changes to the dip-in objective, and the warning about the working distance goes away.",
       "InvertZAxis " + (dip ? 1 : 0) + "     % " + (dip ? "dip-in" : "oil immersion"),
       "GalvoScanMode", "ContinuousMode",
-      "LaserPower 40", "ScanSpeed 10000", "0 0 0", "0 0 250", "Write"].join("\n");
+      "LaserPower 40", "ScanSpeed 10000", "0 0 0", "0 0 250", "Write"].filter((line) => line !== "").join("\n");
   };
   // the address that opens a script in the print lab: #script=<base64url of the UTF-8 text>, as assets/lab/lab.js reads it
   function base64Url(text) {

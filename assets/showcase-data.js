@@ -927,7 +927,7 @@
     section: "Disc diameter, disc thickness and stem diameter at their stated size; the height of the stem is chosen.",
     probe: { at: [27, 20], where: "on the disc, 7 µm from its axis, beyond the stem", show: "layer", dim: 1 },
     setup: ["machine", "laser", "objective", "resist", "scanning", "speed", "power", "development", "post"],
-    simNote: "The paper used a 100× objective of NA 1.4; the simulator's 63× objective has the same NA. The ribbed rim and the square patch on the disc come from the simulation, not from the resonator: the rim is made of the ends of the hatch lines, and the patch is the framed box in which the true dose surface is computed. The paper's resist also carries the nanodiamonds that make the disc a source of single photons; the simulator's resist has none.",
+    simNote: "The paper used a 100× objective of NA 1.4; the simulator's 63× objective has the same NA. The ribbed rim of the disc comes from the simulation, not from the resonator: it is made of the ends of the hatch lines. The paper's resist also carries the nanodiamonds that make the disc a source of single photons; the simulator's resist has none.",
     sim: { objective: "63x", resist: "ip-dip" },
     view: { azimuth: 30, elevation: 14 },
     alt: "A flat round disc, twenty micrometres across, sits like a table top on a round stem half as wide. The rim of the disc hangs free above the glass.",

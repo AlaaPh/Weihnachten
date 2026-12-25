@@ -213,7 +213,8 @@ ok(PROBES.has('microdisc') && PROBES.get('microdisc').hi - PROBES.get('microdisc
   ok(/designed/.test(tw.what) && /measured/.test(tw.what), 'twisted-waveguide: 90° is the design, the efficiency was measured');
   ok((tw.usesOther || []).some(u => /3 um, width 1\.2 um/.test(F.get(tw.paper).structures.find(s => s.name === u.structure).dimensions[u.dim].value)), 'twisted-waveguide: the second quote with 3 and 1.2 is on the card');
   ok(/in place of the paper's own resist/.test(E.find(e => e.id === 'woodpile-12').simNote) && /chosen distance between the layers/.test(E.find(e => e.id === 'woodpile-12').section), 'woodpile-12: height from a chosen layer distance, resist substituted');
-  ok(/come from the simulation/.test(E.find(e => e.id === 'microdisc').simNote), 'microdisc: the ribbed rim and the patch are named as simulation artefacts');
+  ok(/ribbed rim of the disc comes from the simulation/.test(E.find(e => e.id === 'microdisc').simNote) && !/patch|framed box/.test(E.find(e => e.id === 'microdisc').simNote),
+    'microdisc: the ribbed rim is named as a simulation artefact, and no patch or framed box (the whole disc is simulated now)');
 }
 
 /* --------------------------------------------------------------------- 2. and 3. the page --- */
@@ -282,8 +283,15 @@ const expectIds = (group, kind, q) => ALL.filter(e => {
     const cards = await page.evaluate(() => Array.from(document.querySelectorAll('.show-card')).map(c => {
       const cv = c.querySelector('canvas'), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
       let ink = 0; for (let i = 3; i < d.length; i += 4 * 7) if (d[i] > 40) ink++;
+      // where the glass and the structure lie in the still: the glass is the faint filled patch
+      // (alpha about 0.09), the structure is drawn opaque. Rows are counted from the top of the canvas.
+      let gy = 0, gn = 0, sy = 0, sn = 0, sTop = cv.height, gTop = cv.height, gBottom = 0;
+      for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x += 2) {
+        const a = d[4 * (y * cv.width + x) + 3];
+        if (a >= 12 && a <= 40) { gy += y; gn++; if (y < gTop) gTop = y; if (y > gBottom) gBottom = y; } else if (a > 230) { sy += y; sn++; if (y < sTop) sTop = y; }
+      }
       const bar = c.querySelector('.show-scale');
-      return { id: c.dataset.id, ink, um: +bar.dataset.um, barPx: bar.querySelector('i').getBoundingClientRect().width, w: cv.getBoundingClientRect().width,
+      return { id: c.dataset.id, ink, glass: gn ? { glassY: gy / gn, structureY: sn ? sy / sn : null, structureTop: sTop, glassTop: gTop, glassBottom: gBottom, h: cv.height } : null, um: +bar.dataset.um, barPx: bar.querySelector('i').getBoundingClientRect().width, w: cv.getBoundingClientRect().width,
         label: bar.textContent, alt: (document.getElementById('alt-' + c.dataset.id) || {}).textContent || '', size: c.querySelector('.show-size').textContent,
         href: c.querySelector('a.show-open').getAttribute('href'), described: c.querySelector('a.show-open').getAttribute('aria-describedby') };
     }));
@@ -291,6 +299,13 @@ const expectIds = (group, kind, q) => ALL.filter(e => {
       const e = ALL.find(x => x.id === c.id), job = JOBS.get(c.id);
       ok(c.ink > 100, c.id + ': the still is drawn', c.ink);
       ok(c.um > 0 && c.barPx > 8 && c.barPx < c.w * 0.5 && c.label === c.um + ' µm', c.id + ': the still has a scale bar', c);
+      // every still is drawn glass-down, a dip-in model too: the structure stands on the glass and rises above
+      // it (never hangs below it), as in the 3D picture of the same card
+      if (job && c.glass && c.glass.structureY !== null) {
+        const g = c.glass, tall = Math.max(0, job.bounds[1][2]) > 0.25 * Math.max(job.bounds[1][0] - job.bounds[0][0], job.bounds[1][1] - job.bounds[0][1]);
+        ok(g.structureY <= g.glassY + 0.02 * g.h && (!tall || g.structureY < g.glassY - 0.02 * g.h),
+          c.id + ': in the still the structure stands on the glass (glass-down' + (dipIn(e.sim.objective) ? ', also for this dip-in model' : '') + ')', g);
+      }
       ok(c.alt.includes(e.alt) && c.described === 'alt-' + c.id, c.id + ': the card has a text alternative');
       eq(c.href, '#model=' + c.id, c.id + ': the card links to its model');
       if (job) { // the size on the card is the simulator's: bounds of the paths plus the widest and highest line
@@ -374,6 +389,8 @@ const expectIds = (group, kind, q) => ALL.filter(e => {
       if (d.subBox) ok(d.drawn && d.drawn.mode === 'dose' && d.drawn.iso && d.drawn.vertices > 0 && d.drawn.inBox && d.drawn.boxOn === 2 && d.drawn.tubes && d.drawn.frame && d.drawn.outside > 0,
         e.id + ': in the Dose view the computed dose surface is drawn only inside the framed box, and outside it the lines are drawn as tubes', d.drawn);
       if (!d.subBox && !WHOLE.has(e.id)) ok(false, e.id + ': developed in full in the page, but the fine grid in node could not resolve it; adapt the test');
+      // the words of the entry describe the picture that is there (a framed box or its "patch" only where the player draws one)
+      if (!d.subBox) ok(!/framed box|square patch/.test(e.simNote || ''), e.id + ': the note of a model that is simulated whole names no framed box and no patch', e.simNote);
       ok(d.canvasLabel.length > 20 && d.canvasWords === e.alt && d.tab === 0, e.id + ': the 3D picture has a name, the model in words as its description, and is a keyboard stop', [d.canvasLabel.slice(0, 60), d.canvasWords.slice(0, 40)]);
       ok(/teaching simulation/i.test(d.caption), e.id + ': the player says that it is a simulation');
       { // the job clock on the card: the simulator's, and a short job is given in milliseconds, never as "0.0 s"

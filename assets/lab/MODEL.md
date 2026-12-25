@@ -8,19 +8,19 @@ every simplification, in the order a physicist would check them. The tests are i
 
 **Version 1.2.** What changed from 1.1: (1) the focus is computed by diffraction (a scalar Debye
 integral, section 2) instead of the Gaussian beam of course module 3 with a widened far field; the
-Gaussian beam stays available as the near-focus approximation (`optics().gauss`, section 2.3).
-(2) The resist keeps a **net dose** at every point (section 5.3): light adds to it, and while the
+Gaussian beam stays available as the near-focus approximation (`optics().gauss`, section 2.3). (2)
+The resist keeps a **net dose** at every point (section 5.3): light adds to it, and while the
 light lasts the inflow of fresh inhibitor takes away a part at the rate the floor power sets. One
 isolated exposure hardens at exactly the threshold of 1.1, so every threshold power and window
 stays; cutting an exposure into pieces without a pause, or playing a print at any time step,
 changes nothing; below the floor power nothing hardens, however often a point is exposed. In 1.1
-each pass added its own ratio, whenever it was written. (3) **Memory `"fade"` (the owner's
-decision of 2026-12-18, the default):** between exposures the net dose fades with a memory time of
-300 ms, X → X · e^(−gap / 300 ms). 300 ms is a teaching value, chosen inside the "several hundreds
-of milliseconds" that Waller and von Freymann (2016) measured for the widening of a line by its
-neighbour (section 5.3). Before that decision the default was memory `"recover"`, in which the net
-dose also falls at the floor rate between exposures, so the resist forgot a pass within about
-58 µs; `"recover"` and `"keep"` (nothing is forgotten) stay as options.
+each pass added its own ratio, whenever it was written. (3) **Memory `"fade"` (the default since
+2026-12-18):** between exposures the net dose fades with a memory time of 300 ms, X → X · e^(−gap
+/ 300 ms). 300 ms is a teaching value, chosen inside the "several hundreds of milliseconds" that
+Waller and von Freymann (2016) measured for the widening of a line by its neighbour (section 5.3).
+Before that date the default was memory `"recover"`, in which the net dose also falls at the floor
+rate between exposures, so the resist forgot a pass within about 58 µs; `"recover"` and `"keep"`
+(nothing is forgotten) stay as options.
 
 **What it is.** A teaching simulation with a threshold model: the scalar diffraction focus of an
 objective of high NA (section 2); dose = power² × time for short exposures, with a floor below
@@ -338,6 +338,19 @@ With per-point power (GWL `PowerValuesOn`) a segment whose two ends differ is cu
 pieces of constant power, the power taken to change **linearly** between the points. How NanoWrite
 really interpolates is not known from public sources.
 
+**A power of 0 is the laser switched off.** A piece of a path whose power is 0 (constant power 0,
+or 0 at both of its ends with per-point power) is a move, not an exposure: it is not in
+`job.segments`, it is not counted as "below the threshold", it has no dose and no size, and it
+does not widen `job.bounds`. The focus still travels it at the scan speed, so its time counts: the
+timeline gets an entry `{ kind: "jump", off: true }` (a point exposure with power 0 gets
+`{ kind: "wait", off: true }` of its exposure time). `job.off` holds `{ n, points, length, time }`
+and the report has one routine note for all of it (finding code `"laser-off"`). Only an exact 0 is
+"off": a ramp from 50 % down to 0 % is exposed, in pieces of falling power. A job that sets the
+power to 0 for a stretch of a path means a dark move, and the simulator takes it so (before
+2026-12-24 such a stretch was a line "below the threshold" that "will wash away"). That the real
+machine exposes nothing at a power of 0 is an inference from the meaning of the number, not a
+measurement.
+
 ## 5. The threshold, reciprocity failure, and how a resist is calibrated
 
 ### 5.1 The reference point
@@ -464,7 +477,7 @@ note when a speed is more than ten times away from it.
 Section 5.2 says when one exposure hardens. This section says what happens when exposures follow
 each other, and it is the rule `field()` and `plan()` use for everything.
 
-**The rule** (the owner's decision of 2026-12-18, memory `"fade"`, the default). At every point the
+**The rule** (memory `"fade"`, the default; a decision made for this simulator on 2026-12-18). At every point the
 resist keeps a net dose X. Doses are counted in units of D_burn (the dose that uses up the
 inhibitor that is there at the start) and the rate of light at the point is
 a(t) = I_peak(t)² · P(x − x_focus(t)) / D_burn. While light reaches the point, the inflow of fresh
@@ -479,17 +492,17 @@ For IP-Dip with its own objective τ_floor = 57.7 µs (IP-S, 25×: 20.2 µs). Th
 every point, the highest X it reached ("× the net dose needed"); 1 or more means hardened.
 
 **Light at or below the floor rate** (a ≤ f, the far tails of a pass) adds nothing, and with
-`"fade"` the time it lasts counts as darkness: the net dose fades over it as between exposures. This
-is a choice made in building the rule, not part of the owner's wording ("while a cell is exposed:
-dX/dt = k I² − f"), and the owner should confirm it. Taken literally, that wording lets any weak
-light take a stored net dose away at up to the floor rate, all of the dose needed within 58 µs,
-while darkness takes 300 ms to remove 63 % of it; the result then depends on the cut-off of
-section 8, below which tails are not added: halfway between two hatched layers of recipe lines
-0.35 µm apart the literal rule gives 0.93 to 1.24 with the default cut-off and 0.60 to 0.99 with
-`cut: 0.001` (samples 10 nm apart across the lines). With weak light counted as darkness both give
-0.93 to 1.55, and with an endless memory time (`model({ memoryMs: Infinity })`) `"fade"` gives
-exactly what `"keep"` gives. For a point that holds no net dose the two
-readings agree, so every statement about one exposure below is the same for both.
+`"fade"` the time it lasts counts as darkness: the net dose fades over it as between exposures.
+This is a choice of this simulator, not a measurement. Taken literally, the short form of the rule
+("while a point is exposed: dX/dt = a − f") lets any weak light take a stored net dose away at up
+to the floor rate, all of the dose needed within 58 µs, while darkness takes 300 ms to remove 63 %
+of it; the result then depends on the cut-off of section 8, below which tails are not added:
+halfway between two hatched layers of recipe lines 0.35 µm apart the literal rule gives 0.93 to
+1.24 with the default cut-off and 0.60 to 0.99 with `cut: 0.001` (samples 10 nm apart across the
+lines). With weak light counted as darkness both give 0.93 to 1.55, and with an endless memory
+time (`model({ memoryMs: Infinity })`) `"fade"` gives exactly what `"keep"` gives. For a point
+that holds no net dose the two readings agree, so every statement about one exposure below is the
+same for both.
 
 **What the rule does.**
 
@@ -577,7 +590,7 @@ between them, never follow on.
 `plan(events, { memory })` and `field(job, { memory })` choose what happens between windows; while
 light reaches a point the rule is the same in all three, so one exposure is the same in all three:
 
-* `"fade"` (the default, the owner's decision of 2026-12-18): between windows X fades with the
+* `"fade"` (the default, a decision made for this simulator on 2026-12-18): between windows X fades with the
   memory time of the resist, X · e^(−g / T_mem); `resist.memoryMs` = 300 for both presets, with its
   source; `model({ memoryMs })` sets another value (`Infinity`: nothing fades, the numbers of
 `"keep"`; 0, a negative value or no number: the resist's); light at or below the floor rate counts as
@@ -636,6 +649,36 @@ such; the model only lets net doses written within a fraction of a second add up
 τ_floor of `"recover"` follows from the teaching values of section 5.2; it is not a measurement
 either. This is a teaching model of the floor and of the memory, consistent for any history of
 exposures.
+
+### 5.4 A calibration of your own (`thresholdPercent`, `damagePercent`)
+
+The numbers of the resists are teaching values (section 11), and they stay as they are. Someone
+who has measured a dose test on a machine can have a job judged against that instead:
+`PrintSim.model(o)` and `PrintSim.plan(events, o)` take
+
+* `o.thresholdPercent`: the power, in percent of the reference power, at which a single line
+  hardens at the reference speed of the resist (10 000 µm/s for the presets). It replaces the
+  resist's `thresholdPercent` (35 for IP-Dip);
+* `o.damagePercent`: the power above which the resist counts as damaged. It replaces the resist's
+  `damagePercent` (85 for IP-Dip).
+
+Everything else scales as it does for a preset: the floor power moves in proportion with the
+threshold (`floorPercent × thresholdPercent / the resist's thresholdPercent`), so the law of
+section 5.2 keeps its shape and the same dose ratio writes the same line; the memory time, the
+focus and the times of the machine are untouched. A value that is not a positive number is
+ignored. The model then reports `calibrated: true`, `thresholdPercent`, `damagePercent` and
+`calibration: { thresholdPercent, damagePercent, referenceSpeed, resistThresholdPercent,
+resistDamagePercent }` (null for the one that was not given; `calibration` is null without a
+calibration), and so does `job.model`. The findings and the report then say relative to what a
+power is judged ("the threshold dose of your calibration (a single line hardens from 25 % at
+10000 µm/s)"), and the report carries an item "Calibration" (code `"calibration"`) that names both
+numbers beside the resist's. The report names them in the powers of the objective of the job
+(`calibrationHere` in `sim.js`): a visitor who gives 25 % and 60 % for IP-S with a 63× objective
+reads 25 % and 60 %, "with this objective", and once, in the item "Calibration", that the model
+carries them over to 59.3 % and 179.7 % for the 25× objective the resist is made for, whose focus
+has another size. A calibration moves two numbers; it does not make the model a
+measurement of that machine: the form of the law, the memory time and the damage rule remain what
+sections 5 to 7 say.
 
 ## 6. Proximity: doses add, net doses only while the resist remembers
 
@@ -852,12 +895,34 @@ at the grid nodes, not averages over cells (test group 13).
   of a level piece are followed out to 2 w_x, so that the pieces of one pass fill their windows
   exactly. For jobs of level lines (a woodpile, a hatched block) the time is about 1.3 to 1.6
   times that of version 1.1; climbing pieces cost more (section 15).
-* **Resolution.** A line narrower than two cells is drawn badly and its volume is rough. The field
-  says so: `f.resolved` is false and `f.finestLine` holds the width. With `{ box, maxCells }` the
-  grid gets cells of one size sideways and 1.5 times that in z (`zStretch`), at most 160 samples a
-  side. A single 63× line (0.12 to 0.3 µm wide) needs cells of 0.1 µm or less: a
-  120 × 120 × 60 grid then covers 12 × 12 × 6 µm. Larger jobs can be planned and timed in full
-  and looked at in 3D one region at a time.
+* **The grid.** With `{ box, maxCells }` the grid gets cells of one size sideways and 1.5 times
+  that in z (`zStretch`), at most `maxSide` samples a side (160). When the longer of x and y would
+  need more samples than that, the cell grows for x and y alike, so the cells stay of one size
+  sideways (until 2026-12-24 only the long side was stretched: a single line 300 µm long got cells
+  of 1.9 µm along it and 0.03 µm across). Only z may still be stretched alone, for a job taller than `maxSide`
+  cells. A side never has fewer than 2 samples, so across a box that is thinner than one cell the
+  two samples lie on its faces.
+* **Resolution: what the samples can follow** (`f.resolved`). A line narrower than two cells is
+  drawn badly, its volume is rough, and whether it touches its neighbours or the glass is decided
+  by where the samples happen to fall. The rule, for every exposure that is not lost in the glass:
+  - its width is compared with the distance of the samples **across** it: dy for a line along x,
+    dx for a line along y, √(e_y² dx² + e_x² dy²) for a line along the unit vector (e_x, e_y); for a
+    point and for a line that climbs straight up it is the larger of dx and dy. Samples far apart
+    along a straight line do no harm: the dose does not change along it;
+  - a line is never taken to be finer than **half of w0** (0.119 µm at the 63×): a line just above
+    the threshold is as thin as one likes, and no grid could follow it;
+  - an exposure below the threshold counts, with half of w0, only where it can harden together
+    with others: when the job is dense (`job.meanNet` above 0.1) and the resist adds the net doses
+    of its passes (memory `"fade"` or `"keep"`). A weak line on its own leaves nothing to follow.
+    So a fill in which no line hardens alone is no longer "resolved" whatever the cells;
+  - in height the lowest line (never below half of w0 times the aspect of the focus) is compared
+    with dz in the same way.
+  `f.resolved` is false when the width so taken is below two samples across for any exposure (or
+  the height below 2 dz). `f.finestLine` is the thinnest line that hardens alone (null when none
+  does), `f.finest` the same but never below half of w0, `f.hardest` and `f.across` the width and
+  the sample distance of the exposure that is hardest to follow, `f.finestHeight` the height used.
+  A single 63× line (0.12 to 0.3 µm wide) needs cells of 0.1 µm or less: a 120 × 120 × 60 grid then
+  covers 12 × 12 × 6 µm. What `inspect()` does with a field that is not resolved: section 10.
 
 ## 9. Development and shrinkage
 
@@ -867,6 +932,18 @@ flood fill (six neighbours) that starts from the hardened cells of the first gri
 above `substrateZ`. That layer has to lie within one cell of the substrate, otherwise the box
 does not reach the glass and nothing can be attached (`reachesSubstrate: false`). A structure
 that floats by less than one cell therefore counts as attached: the grid cannot tell.
+
+**The contact of a single line is decided from its own size.** The samples next to the glass sit
+on a grid, and a line whose lower end lies a few nanometres in the glass may have no hardened
+sample in the first layer: from the samples alone it was washed away. So the flood fill also
+starts from every exposure that hardens alone and reaches the glass by its own size (its z minus
+half its height at most 0.5 nm above the glass; the same 0.5 nm that `plan()` uses for "Not
+anchored", so that the finding and the development agree): the hardened samples within its own
+cross-section, all along it, are seeds too. `seeded` is the number of such samples. This needs the job, which the field
+remembers; `{ analytic: false }` switches it off (the samples alone, as before), and so does a
+`threshold` other than 1. Seeds decide a contact only; they add no polymer. A line that ends above
+the glass holds only where the summed dose of several strokes reaches the first layer of samples
+(where strokes meet or cross); the report then says "Barely anchored".
 
 Returned: `kept` (the dose where polymer stays, 0 elsewhere), `washed` (the dose of hardened cells
 with no connection), both in the layout of section 8, and `stats`: `keptVolume`, `washedVolume`
@@ -889,7 +966,8 @@ walls lean inward).
 
 ## 10. plan(): from events to a job
 
-`PrintSim.plan(events, { objective, resist, referencePowerMw, machine, applyZDrive, memory })`. The events
+`PrintSim.plan(events, { objective, resist, referencePowerMw, machine, applyZDrive, memory,
+thresholdPercent, damagePercent })` (the last two: section 5.4). The events
 are those of `GWL.run`: `path` (points relative to the stage position, z above the interface,
 power in percent and `powerMw`, speed, `scan`, `stage`), `dot` (PulsedMode: `at`, power,
 `exposure` in ms), `stage`, `interface`, `zdrive`, `wait`, `message`, `setting`. `powerMw` is used
@@ -900,7 +978,41 @@ interpreter has already applied offsets, the interface position and the z-drive 
 
 Each segment of a polyline becomes one entry of `job.segments` with `ratio` (peak dose of this
 line alone over the dose it needs, for a long line: sections 4.3, 4.5 and 5.2), `width`, `height`
-(0 below the threshold), `state`, `t0`, `t1`, `power` (percent), `speed`, `event`, `line`.
+(0 when the line does not harden), `state`, `t0`, `t1`, `power` (percent), `speed`, `event`,
+`line`, and `glass` (true when the whole line, with its size, lies below the interface: nothing
+hardens there). A piece with power 0 is no segment (section 4.6). `job.bounds` and `job.lowest`
+are those of what is exposed; `job.lowest` (the lower end of the lowest line that hardens alone)
+leaves out lines lost in the glass and is null when there is none.
+
+**One rule for "this line hardens on its own".** A line (or a voxel) hardens when its dose is above
+the threshold, so that its contour has a size: `width > 0`. At exactly 1.00 × the threshold the
+contour has no width yet. Such a line has `state: "under"`, `width: 0`, and counts as below the
+threshold in every count, finding, report item and line state; the finding says "at the
+threshold, not above it" (`atThreshold: true`, and the report item is titled "At the threshold").
+Nothing in `plan()` or `inspect()` asks `ratio >= 1` any more.
+
+**Lines that enter the glass.** A line lies wholly in the glass when its centre is more than half
+its height below the surface. A segment that crosses that level (for a line that does not harden:
+the surface itself) is cut there into two segments, so that the part below is an exposure in the
+glass with its own length, time and `glass: true`, exactly as the picture shows it. A line that
+hardens and is centred below the surface while its top still reaches into the resist has
+`sunk: true` and `above` (µm of its height above the surface). Dots carry `glass`, `sunk` and
+`above` in the same way.
+
+**Lines of included files.** `line` is the line of the file the exposure was written in. When
+that file is not the main script (the event of `GWL.run` has `file`), the segment, the dot, the
+finding and the report item also carry `file` and `mainLine` (the line of the main script that
+led there), and texts say "source line 28 of part.gwl".
+
+**A job larger than the interpreter keeps.** When `GWL.run` met its limit of kept events it
+counts the rest of the job (`result.whole`, GWL-SUBSET.md section 6) and its events carry that
+count (`events.whole`). `plan()` puts it in `job.whole` (or takes `whole` from its options); it is
+`null` for a job that was kept whole. `inspect()` then says which numbers are which: "The job"
+starts "Shown here, and judged in this report, is the first 6 % of the job by path length: ..."
+and ends "The whole job writes 3212010 lines (202 m of path) at 10 stage positions, with the laser
+on for 2.8 h" ("at least", "or more" when the count itself ended early); the item has
+`shown: { share, complete }`, the verdict starts "In the part of the job that is shown: " and its
+facts carry the same `shown`.
 
 **Times** (`job.timeline`, `job.duration`). All of this is a simple teaching model of the machine:
 
@@ -916,15 +1028,34 @@ line alone over the dose it needs, for a long line: sections 4.3, 4.5 and 5.2), 
 | z-drive move | distance / 200 µm/s | teaching value: no public number |
 | Wait | its seconds | definition |
 
-**Findings** (`job.findings`, each `{ level, line, message, hint }` in plain words, with the first
-source line it concerns):
+`job.times` splits the duration: `{ write, jump, off, stage, zdrive, interface, wait }` in
+seconds (`off`: moves and rests with power 0, section 4.6).
+
+**Findings** (`job.findings`, each `{ level, line, message, hint, code }` in plain words, with the
+first source line it concerns, and `file` and `mainLine` when that is a line of an included file;
+`code` is a fixed word for programs, such as `"under"`, `"over"`, `"glass-start"`, `"sunk"`,
+`"not-anchored"`, `"laser-off"`; `routine: true` marks a note that needs no attention). The
+texts count what `job.segments` holds: the pieces of the paths are "line segments" (a path of n
+points has n − 1; a Write line of the script is a "line" on the page), points are "point
+exposures", and a job with both has "exposures":
 
 | finding | level | rule |
 | --- | --- | --- |
 | above the damage limit | error | section 7 |
-| below the threshold: "will wash away" | error when every exposure is below it, else warning; with memory `"fade"` or `"keep"` also a warning when the pattern is dense | ratio < 1. The hint names the power that would do at this speed and the speed that would do at this power; below the floor power it says that no speed is slow enough, and no number of repeats (section 5.3). With `"recover"` the finding says that separate lines do not add up (the resist forgets the light of a pass within about τ_floor). With `"fade"` and `"keep"` the pattern counts as dense when the net dose of all exposures (each line's max(0, ρ(1 + q) − q) over its cross-section), spread over the volume of the job, exceeds 0.1 (`job.meanNet`): then neighbours may add enough, and the developed view decides. `job.meanDose` (the same for the dose) is still given |
-| entirely inside the glass | note; warning when it is true of every exposure | top of the line (z + height/2) below 0. Jobs usually start a few hundred nanometres below the interface (`FindInterfaceAt 0.5`) so that the structure is anchored; the layers lost in the glass are normal |
-| lowest hardened line does not touch the substrate | warning | lowest z − height/2 above 0.02 µm, judged for each line alone |
+| below the threshold: "will wash away" | error when every exposure is below it, else warning; with memory `"fade"` or `"keep"` also a warning when the pattern is dense | the line does not harden (the rule above; at 1.00 × the text says "at the threshold, not above it"). The words are "such a line" or "such a point". The hint names the power that would do at this speed and the speed that would do at this power; below the floor power it says that no speed is slow enough, and no number of repeats (section 5.3). With `"recover"` the finding says that separate lines do not add up (the resist forgets the light of a pass within about τ_floor). With `"fade"` and `"keep"` the pattern counts as dense when the net dose of all exposures (each line's max(0, ρ(1 + q) − q) over its cross-section), spread over the volume of the job, exceeds 0.1 (`job.meanNet`): then neighbours may add enough, and the developed view decides; the clause "here other exposures lie within 476 nm" is added only when another exposure really lies within 2 w0 of one of the first forty weak ones. `job.meanDose` (the same for the dose) is still given |
+| a thin start inside the glass | note (`glass-start`) | at most a third of the written path (and of the points) lies wholly in the glass, and no z-drive step led them there. Jobs usually start a few hundred nanometres below the interface (`FindInterfaceAt 0.5`) so that the structure is anchored; the layers lost in the glass are normal. When ZOffset or FindInterfaceAt put the start there, the note names the command and the depth |
+| part of the job in the glass, beyond a thin start | warning (`part-in-glass`: more than a third; `most-in-glass`: half or more; `all-in-glass`: every exposure) | the amount is the share of the written path (of the points, for points); the title fits the number ("A part of the job is in the glass" below a third); the message gives the path ("94 % of the written path, 22.5 µm of 24.0 µm") when a line was cut at the glass or the two shares differ, else the count, and the depth of the lowest. The **cause** is told as far as the job tells it (`job.glass.cause`): `"z-drive"`: z-drive steps (`applyZDrive`) led at least half of them there, likely the sign of AddZDrivePosition or InvertZAxis; `"setting"`: every one of them lies there only because ZOffset or FindInterfaceAt put the start of the job that deep (the events of `GWL.run` carry `zOffset`, `interfaceAt` and `turned`), said as what the script asks for: "ZOffset 3 puts the start of this job 3.00 µm below the surface of the glass: of the 4.40 µm between its lowest and its highest line, 1.40 µm lie above the surface", with the advice to bring that command closer to 0; `"turned"`: the z axis of the job is turned (InvertZAxis does not fit the objective), so its positive z leads into the glass, with the advice to write the other InvertZAxis value if the job counts upwards, and never "use positive z"; `"direction"`: none of these, so negative z values, and only here the guess "the z direction of this job does not fit the objective chosen". z-drive steps into the glass are a warning whatever the share |
+| every hardening line is centred in the glass | `sunk`: warning when the cause is `"turned"` or `"z-drive"`, else note | no exposure that hardens is centred at or above the surface: only the tops of the lines reach into the resist ("at most 35 nm"), and only that part hardens. Among lines that stand above the surface a sunk first layer is the usual anchor and gets no finding |
+
+`job.glass` is null when nothing lies in the glass and nothing is sunk, else `{ n, of, share
+(exposures wholly in the glass), length, lengthShare (their path), depth, byDrive, bySetting,
+setting ("ZOffset 3" or null), settingDepth, turned, cause, kind: "start" | "part" | "most" |
+"all" | "sunk" | "none", sunk: { n, length, depth, above, all } | null }`.
+
+| finding | level | rule |
+| --- | --- | --- |
+| power 0 | note, routine (`laser-off`) | section 4.6: one note for all dark stretches and points, with their number and length |
+| lowest hardened line does not touch the substrate | warning | lowest z − height/2 more than 0.5 nm above the glass, judged for each line alone, lines lost in the glass left out (until 2026-12-24: 0.02 µm, which let a line 12 nm above the glass pass here and wash away in `develop()`). The finding names what lifted that line, from what its event carries (`zOffset`, `interfaceAt`, `turned`) and from the z-drive steps before it: "ZOffset 3 puts z = 0 of this job 3.00 µm above the surface of the glass (on this objective, 63× NA 1.4, oil immersion, it moves the job away from the glass)", "The z-drive (AddZDrivePosition) had moved the focus 4.00 µm away from the glass before this line was written". When nothing stays, the verdict names the same cause. The advice follows the cause; "Write the first layer at z = 0" is said only when the z value of the line itself lifts it |
 | outside the writing field | warning | galvo: √(x² + y²) > field/2 (63×: 200 µm across, 25×: 400 µm; EPFL CMi in `data/gwl.json`; not a hard limit) |
 | outside the piezo range | warning | PiezoScanMode: x or y outside 0 to 300 µm (`data/gwl.json`) |
 | higher than the piezo travels | warning | z > 300 µm, unless a z-drive move occurred |
@@ -938,15 +1069,226 @@ source line it concerns):
 
 `PrintSim.inspect(job, developed | null)` turns the findings and, when given, the result of
 `develop()` into the report a tutor would give: `[{ level: "good" | "note" | "warning" | "error",
-title, text, line }]`. It also says what is good (all doses inside the window, with the size of a
+title, text, line, code }]`.
+
+**The verdict comes first.** The first item has `code: "verdict"`: "The print stands", "The print
+stands in part" (with the share of the hardened polymer that stays: kept ÷ (kept + washed)), "The
+print stands, but the fill did not close" (below), "Nothing stays", "Nothing hardens", or, when
+that cannot be said, "Too coarse for a verdict", "Not developed yet", "Nothing to print" (said
+once: a job that exposes nothing has no second item of that name). Its `facts` are for programs:
+`{ verdict: "stands" | "part" | "nothing" | "unknown" | "none", resolved, keptVolume, washedVolume,
+washedParts, keptShare, estimate, partsCounted, lineVolume, basis, boxes, fills, sampleAcross,
+sampleHeight, sunk, shown, film, fates, dotFates, fateCodes }` (`"none"`: not developed yet).
+**The facts say what the verdict says**, whatever it rests on, so that a page, a picture and a
+lesson that read them cannot contradict it:
+
+| verdict | fates of the lines that harden | volumes and parts |
+| --- | --- | --- |
+| "nothing" | 0 for every line and point | `keptVolume` 0, no parts counted |
+| "stands" | 1 for every one | `keptVolume`, or null with `lineVolume` |
+| "part" | 1 for those that stay (at least one), 0 for the others | `keptVolume` is the volume of the lines that stay, or null with `lineVolume` |
+| "unknown" | 2 for every one | `keptVolume` null, `lineVolume` what hardens; the text says that what stays is not judged |
+
+`partsCounted` is always true or false: true only when loose parts were counted in the samples of
+the whole job. `sampleAcross` and `sampleHeight` (µm) are the distances of the samples the report
+prints; `PrintSim.lengthText(µm)` writes a length as the report does. `fills` lists the hatched
+fills of the job (an empty list: there is none; absent: the report did not look): `{ closes: true |
+false | null (not looked at), share, joins, attached: true | false | null (whether the fill holds on
+the glass), hatch, layer (µm), power, speed, closesAt (the power, or null), lines, line, file?,
+mainLine? }`, each with `flags`, a `Uint8Array` that marks its lines in `job.segments` (not
+enumerable). Every fill is in the list; the first twelve recipes of a job get a fine box.
+`fates` is the fate of every line as the verdict takes it, whatever the verdict rests on: a
+`Uint8Array` with one entry for each of `job.segments`: 1 it stays, 0 it does not stay (it washes
+away, does not harden, or lies in the glass), 2 not known. `dotFates` is the same for `job.dots`.
+"The print stands" leaves no line that hardens at 2, "Nothing stays" and "Nothing hardens" are 0
+throughout, and "N % of the written path washes away" marks exactly the segments with that share
+of the path 0. So a picture or a table that draws from it shows what the report says. With the
+basis `"field"` a line stays when at least a tenth of the places along it lie at a sample of
+polymer that stays (or beside one), and a line too weak alone when at least half of it does; a line
+thinner than the samples can follow is judged by its own size. `fateCodes` gives the reasons, for each segment and then each point: 0 it does not
+harden, 1 it stays, 2 it washes away, 3 it lies in the glass, 4 it hardens and what holds it is
+not decided, 5 too weak alone, and not looked at whether neighbours harden it. (The
+three are not enumerable, so they are not printed with the facts.) **`basis` says what the verdict
+rests on**: `"field"` the developed volume of the whole job; `"boxes"` fine boxes of the dose
+field, listed in `boxes` as `{ what: "fill" | "join" | "anchor", at: [x, y, z], joins, line, gap,
+size }`; `"lines"` the sizes of the lines alone; `"none"` there is no verdict. A page that shows
+what stays elsewhere (a status line, a table of lines) can follow this one item and its basis. Two
+special cases of a job in the glass: when every exposure lies wholly in the glass the verdict is
+"Nothing hardens: the whole job lies inside the glass", the "Dose" item gives no line sizes, and
+samples that harden in the surface plane only (where the light of neighbouring lines adds up) are
+a film thinner than the samples lie apart in height: it is not counted as a print (`film`: its
+volume; `keptVolume` 0). When every hardening line is centred below the surface and the turned
+axis or the z-drive led there, the verdict is "The print stands in part: only the tops of the
+lines are written in resist" (`verdict: "part"`, `sunk: true`); when the script asks for it itself
+(negative z on an axis that fits, ZOffset) it stays "The print stands", with the sentence on the
+tops. Then errors, warnings, "The job" (with what the time is spent on: laser on, jumps, interface
+finder, z-drive, stage, waiting), good news, notes, routine notes, and last "About this
+simulation": one sentence that points to the section "What this is, and what it leaves out" of the
+Print lab page (`href: "#about"`), with one more sentence only when the memory rule is not the
+default. "Development" is a warning when more washes away than stays. A dose inside the window but
+above what the damage limit allows at the reference speed (a slow, strong line) is a note, "the
+model's window", not good news: the damage limit of section 7 is a power and does not see the
+time. When the net dose in the volume exceeds what one pass at the damage limit leaves, although
+no single pass is over it, a note "Passes on the same place" says that the damage rule looks at
+single passes only. (What a climbing line leaves by itself is counted with its factor for the slope,
+section 4.5: a single slow upright line is not a second pass.)
+
+**A field that cannot follow the lines gives no verdict of its own** (`f.resolved === false`,
+section 8). Then nothing is read from the samples that they cannot carry, and the verdict is
+taken from the lines themselves and from fine boxes of the dose field that can follow them
+(`linksOf` in `sim.js`; `facts.basis` is `"lines"` or `"boxes"`):
+
+* An exposure that hardens alone and reaches the glass by its own size stays.
+* Sure links need no dose field: the pieces of one path that follow each other; two exposures
+  whose own cross-sections (width × height, as ellipses) overlap; the lines of a hatched fill
+  that is solid or whose layers join in its fine box (below). Such a fill is one part whether or
+  not it starts on the glass. Where the layers of a fill do not touch in its fine box, and every
+  hardening line of the job belongs to it, its first layer stays and the others have no hold.
+* A part that these leave without a hold is looked at where it comes closest to each of its
+  neighbours, beside it and above or below it, and to the glass. Further away than 2.5 times the
+  sizes of the two lines (`LINK_NEAR`), nothing joins. Closer, a fine box of the dose field there
+  decides: the exposures near it are added at their true times, and the two hold on each other when
+  hardened samples lead from one line to the other ("join"), or from the lowest line of the part
+  down to the surface plane ("anchor"). Between two passes the net dose has a sharp minimum where
+  the light of the second one sets in, so the samples lie about four times closer along the gap
+  than across it, and a box that comes within 3 % of the threshold is taken again, twice as fine.
+* Places with the same gap, the same doses and the same angle are one case. Within a case the time
+  between the two passes decides, because the resist forgets (section 5.3): a wide plate, whose
+  layers follow each other more slowly, joins less well than a narrow one written with the same
+  recipe. The places are put in that order, a box is taken at the first and at the last, and halfway
+  between a yes and a no, so a plate of thousands of lines needs a handful of boxes (at most 48 in
+  all, `LINK_BOXES`). A gap at least as wide, between lines with at most the same dose, as one that
+  did not join is taken not to join either, and the text says so.
+* A part stays when a chain of joins leads from it to the glass, however many parts lie between.
+* A line too weak alone hardens only where the net doses of others reach it. Light at or below the
+  floor rate leaves nothing, so every pass has a last distance at which it still leaves a net dose.
+  A weak line with no other pass within such reach stays liquid, in a job of any size. Where the
+  reaches meet, fine boxes at three places of it (`weakOf`; equal surroundings are looked at once)
+  say whether it hardens, and if it does, it needs a hold like any other line.
+* The verdict text names what it rests on once: "Estimated from the size of each line and from
+  2 fine boxes of the dose field, at (0.0, 0.0, 1.6) and (0.0, -7.5, 0.2) µm". A part without a
+  hold is named with its share of the written path, its first source line, and the reason:
+  "where it comes closest to what stays, the hardened lines do not join in a fine box of the dose
+  field (they lie 1.00 µm apart there, centre to centre; each is 198 nm wide and 557 nm tall)",
+  or "under its lowest line the hardened polymer does not reach the glass ...", or "nothing lies
+  within 2.5 times its own size of it".
+* A job too large for this look (more than 60 000 hardening exposures, or more than about 1.5
+  million steps of one and a half line widths along its path) still gets its
+  verdict where a few places decide: when no line reaches the glass by its own size, fine boxes
+  under at most three of the lowest lines say whether the doses of neighbours reach it there
+  (`groundOf`); if they do not, "Nothing stays", at any size, and a solid fill that starts a little
+  above the glass and reaches it there stays.
+* "Too coarse for a verdict" is left for what really is not decided: what the boxes leave open, and
+  a job too large for this look that reaches the glass. The text then says which, and that a part of
+  the job on its own gets a verdict.
+* Volumes are estimates and are called so. What hardens comes from the samples ("An estimate from
+  samples 70 nm apart: about ...") when at least one sample lies across a line, there is no fill, and
+  the samples do not count more than a quarter above the lines themselves; otherwise line by line
+  (cross-section × length above the glass; the lines of a fill with the share that hardens in its
+  box). How much of it stays is never read from such samples, which run lines together that do not
+  touch: it is divided by the lines that stay and those that do not.
+* There is no item on loose parts, and no warning or error that rests on a count of them. A note
+  "Coarse 3D view" gives the distance of the samples and what they would have to be.
+
+Measured in node on one core of a shared machine (2026-12-24): the whole report, with this look at
+the lines and its boxes, took 30 to 250 ms for sixteen jobs of 300 to 20 000 lines; a block 15 ×
+15 × 3 µm whose first layer ends 3 nm above the glass gets "Nothing stays" from one box at the
+glass, as the same block of 10 µm does from a field that follows its lines. A hatched fill that
+did not close costs more, because its box is filled again for the three powers from which it
+closes: 0.3 s for a plate of 20 × 20 µm in twelve layers, 0.9 s for a block of 60 × 60 µm.
+
+**Two cases in which a field that follows its lines is not enough.** The neck between two layers
+that only just touch is much narrower than a line: where no sample lies in it, the layers above
+seem to float. So where such a field lets something wash away (up to 20 000 exposures), the lines
+are asked as well, and when they hold, the verdict comes from them. And weak lines in a job with
+much empty space do not count when the samples are judged (section 8); where they harden together
+all the same, the verdict comes from the lines too. In both cases `facts.resolved` is false although
+`f.resolved` is true, and the note "Coarse 3D view" says why.
+
+How often this leaves a job open: of 480 square plates (3 to 60 µm wide, hatched 0.2 to 0.5 µm, layers
+0.2 to 0.7 µm apart, 35 to 80 % at 10 000 µm/s, 63×, 4 to 6 layers) none is "Too coarse for a verdict"
+(2026-12-25). The largest ones still are: 200 × 200 µm in eight layers hatched 0.5 µm is 640 mm of path, more
+than the look at the lines takes.
+
+**Every count of the report is a count of the job.** `inspect()` visits every segment and every
+point (until 2026-12-24 it looked at every n-th of a job above 20 000 segments and printed the
+counts of that sample as the job's, so that a job whose even and odd lines differ could be judged
+from half of it).
+
+**Fills.** A fill is a dense hatch written with one power and one speed: runs of at least five
+neighbouring parallel lines (`FILL_RUN`) at most 1.5 w0 apart (0.36 µm at the 63×), which is where
+lines are meant to merge; a grating, a row of single lines, or the two or three lines side by side
+that make a rod of a woodpile are not one. Whether a fill closes is not read from the samples of
+the whole volume, which beat with the hatch (samples 0.1 µm apart across lines 0.2 µm apart hit
+the lines or the gaps between them, and give hundreds of "loose parts" or twice the volume). Two
+ways out were considered: averaging sub-samples inside every coarse cell, and a fine box. The fine
+box was chosen: sub-samples would cost a multiple of a field that is already at its budget, for
+every cell of the job, while the question "does this hatch close" has one answer per fill and can
+be asked where it is cheap. `inspect()` puts a box of two hatch distances by one layer distance in
+the middle of the fill (17 × 17 × 25 samples; a thin slab along lines that follow x or y), adds
+the exposures near it with their true times, and reads the share of its volume that hardens (from
+the net dose between the samples, so that a contour that falls between two of them counts with its
+place) and whether the hardened samples join one layer to the next. The box stands inside the
+fill, between lines that have further lines of the fill on both sides: at the rim, or at the rim
+of a hole, half of the neighbours are missing, and what closes there is not what closes the fill.
+A hatch line may come in pieces: where a hole interrupts it, or where the laser is off for a part
+of it, the pieces on one line count as one line. The layer distance of the box is the distance up
+to the next layer of the fill whose lines pass over the place of the box, not the median of all
+heights of the job (a layer hatched elsewhere, or the space a woodpile leaves open on purpose, is
+no layer of that place). Closed means: the lowest sample reaches the threshold, or 97 % of the box
+hardens. For an open fill the same box is filled again with the powers scaled up, and the power
+from which it closes is found by bisection (below the damage limit), by the same measure. The
+report then says "The fill did not close: ... In this model a fill hatched 200 nm by 300 nm closes
+from about 41 % at 10000 µm/s with lines as long as these; here it is written at 36 %", names the
+rules that ask for so much (below), and says that this power comes from the teaching values of the
+model, not from a machine. When the layers join, the fill starts on the glass and nothing else is
+lost, the job stands although it is no solid. The verdict is then "The print stands", with the
+share that hardens, or, when that is less than half, "The print stands, but the fill did not
+close" (a warning; `facts.verdict` is `"stands"` in both). A fill that hardens through nearly
+everywhere but not in the seams is a note ("Soft seams in the fill"). When the threads of an open
+fill are thinner than two samples, the field counts as unresolved for the report (above). A job
+written with several recipes (a dose test) is looked at recipe by recipe; the fill that hardens
+least without closing is named with its power and its source line, and what washes away of it is
+given as a volume, not counted in parts.
+
+*Which rule keeps a fill open.* The power from which a fill closes lies well above the threshold
+of a single line, and that follows from two rules of section 5.3, not from the threshold. Take a
+plate hatched 0.25 µm by 0.5 µm in IP-Dip at 45 % and 10 000 µm/s, lines 20 µm long, so 6.0 ms
+from one line to the next and 495 ms from a line to the one above it. ρ = (45/35)² = 1.653 and
+q = 0.360, so a line leaves n = L̃ (ρ (1 + q) − q / P) beside it (L̃ and P at that place, section
+4.3), and a pause multiplies by e^(−g / 300 ms):
+
+| place | one line leaves | the net dose, with fading | nothing forgotten | all light adds up |
+| --- | --- | --- | --- | --- |
+| halfway between two lines, in the plane | 0.354 | 0.70 | 0.71 | 1.50 |
+| on a line, halfway to the layer above | 0.909 | 1.08 | 1.82 | 2.15 |
+| halfway between the lines and between the layers | 0.057 | 0.14 | 0.23 | 1.46 |
+
+The floor takes its part away from every pass: the weak light halfway between lines and layers
+(1.46 times the threshold dose if it only added up) leaves 0.23, and the fading nearly halves that. The
+fill closes at about 59 % (97 % of its volume; every point from 62 %); if nothing were forgotten,
+at about 54 %; if all light simply added up, at about 37 %. Hatched 0.2 µm by 0.3 µm (lines 20 µm
+long, layers 0.31 s apart) the three numbers are 41 %, 38 % and 24 %. `inspect()` finds the last
+two by filling the box with memory `"keep"` and with a plain sum of the doses, and the finding
+names the rules with them (`closeKeep`, `closeSum` of the fill).
+
+A job with more than one fill also gets the
+item "The fills of this job" (`code: "fills"`, `fills: [{ power, speed, a, b, share, closed,
+joins, closeAt, lines, line }]`): each fill with what its box found ("at 35 % 51 % of the volume
+hardens, the layers hold together; ... at 40 % solid"). The box spans a whole layer distance, so
+it also sees liquid channels between the lines of a layer that a level cut at one height can
+miss. In the same way loose lines thinner than two
+samples are named with their volume and not counted (`uncounted: true` on the item, and
+`partsCounted: false` in the facts of the verdict): the samples break them into pieces.
+
+It also says what is good (all doses inside the window, with the size of a
 line; the structure stands on the substrate), counts loose parts and traces them to the source
 lines that wrote them (the exposures whose middle lies in a washed cell), names damaged polymer,
 and, for lines too weak alone that lie in hardened polymer, says why: with `"fade"` and `"keep"`
 their neighbours added the missing net dose ("Proximity effect", with the memory time for
 `"fade"`); with `"recover"` other exposures hardened the polymer there, or passes followed each
 other within about τ_floor ("Weak lines in
-hardened polymer"). The same for point exposures ("Weak exposures that add up"). "About this
-simulation" says in one sentence how the resist forgets, for the memory in use.
+hardened polymer"). The same for point exposures ("Weak exposures that add up").
 
 ## 11. Presets, and where their numbers come from
 
@@ -1145,7 +1487,8 @@ of section 5.2 and on the memory of section 5.3.
                  clamped, halfAngle }  (section 2.3),
         w0, zR, spread, reach, farFactor, farStart, farWidth, axialLine, axialPoint   (deprecated aliases of gauss.*) }
     PrintSim.objectives, PrintSim.resists, PrintSim.machine      the presets of section 11
-    PrintSim.model({ objective, resist, referencePowerMw, memory, memoryMs }) -> { optics, objective, resist,
+    PrintSim.model({ objective, resist, referencePowerMw, memory, memoryMs, thresholdPercent, damagePercent }) -> { optics, objective, resist,
+        + thresholdPercent, damagePercent, calibrated, calibration (section 5.4),
         lineRatio(percent, speed, slopeDeg), dotRatio(percent, ms),
         window(speed, slopeDeg) -> { threshold, damage }   in percent of the reference power,
         dotWindow(ms) -> { threshold, damage },  lineSize(percent, speed, slopeDeg) (the net contour), thresholdDose, ...,
@@ -1154,21 +1497,32 @@ of section 5.2 and on the memory of section 5.3.
           lineNet(percent, speed, slopeDeg) (centre net dose of one line), mergeSpacing(percent, speed, gap) (section 6),
         + ratioAt(mW, tau), thresholdMw(tau), floorMw, floorPercent, floorTime (s), burnDose, floorRate, intensityK;
           lineK and dotK are now the constants of short exposures (ratio = lineK P² / v only without the floor) }
-    PrintSim.plan(events, { objective, resist, referencePowerMw, machine, applyZDrive, memory }) -> job
+    PrintSim.plan(events, { objective, resist, referencePowerMw, machine, applyZDrive, memory, thresholdPercent, damagePercent, whole }) -> job
         job = { segments, dots, timeline, duration, length, bounds, findings }                (the contract)
               + writeTime, counts { ok, under, over }, ratios { min, max }, meanDose, meanNet, memory, memoryTime, lowest,
                 fieldBox (a box for field(): the bounds with a margin, starting at the substrate),
                 objective, resist (keys), optics { w0, zR, halfAngle, na, n, focusModel, fwhm, lEff }, model
+              + times { write, jump, off, stage, zdrive, interface, wait }, off { n, points, length, time } (power 0, section 4.6),
+                glass { n, of, share, length, lengthShare, depth, byDrive, bySetting, setting, settingDepth, turned, cause,
+                kind, sunk } | null (section 10); segments and dots carry glass (true | false), sunk and above, and file
+                and mainLine when they come from an included file;
+                findings carry code (and routine, file, mainLine); timeline entries of dark stretches carry off: true
+              + whole: the count of a job larger than the interpreter keeps (GWL.run's result.whole), or null
     PrintSim.field(job, { box, cells } | { box, maxCells }) -> f        box defaults to job.fieldBox, maxCells to 864 000
         options: cut (0.01), substrateZ (0 | null), zStretch (1.5), maxSide (160), memory ("fade" | "recover" | "keep";
           that of the job)
         f.data, f.dims, f.box, f.cell, f.addUntil(t, budgetMs) -> { done, changed }, f.reset()
         + f.time, f.over (Uint8Array | null), f.sample(x, y, z), f.indexAt(x, y, z), f.resolved, f.finestLine, f.cut, f.firstLayer,
           f.memory, f.memoryTime
-    PrintSim.develop(f, { substrateZ, threshold }) -> { kept, washed, stats: { keptVolume, washedVolume, washedParts, overVolume },
-        reachesSubstrate, substrateZ, threshold, field }
-    PrintSim.inspect(job, developed | null) -> [{ level, title, text, line }]
+        + f.finest, f.hardest, f.across, f.finestHeight (section 8: what the samples are compared with)
+    PrintSim.develop(f, { substrateZ, threshold, analytic }) -> { kept, washed, stats: { keptVolume, washedVolume, washedParts, overVolume },
+        reachesSubstrate, substrateZ, threshold, field, + seeded (section 9) }
+    PrintSim.inspect(job, developed | null) -> [{ level, title, text, line, code }]       the first item is the verdict
+        (code "verdict", with facts: verdict, basis "field" | "boxes" | "lines" | "none", fates, fills, boxes, sunk, shown, ...);
+        items may carry routine, estimate, uncounted, href, file, mainLine, fills, shown (section 10)
     PrintSim.shrunkBox(box, fraction, substrateZ) -> box
+    PrintSim.lengthText(µm) -> "497 nm"                 a length as the report writes it
+    PrintSim.volumeText(µm³, about) -> "37.3 µm³"       a volume as the report writes it (about: two figures, as after the word "about")
     PrintSim.disclaimer, PrintSim.reference, PrintSim.calibrationMw, PrintSim.version
 
 Version 1.1 changed no name, argument or shape of version 1.0; the lines marked `+` are new
@@ -1208,7 +1562,20 @@ only the line standing on the substrate was left.
 
 ## 15. Tests and measured times
 
-`node tools/lab/test-sim.js` runs 22 groups with node's `assert` and prints one line each:
+`node tools/lab/test-sim.js` runs 47 groups with node's `assert` and prints one line each. The
+groups added on 2026-12-24 hold the rules of sections 4.6, 5.4, 8, 9 and 10: power 0,
+exposures in the glass, the calibration options, the grid and what it can follow, the seeds of
+`develop()`, the verdict and the order of the report, fills; then the one rule for "hardens", a
+line cut where it enters the glass, lines centred in the glass, the cause of exposures in the
+glass, lines of included files, counts of every segment (a job above 40 000 segments whose even
+and odd lines differ), a fill as a run of five lines, the verdict from the lines and from fine
+boxes, the list of fills, the numbers of a job larger than the interpreter keeps, the fate of
+every line (`facts.fates`), a hatched plate with a hole (its weakest place against a sum by hand
+with the quadrature of the test file), jobs of 4000, 9999 and 60 500 lines that end above the glass,
+what lifted a job off the glass, and a calibration in the powers of the objective of the job. Three
+groups added on 2026-12-25 hold the table of section 10 (the facts say what the verdict says) on
+two dozen jobs, ordinary plates against the net dose in the neck between their layers, read from
+samples 4 nm apart, and contours, weak lines and lifted jobs. The groups before them:
 module 3's Gaussian voxel numbers to the last digit (`optics().gauss`, with its formulas exact up
 to 25 × (voxel) and 11.2 × (line) the threshold); the diffraction focus against an independent
 quadrature written out in the test file (centre field, lEff, aEff, 17 sample points of P and L̃,
@@ -1256,8 +1623,9 @@ With memory `"fade"` as the default (2026-12-18) the tests that expect the numbe
 ask for it by name; the default-memory checks expect those of `"fade"`.
 
 **Timings.** The timings group checks each time against a baseline written in the test file: the
-fastest of three runs must stay below three times the baseline, so a slowdown of 3× fails (on a
-slower machine set `PRINTSIM_TIMING_SCALE`). The baselines, measured on the build machine (node 22)
+fastest run must stay below three times the baseline, so a slowdown of 3× fails (on a
+slower machine set `PRINTSIM_TIMING_SCALE`). Three runs, and more (up to 60, or 3 s) while none is
+within the limit: other work on the machine slows single runs, a real slowdown slows every run. The baselines, measured on the build machine (node 22)
 on 2026-12-18 with memory `"fade"`, with version 1.1 on the same jobs in brackets:
 
 | what | baseline |

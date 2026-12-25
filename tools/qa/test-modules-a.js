@@ -191,8 +191,10 @@ async function module01(browser) {
   // the three views
   for (const view of ["dose", "developed", "writing"]) {
     await page.click('#stage button[data-view="' + view + '"]');
-    await page.waitForFunction((view) => window.DLWModule.player.mode === view && document.getElementById("stage").dataset.view === view, view, { timeout: 30000 });
-    const s = await page.evaluate(() => ({ summary: document.getElementById("summary").textContent, pressed: Array.from(document.querySelectorAll("#stage button[aria-pressed=true]")).map((b) => b.dataset.view) }));
+    // (Read in the moment the view is shown. The film goes by the clock: pressed near its end, the chosen view is
+    // followed by Developed within a second, as the story of the player has it, and a second call would read that.)
+    const s = await (await page.waitForFunction((view) => window.DLWModule.player.mode === view && document.getElementById("stage").dataset.view === view &&
+      { summary: document.getElementById("summary").textContent, pressed: Array.from(document.querySelectorAll("#stage button[aria-pressed=true]")).map((b) => b.dataset.view) }, view, { timeout: 30000 })).jsonValue();
     check("m01: the button " + view + " shows that view and the words follow", s.pressed.length === 1 && s.pressed[0] === view && s.summary.toLowerCase().indexOf(view) === 0, s);
     if (view === "dose") {
       // PrintSim 1.2, memory "fade" (the default): the steady loss only while lit, a slow fade between passes with the chosen memory time
@@ -333,6 +335,18 @@ async function module03(browser) {
     check("m03: above the threshold the caption says that a voxel hardens", /a single voxel hardens/.test(some) && !/nothing hardens/.test(some), some);
     await slide(page, "power", 0); await playerShows(page);
     check("m03: the caption stays right after the player loaded the job", /nothing hardens/.test(await caption()) && /teaching simulation/i.test(await caption()), await caption());
+    // 0 % is "laser off": such a job exposes nothing and has no voxel to read. The page says so in its words, in the
+    // caption and in the picture, and the readout still gives the dose of the model (none).
+    await page.waitForFunction(() => /nothing was exposed/.test((document.querySelector("#stage .s3d-status") || {}).textContent || ""), null, { timeout: 30000 }).catch(() => null);
+    const off = await page.evaluate(() => ({ state: document.getElementById("voxel-state").textContent, sizes: document.getElementById("sizes").textContent, caption: document.querySelector("#stage .pl-caption").textContent,
+      dots: window.DLWModule.player.job.dots.length, status: (document.querySelector("#stage .s3d-status") || {}).textContent }));
+    check("m03: at 0 % the laser is off: the words, the caption and the picture say that nothing is exposed, and the readout gives dose 0 and no voxel",
+      /the laser is off, so nothing is exposed and nothing hardens/.test(off.state) && /^At 0 % the laser is off: the job exposes nothing/.test(off.caption) && !/Dose: the surface/.test(off.caption) &&
+      off.dots === 0 && /^developed: nothing was exposed, the glass is empty/.test(off.status) && /^dose 0\.00 × threshold · no voxel/.test(plain(off.sizes)), off);
+    await slide(page, "power", 1); await playerShows(page);
+    const low = { state: await text(page, "voxel-state"), caption: await caption(), dots: await page.evaluate(() => window.DLWModule.player.job.dots.length) };
+    check("m03: at 1 % the laser is on: one exposure below the threshold, with the words of a dose that is too small",
+      low.dots === 1 && /nothing hardens, the resist stays liquid/.test(low.state) && !/laser is off/.test(low.state + low.caption) && /the dose stays below the threshold/.test(low.caption), low);
   }
   // the focus moves with the exposure, and the page says so (finding 10)
   {

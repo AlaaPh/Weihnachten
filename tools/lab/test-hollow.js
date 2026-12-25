@@ -11,7 +11,9 @@
 //     middle of every wall is hard all the way (without DLWChannels.check);
 //  4. the check itself: a plug, a hole in a wall and a loose piece are found;
 //  5. the drawn shape passes the same check as the simulated one;
-//  6. with --browser: the 3D view (choose, fill, cut away, dispose) from file://.
+//  6. with --browser: the 3D view (choose, fill, cut away, dispose) from file://;
+//  7. the channel search of the lessons (tools.hollow, tools.feet and tools.rooms of
+//     assets/lab/waveguide-lessons.js): its budget of samples, and what counts as a way out for a liquid.
 // Final line: "N passed, 0 failed".
 "use strict";
 const path = require("path");
@@ -134,6 +136,87 @@ let kept = null;
   const d = C.design(params), r = C.check(d, C.drawn(d));
   ok(r.ok && near(r.radius.mean, d.params.radius, 0.005), "drawn shape, " + name + " set: open, closed, one piece", r.radius.mean.toFixed(3));
 });
+
+/* ---- 7. the channel search of the lessons: the budget, and what counts as a way out */
+{
+  const L = require(path.join(ROOT, "assets", "lab", "lessons.js")), T = L.tools;
+  const les = (id) => L.lessons.find((q) => q.id === id), sol = (id) => L.study(les(id).solution, les(id).machine);
+  const vary = (id, a, b) => {
+    const s = les(id).solution;
+    if (!s.includes(a)) throw new Error("the solution of " + id + " no longer contains " + JSON.stringify(a) + ": adapt this test");
+    return L.study(s.split(a).join(b), les(id).machine);
+  };
+  const line = (id, st, i) => L.grade(les(id), st).steps[i].text, own = (id, st, i) => les(id).check(st)[i].text;
+  const wall = (len, high) => L.study("InvertZAxis 1\nFindInterfaceAt 0\nLaserPower 50\nScanSpeed 10000\nvar $y = 0\nvar $z = 0\nfor $z = 0.2 to " + high + " step 0.3\n  for $y = -4 to 4.1 step 0.5\n    -" + len + " $y $z\n    " + len + " $y $z\n    Write\n  end\nend\n", les("wg-channel").machine);
+
+  // 7a. the budget. The search takes a cut every 0.1 µm of height with a sample every 0.04 µm
+  ok(T.hollowBudget === 8e6 && typeof T.hollowCost === "function", "lessons: the channel search stops at 8 million samples", T.hollowBudget);
+  let most = 0, who = "", off = 0, slow = 0;
+  ["wg-channel", "wg-block", "wg-select", "feet", "wg-twobase"].forEach((id) => {
+    const s = sol(id), f = s.field, old = f.sample, cost = T.hollowCost(s); let n = 0;
+    f.sample = function () { n++; return old.apply(this, arguments); };
+    const t = Date.now(), h = T.hollow(s, { ways: false }); slow = Math.max(slow, Date.now() - t);
+    f.sample = old;
+    if (cost > most) { most = cost; who = id; }
+    off = Math.max(off, Math.abs(n - cost) / cost);
+    ok(!!h && h.ref.step === 0.04 && !s._hollowSkipped, id + ": below the budget the search is done, with a sample every 0.04 µm", (cost / 1e6).toFixed(2) + " million samples, " + n + " counted");
+  });
+  ok(off < 0.05, "lessons: hollowCost says how many samples the search really takes", "largest difference " + (100 * off).toFixed(1) + " %");
+  ok(most > 1e6 && most < T.hollowBudget / 2, "lessons: the largest stored solution needs less than half the budget", who + ": " + (most / 1e6).toFixed(2) + " million, slowest search " + slow + " ms");
+  if (!QUICK) {
+    let top = 0, which = "";
+    L.lessons.map((q) => [q.id, q.solution, q.machine]).concat(L.examples.filter((x) => x.script).map((x) => ["example " + x.id, x.script, { objective: x.objective, resist: x.resist }])).forEach(([name, script, machine]) => {
+      const c = T.hollowCost(L.study(script, machine)); if (c > top) { top = c; which = name; }
+    });
+    ok(top < 0.6 * T.hollowBudget, "lessons: no solution and no example of the lab comes near the budget", which + ": " + (top / 1e6).toFixed(2) + " million");
+  }
+  {
+    // a wall 160 µm long: the kind of job that froze the page for seconds
+    const s = wall(80, 18), t = Date.now(), h = T.hollow(s), ms = Date.now() - t, k = s._hollowSkipped;
+    ok(h === null && ms < 100 && k && k.samples === T.hollowCost(s) && k.samples > 20 * T.hollowBudget && k.budget === T.hollowBudget, "lessons: above the budget hollow() answers null at once, and the study says why", (k ? (k.samples / 1e6).toFixed(0) : "?") + " million samples, " + ms + " ms");
+    ok(T.rooms(s) === null, "lessons: rooms() gives null for the same job");
+    const said = ["wg-channel", "wg-block", "wg-select", "wg-twobase"].map((id) => own(id, s, 0));
+    ok(said.every((t2) => /too large for the channel search of this page: \d+ million samples, and it stops at 8\. That is a limit of the page; the lesson needs only a small block\)$/.test(t2)), "lessons: every check that needs the search says that the print is too large for it", said[0]);
+    // the dose field of the page cannot follow the lines of this wall either: then the page does not judge the list at all
+    const g = L.grade(les("wg-channel"), s);
+    ok(g.judged === false && g.reason === "coarse" && /\(not judged: /.test(g.steps[0].text) && !g.steps.some((q) => q.ok), "lessons: the list of the wall is not judged, with the reason", g.steps[0].text);
+    // a job just below the budget is still searched, and in a time the page can wait for
+    const near8 = wall(13, 4), c = T.hollowCost(near8), t3 = Date.now(), h8 = T.hollow(near8), ms8 = Date.now() - t3;
+    ok(c > 0.75 * T.hollowBudget && c < T.hollowBudget && h8 !== null && ms8 < 5000, "lessons: just below the budget the search is still done", (c / 1e6).toFixed(2) + " million samples, " + ms8 + " ms");
+    // the budget of one call
+    ok(T.hollow(sol("wg-channel"), { budget: 1000 }) === null && T.hollow(sol("wg-channel")).channels.length === 1, "lessons: a call can set a budget of its own");
+  }
+
+  // 7b. a way out counts when a ball of 0.3 µm passes it: in hollow(), feet() and rooms() alike
+  ok(T.room === 0.3, "lessons: a way out for a liquid is at least 0.3 µm wide and high", T.room);
+  {
+    const ends = (v) => T.hollow(vary("wg-block", "var $feet = 1.6", "var $feet = " + v)).channels.map((c) => [c.down, c.room]);
+    const good = T.hollow(sol("wg-block")).channels.map((c) => [c.down, c.room]), low = ends("0.3"), mid = ends("0.4"), enough = ends("0.5");
+    ok(good.length === 4 && good.every((c) => c[0] === "open" && c[1] === T.room), "wg-block: under feet of 1.6 µm every lower end is open, with room for 0.3 µm", JSON.stringify(good));
+    ok(low.length === 4 && low.every((c) => c[0] === "tight" && c[1] >= 0.05 && c[1] <= 0.2 + 1e-9), "wg-block: under feet of 0.3 µm every lower end is tight, and the room is measured", JSON.stringify(low));
+    ok(mid.every((c) => c[0] === "tight" && c[1] < T.room) && enough.every((c) => c[0] === "open"), "wg-block: feet of 0.4 µm are still too low, feet of 0.5 µm are enough", JSON.stringify(mid.map((c) => c[1])));
+    const st = vary("wg-block", "var $feet = 1.6", "var $feet = 0.3"), g = L.grade(les("wg-block"), st);
+    ok(!g.pass && /way out at least 0\.3 µm wide and high \(now channels 1, 2, 3, 4: the way out under the block is only about 0\.1\d? µm wide or high\)$/.test(g.steps[1].text), "wg-block: the check fails a slit of 0.1 µm and prints what it measured", g.steps[1].text);
+    ok(L.grade(les("wg-block"), sol("wg-block")).pass && /^Every channel is open below, with a way out at least 0\.3 µm wide and high$/.test(line("wg-block", sol("wg-block"), 1)), "wg-block: the stored solution passes");
+  }
+  {
+    const f = (v) => T.feet(vary("feet", "$gap = 0.7\n", "$gap = " + v + "\n")), a = f("0.3"), b = f("0.4"), c = f("0.5"), d = T.feet(sol("feet"));
+    ok(d.ways === 6 && d.slits.length === 0 && d.shut < 0.01 && d.gap.lo >= T.room, "feet: six gaps of the solution count as ways out", d.gap.lo.toFixed(2) + " to " + d.gap.hi.toFixed(2) + " µm wide");
+    ok(a.ways === 0 && a.slits.length === 6 && a.gap.hi < T.room && a.shut > 20 && b.ways === 0 && b.slits.length === 6, "feet: gaps of 0.2 µm do not count, and the room under the block is shut", a.gap.hi.toFixed(2) + " µm wide, " + a.shut.toFixed(0) + " µm³ shut in");
+    ok(c.ways === 6 && c.slits.length === 0 && c.gap.lo >= T.room && c.shut < 0.01, "feet: gaps of 0.3 µm and more count", c.gap.lo.toFixed(2) + " µm wide");
+    // gaps that exist only in the lowest layer of the ring: wide enough, but too low
+    const flat = vary("feet", "      set $arc = $to - $from\n", "      if $z > 0.2\n        set $from = $k * $turn\n        set $to = ($k + 1) * $turn\n      end\n      set $arc = $to - $from\n"), q = T.feet(flat), g = L.grade(les("feet"), flat);
+    ok(q.ways === 0 && q.slits.length === 6 && q.high.hi < T.room && q.gap.lo >= T.room && q.shut > 20, "feet: gaps only in the lowest layer are wide enough but too low", q.high.hi.toFixed(2) + " µm high");
+    ok(!g.steps[1].ok && !g.steps[3].ok && /none that counts/.test(g.steps[1].text) && /No liquid is shut in \(now about \d+ µm³: the room under the block has no way out that is wide and high enough\)/.test(g.steps[3].text), "feet: the lines on the ways out and on the liquid that is shut in agree", g.steps[3].text);
+  }
+  {
+    const r = (v) => T.rooms(vary("wg-twobase", "    if $xi < $open\n", "    if $xi < $open and $z < " + v + "\n")), flat = r("0.3"), two = r("0.5"), d = T.rooms(sol("wg-twobase"));
+    const sorted = (q) => q.channels.map((c) => c.from.join("")).sort().join();
+    ok(d.openings.length === 2 && sorted(d) === "0,0,1,1" && d.openings.every((o) => o.high >= 1 && o.wide >= 1.2), "wg-twobase: two openings, each leads to two channels", d.openings.map((o) => o.wide.toFixed(1) + " × " + o.high.toFixed(1)).join(", "));
+    ok(flat.openings.length === 0 && flat.low === 2 && flat.channels.every((c) => !c.from.length), "wg-twobase: openings only in the lowest layer are lower than 0.3 µm and do not count", "low: " + flat.low);
+    ok(two.openings.length === 2 && two.openings.every((o) => o.high >= T.room) && sorted(two) === "0,0,1,1", "wg-twobase: openings two layers high count", two.openings.map((o) => o.high.toFixed(1)).join(", "));
+  }
+}
 
 /* ---- 6. the view */
 async function browser() {

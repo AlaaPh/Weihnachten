@@ -4,7 +4,7 @@ This file is for the agent (or person) who takes over. It says what the owner as
 exists, what is running, what comes next and how to do it. **Keep it true:** when you finish
 something, tick it off in [the work queue](#5-the-work-queue) and change the "state" line below.
 
-**State: 2026-12-23. Live on `main`: the Blender look** (Alaa said yes on 2026-12-23). Everything
+**State: 2026-12-25. Live on `main`: the Blender look** (Alaa said yes on 2026-12-23). Everything
 that was on the branch `fancy-look` is in `main`; start new work from `main`, not from `next` or
 older branches. Before going live all suites in `tools/qa/` and `tools/lab/` and
 `tools/check.py` passed.
@@ -21,6 +21,26 @@ older branches. Before going live all suites in `tools/qa/` and `tools/lab/` and
   read from a figure, or chosen by us. **Public are only the method, sizes and success rates of the
   bachelor thesis, in our own words and drawings.** No photo, no copied figure, no original print
   file, no unpublished work.
+* **Branch `lab-fix` (2026-12-25), tested, not live: the print lab repaired** (Alaa: "The printing structures ...
+  Somtimes it dos not make sense. Fix the problem in the playground for gwl"). It goes live only with Alaa's
+  word. What changed: a dip-in print is drawn standing on the glass and no longer hanging from above; the
+  numbers are those of the whole job and no longer of a small box; a real job runs (commands the simulator
+  does not know are skipped with a warning in free play, jobs may include files, a z-drive and offsets work);
+  a job with an error is shown up to that line; free play chooses oil or dip-in from the job and says why;
+  the picture, the table, the numbers and the lessons follow the verdict of the print report.
+* **One page, one answer:** the first item of the report (`PrintSim.inspect`, facts of the item "verdict": verdict,
+  fates, dotFates, fills, keptVolume) is the only source. The page hands it on in `outcomeOf()` of `lab.js`,
+  the player reads `outcome`, the lessons read the facts. Never decide again somewhere else what stays.
+  `node tools/lab/test-agree.js` compares all of them on about 190 jobs: run it after every change to the lab.
+* **Open questions for Alaa about the print lab:** (a) from which power does a hatched fill close on the real
+  machine: with the teaching values of IP-Dip lines 0.25 µm apart in layers of 0.5 µm close from about 59 %
+  at 10 000 µm/s, lines 0.2 µm apart in layers of 0.3 µm from about 41 %; the floor (18 %) and the memory
+  time (300 ms) of the model decide this, not the threshold of a single line. (b) Is it right that with
+  InvertZAxis 0 on a dip-in machine positive z and a positive ZOffset lead into the glass, and negative steps
+  of the z-drive build away from it? (c) A negative FindInterfaceAt on a turned axis is taken as written.
+* Known limits of the print lab: a job beyond the limits of the page is counted whole and drawn in part;
+  20 000 lines and more hold the page for about 3 s in the software renderer (no graphics card was tried);
+  the estimated volume counts lines that overlap outside a fill twice.
 * **Open questions for Alaa:** which recipe is recommended (soak 5 minutes or 1 hour, bake 3 or 5
   minutes; the pages show both with sources); how many samples stand behind the success rates (the
   pages say that the number is not given); should lesson 8 keep closing channel 3.
@@ -76,7 +96,7 @@ How the names were resolved (confirmed in the OpenAlex database): AG von Freyman
 | --- | --- |
 | Repository | `AlaaPh/Weihnachten` on GitHub, public |
 | Live site | https://alaaph.github.io/Weihnachten/ (built from `main` by `.github/workflows/site.yml` on every push to `main`) |
-| Work branch | `next` (pushing to it builds nothing; merge into `main` to go live) |
+| Work branches | one per topic, from `main` (pushing to them builds nothing; merge into `main` to go live); `next` is old |
 | Rules for agents in this repo | `AGENTS.md` (read it; the section on physics that must stay right is binding) |
 | The course | `index.html`, `modules/NN-name/index.html` (20 modules), `assets/style.css`, `assets/common.js`, `assets/home.js` |
 | 3D stage | `assets/stage3d.js`, reference `assets/ENGINE.md`, demo `tools/demo/stage3d.html`, three.js bundled in `assets/vendor/` |
@@ -192,6 +212,7 @@ python3 tools/check.py                    # the modules and task files
 node tools/qa/pages.js                    # every page, four layouts, from disk
 node tools/qa/view.js 03-voxel dark 1280  # one full-page picture after scrolling through
 node tools/lab/test-gwl.js && node tools/lab/test-sim.js     # the print engine, once built
+node tools/lab/test-agree.js              # the print lab: report, numbers, table, picture and lesson say the same of some 190 jobs (5 to 7 minutes; --only GROUP)
 ```
 
 The literature pipeline (run in a scratch folder outside the repository):
@@ -253,6 +274,6 @@ session that wrote them: change those paths). Lessons paid for:
 
 Give it this, in a session that can reach the repository `AlaaPh/Weihnachten`:
 
-> Continue the work on AlaaPh/Weihnachten. Check out the branch `next`, read `HANDOVER.md` and
+> Continue the work on AlaaPh/Weihnachten. Check out the branch `main`, read `HANDOVER.md` and
 > `AGENTS.md`, look at what is on disk, then carry on with the first unticked item of the work
 > queue. Keep `HANDOVER.md` true as you go.

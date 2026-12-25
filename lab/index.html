@@ -18,13 +18,19 @@
     <div class="lab-head">
       <h1>Print lab</h1>
       <nav class="lab-steps" id="steps" aria-label="Lessons"></nav>
+      <p class="lab-forget" id="forget-box" hidden>
+        <button type="button" id="forget" aria-expanded="false" aria-controls="forget-ask">Forget my progress</button>
+        <span id="forget-ask" hidden>This removes the marks of the lessons you passed and your jobs of all lessons from this browser. Free play keeps its job. <button type="button" id="forget-yes">Yes, forget them</button> <button type="button" id="forget-no">No, keep them</button></span>
+        <span id="forget-said" role="status" aria-live="polite"></span>
+      </p>
     </div>
-    <p class="lead">Type a print job, watch the focus write it in 3D and to scale, and see what is left on the glass after development.</p>
+    <p class="lead">Type a print job, or bring your own with its files, watch the focus write it in 3D and to scale, and see what is left on the glass after development.</p>
     <p class="lab-honest"><b>A teaching simulation, not the machine:</b> its powers and sizes are those of a model, not of a real print. <a href="#about">What it leaves out</a>. Always check on the real machine.</p>
   </div>
 
   <noscript><p class="lab-note">The print lab is a program, so it needs JavaScript.</p></noscript>
   <p class="lab-note" id="lab-missing" hidden>A part of the print lab did not load (a script file is missing), so it cannot run. Open the page from a complete copy of the site.</p>
+  <p class="lab-note lab-moved" id="store-note" role="status" hidden><span id="store-note-text"></span> <button type="button" id="store-note-close">Close this note</button></p>
 
   <div class="lab-bench">
     <div class="lab-left">
@@ -36,13 +42,14 @@
         <p id="lesson-needs" class="lab-needs" hidden></p>
         <ul id="lesson-steps" class="lab-checks" aria-label="What the lesson asks for"></ul>
         <p id="lesson-verdict" class="lab-verdict" role="status" aria-live="polite"></p>
+        <p id="lesson-after" class="lab-after" hidden></p>
         <div class="lab-actions" id="lesson-actions">
-          <button type="button" id="lesson-hint">Give me a hint</button>
-          <button type="button" id="lesson-reset">Start this lesson again</button>
-          <button type="button" id="lesson-solution">Show a solution</button>
+          <button type="button" id="lesson-hint" aria-controls="lesson-hints" title="Hints appear one by one under the editor">Give me a hint</button>
+          <button type="button" id="lesson-reset" title="Loads the job the lesson starts with. Your own job is kept: Back to my job brings it back.">Start this lesson again</button>
+          <button type="button" id="lesson-solution" title="Loads a job that passes. Your own job is kept: Back to my job brings it back.">Show a solution</button>
+          <button type="button" id="lesson-back" hidden>Back to my job</button>
           <button type="button" id="lesson-next" class="primary" hidden>Next lesson</button>
         </div>
-        <ol id="lesson-hints" class="lab-hints" aria-live="polite"></ol>
         <p id="lesson-note" class="lab-note lab-later" hidden></p>
       </div>
     </section>
@@ -61,8 +68,28 @@
           <textarea class="ed-text" id="ed-text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" wrap="off" aria-label="The print job, in GWL" aria-describedby="ed-keys"></textarea>
         </div>
       </div>
-      <p class="lab-keys" id="ed-keys">Runs by itself when you stop typing. <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs and plays from the start. <kbd>Tab</kbd> indents; <kbd>Esc</kbd> then <kbd>Tab</kbd> leaves the editor.</p>
+      <ol id="lesson-hints" class="lab-hints" aria-label="Hints for this lesson" aria-live="polite"></ol>
+      <p class="lab-keys" id="ed-keys">Runs by itself when you stop typing; a line or a loop you are still writing waits until you leave the line or type its <code>end</code>. <span class="lab-keys-kb"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs and plays from the start. <kbd>Tab</kbd> indents; <kbd>Esc</kbd> then <kbd>Tab</kbd> leaves the editor.</span></p>
       <ul class="lab-problems" id="problems" aria-label="Messages about the job"></ul>
+      <button type="button" class="lab-problems-all" id="problems-all" aria-controls="problems" hidden></button>
+      <div class="lab-picture-slot" id="picture-near"></div>
+
+      <div class="lab-files" id="files" hidden>
+        <p class="lab-files-head"><b>Files of this job</b> <span id="files-note" role="status" aria-live="polite"></span></p>
+        <ul class="lab-files-list" id="files-list" aria-label="Files that the include lines of the job can load" hidden></ul>
+        <pre class="lab-files-view" id="files-view" tabindex="0" hidden></pre>
+        <div class="lab-files-actions">
+          <button type="button" id="files-add" title="Choose files on this computer. They are read in this browser; nothing is uploaded.">Add files</button>
+          <input type="file" id="files-input" multiple hidden aria-label="Files that the job includes">
+          <button type="button" id="files-paste" aria-expanded="false" aria-controls="files-form">Paste a file</button>
+          <span class="lab-fine">Read in this browser only: nothing is uploaded.</span>
+        </div>
+        <form class="lab-files-form" id="files-form" hidden>
+          <label>Name, as the include line writes it <input type="text" id="files-name" autocomplete="off" spellcheck="false" placeholder="part.gwl"></label>
+          <label>Its lines <textarea id="files-text" rows="5" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea></label>
+          <button type="submit" id="files-keep">Keep this file</button>
+        </form>
+      </div>
 
       <div class="lab-help" id="help" aria-live="polite">
         <p class="lab-help-empty">Put the cursor on a command to see what it does.</p>
@@ -70,9 +97,9 @@
 
       <details class="lab-commands" id="commands">
         <summary>All commands of the subset</summary>
-        <label class="lab-search"><span>Search</span> <input type="search" id="command-search" placeholder="power, offset, for ..." autocomplete="off"></label>
+        <label class="lab-search"><span>Search</span> <input type="search" id="command-search" placeholder="power, offset, loop ..." autocomplete="off" aria-describedby="command-fine"></label>
         <ul id="command-list"></ul>
-        <p class="lab-fine">A: the meaning is in two or more public sources. B: the form is certain, but the meaning or a detail rests on one source or on an inference: check this on your machine.</p>
+        <p class="lab-fine" id="command-fine">A: the meaning is in two or more public sources. B: the form is certain, but the meaning or a detail rests on one source or on an inference: check this on your machine. <i>no effect</i>: the command is accepted, but changes nothing in the picture; the search finds these too. Click a command for what it does and an example line.</p>
       </details>
 
       <div class="lab-share">
@@ -84,26 +111,35 @@
     </div>
 
     <section class="lab-right" aria-label="The print">
-      <div class="lab-picture"><div id="stage"></div><p id="stage-empty" hidden><b>Nothing is written yet.</b> Points only collect; the laser runs along them at Write.</p></div>
+      <div class="lab-picture-slot" id="picture-far"><div class="lab-picture" id="picture"><div id="stage"></div><p class="lab-stage-keys" id="stage-keys" hidden>Keys for the picture: the arrow keys turn it, <kbd>+</kbd> and <kbd>−</kbd> zoom, <kbd>0</kbd> or <kbd>Home</kbd> sets the view back, <kbd>Space</kbd> plays and pauses.</p><p id="stage-empty" hidden><b>Nothing is written yet.</b> Points only collect; the laser runs along them at Write.</p></div></div>
 
       <div class="lab-machine" id="machine">
-        <label>Objective <select id="objective"></select></label>
-        <label>Resist <select id="resist"></select></label>
+        <label title="The lens that focuses the laser. It sets the size of the focus, the field the mirrors reach, and on which side of the glass the print is written.">Objective <select id="objective" aria-describedby="machine-choice machine-note"></select></label>
+        <label title="The liquid that the laser hardens. It sets the power from which a line hardens and the power above which it burns.">Resist <select id="resist" aria-describedby="machine-note"></select></label>
+        <p class="lab-choice" id="machine-choice" role="status" aria-live="polite" hidden></p>
         <p id="machine-note"></p>
+        <div class="lab-calib" id="calibration" hidden>
+          <p class="lab-calib-link" id="calib-link" role="status" hidden></p>
+          <p class="lab-calib-pair">Your own calibration, <span id="calib-pair">for the objective and the resist chosen above</span>:</p>
+          <label title="Your own measurement, if you have one: the lowest power at which a single line still stands after development, with the objective and the resist chosen above and at the speed named here. Empty: the teaching value.">On my machine a single line hardens from <input type="number" id="calib-threshold" min="1" max="500" step="any" inputmode="decimal" aria-describedby="calib-note"> % at <span id="calib-speed">10 000</span> µm/s</label>
+          <label title="Your own measurement, if you have one: the power above which a single line is over-exposed (bubbles, burnt resist). Empty: the teaching value.">and burns above <input type="number" id="calib-damage" min="1" max="500" step="any" inputmode="decimal" aria-describedby="calib-note"> %</label>
+          <button type="button" id="calib-clear" hidden>Back to the teaching values</button>
+          <p class="lab-fine" id="calib-note"></p>
+        </div>
       </div>
 
       <section class="lab-sections" id="sections" aria-labelledby="sections-h" hidden>
         <h3 id="sections-h">Two cuts through the print</h3>
         <div class="animation">
           <div class="lab-pair" id="sections-pair">
-            <figure><div><canvas id="sec-level" role="img" aria-label="A level cut through the developed print, seen from above. Amber is polymer."></canvas></div>
+            <figure><div><canvas id="sec-level" role="img" aria-label="A level cut through the developed print, seen from above."></canvas></div>
               <figcaption class="controls"><label>Level cut, at height <span id="sec-z-value"></span> <input id="sec-z" type="range" min="0" max="1000" value="500"></label></figcaption></figure>
-            <figure><div><canvas id="sec-upright" role="img" aria-label="An upright cut through the developed print, seen from the side. Amber is polymer; the glass is at the bottom."></canvas></div>
+            <figure><div><canvas id="sec-upright" role="img" aria-label="An upright cut through the developed print, seen from the side. The glass is at the bottom."></canvas></div>
               <figcaption class="controls"><label>Upright cut across <select id="sec-axis"><option value="y">y</option><option value="x">x</option></select></label><label>at <span id="sec-at-value"></span> <input id="sec-at" type="range" min="0" max="1000" value="500" aria-label="Place of the upright cut"></label></figcaption></figure>
           </div>
           <p class="lab-fine" id="sections-empty">Nothing to cut yet.</p>
         </div>
-        <p class="lab-fine">Amber: polymer that stays. Grey: polymer that washes away. Dark: empty after development. The dashed line shows where the other cut runs. Both cuts have the same scale. The upright cut stands on the glass; in dip-in writing the 3D picture above shows the print hanging from the glass, so it is the other way up. The cuts come from the dose field, whose samples are about 0.05 to 0.1 µm apart.</p>
+        <p class="lab-fine"><span id="sections-key"></span> The dashed line shows where the other cut runs. Both cuts have the same scale. The upright cut stands on the glass, as the 3D picture does: also for a dip-in job, which hangs under the glass on the machine. <span id="sections-field">The cuts come from the dose field of the job.</span></p>
       </section>
 
       <section class="lab-why" aria-labelledby="physics-h">
@@ -147,7 +183,7 @@
         <section class="lab-card" aria-labelledby="vars-h">
           <h3 id="vars-h">Variables and machine state</h3>
           <div class="lab-scroll"><table class="lab-kv" id="variables"></table></div>
-          <div class="lab-scroll"><table class="lab-kv" id="settings"></table></div>
+          <div class="lab-scroll lab-whole"><table class="lab-kv" id="settings"></table></div>
         </section>
 
         <section class="lab-card" aria-labelledby="log-h">
@@ -164,6 +200,7 @@
       <div>
         <p><b>A teaching simulation, not the machine.</b> The language is GWL, in which the 3D laser printers of Nanoscribe are programmed; the physics is the dose model of this course. The lab knows a subset of GWL and a simplified model of the exposure, and its powers and sizes are those of the model, not of a real print. Always check on the real machine.</p>
         <p>GWL (General Writing Language) is the language of the print jobs of Nanoscribe's two-photon printers; DeScribe is the program of that company in which jobs are prepared. The print lab is neither. It was written for this course from public sources (facility manuals, open-source job generators, published job files, theses and papers) and reads a <b>teaching subset</b> of GWL: enough for real, simple jobs. Nanoscribe's own command reference could not be read for it. Where a command's meaning rests on one source, or where the public sources say nothing, the help says <i>check this on your machine</i>.</p>
+        <p><b>Which way is up.</b> Every picture and both cuts are drawn with the glass at the bottom. For an oil-immersion objective that is how the sample lies in the machine, seen from the side of the resist. Dip-in: on the machine this hangs under the glass with the objective below it. Drawn here glass-down, as you look at the sample after development. Heights are counted away from the glass in both cases. Where the InvertZAxis of a job does not fit the objective, the simulator turns the whole z axis of that job round and says so in a note; that direction is derived from the geometry of the machine, not taken from a manual (an inference).</p>
         <p>The physics is a <b>threshold model</b>: the dose is the squared intensity summed over time; the resist keeps a <b>net dose</b>, which the light raises, fresh inhibitor flowing in lowers while the light is on, and which fades between exposures with a chosen memory time; resist hardens where the net dose reaches the threshold, and what is connected to the glass survives the developer. The numbers of the two resists (thresholds, damage limits) are teaching values, compatible with published jobs but not measured. So the lab teaches how a job behaves when you change it; it does not predict the power your print needs.</p>
         <p>Left out, most important first: the diffusion of inhibitor and radicals, which in two measured resists (IP-L and IP-G, Waller and von Freymann 2016) lets a line widen its neighbours over several micrometres, most strongly a few milliseconds after it was written (the model's resist only remembers, with one chosen memory time, the net dose where the light fell); polarisation and aberrations of the focus; the real law by which the threshold depends on the exposure time; the chemistry of the resist (a real threshold is not sharp); heat; the machine (acceleration of the mirrors, the weaker focus at the edge of the field, stitching errors, the accuracy of the interface finder); and the mechanics of development and drying (collapse, shrinkage).</p>
       </div>
@@ -182,9 +219,23 @@
           </ul>
           <p class="lab-fine">Every equation and the origin of every constant: <code>assets/lab/MODEL.md</code> in the <a href="https://github.com/AlaaPh/Weihnachten">repository</a>. The language: <code>assets/lab/GWL-SUBSET.md</code>.</p>
         </details>
+        <details class="lab-model" id="about-free">
+          <summary>Free play and your own jobs</summary>
+          <ul>
+            <li><b>The machine of free play.</b> Free play has a machine of its own: the 63× dip-in objective with IP-Dip, or what you choose in the menus, which this browser keeps. Every job starts from it, and no job changes it. A job chooses for itself only between the two 63× objectives, and for that job only: <code>InvertZAxis 1</code> means dip-in writing; a job without any InvertZAxis line is read as a dip-in job first, and when half or more of its lines and points are then centred below the surface of the glass, but less than a tenth with oil immersion, it is shown with 63× oil immersion. So a line at z = 0.2 without a header is shown with oil immersion, and a line at z = 0, which fits both, stays with dip-in. The line under the menus says so, and what a dip-in user adds. A job that states <code>InvertZAxis 0</code> stays on your machine. An objective that you choose in the menu holds against the job: between the two 63× objectives until the InvertZAxis line of the job changes, another objective until you change it. What a link or an example names holds for that visit and is not stored as yours. A lesson keeps the machine it was written for.</li>
+            <li><b>Commands the simulator does not know.</b> In free play a line that begins with such a command is skipped with a warning on that line, and the job runs without it. In a lesson it is an error.</li>
+            <li><b>Included files.</b> A job with <code>include</code> lines needs those files: give them under the editor with Add files or Paste a file. They are read in this browser and kept there with the job; nothing is uploaded. An include line finds its file by the file name alone, so free play holds one file per name, and says so when a job names two files of one name in two folders. A message about a line of an included file names that line and the line of the job that includes it; a click shows both. A copied link carries the files while the address stays short enough; otherwise the page says that the link holds the main job only. A job is text: a compiled or binary file, as it may lie beside the text file, is not read, and the page says so.</li>
+            <li><b>Your own calibration.</b> Under the menus, free play takes two numbers of your machine: the power from which a single line hardens at the speed named there, and the power above which it burns. They belong to one resist with one objective, the pair chosen in the menus, and are kept for that pair; with another pair the fields are empty again. The model keeps its shape and is scaled to them, and report, numbers and picture follow. Where the print report calls a power too weak or too strong and no calibration is set, it says that these are the powers of the model and leads to the two fields. Numbers that come with a link are used for that visit and named as the link's; they are stored only if you keep them. It stays a teaching model, and the lessons keep the teaching values.</li>
+            <li><b>Messages under the editor.</b> The usual lines of a header that the simulator accepts but does not simulate, and the start values it takes for what a job leaves open, are counted in one line that opens on demand. Messages about where the job lies (in the glass, the direction of z, the interface, offsets) come first and are never folded away; the long explanation of such a message waits behind “More about this”. A message that holds for many lines in the same words is said once, with the lines. On a narrow screen a long list is cut, with a button that shows all of it, so that the picture stays near the editor.</li>
+            <li><b>A job that stops early.</b> A job with an error on a late line, or one that reaches a limit of the simulator, is drawn and reported up to there, and the report begins with where it stops and why. An error that leaves nothing written keeps the last job that ran on the page, marked as such, with its film paused.</li>
+            <li><b>Large jobs and the detail view.</b> The dose field has at most about 1.2 million samples. Where that is too coarse for the lines of a large job, the 3D picture computes the solid surface only in a framed box of a few micrometres around the exposure nearest to the middle of the job: the detail view. Outside the frame the lines stay tubes, each as it would be alone. The report and the numbers still speak of the whole job. Where the samples cannot follow the lines, the verdict of the report comes from the lines themselves and from small boxes with finer samples: the report says so, and the table of lines and the picture follow it, line by line. Where that decides nothing either, the report says that the field is too coarse for a verdict. A job that writes the same place a very large number of times is studied only in its first exposures, and the page says how many. A job with more lines than the page keeps is shown up to that limit and counted to its end: every sum then says whether it is of the part that is shown or of the whole job.</li>
+            <li><b>Large jobs in a lesson.</b> A lesson has the limits of free play. A job beyond them is shown in part, and the list of the lesson says “not judged” with the reason: how large the job is, and what a lesson judges. The same list says so where the samples cannot follow the lines of the job.</li>
+            <li><b>While a large job is worked out</b>, which can take seconds, the line above the editor says what the page is doing: reading the lines, drawing their path, working out the dose (with the share of the lines that is done) and the development.</li>
+          </ul>
+        </details>
         <details class="lab-model" id="unsupported">
           <summary>Accepted, but not simulated</summary>
-          <p class="lab-fine">These are read without an error and reported in a note, but they change nothing in the picture.</p>
+          <p class="lab-fine">These are read without an error and counted in the line of routine notes under the editor, but they change nothing in the picture.</p>
           <ul id="unsupported-list"></ul>
         </details>
       </div>

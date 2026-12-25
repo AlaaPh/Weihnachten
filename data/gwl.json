@@ -410,7 +410,7 @@
     {
       "kind": "rule",
       "name": "expressions",
-      "semantics": "Arithmetic with + - * /, unary minus and round brackets, with the usual precedence. Functions: sin(x), cos(x), tan(x) in radians; abs(x); sqrt(x); pow(base, exponent); mod(a, b); floor(x); ceil(x); min(a, b). There is no built-in pi: scripts define it as a number. Expressions are allowed on the right of var / local / set, as command arguments ('AddXOffset -$side_length/2', 'AddZDrivePosition 10-0.5', 'MoveStageX -$numOfRamps * $xmove'), as for limits and step, and inside conditions. Do not accept expressions inside a point line: no source shows that.",
+      "semantics": "Arithmetic with + - * /, unary minus and round brackets, with the usual precedence. Functions: sin(x), cos(x), tan(x) in radians; abs(x); sqrt(x); pow(base, exponent); mod(a, b); floor(x); ceil(x); min(a, b). There is no built-in pi: scripts define it as a number. Expressions are allowed on the right of var / local / set, as command arguments ('AddXOffset -$side_length/2', 'AddZDrivePosition 10-0.5', 'MoveStageX -$numOfRamps * $xmove'), as for limits and step, and inside conditions. Do not accept expressions inside a point line: no source shows that. (The simulator takes one thing more there, a sign in front of a variable as in '-$x 0 0', and says in a note that this is its own choice: no public source shows it either.)",
       "evidence": "A",
       "basis": "Operators and sin / cos: several independent printed scripts. tan, abs, sqrt, pow, mod, floor, ceil: one printed script (light cage, zenodo 15480741); min: one script (max_square_calculator.gwl); these seven are grade B. Precedence is not documented; the scripts are consistent with the usual one."
     },
@@ -512,7 +512,7 @@
       "name": "include",
       "syntax": "include <file name or path>",
       "semantics": "Runs another GWL file at this place. The path is written without quotation marks, may contain spaces, and uses backslashes for folders. Variables cannot be used in the path. The included file sees the var variables and all current settings and may change them; its changes stay in force afterwards.",
-      "simulator_rule": "Resolve the name against the files of the lesson. Binary block files (*.gwlb) cannot be read: show them as a placeholder block.",
+      "simulator_rule": "Resolve the name against the files that were given with the job, by the file name alone (no folders, no drive letter, whatever the capitals): a simulator in a browser has no file system. Binary block files (*.gwlb) cannot be read: show them as a placeholder block.",
       "evidence": "A",
       "basis": "nanodescript; Cornell; DeScribe job / data files; KIT job (an offset changed inside an included file is still in force afterwards: the beam lands on its two springs only if it is); Automated-Alignment; Total_job.gwl (names with spaces)."
     },
@@ -659,7 +659,7 @@
       "name": "InvertZAxis",
       "syntax": "InvertZAxis <0|1>",
       "semantics": "1 inverts the z-axis; the x-axis is inverted with it so that the coordinate system stays right-handed. Default 0. Use 1 for dip-in (DiLL) printing and 0 for oil immersion. With the matching setting, increasing z leads away from the substrate into the resin in both configurations (inferred: DeScribe models sit on z = 0 and extend to positive z with either setting).",
-      "simulator_rule": "Treat it as the choice of configuration (which side of the substrate the objective is on). Keep drawing the model in its own right-handed frame; flag a mismatch between this setting and the configuration chosen in the lesson. That the model need not be mirrored on screen is a design choice for the simulator, not a documented behaviour of DeScribe's preview.",
+      "simulator_rule": "Treat it as the choice of configuration (which side of the substrate the objective is on). When the value in force does not fit the objective chosen on the page, read the job with the whole z axis turned round, the z of the points, ZOffset, the z of text, the FindInterfaceAt value and the z-drive alike, and say so in one note. This goes beyond the sources: none of them describes a job run with the other value. The direction is derived from the geometry of the machine (the command says on which side of the substrate the objective is); it is an inference of the simulator, to be checked on a machine. x is not mirrored on screen: that is a design choice for the simulator, not a documented behaviour of DeScribe's preview.",
       "evidence": "A",
       "basis": "nanodescript; nanowrite_wrapper (x -> 300 - x and z -> 300 - z, y unchanged); two EPFL manuals; Stanford procedure; MDPI for the two printing directions."
     },

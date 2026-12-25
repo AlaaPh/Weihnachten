@@ -162,6 +162,110 @@ const HELPERS = `
     await context.close();
   }
 
+  /* ------------------------------------------------ zoomBy: zoom buttons of a page --- */
+  // (what the wheel and the + and - keys do, for a page that draws its own buttons: the print player)
+  {
+    const page = await browser.newPage({ viewport: { width: 900, height: 700 } }), log = [];
+    watch(page, log);
+    await page.goto(fixture());
+    await page.evaluate(HELPERS);
+    const r = await page.evaluate(async () => {
+      const s = await Stage3D.create("scene", { azimuth: 30, orbit: { minZoom: 0.5, maxZoom: 3 } }); s.substrate();
+      await until(() => s._shown && !s._moving);
+      const out = { returns: s.zoomBy(1.25) === s, goal: s.goal.zoom, atOnce: s.view.zoom };
+      await until(() => Math.abs(s.view.zoom - 1.25) < 1e-6 && !s._moving, 6000);
+      out.glided = s.view.zoom; out.azimuth = s.view.azimuth;
+      s.zoomBy(0.8); out.back = s.goal.zoom;
+      for (let i = 0; i < 12; i++) s.zoomBy(1.25); out.max = s.goal.zoom;
+      for (let i = 0; i < 24; i++) s.zoomBy(0.8); out.min = s.goal.zoom;
+      s.zoomBy(0); s.zoomBy(-2); s.zoomBy(NaN); s.zoomBy(); out.nonsense = s.goal.zoom;      // nothing happens
+      s.resetView(); out.reset = s.goal.zoom;
+      // a stage without orbit has no limits of its own: the default ones hold
+      const fixed = await Stage3D.create(fresh(), { orbit: false }); fixed.substrate();
+      for (let i = 0; i < 20; i++) fixed.zoomBy(2); out.fixedMax = fixed.goal.zoom;
+      fixed.dispose();
+      return out;
+    });
+    check("zoomBy(1.25) sets the goal to 1.25 times the zoom, glides there and returns the stage", r.returns && r.goal === 1.25 && r.atOnce === 1 && Math.abs(r.glided - 1.25) < 1e-6 && r.azimuth === 30, r);
+    check("zoomBy stays inside the zoom limits of the orbit (0.5 to 3 here) and ignores a factor that is no positive number",
+      Math.abs(r.back - 1) < 1e-9 && r.max === 3 && r.min === 0.5 && r.nonsense === 0.5 && r.reset === 1 && r.fixedMax === 8, r);
+    check("zoomBy: no errors or warnings", log.length === 0, log);
+    await page.close();
+  }
+
+  /* ------------------------------------------------ slow pictures: the cost of one, and the quality steps --- */
+  // (a scene that takes seconds to draw must step down after one or two pictures, not never)
+  {
+    const page = await browser.newPage({ viewport: { width: 900, height: 700 } }), log = [];
+    watch(page, log);
+    await page.goto(fixture());
+    await page.evaluate(HELPERS);
+    const r = await page.evaluate(async () => {
+      const s = await Stage3D.create("scene", { azimuth: 30 }); s.substrate();
+      await until(() => s._shown && !s._moving);
+      const out = {};
+      await until(() => s.drawMs > 0, 4000);
+      await new Promise((res) => setTimeout(res, 250));           // (the stage rests: the cost of its last picture is known)
+      // (every later picture is written down as it is measured: a stage may draw more than one after invalidate())
+      const first = out.cost = s.drawMs, seen = []; let cur = first;
+      Object.defineProperty(s, "drawMs", { configurable: true, get() { return cur; }, set(v) { seen.push([v, s.drawMsBefore]); cur = v; } });
+      s.invalidate(); await until(() => seen.length > 0, 4000);
+      out.two = [seen.length > 0 && seen.every((e) => e[0] > 0), seen.length > 0 && seen.every((e, i) => e[1] === (i ? seen[i - 1][0] : first))];
+      delete s.drawMs; s.drawMs = cur;
+      // rest(): a request for a picture that was not drawn yet is taken back; the next request is drawn
+      // (first the stage comes to rest: its view has glided in, and no picture is drawn for a while)
+      let pictures = 0; const draw = s._render; s._render = function () { pictures++; return draw.apply(this, arguments); };
+      await until(() => !(s._glide > 0) && !s._moving, 6000);
+      for (let last = -1; last !== pictures;) { last = pictures; await new Promise((res) => setTimeout(res, 300)); }
+      pictures = 0;
+      s.invalidate(); const same = s.rest() === s; await new Promise((res) => setTimeout(res, 300)); const held = pictures;
+      // ... and with what asked() gave before, also the redraw that a label asked for since then
+      const before = s.asked(), note = s.label([0, 0, 0], "a label"); note.show(false);
+      const wanted = s.asked(); s.rest(before); await new Promise((res) => setTimeout(res, 300)); const heldToo = pictures;
+      s.invalidate(); await until(() => pictures > heldToo, 3000); out.rest = [same, held, pictures, before, wanted, heldToo];
+      s._render = draw;
+      // the rule of _pace, fed with times: twelve pictures of 60 ms, or two of 1.5 s, or one of 3 s, take one step down
+      const steps = (list) => { s._level = 0; s._slow = 0; let n = 0; for (const ms of list) { n++; s._pace(ms); if (s._level > 0) break; } const got = [s._level, n]; s._level = 0; s._slow = 0; return got; };
+      out.sixty = steps(new Array(20).fill(60)); out.fast = steps(new Array(40).fill(16));
+      out.slow = steps([1500, 1500, 1500]); out.verySlow = steps([3000, 3000]);
+      out.mixed = steps([60, 16, 60, 16, 60, 16, 60, 16, 60, 16, 60, 16, 60, 16, 60, 16, 60, 16, 60, 16, 60, 16]);
+      // quality "high" never steps down
+      const hi = await Stage3D.create(fresh(), { quality: "high" }); hi.substrate(); await until(() => hi._shown);
+      hi._pace(5000); hi._pace(5000); out.high = hi._level;
+      hi.drawMs = hi.drawMsBefore = 5000; hi._weigh(); hi.smooth(false); out.highRough = hi._rough; hi.dispose();
+      // a step alone asks for no picture: the next one that is drawn anyway is the simpler one
+      s._redraw = s._dirty = false; s._level = 0; s._slow = 0; s._pace(5000); out.quiet = [s._level, s._redraw, s._dirty];
+      s._level = 0; s._slow = 0;
+      // the smooth edges: left out for a scene of which two pictures in a row took more than a second each, and back with the next scene
+      const edges = async (before, last) => { s.drawMsBefore = before; s.drawMs = last; s._weigh(); const said = s._rough; let drew = false; s.onDraw(() => { drew = true; }); await until(() => drew, 4000); return [said, s.pipeline.main.samples]; };
+      out.full = s.pipeline.samples; out.edges = [await edges(5000, 900), await edges(1100, 1200), await edges(20, 20)];
+      s.reset({}); s.substrate(); out.edges.push(await edges(5000, 20));
+      // ... and a page can ask for it (stage.smooth)
+      const same2 = s.smooth(false) === s, off = await edges(20, 20); s.smooth(true); out.asked = [same2, off, await edges(20, 20)];
+      // a page that was hidden: the gap is not the time of a picture
+      s._last = 123; s._onHidden(); out.hidden = s._last;
+      s.dispose();
+      return out;
+    });
+    check("stage.drawMs is what the last picture cost (" + Math.round(r.cost) + " ms here), and with every new picture drawMsBefore takes the number of the one before",
+      r.cost > 0 && r.cost < 60000 && r.two[0] && r.two[1], r);
+    check("stage.rest() takes back a request for a picture that was not drawn yet and returns the stage; the next request is drawn", r.rest[0] && r.rest[1] === 0 && r.rest[2] >= 1, r.rest);
+    check("... and with what stage.asked() gave before the changes, also the redraw that a label asked for since then", r.rest[3] === false && r.rest[4] === true && r.rest[5] === 0, r.rest);
+    check("a dozen pictures of 60 ms take one quality step down; fast pictures and a mix of fast and slow ones none",
+      r.sixty[0] === 1 && r.sixty[1] === 12 && r.fast[0] === 0 && r.mixed[0] === 0, [r.sixty, r.fast, r.mixed]);
+    check("pictures that take seconds step down after one or two (a quarter of a second counts as one picture of the dozen), quality \"high\" never",
+      r.slow[0] === 1 && r.slow[1] === 2 && r.verySlow[0] === 1 && r.verySlow[1] === 1 && r.high === 0, [r.slow, r.verySlow, r.high]);
+    check("a quality step alone asks for no picture (a scene that rests was drawn already, and for a slow one a second picture costs seconds)",
+      r.quiet[0] === 1 && r.quiet[1] === false && r.quiet[2] === false, r.quiet);
+    const smooth = [false, r.full];
+    check("two pictures in a row of more than a second each: the scene goes on without smooth edges, until the next scene; one slow picture alone changes nothing, quality \"high\" never does (" + r.full + " samples)",
+      JSON.stringify(r.edges) === JSON.stringify([smooth, [true, 0], [true, 0], smooth]) && r.highRough === false, [r.edges, r.full, r.highRough]);
+    check("stage.smooth(false) does the same on demand, smooth(true) takes it back", JSON.stringify(r.asked) === JSON.stringify([true, [true, 0], smooth]), r.asked);
+    check("a page that was hidden does not count the gap as a slow picture", r.hidden === null, r.hidden);
+    check("slow pictures: no errors or warnings", log.length === 0, log);
+    await page.close();
+  }
+
   /* ------------------------------------------------ without WebGL --- */
   {
     const page = await browser.newPage({ viewport: { width: 900, height: 700 } }), log = [];
@@ -182,7 +286,7 @@ const HELPERS = `
       T("px", () => s.pxPerUnit);
       T("view", () => [s.view.azimuth, s.view.zoom, s.view.target, s.home.elevation, s.look.bloom, s.units, typeof s.options]);
       T("overlay", () => { s.onDraw(() => {}); const at = s.project([0, 0, 0]); return at.visible === false && at.x * s.pxPerUnit === 0; });
-      T("kit", () => { const l = s.lines({}); l.add([0, 0, 0], [1, 0, 0]).toString; s.laser().focusAt(l.pointAt(1)).setPower(1); s.label([0, 0, 0], "x").set("y"); return s.setView({ zoom: 2 }) === s && s.describe("Now a lattice.") === s; });
+      T("kit", () => { const l = s.lines({}); l.add([0, 0, 0], [1, 0, 0]).toString; s.laser().focusAt(l.pointAt(1)).setPower(1); s.label([0, 0, 0], "x").set("y"); return s.setView({ zoom: 2 }) === s && s.zoomBy(1.25) === s && s.describe("Now a lattice.") === s; });
       out.described = state(c).label;
       T("dispose", () => { s.dispose(); return true; });
       out.after = state(c);

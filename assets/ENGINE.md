@@ -155,11 +155,11 @@ The conventions, which are the same as those of `Anim.loop` in `assets/common.js
 | `units` | the unit of length of the scene, for the scale bar. Metric units are converted (0.2 µm is written 200 nm) | `"µm"` |
 | `unitScale` | how many `units` one length unit of the scene is | `1` |
 | `scaleBar` | `false` hides it | `true` |
-| `light` | `{ azimuth, elevation, intensity, shadow, rim }` of the key light; `shadow` is the darkness of shadows, 0…1; `rim` the strength of the lamp behind the scene. An `elevation` below 0 lights the scene from below (for a structure that hangs from the glass) | 72° to the left of the first view, 50° high, 2.7, 0.82, 2.6 |
+| `light` | `{ azimuth, elevation, intensity, shadow, rim }` of the key light; `shadow` is the darkness of shadows, 0…1; `rim` the strength of the lamp behind the scene. An `elevation` below 0 lights the scene from below (for a scene of the machine in which the structure hangs from the glass; the print player does not use it, it draws every job glass-down) | 72° to the left of the first view, 50° high, 2.7, 0.82, 2.6 |
 | `intro` | `false`: no glide of the camera when the picture first comes into view (2.2 s, from a little farther away; never under reduced motion). `stage.view` is the final view from the first moment on | `true` |
 | `fill` | `false`: keep exactly to `size`. Otherwise, on glass with a `soft` edge and when the page gave no `zoom`, the camera comes up to a third nearer, so that the structure and not the glass fills the picture. Worked out once, with the first picture; `setView` with a `size` or a `zoom` ends it | on |
 | `crevices` | `false`: no shade in crevices (ambient occlusion) | on |
-| `quality` | `"high"`: never simplify the picture. By default a stage that draws a dozen pictures in a row slower than 45 ms each takes fewer pixels and leaves out the shade in crevices, then the mirror image. `Stage3D.quality = "high"` says so for a whole page (for making pictures of it on a slow computer) | `"auto"` |
+| `quality` | `"high"`: never simplify the picture. By default a stage that draws a dozen pictures in a row slower than 45 ms each takes fewer pixels and leaves out the shade in crevices, then the mirror image. A picture that took more than a quarter of a second counts for as many as its time holds quarters (at most twelve), so a scene that takes seconds to draw steps down after one or two pictures. A step alone asks for no picture: it holds from the next one that is drawn anyway. Where two pictures in a row took more than a second each, that scene goes on without smooth edges (one sample for each pixel, not four) until `reset()`; see also `stage.smooth`. `Stage3D.quality = "high"` says so for a whole page (for making pictures of it on a slow computer) | `"auto"` |
 | `shadows`, `shadowSize` | `false` for none; the width of the region that gets shadows (give it when `setView` will later show a larger region than the first one) | on, 1.3 × the diagonal of `size` |
 | `bloom`, `bloomThreshold` | the strength of the glow, 0 for none; and how many times brighter than white something must be to glow (the focus and a just-exposed line are 12 to 14, so they glow; a lamp mirrored in gold does not) | `0.8`, `4` |
 | `exposure`, `ambient` | overall brightness; the strength of the soft light of the studio | `1`, `1` |
@@ -174,6 +174,7 @@ The conventions, which are the same as those of `Anim.loop` in `assets/common.js
 | --- | --- |
 | `stage.onFrame((t, dt) => { ... })` | Your animation. `t` in seconds, advancing only while playing; `dt` the step (a long gap, such as a tab in the background, counts as 0.1 s at most). Also called once after `stage.invalidate()` (with `dt` 0), so one function serves the animation and the sliders. Return `false` when nothing changed and no picture is needed. |
 | `stage.invalidate()` | Ask for one more frame: after a slider moved, or after you changed a three.js object yourself. Everything of the kit calls it for you. |
+| `stage.rest(asked)`, `stage.asked()` | `rest()` takes back the requests for a picture that was not drawn yet (`invalidate()`, or an object of the kit that was changed): for a page that knows the next picture is not worth its cost yet, because more is about to change. What was changed is in the next picture that is drawn. A view that moves, a new size and a film that plays are drawn all the same. A label that is shown, hidden or moved asks for a redraw of its own kind: to take that back too, read `stage.asked()` before the changes and hand it to `rest()`; a redraw that was wanted before that moment stays. The print player uses it while it works out the result of a large job on a computer where one picture costs more than a second. |
 | `stage.onDraw(() => { ... })` | Runs after every picture that was drawn, also when only the view changed: the place to move overlays of your own with `stage.project`. |
 | `stage.play()`, `stage.pause()` | The same as the button. `stage.playing` tells which. |
 | `stage.setTime(t)` | Jump to a moment (a time slider: `stage.pause(); stage.setTime(...)`). `stage.time` is the current one. |
@@ -187,9 +188,12 @@ The conventions, which are the same as those of `Anim.loop` in `assets/common.js
 | --- | --- |
 | `stage.setView({ azimuth, elevation, zoom, target, size }, jump)` | Any of them. The view glides there; pass `true` as the second argument to jump. Under reduced motion it always jumps. |
 | `stage.resetView()` | Back to the first view (what a double-click does). |
+| `stage.zoomBy(factor)` | Come nearer (a factor above 1) or step back (below 1), within `orbit.minZoom` and `orbit.maxZoom` (0.5 and 8 without an orbit). The view glides there. For buttons of a page: the print player's + and − call it with 1.25 and 0.8. |
+| `stage.smooth(on)` | `smooth(false)` leaves the smooth edges out of the pictures of this scene, until `smooth(true)` or `reset()`: for a page that knows that the next picture will take seconds on this computer. In software drawing the four samples for each pixel are more than half of what a scene of a hundred thousand tubes costs. It asks for no picture, and with quality `"high"` it does nothing. The print player calls it when it cuts the film of a large job short. |
 | `stage.project([x, y, z])` | → `{ x, y, depth, visible }`: where the point is on the canvas, in CSS pixels from its top left corner. For overlays of your own: put them into `stage.over` (a `<div>` that covers the canvas) and move them in `stage.onDraw`. |
 | `stage.status(text, dot)` | A line at the bottom left in the monospaced face: what is happening right now. `dot` is a colour of the look (`"laser"`, `"resist"`, `"accent"`) or any CSS colour. |
 | `stage.pxPerUnit` | How many CSS pixels one length unit is, at the distance of the target. It is set with every picture: read it in `stage.onDraw` (before the first picture it is undefined; without WebGL it is 0). |
+| `stage.drawMs`, `stage.drawMsBefore` | What the last picture cost, and the one before it, in milliseconds: the time from the moment the stage has handed the picture over until the browser was ready for its next frame (the drawing is done on the graphics side, and where that is slow the next frame waits for it). Undefined before the first picture; a gap while the page was hidden is not counted. For a page with a large scene that must decide what it can afford: the print player cuts a film short when both are above 1000 (for a large job already from 400, when all of its lines together would take more than 2000). One slow picture alone may only have waited for a shader. |
 | `stage.over`, `stage.wrap` | The `<div>` that covers the canvas (for overlays of your own), and the `<div class="s3d">` the stage wraps around the canvas. |
 
 The camera stands as near as the region `size` allows from the height it is seen from, so the
@@ -255,7 +259,7 @@ thin, deep amber where one looks through more liquid. The strength of it is not 
 | `fade` | from this share of `length` on the cone fades out; 1 ends it sharply (at a lens) | `0.45` |
 | `falloff` | how fast the cone gets fainter away from the focus; 0.5 keeps it visible all the way to a lens | `1.5` |
 | `interfaces` | `[{ z, n }, ...]` (at most two): beyond the plane z, on the objective's side of it, the refractive index is n. The cone bends there as Snell's law says. An air objective below a cover slip whose top is at 0: `[{ z: -170, n: 1 }]` | none |
-| `beam` | a factor on the light of the cone alone, next to the focus; the print player uses 3.4, and 2.4 where the structure hangs from the glass | `1` |
+| `beam` | a factor on the light of the cone alone, next to the focus; the print player uses 1.2 for every job (it draws dip-in jobs glass-down too, with the cone from above) | `1` |
 | `brightness`, `color` | a factor on the light; a colour of the look or of CSS | `1`, `"laser"` |
 
 `focusAt([x, y, z])` moves the focus. `setPower(p)`, p from 0 to 1: the cone follows p, the glow of
@@ -430,7 +434,9 @@ A picture of the course is a scientific illustration. These rules are not negoti
 4. **In the usual oil-immersion setup the light comes from below**, through the glass cover slip,
    and the structure grows upwards from the glass into the resist: `from: "below"`, the first
    layer at z = half the voxel height. In dip-in writing the objective dips into the resist and the
-   structure hangs from the substrate: `side: "bottom"`.
+   structure hangs from the substrate: `side: "bottom"`, for a scene that shows the machine (module 9).
+   The print player draws a dip-in job glass-down all the same, as the sample is looked at after
+   development, with the cone coming from above (`assets/lab/PLAYER.md`).
 5. **A picture is to scale and carries the scale bar, or it says what is not to scale.** Keep the
    scale bar; give lengths in real units. What the stage itself draws out of scale: the brightness
    of the cone (in reality thousands of times weaker than the focus; here it fades gently so that

@@ -516,7 +516,7 @@
       // a wide brightness range needs half-float pictures; without them the glow is merely weaker
       this.type = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float") ? T.HalfFloatType : T.UnsignedByteType;
       this.samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) || 0);
-      this.width = 0; this.height = 0;
+      this.width = 0; this.height = 0; this.rough = false;
       this.targets = [];
       const triangle = new T.BufferGeometry(); // one triangle that covers the whole picture
       triangle.setAttribute("position", new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
@@ -526,45 +526,48 @@
       this.scene = new T.Scene();
       this.scene.add(this.quad);
       this.camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-      const pass = function (fragment, uniforms, add) {
-        const m = new T.ShaderMaterial({ vertexShader: PASS_VERTEX, fragmentShader: fragment, uniforms: uniforms, depthTest: false, depthWrite: false, toneMapped: false });
+      // (each pass has a name, which three.js gives to its shader program: a page or a test can then tell which
+      // programs a stage holds, see renderer.info.programs)
+      const pass = function (name, fragment, uniforms, add) {
+        const m = new T.ShaderMaterial({ name: "s3d-" + name, vertexShader: PASS_VERTEX, fragmentShader: fragment, uniforms: uniforms, depthTest: false, depthWrite: false, toneMapped: false });
         if (add) { // new light is added to what is there; the coverage (alpha) stays
           m.blending = T.CustomBlending; m.blendEquation = T.AddEquation; m.blendSrc = T.OneFactor; m.blendDst = T.OneFactor;
           m.blendSrcAlpha = T.ZeroFactor; m.blendDstAlpha = T.OneFactor;
         } else m.blending = T.NoBlending;
         return m;
       };
-      this.copy = pass(COPY_FRAGMENT, { tMap: { value: null } });
-      this.shade = pass(SHADE_FRAGMENT, { tDepth: { value: null }, uProj: { value: new T.Matrix4() }, uProjInv: { value: new T.Matrix4() }, uRadius: { value: 1 }, uTexel: { value: new T.Vector2() } });
-      this.combine = pass(COMBINE_FRAGMENT, { tMap: { value: null }, tShade: { value: null }, uTexel: { value: new T.Vector2() } });
-      this.laser = pass(LASER_FRAGMENT, {
+      this.copy = pass("copy", COPY_FRAGMENT, { tMap: { value: null } });
+      this.shade = pass("shade", SHADE_FRAGMENT, { tDepth: { value: null }, uProj: { value: new T.Matrix4() }, uProjInv: { value: new T.Matrix4() }, uRadius: { value: 1 }, uTexel: { value: new T.Vector2() } });
+      this.combine = pass("combine", COMBINE_FRAGMENT, { tMap: { value: null }, tShade: { value: null }, uTexel: { value: new T.Vector2() } });
+      this.laser = pass("laser", LASER_FRAGMENT, {
         tDepth: { value: null }, uProjInv: { value: new T.Matrix4() }, uCamWorld: { value: new T.Matrix4() },
         uFocus: { value: new T.Vector3() }, uAxis: { value: new T.Vector3(0, 0, -1) }, uColor: { value: new T.Color() },
         uVox: { value: new T.Vector3(1, 1, 1) }, uCore: { value: 0 }, uBeam: { value: 0 }, uWaist: { value: 0.1 },
         uLength: { value: 1 }, uBeyond: { value: 1 }, uFade: { value: 0.45 }, uFalloff: { value: 1.2 },
         uPiece: { value: [new T.Vector4(), new T.Vector4(), new T.Vector4(), new T.Vector4()] }, uPieces: { value: 0 },
       }, true);
-      this.bright = pass(BRIGHT_FRAGMENT, { tMap: { value: null }, uTexel: { value: new T.Vector2() }, uThreshold: { value: 1 } });
-      this.down = pass(DOWN_FRAGMENT, { tMap: { value: null }, uTexel: { value: new T.Vector2() } });
-      this.up = pass(UP_FRAGMENT, { tMap: { value: null }, uTexel: { value: new T.Vector2() }, uGain: { value: 1 } }, true);
-      this.final = pass(FINAL_FRAGMENT, { tMap: { value: null }, tBloom: { value: null }, uBloom: { value: 0.5 }, uExposure: { value: 1 } });
+      this.bright = pass("bright", BRIGHT_FRAGMENT, { tMap: { value: null }, uTexel: { value: new T.Vector2() }, uThreshold: { value: 1 } });
+      this.down = pass("down", DOWN_FRAGMENT, { tMap: { value: null }, uTexel: { value: new T.Vector2() } });
+      this.up = pass("up", UP_FRAGMENT, { tMap: { value: null }, uTexel: { value: new T.Vector2() }, uGain: { value: 1 } }, true);
+      this.final = pass("final", FINAL_FRAGMENT, { tMap: { value: null }, tBloom: { value: null }, uBloom: { value: 0.5 }, uExposure: { value: 1 } });
     }
 
-    // the off-screen pictures, for a canvas of w x h device pixels
-    setSize(w, h) {
-      if (w === this.width && h === this.height) return;
+    // the off-screen pictures, for a canvas of w x h device pixels (rough: without smooth edges)
+    setSize(w, h, rough) {
+      if (w === this.width && h === this.height && !!rough === this.rough) return;
       this.release();
-      this.width = w; this.height = h;
+      this.width = w; this.height = h; this.rough = !!rough;
+      const samples = rough ? 0 : this.samples;
       const make = (tw, th, o) => {
         const t = new T.WebGLRenderTarget(tw, th, Object.assign({ type: this.type, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false, generateMipmaps: false }, o));
         this.targets.push(t);
         return t;
       };
-      this.main = make(w, h, { samples: this.samples, depthBuffer: true, depthTexture: new T.DepthTexture(w, h) });
+      this.main = make(w, h, { samples: samples, depthBuffer: true, depthTexture: new T.DepthTexture(w, h) });
       this.lit = make(w, h);
       const hw = Math.max(1, Math.round(w / 2)), hh = Math.max(1, Math.round(h / 2));
       this.crevice = make(hw, hh, { type: T.UnsignedByteType });
-      this.mirror = make(hw, hh, { depthBuffer: true, samples: Math.min(2, this.samples) }); // what the glass reflects (see Stage._reflect)
+      this.mirror = make(hw, hh, { depthBuffer: true, samples: Math.min(2, samples) }); // what the glass reflects (see Stage._reflect)
       this.blur = [];
       let bw = w, bh = h;
       for (let i = 0; i < 6; i++) {
@@ -820,6 +823,7 @@
       // Only what shines by itself glows: the focus and a line just exposed are 12 to 14 times
       // brighter than white, the reflection of a lamp on gold a few times.
       this.look = { bloom: pick(o.bloom, 0.8), threshold: pick(o.bloomThreshold, 4), exposure: pick(o.exposure, 1), shade: 0 };
+      this._rough = false;                              // two pictures in a row took more than a second each: no smooth edges for this scene (see _render)
       this._level = 0; this._slow = 0;                  // the quality steps down when the frames come too slowly (see _pace)
 
       // ---- the scene and its light
@@ -927,6 +931,7 @@
     // that are first drawn much later (a hidden laser), find their shaders compiled.
     reset(o) {
       o = o || {};
+      this._rough = false;
       this._fill = undefined;
       Object.assign(this.options, o);
       this._labels.forEach(function (l) { l.node.remove(); });
@@ -984,6 +989,14 @@
       else { this._dirty = true; this._request(); }
       return this;
     }
+    // Take back the requests for a picture that was not drawn yet (invalidate(), or an object of the
+    // kit that was changed): for a page that knows the next picture is not worth its cost yet,
+    // because more is about to change. What was changed is in the next picture that is drawn. A view
+    // that moves, a new size and a film that plays are drawn all the same. A label that is shown,
+    // hidden or moved asks for a redraw of its own kind: to take that back too, read asked() before
+    // the changes and hand it to rest(): a redraw that was wanted before that moment stays.
+    asked() { return !!this._redraw; }
+    rest(askedBefore) { this._dirty = false; this._again = false; if (askedBefore === false) this._redraw = false; return this; }
     // fn() runs after every picture that was drawn, also when only the view changed (a drag, a
     // new size): the place to move overlays of your own with stage.project().
     onDraw(fn) { this._drawn.push(fn); this._look(); return this; }
@@ -1040,12 +1053,26 @@
     // When a dozen pictures in a row took longer than 45 ms each, the computer cannot keep up: the
     // picture gets simpler, one step at a time. Step 1: fewer pixels, no shade in crevices. Step 2:
     // fewer pixels still, no reflection in the glass. options.quality: "high" switches this off.
+    // A picture that took more than a quarter of a second counts for as many as its time holds
+    // quarters, so that a scene which takes seconds to draw steps down after one or two pictures
+    // and not after a dozen. (A gap because the page was hidden is no slow picture: see _watch.)
+    // A step alone asks for no picture: it holds from the next one that is drawn anyway. (A scene at rest
+    // was drawn already, better than it would be now, and for the scenes that need the step a second
+    // picture costs seconds.)
     _pace(ms) {
-      if (this._level >= 2 || pick(this.options.quality, window.Stage3D.quality) === "high" || !this._shown) return;
-      this._slow = ms > 45 && ms < 1000 ? this._slow + 1 : Math.max(0, this._slow - 2);
+      if (this._level >= 2 || this._high() || !this._shown) return;
+      this._slow = ms > 45 ? this._slow + (ms > 250 ? Math.min(12, Math.ceil(ms / 250)) : 1) : Math.max(0, this._slow - 2);
       if (this._slow < 12) return;
-      this._level++; this._slow = 0; this._redraw = true;
+      this._level++; this._slow = 0;
     }
+    _high() { return pick(this.options.quality, window.Stage3D.quality) === "high"; }
+    // Without a graphics card the smooth edges (four samples for each pixel) are more than half of what a scene
+    // of a hundred thousand tubes costs. Where two pictures in a row took more than a second each they are left
+    // out, until the scene is replaced (reset). One slow picture alone may be a shader that was made for it.
+    _weigh() { if (!this._rough && Math.min(this.drawMs || 0, this.drawMsBefore || 0) > 1000) this.smooth(false); }
+    // smooth(false): for a page that knows that the next picture will take seconds. It holds until smooth(true) or
+    // reset(). It asks for no picture of its own, and with quality "high" it does nothing.
+    smooth(on) { this._rough = on === false && !this._high(); return this; }
     // Rest while scrolled out of view; follow the size of the element.
     _watch() {
       if ("IntersectionObserver" in window) {
@@ -1070,6 +1097,9 @@
       };
       this.canvas.addEventListener("webglcontextlost", this._onLost);
       this.canvas.addEventListener("webglcontextrestored", this._onRestored);
+      // a page in the background gets no frames: the gap until it is seen again is not the time of a picture
+      this._onHidden = () => { this._last = null; this._away = performance.now(); };
+      document.addEventListener("visibilitychange", this._onHidden);
     }
 
     // ================================================================ the camera
@@ -1092,6 +1122,15 @@
       return this;
     }
     resetView() { return this.setView(this.home); }
+    // Come nearer (a factor above 1) or step back (below 1), within the limits of the orbit: for
+    // the + and - buttons of a page. It glides there, like every change of the view.
+    zoomBy(factor) {
+      const o = this.orbit || { minZoom: 0.5, maxZoom: 8 };
+      this.goal.zoom = clamp(this.goal.zoom * (+factor > 0 ? +factor : 1), o.minZoom, o.maxZoom);
+      this._touched = performance.now();
+      this._look();
+      return this;
+    }
     // The region that must fit in the picture, around the point the camera looks at:
     //   a number      a ball of this diameter
     //   [d, h]        an upright cylinder: diameter d, height h (a disc with what stands on it)
@@ -1275,6 +1314,8 @@
       const hide = function (o) { if (o.visible) { o.visible = false; away.push(o); } };
       this._layers.forEach(function (l) { l.objects.forEach(hide); });
       kit.forEach(function (s) { if (s instanceof Substrate) hide(s.object); });
+      // (an object of the scene whose userData.noMirror is true is left out of the mirror image: a wire frame, a very large batch)
+      this.scene.children.forEach(function (o) { if (o.userData.noMirror) hide(o); });
       const r = this.renderer, picture = this.pipeline.mirror;
       r.setRenderTarget(picture); r.clear(); r.render(this.scene, eye);
       away.forEach(function (o) { o.visible = true; });
@@ -1368,7 +1409,7 @@
       const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(pick(this.options.maxPixels, 1.6e6) * [1, 0.55, 0.32][this._level] / (w * h)));
       const bw = Math.max(2, Math.round(w * ratio)), bh = Math.max(2, Math.round(h * ratio));
       if (c.width !== bw || c.height !== bh) { this.renderer.setDrawingBufferSize(bw, bh, 1); this._content = true; }
-      this.pipeline.setSize(bw, bh);
+      this.pipeline.setSize(bw, bh, this._rough);
       this._aim(w, h);
 
       // Clear volumes (glass, resist) are drawn after everything solid, the farthest first. They
@@ -1401,6 +1442,15 @@
       }
       this._overlay(w, h);
       for (let i = 0; i < this._drawn.length; i++) this._drawn[i]();
+      // What this picture cost (stage.drawMs, and stage.drawMsBefore for the one before it): the time
+      // until the browser is ready for its next frame. The drawing itself is done on the graphics
+      // side, and where that is slow the next frame waits for it. A page that draws a large scene
+      // reads both to decide what it can afford (one slow picture alone may be a shader that was
+      // made for it).
+      if (!this._probe) {
+        const t = performance.now();
+        this._probe = requestAnimationFrame(() => { this._probe = 0; if (!(this._away >= t) && !document.hidden) { this.drawMsBefore = this.drawMs || 0; this.drawMs = performance.now() - t; this._weigh(); } });
+      }
     }
 
     // Where a point of the scene is on the canvas: { x, y } in CSS pixels from the top left
@@ -1533,6 +1583,8 @@
       if (this._button) this._button.removeEventListener("click", this._onButton);
       this.canvas.removeEventListener("webglcontextlost", this._onLost);
       this.canvas.removeEventListener("webglcontextrestored", this._onRestored);
+      document.removeEventListener("visibilitychange", this._onHidden);
+      cancelAnimationFrame(this._probe);
       this.canvas.classList.remove("s3d-turn", "s3d-turning");
       release(this.scene, null);
       (this._trash || []).forEach(function (object) { release(object, null); });

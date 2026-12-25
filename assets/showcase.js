@@ -135,6 +135,8 @@
   /* --------------------------------------------------- the still: a flat drawing of a job --- */
   // An orthographic view of the planned lines, far ones first, each as a stroke with the width
   // the simulator predicts. It is a drawing of the programmed paths, not of the dose surface.
+  // Like the 3D picture of the player it is drawn glass-down for every objective: the glass at the
+  // bottom, z up, seen from above (a dip-in model too, as the sample is looked at after development).
   function rgb(hex) { const n = parseInt(String(hex || "#ffffff").replace("#", ""), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
   const C_LIGHT = rgb("#dfe4f0"), C_SHADE = rgb("#7078e8"), C_STAGE = rgb("#0a0d1b");
   function mix(a, b, t) { return "rgb(" + Math.round(a[0] + (b[0] - a[0]) * t) + "," + Math.round(a[1] + (b[1] - a[1]) * t) + "," + Math.round(a[2] + (b[2] - a[2]) * t) + ")"; }
@@ -146,13 +148,12 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cssW, cssH);
     if (!job || !job.segments.length) return { barUm: 0, barShare: 0 };
-    const flip = dipIn(e.raw.sim.objective) ? -1 : 1; // dip-in: the structure hangs from the glass, as in the player
     const view = e.raw.view || {}, az = (view.azimuth == null ? 30 : view.azimuth) * Math.PI / 180;
-    const elv = (view.elevation == null ? 22 : view.elevation) * flip * Math.PI / 180;
+    const elv = Math.abs(view.elevation == null ? 22 : view.elevation) * Math.PI / 180;      // the stored angles look from above
     const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(elv), se = Math.sin(elv);
     const b = job.bounds, cx = (b[0][0] + b[1][0]) / 2, cy = (b[0][1] + b[1][1]) / 2;
     function P(p) {
-      const x = p[0] - cx, y = p[1] - cy, z = Math.max(0, p[2]) * flip;
+      const x = p[0] - cx, y = p[1] - cy, z = Math.max(0, p[2]);
       const xr = x * ca + y * sa, yr = -x * sa + y * ca;
       return [xr, z * ce + yr * se, yr * ce - z * se];
     }
@@ -185,8 +186,8 @@
       ctx.fillStyle = "rgba(150,165,255,0.09)"; ctx.fill();
       ctx.strokeStyle = "rgba(150,165,255,0.38)"; ctx.lineWidth = 1; ctx.stroke();
     }
-    // Seen from above the glass lies behind the structure; a dip-in view from below sees the structure first.
-    if (flip > 0 || elv > 0) drawGlass();
+    // seen from above, the glass lies behind the structure: it is drawn first
+    drawGlass();
     list.sort(function (p, q) { return q[4] - p[4]; });
     ctx.lineCap = "round"; ctx.lineJoin = "round";
     const range = Math.max(1e-6, d1 - d0), edge = "rgba(" + C_STAGE[0] + "," + C_STAGE[1] + "," + C_STAGE[2] + ",0.55)";
@@ -198,7 +199,6 @@
       ctx.globalAlpha = s[6] === "under" ? 0.35 : 1;
       ctx.lineWidth = wpx; ctx.stroke(); ctx.globalAlpha = 1;
     }
-    if (flip < 0 && elv <= 0) drawGlass();
     // the scale bar: a round length near a quarter of the picture
     const want = (cssW * 0.26) / scale, steps = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200];
     let um = steps[0];
@@ -602,8 +602,8 @@
       flatFallback(stage, e, "This browser has no WebGL, so the model cannot be turned. This is a flat drawing of the lines the script writes, with the width the simulator predicts for each.");
       return;
     }
+    // (the stored view is in the glass-down frame of the player for every objective: positive elevation looks from above)
     const view = Object.assign({}, e.raw.view), calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (dipIn(e.raw.sim.objective)) view.elevation = -Math.abs(view.elevation == null ? 12 : view.elevation);
     PrintLab.player(stage, {
       script: e.raw.script, objective: e.raw.sim.objective, resist: e.raw.sim.resist,
       height: Math.min(460, Math.round(innerHeight * 0.62)), controls: ["play", "time", "views", "speed"],

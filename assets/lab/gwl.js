@@ -12,7 +12,9 @@
  * Pure logic, no DOM. Classic script: window.GWL in a page, module.exports
  * under node.
  *
- *   GWL.run(source, opts)   -> { ok, events, problems, log, variables, settings, stats, assumed, stoppedAt }
+ *   GWL.run(source, opts)   -> { ok, events, problems, log, variables, settings, stats, assumed, stoppedAt,
+ *                                invertZAxis, usesZDrive, axisTurned, whole }
+ *                              opts: { files, lenient, machine: { referencePowerMw, fieldDiameter, configuration }, limits, settings, name }
  *   GWL.tokenize(text)      -> one array per line of { text, kind } (lossless: the texts of a line joined give the line back)
  *   GWL.reference           -> [{ name, form, unit, grade, group, summary, note }]
  *   GWL.unsupported         -> [{ name, reason, kind }]
@@ -22,7 +24,9 @@
 (function (root) {
   "use strict";
 
-  var VERSION = "1.0";
+  var VERSION = "1.2";      /* 1.1: one z axis (axis-turned), limits as warnings, opts.lenient, includes by file name, routine notes;
+                               1.2: beyond the limit of kept events the rest of the job is counted (result.whole), messages name the file of a line,
+                               the note on the turned axis is two sentences with its reasons in `more`, exposures carry the z facts of the script */
 
   /* ------------------------------------------------------------------ */
   /* helpers                                                             */
@@ -38,8 +42,9 @@
     return s.replace(/0+$/, "").replace(/\.$/, "");
   }
 
+  /* typing errors between two words: a wrong, missing or extra letter counts 1, and so do two swapped neighbours */
   function editDistance(a, b) {
-    var m = a.length, n = b.length, i, j, prev = [], cur = [], t;
+    var m = a.length, n = b.length, i, j, old = [], prev = [], cur = [], t;
     if (!m) return n;
     if (!n) return m;
     for (j = 0; j <= n; j++) prev[j] = j;
@@ -49,9 +54,10 @@
         t = prev[j - 1] + (a.charCodeAt(i - 1) === b.charCodeAt(j - 1) ? 0 : 1);
         if (prev[j] + 1 < t) t = prev[j] + 1;
         if (cur[j - 1] + 1 < t) t = cur[j - 1] + 1;
+        if (i > 1 && j > 1 && a.charCodeAt(i - 1) === b.charCodeAt(j - 2) && a.charCodeAt(i - 2) === b.charCodeAt(j - 1) && old[j - 2] + 1 < t) t = old[j - 2] + 1;
         cur[j] = t;
       }
-      t = prev; prev = cur; cur = t;
+      t = old; old = prev; prev = cur; cur = t;
     }
     return prev[n];
   }
@@ -59,7 +65,7 @@
   /* the entry of `list` that is closest to `word` (compared in lower case), or null */
   function nearest(word, list) {
     var w = String(word).toLowerCase(), best = null, bestD = 1e9, i, d, c;
-    var limit = Math.max(2, Math.floor(w.length / 3));
+    var limit = w.length <= 4 ? 1 : Math.min(3, Math.max(2, Math.floor(w.length / 3)));     /* a short word is near only when one letter differs */
     for (i = 0; i < list.length; i++) {
       c = list[i].toLowerCase();
       if (c === w) continue;
@@ -97,7 +103,7 @@
     "Starts a comment: everything from % to the end of the line is ignored.", "");
   ref("x y z", "µm; power in %", "A", "points", "<x> <y> <z> [<power>]",
     "Adds one point to the list of the next trajectory; nothing is exposed until Write.",
-    "Each value is a number or a $variable, not a calculation; spaces or tabs stand between them. To switch the power at a place, write that point twice, with the old and the new power. A fourth value is a laser power for this point; it is used after PowerValuesOn and ignored after PowerValuesOff. Whether a real machine reads it when the script sets neither is not public: the simulator uses it and says so.");
+    "Each value is a number or a $variable, not a calculation; spaces or tabs stand between them. A sign may stand in front of a variable (-$x); anything longer is worked out with set on a line before. To switch the power at a place, write that point twice, with the old and the new power. A fourth value is a laser power for this point; it is used after PowerValuesOn and ignored after PowerValuesOff. Whether a real machine reads it when the script sets neither is not public: the simulator uses it and says so.");
   cmd("Write", "none", "", "A", "points", "Write",
     "Exposes the points collected so far, as one polyline in ContinuousMode or as single spots in PulsedMode, and empties the list.",
     "A Write with no points does nothing. Points that never get a Write are not drawn; the simulator warns.");
@@ -128,7 +134,7 @@
   ref("end", "", "A", "flow", "end", "Closes the nearest open for, while or if.", "");
   ref("include", "", "A", "files", "include <file name>",
     "Runs another GWL file at this place; variables made with var and all settings carry over in both directions.",
-    "The name is written without quotation marks, may contain spaces and uses backslashes for folders; variables cannot be used in it. Binary block files (*.gwlb) cannot be read: they are shown as a placeholder.");
+    "The name is written without quotation marks, may contain spaces and uses backslashes for folders; variables cannot be used in it. The simulator has no folders: it looks the file up by its name alone, whatever the folders, the drive letter and the capitals, among the files that were given to it with the job. Binary block files (*.gwlb) cannot be read: they are shown as a placeholder.");
   ref("and", "", "A", "conditions", "<condition> and <condition>", "True when both conditions are true.", "");
   ref("or", "", "A", "conditions", "<condition> or <condition>", "True when at least one of the two conditions is true.", "");
   ref("not", "", "B", "conditions", "not <condition>", "Turns a condition into its opposite.",
@@ -200,7 +206,7 @@
   /* --- where things land --- */
   cmd("XOffset", "num", "µm", "A", "position", "XOffset <value>", "Sets a shift that is added to the x value of every following point.", "In GalvoScanMode this moves the pattern inside the scan field; the stage stays where it is.");
   cmd("YOffset", "num", "µm", "A", "position", "YOffset <value>", "Sets a shift that is added to the y value of every following point.", "");
-  cmd("ZOffset", "num", "µm", "A", "position", "ZOffset <value>", "Sets a shift that is added to the z value of every following point.", "It moves the points, not the interface: height above the substrate = z + ZOffset - the FindInterfaceAt value.");
+  cmd("ZOffset", "num", "µm", "A", "position", "ZOffset <value>", "Sets a shift that is added to the z value of every following point.", "It moves the points, not the interface: height above the substrate = z + ZOffset - the FindInterfaceAt value. When InvertZAxis does not fit the objective, the whole z axis counts the other way round, and a positive ZOffset starts the job that far inside the substrate (an inference: see InvertZAxis).");
   cmd("AddXOffset", "num", "µm", "A", "position", "AddXOffset <value>", "Changes the current XOffset by the given amount, which may be negative.", "");
   cmd("AddYOffset", "num", "µm", "A", "position", "AddYOffset <value>", "Changes the current YOffset by the given amount, which may be negative.", "");
   cmd("AddZOffset", "num", "µm", "A", "position", "AddZOffset <value>", "Changes the current ZOffset by the given amount, which may be negative.", "");
@@ -223,22 +229,22 @@
   cmd("CenterStage", "none", "", "A", "position", "CenterStage", "Moves the stage back to the centre (0,0) of the sample position.", "");
   cmd("PiezoGotoX", "num", "µm", "B", "position", "PiezoGotoX <coordinate>",
     "Moves the piezo to an absolute x position (0 to 300) without writing.",
-    "'Ignores offsets' is stated by one source. That the move shifts where the galvo field lies on the substrate follows from the description of GalvoScanMode; in the simulator later lines land shifted by it, like after a stage move." + CHECK);
+    "'Ignores offsets' is stated by one source. That the move shifts where the galvo field lies on the substrate follows from the description of GalvoScanMode; in the simulator later lines land shifted by it, like after a stage move. A PiezoGotoX before anything is written only says where the piezo starts (for example in the middle of its range): the job is not shifted by it." + CHECK);
   cmd("PiezoGotoY", "num", "µm", "B", "position", "PiezoGotoY <coordinate>",
     "Moves the piezo to an absolute y position (0 to 300) without writing.",
     "See PiezoGotoX." + CHECK);
   cmd("PiezoGotoZ", "num", "µm", "B", "position", "PiezoGotoZ <coordinate>",
     "Moves the piezo to an absolute z position (0 to 300) without writing.",
-    "The next point sets z again, so the simulator only stores this position." + CHECK);
+    "The next point sets z again, so the simulator only stores this position and says so in a note." + CHECK);
   cmd("AddZDrivePosition", "num", "µm", "A", "interface", "AddZDrivePosition <distance>",
     "Moves the microscope's z-drive by a distance; positive values lift the writing position away from the substrate when InvertZAxis fits the configuration.",
-    "Used to print higher than the 300 µm of the piezo, or slice by slice with all points at z = 0. The direction for dip-in is stated for InvertZAxis 1. With InvertZAxis 0 on a dip-in objective it should be the other way round, because InvertZAxis turns the axis (an inference): write every layer at z = 0, go on with AddZDrivePosition -$dz, and come back with the positive total. The simulator follows both when it knows the configuration.");
+    "Used to print higher than the 300 µm of the piezo, or slice by slice with all points at z = 0. The direction for dip-in is stated for InvertZAxis 1. With InvertZAxis 0 on a dip-in objective the whole z axis counts the other way round (an inference, see InvertZAxis): every layer at z = 0, AddZDrivePosition -$dz after each layer, and the positive total to come back. The simulator follows both when it knows the configuration, and shows each step with the number of the script and its direction in words.");
   cmd("FindInterfaceAt", "num", "µm", "A", "interface", "FindInterfaceAt <z>",
     "Searches the substrate surface and calls its height <z>; a point then lies z + ZOffset - <z> above the surface.",
-    "DeScribe writes 0.5 so that the first layer starts half a micrometre inside the substrate and the part sticks. The finder goes back to the surface: height added before with AddZDrivePosition is lost. The value should not be negative: the simulator takes 0 instead (its own rule).");
+    "DeScribe writes 0.5 so that the first layer starts half a micrometre inside the substrate and the part sticks. The finder goes back to the surface: a z-drive position set before with AddZDrivePosition is lost. The value should not be negative: the simulator takes 0 instead (its own rule). The one exception is a job whose z axis is turned (see InvertZAxis): there a positive value lifts the job off the glass and a negative one starts it inside, so the negative value is kept.");
   cmd("InvertZAxis", "num", "", "A", "interface", "InvertZAxis <0|1>",
     "Tells the machine on which side of the substrate the objective is: 1 for dip-in (DiLL) printing, 0 for oil immersion.",
-    "With the matching value, growing z leads away from the substrate into the resist in both configurations (an inference). A dip-in job can also be written with InvertZAxis 0, when all points stay at z = 0 and negative AddZDrivePosition steps make the height (an inference). The simulator turns the sign of the z-drive in that case, but never mirrors the z of the points.");
+    "With the matching value, growing z leads away from the substrate into the resist in both configurations (an inference). With the other value the simulator turns the whole z axis in one go: the z of the points, ZOffset, TextPositionZ, the FindInterfaceAt value and AddZDrivePosition all count the other way round. Positive values then lead towards the substrate and into it, and negative z-drive steps lead away from it. A dip-in job can be written like that with InvertZAxis 0: every layer at z = 0, AddZDrivePosition -$dz after each layer. The direction is not taken from a manual: it follows from the geometry of the machine, because the command says on which side of the substrate the objective is (an inference)." + CHECK);
 
   /* --- text --- */
   cmd("WriteText", "text", "", "B", "text", "WriteText \"<text>\" [# (<value>, ...)]",
@@ -279,7 +285,7 @@
   cmd("SaveMessages", "notext", "", "A", "no effect", "SaveMessages \"<file>\"", "Saves the machine's message log to a file.", NOFX);
   cmd("CapturePhoto", "notext", "", "A", "no effect", "CapturePhoto \"<file>\"", "Saves a picture of the live camera view.", NOFX + " On the machine a short Wait before it avoids blurred pictures.");
   cmd("ShowParameter", "noeffect", "", "A", "no effect", "ShowParameter", "Lists power-adaption and interface-finder parameters in the machine's log.", NOFX);
-  cmd("ZDrivePosition", "noeffect", "", "A", "no effect", "ZDrivePosition", "Writes the current z-drive position into the log; it moves nothing.", NOFX + " The simulator prints the height since the interface was found; how the machine words it can differ.");
+  cmd("ZDrivePosition", "noeffect", "", "A", "no effect", "ZDrivePosition", "Writes the current z-drive position into the log; it moves nothing.", NOFX + " It takes no value: a number after it is ignored, with a warning (to move the drive use AddZDrivePosition). The simulator prints the height since the interface was found; how the machine words it can differ.");
   cmd("TiltCorrectionOff", "noeffect", "", "A", "no effect", "TiltCorrectionOff", "Switches the tilt correction of the piezo modes off.", NOFX);
   cmd("InterfaceAccuracyHigh", "noeffect", "", "A", "no effect", "InterfaceAccuracyHigh", "Asks the interface finder for its high accuracy.", NOFX);
   cmd("Recalibrate", "noeffect", "", "A", "no effect", "Recalibrate", "Measures the laser power scale again.", NOFX);
@@ -293,57 +299,133 @@
   /* ------------------------------------------------------------------ */
 
   var UNSUPPORTED = [];
-  var UNSUP = Object.create(null);     /* lower-case name -> { name, reason, level } */
-  function unsup(names, level, reason, neutral) {     /* neutral: the value that changes nothing, so it needs no message */
-    names.split(" ").forEach(function (n) {
-      var u = { name: n, reason: reason, kind: "command", level: level, neutral: neutral };
-      UNSUP[n.toLowerCase()] = u;
-      UNSUPPORTED.push({ name: n, reason: reason, kind: "command" });
-    });
+  var UNSUP = Object.create(null);     /* lower-case name -> { name, reason, level, neutral } */
+  /* Every command has a reason of its own: what it does on the machine, then what the simulator does instead.     */
+  /* level "note": housekeeping, nothing in the print would change; "warning": the print would differ on a machine. */
+  /* neutral: the value that changes nothing, so it needs no message.                                               */
+  function unsup(name, level, reason, neutral) {
+    UNSUP[name.toLowerCase()] = { name: name, reason: reason, kind: "command", level: level, neutral: neutral };
+    UNSUPPORTED.push({ name: name, reason: reason, kind: "command" });
   }
   function unsupBehaviour(name, reason) { UNSUPPORTED.push({ name: name, reason: reason, kind: "behaviour" }); }
 
   unsup("repeat", "warning",
-    "The two public sources disagree on how often the next line runs (n or n + 1 times) and no public job uses it. The simulator runs the next line once: use a for loop.");
+    "It repeats the line that follows, but the two descriptions disagree on how often (n or n + 1 times) and no public job uses it. The simulator runs that line once: write a for loop instead.");
   unsup("PowerValues", "note",
-    "Listed next to PowerValuesOn and PowerValuesOff, but whether it takes a value is not clear. Use PowerValuesOn or PowerValuesOff.");
-  unsup("MeanderOn MeanderOff LineStartMode", "note",
-    "One source; they order the LineNumber lines in the piezo modes. No effect a learner could see is documented.");
-  unsup("PointDistance UpdateRate", "note",
-    "They steer the interpolation between programmed points in the piezo modes (ConnectPointsOn). UpdateRate is in Hz; its start value on a machine is not known. The simulator does not model the interpolation.");
-  unsup("PerfectShape PerfectShapeQuality PerfectShapeIntermediate PerfectShapeFast", "note",
-    "One source; they change how exactly the piezo follows a path, which no public source puts into numbers.");
-  unsup("psPowerSlope psLoadPowerProfiles psPowerProfile psPowerProfiles", "note",
-    "Power adaption across the field. The only formula is an untested guess by a third party and the profile file format is unknown.");
-  unsup("DefocusFactor InterfacePosition AddDefocus MultDefocus", "warning",
-    "One source for the meaning (z multiplied by a factor, counted from the interface). On the machine this would stretch the heights; the simulator leaves them as written. DefocusFactor 1, the default, changes nothing and is accepted without a message.");
-  UNSUP.defocusfactor.neutral = 1;
-  unsup("TiltCorrectionOn MeasureTilt ManualTiltX ManualTiltY", "note",
-    "One source; tilt correction exists in the piezo modes only and its details are not confirmed. The simulated substrate is flat.");
-  unsup("InterfaceMin InterfaceMax InterfaceAccuracyDefault InterfaceAccuracyLow", "note",
-    "Inner settings of the interface finder; the simulator always finds its flat surface.");
-  unsup("AddScanSpeed AddLaserPower AddExposureTime AddPowerScaling AddLineNumber AddLineDistance AddUpdateRate AddPointDistance " +
-        "MultScanSpeed MultExposureTime MultPowerScaling MultLineNumber MultLineDistance MultUpdateRate MultPointDistance MultXOffset MultYOffset MultZOffset", "warning",
-    "One general sentence in one source and no real use found. On the machine this would change a setting; the simulator leaves the setting as it is. Set the value directly instead.");
-  unsup("GotoX GotoY PiezoXOffset PiezoYOffset PiezoZOffset GalvoZOffset", "warning",
-    "One source each; how they combine with XOffset and with the scan mode is not explained. The simulator does not move anything; the value 0 is accepted without a message.", 0);
-  UNSUP.gotox.neutral = UNSUP.gotoy.neutral = undefined;                    /* a move to 0 is a move */
+    "It stands beside PowerValuesOn and PowerValuesOff, and whether it takes a value is not clear. Use PowerValuesOn or PowerValuesOff.");
+  unsup("MeanderOn", "note",
+    "It lets the lines of LineNumber run in alternating directions. The simulator writes them all in the programmed direction; where they lie stays the same.");
+  unsup("MeanderOff", "note",
+    "It lets all lines of LineNumber run in the same direction, which is what the simulator does anyway.");
+  unsup("LineStartMode", "note",
+    "It sets how the machine waits before a line or a point is exposed (not in GalvoScanMode). The simulator does not model that wait.");
+  unsup("PointDistance", "note",
+    "It sets the distance, in nm, of the points the machine puts between programmed points when ConnectPointsOn is in force. The simulator joins the programmed points with straight lines and adds none.");
+  unsup("UpdateRate", "note",
+    "It sets how often, in Hz, a new position is sent to the piezo (PiezoScanMode with ConnectPointsOn). The simulator does not model how the piezo moves.");
+  unsup("PerfectShape", "note",
+    "It chooses how exactly the piezo follows a path (0 to 3). The simulated focus follows the programmed path exactly.");
+  unsup("PerfectShapeQuality", "note",
+    "It asks for the most exact piezo path, at a low speed. The simulated focus follows the programmed path exactly.");
+  unsup("PerfectShapeIntermediate", "note",
+    "It asks for a piezo path between the most exact and the fastest. The simulated focus follows the programmed path exactly.");
+  unsup("PerfectShapeFast", "note",
+    "It asks for the fastest and least exact piezo path. The simulated focus follows the programmed path exactly.");
+  unsup("psPowerSlope", "note",
+    "It sets a slope for the adaption of the laser power (a compensation for aberrations). No confirmed rule for it is public, so the simulator leaves the power as written.");
+  unsup("psLoadPowerProfiles", "note",
+    "It loads a file of power profiles. The format of such a file is not public, so the simulator leaves the power as written.");
+  unsup("psPowerProfile", "note",
+    "It selects a stored power profile. What a profile does to the power is not public, so the simulator leaves the power as written.");
+  unsup("psPowerProfiles", "note",
+    "Another spelling of psPowerProfile in one description: it selects a stored power profile. The simulator leaves the power as written.");
+  unsup("DefocusFactor", "warning",
+    "It multiplies every z by a factor, to make up for the shift of the focus between media of different refractive index. On the machine this would stretch the heights; the simulator leaves them as written. DefocusFactor 1 changes nothing and is accepted without a message.", 1);
+  unsup("InterfacePosition", "warning",
+    "It sets the height from which DefocusFactor counts. The simulator applies no defocus factor, so the heights stay as written.");
+  unsup("AddDefocus", "warning",
+    "It adds a value to the defocus factor. The simulator applies no defocus factor, so the heights stay as written.");
+  unsup("MultDefocus", "warning",
+    "It multiplies the defocus factor. The simulator applies no defocus factor, so the heights stay as written.");
+  unsup("TiltCorrectionOn", "note",
+    "It switches on the correction for a tilted substrate (GalvoScanMode has none). The simulated substrate is flat.");
+  unsup("MeasureTilt", "note",
+    "It measures the tilt of the substrate on a grid of points. The simulated substrate is flat.");
+  unsup("ManualTiltX", "note",
+    "It sets the tilt correction along x by hand. The simulated substrate is flat.");
+  unsup("ManualTiltY", "note",
+    "It sets the tilt correction along y by hand. The simulated substrate is flat.");
+  unsup("InterfaceMin", "note",
+    "It sets a lower limit for the interfaces the interface finder accepts. The simulator always finds its flat surface.");
+  unsup("InterfaceMax", "note",
+    "It sets an upper limit for the interfaces the interface finder accepts. The simulator always finds its flat surface.");
+  unsup("InterfaceAccuracyDefault", "note",
+    "It chooses the default accuracy of the interface finder. The simulator always finds its surface exactly.");
+  unsup("InterfaceAccuracyLow", "note",
+    "It chooses a low accuracy of the interface finder. The simulator always finds its surface exactly.");
+  /* Add<setting> and Mult<setting>: the whole family rests on one general sentence */
+  "ScanSpeed LaserPower ExposureTime PowerScaling LineNumber LineDistance UpdateRate PointDistance".split(" ").forEach(function (s) {
+    unsup("Add" + s, "warning", "It would add its value to " + s + ". How exactly is not confirmed and no real use was found, so the simulator leaves " + s + " as it is. Set the value directly instead.");
+  });
+  "ScanSpeed ExposureTime PowerScaling LineNumber LineDistance UpdateRate PointDistance XOffset YOffset ZOffset".split(" ").forEach(function (s) {
+    unsup("Mult" + s, "warning", "It would multiply " + s + " by its value. How exactly is not confirmed and no real use was found, so the simulator leaves " + s + " as it is. Set the value directly instead.");
+  });
+  unsup("GotoX", "warning",
+    "It moves the piezo or the stage to an x position, depending on the scan mode. How that goes together with the offsets is not confirmed; the simulator moves nothing.");
+  unsup("GotoY", "warning",
+    "It moves the piezo or the stage to a y position, depending on the scan mode. How that goes together with the offsets is not confirmed; the simulator moves nothing.");
+  unsup("PiezoXOffset", "warning",
+    "It sets a piezo offset for every x value (PiezoScanMode only). How it goes together with XOffset is not confirmed; the simulator adds nothing. The value 0 is accepted without a message.", 0);
+  unsup("PiezoYOffset", "warning",
+    "It sets a piezo offset for every y value (PiezoScanMode only). How it goes together with YOffset is not confirmed; the simulator adds nothing. The value 0 is accepted without a message.", 0);
+  unsup("PiezoZOffset", "warning",
+    "It sets a piezo offset for every z value (PiezoScanMode only). How it goes together with ZOffset is not confirmed; the simulator adds nothing. The value 0 is accepted without a message.", 0);
+  unsup("GalvoZOffset", "warning",
+    "It sets an offset for every z value in GalvoScanMode. How it goes together with ZOffset is not confirmed; the simulator adds nothing. The value 0 is accepted without a message.", 0);
   unsup("StageScanMode", "warning",
-    "The only public source calls it deprecated. The simulator keeps the scan mode it has.");
-  unsup("LogMode DwellTime SettlingTime GalvoSettlingTime AccelerationTime DecelerationTime Acceleration Deceleration", "note",
-    "Old or single-source timing commands. GalvoSettlingTime is given in ms and AccelerationTime in s; others have no stated unit. They do not change the simulated print.");
+    "It would write by moving the motorised stage; its only description calls it out of date. The simulator keeps the scan mode it has.");
+  unsup("LogMode", "note",
+    "A piezo mode that writes like ContinuousMode and also keeps a log file for every line. The simulator keeps no such file and stays in the exposure mode it has.");
+  unsup("DwellTime", "note",
+    "It sets a pause of the laser between two exposures (known from an older machine). The simulator does not add this pause.");
+  unsup("SettlingTime", "note",
+    "It sets the wait between two lines (ContinuousMode) or two points (PulsedMode). The simulator does not add this wait.");
+  unsup("GalvoSettlingTime", "note",
+    "It sets a wait, in ms, that lets the galvo mirrors come to rest (PulsedMode). The simulator does not add this wait.");
+  unsup("AccelerationTime", "note",
+    "It sets the time, in s, over which the laser power is adapted at the start of a line while the piezo speeds up. The simulated focus has its full speed from the first point.");
+  unsup("DecelerationTime", "note",
+    "It sets the time, in s, over which the laser power is adapted at the end of a line while the piezo slows down. The simulated focus keeps its speed to the last point.");
+  unsup("Acceleration", "note",
+    "It sets the shape of the power adaption at the start of a line in the piezo modes. The simulated focus has its full speed from the first point.");
+  unsup("Deceleration", "note",
+    "It sets the shape of the power adaption at the end of a line in the piezo modes. The simulated focus keeps its speed to the last point.");
   unsup("SamplePosition", "warning",
-    "Drives to another substrate of a multi-sample holder. The simulator has one substrate and stays on it, so the structures of several samples fall on the same place.");
-  unsup("ChooseObjective ManualControl ReloadIni StartServerMode StopServerMode", "note",
-    "Hardware and maintenance commands with no meaning inside a print simulation.");
-  unsup("TextPointDistance LineSpacingX LineSpacingZ", "note",
-    "One source; the unit of TextPointDistance is given as '%' there, which is odd for a distance. Text lines are only shifted in y (LineSpacingY).");
+    "It drives to another substrate of a multi-sample holder. The simulator has one substrate and stays on it, so the structures of several samples fall on the same place.");
+  unsup("ChooseObjective", "note",
+    "It turns the nosepiece of the microscope to another objective. The simulator keeps the objective it was started with.");
+  unsup("ManualControl", "note",
+    "It opens a window for direct control of the laser on the machine. There is nothing to simulate.");
+  unsup("ReloadIni", "note",
+    "It reads the settings files of the machine software again. There is nothing to simulate.");
+  unsup("StartServerMode", "note",
+    "It starts a mode in which the machine software runs the job files another program hands to it. There is nothing to simulate.");
+  unsup("StopServerMode", "note",
+    "It ends the mode in which the machine software runs the job files another program hands to it. There is nothing to simulate.");
+  unsup("TextPointDistance", "note",
+    "It sets the distance of the points along the strokes of text. The simulator draws each stroke of a letter as straight lines.");
+  unsup("LineSpacingX", "note",
+    "It shifts the next line of a text in x at a line break. The simulator shifts text lines in y only (LineSpacingY).");
+  unsup("LineSpacingZ", "note",
+    "It shifts the next line of a text in z at a line break. The simulator shifts text lines in y only (LineSpacingY).");
 
   unsupBehaviour("PolyLineMode 0 and 1", "Which side of the programmed line they mean is not explained in public. They are drawn like mode 2 (centred), with a warning.");
   unsupBehaviour("Start-up state of PowerValues", "Not documented. A fourth value is used unless the script says PowerValuesOff, and a note says that this is the simulator's choice.");
   unsupBehaviour("Change of the per-point power along a line", "One slicer author says the machine interpolates linearly between points; nothing else confirms it. The interpreter hands on one power per point and leaves the rest to the dose model.");
   unsupBehaviour("LineNumber on text", "One job sets LineNumber 2 before WriteText; whether the machine applies it to text is not documented. Text is written as single lines.");
-  unsupBehaviour("Expressions inside a point line, text in variables", "Not seen in any source. A point line takes numbers and $variables only.");
+  unsupBehaviour("Expressions inside a point line, text in variables", "Not seen in any source. A point line takes numbers and $variables only; a sign in front of a variable (-$x) is taken, with a note that this is the simulator's choice.");
+  unsupBehaviour("The z direction when InvertZAxis does not fit the objective", "No public source says which way z, ZOffset and the z-drive then count. The simulator turns the whole z axis round, which follows from the geometry of the machine: an inference, said in a note.");
+  unsupBehaviour("Commands the simulator has never heard of", "In a lesson an unknown name is an error. In Free play the line is skipped with a warning, whatever values follow the name, so that a real job with a machine command still runs; only a line that would set a variable or steer the job (with =, < or >) stays an error.");
   unsupBehaviour("Binary files *.gwlb and *.gwlc", "The formats are not public. An include of such a file becomes a placeholder, unless the lesson supplies a text file under that name.");
   unsupBehaviour("Old terminator -999 -999 -999", "Seen in one repository of old files. It is read as Write, with a note; do not use it in new scripts.");
   unsupBehaviour("Machine reactions to errors", "What the real software does with out-of-range coordinates, a missing Write, an undefined variable or a LaserPower above 100 is not documented. Every warning and error here is the simulator's own.");
@@ -484,6 +566,7 @@
 
   function lex(s) {
     var out = [], i = 0, n = s.length, c, m, two;
+    out.src = s;
     while (i < n) {
       c = s.charCodeAt(i);
       if (c === 32 || c === 9) { i++; continue; }
@@ -679,9 +762,16 @@
       throw new ParseError("'" + name + "' is not a number or a variable.", "The name of a variable starts with $: $" + name, "bare-word");
     }
     if (t.k === "str") throw new ParseError("Text cannot be used as a number.", "", "syntax");
-    if (t.k === "op" && t.v === ",") throw new ParseError("A comma cannot stand here.", "Use a point as the decimal mark: 0.5, not 0,5.", "decimal-comma");
+    if (t.k === "op" && t.v === ",") throw commaError(this.t, t);
     throw new ParseError("'" + t.v + "' cannot stand here.", "", "syntax");
   };
+  /* "0,5" is a decimal comma; a comma with anything else beside it tries to join two things */
+  function commaError(toks, t) {
+    var s = toks.src || "", before = s.charCodeAt(t.p - 1), after = s.charCodeAt(t.p + 1);
+    if (before >= 48 && before <= 57 && after >= 48 && after <= 57)
+      return new ParseError("A comma cannot stand here.", "Use a point as the decimal mark: 0.5, not 0,5.", "decimal-comma");
+    return new ParseError("A comma cannot join two values or two statements here.", "One statement per line, and one value in this place. (The decimal mark is a point: 0.5.)", "comma-separator");
+  }
   function mkCall(name, args) {
     var a = args[0], b = args[1];
     switch (name) {
@@ -712,14 +802,21 @@
 
   /* compile tokens[start..end) completely; type "num", "bool" or "any" */
   function compile(toks, start, end, type, used) {
-    var e = new Expr(toks, start, end, used), f, t;
+    var e = new Expr(toks, start, end, used), f, t, low;
     if (start >= end) throw new ParseError("A value is missing.", "", "missing-value");
     f = e.or();
     if (e.i < end) {
       t = toks[e.i];
-      if (t.k === "op" && t.v === ",") throw new ParseError("A comma cannot stand here.", "Use a point as the decimal mark: 0.5, not 0,5.", "decimal-comma");
+      if (t.k === "op" && t.v === ",") throw commaError(toks, t);
       if (t.k === "op" && t.v === ")") throw new ParseError("There is a ) without its (.", "", "bracket");
       if (t.k === "op" && t.v === "=") throw new ParseError("A single = does not compare two values.", "Write == to test whether two values are equal.", "single-equals");
+      if (t.k === "id") {
+        low = t.v.toLowerCase();
+        if (CMD[low] || UNSUP[low] || LINE_KEYWORDS[low] || low === "showvar")           /* if $a == 1 MessageOut "x" end */
+          throw new ParseError("'" + t.v + "' stands on the same line as another statement.", "Every statement gets its own line: put " + t.v + " on the next line" + (/(?:^|[^$A-Za-z0-9_])end\s*$/i.test(toks.src || "") ? ", and the end of the block on a line of its own." : "."), "two-statements");
+        if (!INNER_KEYWORDS[low])                                                           /* ScanSpeed 10000 um/s */
+          throw new ParseError("'" + t.v + "' stands after the value. If it is a unit, leave it out.", "Write only the number. The unit is fixed by the command, so it is never written. (A remark starts with %.)", "bad-number");
+      }
       throw new ParseError("'" + (t.k === "var" ? "$" : "") + t.v + "' is one value too many here.", "This place takes a single value or one calculation.", "extra-value");
     }
     if (type === "num") needNum(f, "");
@@ -734,7 +831,7 @@
 
   var OP_POINT = 1, OP_WRITE = 2, OP_NUM = 3, OP_FLAG = 4, OP_TEXT = 5, OP_VAR = 6, OP_SET = 7, OP_FOR = 8, OP_WHILE = 9,
       OP_IF = 10, OP_ELIF = 11, OP_ELSE = 12, OP_END = 13, OP_BREAK = 14, OP_CONTINUE = 15, OP_INCLUDE = 16, OP_SHOWVAR = 17,
-      OP_NOEFFECT = 18, OP_UNSUPPORTED = 19, OP_ERROR = 20;
+      OP_NOEFFECT = 18, OP_UNSUPPORTED = 19, OP_ERROR = 20, OP_SKIPPED = 21;
 
   function stripComment(raw) {
     var p = raw.indexOf("%"), q, inQ, i, c;
@@ -750,17 +847,43 @@
     return raw;
   }
 
+  /* a minus sign from a text document (U+2212, or a dash) outside quoted text becomes the minus key */
+  function plainMinus(raw) {
+    var out = "", inQ = false, i, c;
+    for (i = 0; i < raw.length; i++) {
+      c = raw.charAt(i);
+      if (c === '"') inQ = !inQ;
+      out += !inQ && (c === "\u2212" || c === "\u2013" || c === "\u2014") ? "-" : c;
+    }
+    return out;
+  }
+  /* "var $a = 7 % 2": the % starts a remark. Returns the mod() that was probably meant, or "" */
+  function percentMeant(s, rem) {
+    var a = /(\$[A-Za-z0-9_]+|(?:\d+\.?\d*|\.\d+))\s*$/.exec(s), b;
+    if (!a) return "";
+    if (/^(?:var|local|set)\b/i.test(s)) b = /^%\s*(\$[A-Za-z0-9_]+|(?:\d+\.?\d*|\.\d+))\s*$/.exec(rem);             /* nothing but a value follows */
+    else if (/^(?:if|elif|while)\b/i.test(s)) b = /^%\s*(\$[A-Za-z0-9_]+|(?:\d+\.?\d*|\.\d+))\s*(?:==|!=|<|>)/.exec(rem);   /* a value and a comparison follow */
+    return b ? "mod(" + a[1] + ", " + b[1] + ")" : "";
+  }
+
   /* P: { name, R, used, broken } */
   function parseProgram(text, name, R) {
     var P = { name: name, R: R, used: { vars: [], funcs: {}, not: false }, broken: false };
-    var lines = String(text).split(/\r\n|\r|\n/), flat = [], i, k, st, raw, s, c0;
+    var lines = String(text).split(/\r\n|\r|\n/), flat = [], i, k, st, raw, s, c0, rem, meant, minus = [];
     for (i = 0; i < lines.length; i++) {
-      raw = lines[i];
-      if (raw.indexOf("%") >= 0) raw = stripComment(raw);
+      raw = lines[i]; rem = "";
+      if (raw.indexOf("%") >= 0) { rem = raw; raw = stripComment(raw); rem = rem.slice(raw.length); }
       if (raw.length === 0) continue;
-      if (/[^\x00-\x7f]/.test(raw)) raw = raw.replace(/[\u00a0\u2000-\u200b\u202f\ufeff]/g, " ");
+      if (/[^\x00-\x7f]/.test(raw)) {
+        raw = raw.replace(/[\u00a0\u2000-\u200b\u202f\ufeff]/g, " ");
+        if (/[\u2212\u2013\u2014]/.test(raw)) { s = plainMinus(raw); if (s !== raw) { raw = s; minus.push(i + 1); } }
+      }
       s = raw.trim();
       if (s.length === 0) continue;
+      if (rem.length > 1 && (meant = percentMeant(s, rem))) {
+        R.problem("note", "percent-comment", "Everything after % is a remark, so '" + rem.trim() + "' is not part of this line.",
+          "If the remainder of a division was meant, write " + meant + ".", i + 1, name);
+      }
       c0 = s.charCodeAt(0);
       try {
         if (/^(?:\.{2,}|\u2026)$/.test(s)) throw new ParseError("'" + s + "' stands for lines that were left out of an example; it is not GWL.", "Remove the line, or put the missing lines in its place.", "ellipsis");
@@ -770,9 +893,12 @@
         if (!(e instanceof ParseError)) throw e;
         st = errorStatement(P, i + 1, e, s);
       }
-      if (st) flat.push(st);
+      if (st) { st.w = s.length; flat.push(st); }      /* the length of the line: what running it costs, see maxWork */
       if (P.used.vars.length) { for (k = 0; k < P.used.vars.length; k++) R.checkSpelling(P.used.vars[k], i + 1, name); P.used.vars.length = 0; }
     }
+    if (minus.length) R.problem("warning", "bad-minus",
+      "A minus sign from a text document (\u2212 or a dash) stands on " + R.at(minus[0], name) + (minus.length > 1 ? " and on " + (minus.length - 1) + " more" + (minus.length > 2 ? " lines" : " line") : "") + "; the simulator reads it as the minus key.",
+      "Replace it with a plain - before the job goes to a machine. (Whether the machine software reads such a sign is not known.)", minus[0], name);
     P.lines = lines.length;
     P.block = nest(flat, P);
     return P;
@@ -784,31 +910,37 @@
     /* a broken block opener still opens its block, so that its "end" is not reported as a second error */
     if (low === "for") op = OP_FOR; else if (low === "while") op = OP_WHILE; else if (low === "if") op = OP_IF;
     else if (low === "elif") op = OP_ELIF;
+    if (op !== OP_ERROR && op !== OP_ELIF && /(?:^|[^$A-Za-z0-9_])end$/i.test(s)) op = OP_ERROR;     /* ... unless the line holds its own end: "if $a == 1 Write end" */
     return { op: op, line: line, error: prob };
   }
 
+  var SIGNED_VAR_RE = /^[+-]\$[A-Za-z0-9_]+$/;
   function parsePoint(s, line, P) {
-    var parts = s.split(WS_RE), n = parts.length, k, t, vals = [0, 0, 0, 0], vars = null, bad = -1, m;
+    var parts = s.split(WS_RE), n = parts.length, k, t, vals = [0, 0, 0, 0], vars = null, sign = null, bad = -1, m;
     for (k = 0; k < n && k < 4; k++) {
       t = parts[k];
       if (NUM_RE.test(t)) vals[k] = +t;
       else if (VAR_RE.test(t)) { if (!vars) vars = [null, null, null, null]; vars[k] = t.slice(1).toLowerCase(); P.used.vars.push(t.slice(1)); }
+      else if (SIGNED_VAR_RE.test(t)) {                     /* -$x: the sign is kept beside the name */
+        if (!vars) vars = [null, null, null, null];
+        if (!sign) sign = [1, 1, 1, 1];
+        vars[k] = t.slice(2).toLowerCase(); P.used.vars.push(t.slice(2));
+        if (t.charAt(0) === "-") sign[k] = -1;
+      }
       else { bad = k; break; }
     }
-    if (bad < 0 && n > 4) { for (k = 4; k < n; k++) if (!NUM_RE.test(parts[k]) && !VAR_RE.test(parts[k])) { bad = k; break; } }
+    if (bad < 0 && n > 4) { for (k = 4; k < n; k++) if (!NUM_RE.test(parts[k]) && !VAR_RE.test(parts[k]) && !SIGNED_VAR_RE.test(parts[k])) { bad = k; break; } }
     if (bad >= 0) {
       t = parts[bad];
       m = /^\$[A-Za-z0-9_]+\s*=(?!=)/.exec(s);
       if (m) throw new ParseError("A variable cannot be changed like this.", "Write: set " + s + "   (or var " + s + " to create it).", "assignment-without-set");
       if (/^[+-]?\d+,\d+$/.test(t)) throw new ParseError("'" + t + "' is not a number in GWL.", "Use a point as the decimal mark: " + t.replace(",", "."), "decimal-comma");
-      if (/[\u2212\u2013\u2014]/.test(t)) throw new ParseError("'" + t + "' contains a typographic dash instead of the minus key.", "Replace it with a plain -", "bad-minus");
+      if (bad === n - 1 && /;$/.test(t) && (NUM_RE.test(t.slice(0, -1)) || VAR_RE.test(t.slice(0, -1)) || SIGNED_VAR_RE.test(t.slice(0, -1))))
+        throw new ParseError("A GWL line ends without a semicolon.", "Remove the ';' at the end of the line.", "semicolon");
       if (/[,;]/.test(t)) throw new ParseError("The values of a point are separated by spaces, not by '" + /[,;]/.exec(t)[0] + "'.", "For example: 10 0 0", "point-separator");
-      if (/^[+-]\$[A-Za-z0-9_]+$/.test(t))
-        throw new ParseError("A point line takes plain numbers or $variables; '" + t + "' with its sign is already a calculation.",
-          "Make a variable that holds the value: var $neg = " + t + " on a line before, then write $neg in the point. (No public script puts a sign or a formula in a point line; whether a real machine accepts it is not known.)", "point-expression");
-      if (/^[+-]?\$/.test(t) || /[-+*\/()]/.test(t.slice(1)) || /^[*\/()]/.test(t))
-        throw new ParseError("A point line takes plain numbers or $variables, not a calculation ('" + t + "').",
-          "Calculate first and use the result: set $x = ... on the line before, then $x in the point. (No public script puts a formula in a point line; whether a real machine accepts it is not known.)", "point-expression");
+      if (/^[+-]?\$/.test(t) || /[-+*\/()]/.test(t.slice(1)) || /^[-+*\/()]/.test(t) && !/^[+-]\d/.test(t))      /* $x+1, 2*3, and the pieces of "$x + 1" */
+        throw new ParseError("A point line takes plain numbers or $variables (a sign in front is fine), not a calculation (" + (t.length > 1 ? "'" + t + "'" : "the '" + t + "' in '" + s + "'") + ").",
+          "Calculate first and use the result: set $x = ... on the line before, then $x in the point. (No public script puts a formula in a point line; whether a real machine accepts one is not known.)", "point-expression");
       if (/^[+-]?\d/.test(t)) throw new ParseError("'" + t + "' is not a number.", "Write only the number; coordinates are always in micrometres.", "bad-number");
       if (CMD[t.toLowerCase()] || LINE_KEYWORDS[t.toLowerCase()]) throw new ParseError("'" + t + "' stands on the same line as a point.", "Every command gets its own line: put " + t + " on the next line.", "two-statements");
       throw new ParseError("'" + t + "' cannot be part of a point.", "A point is three numbers: x y z. If this line is a remark, start it with %.", "bad-point");
@@ -818,7 +950,7 @@
         n < 3 ? "Write all three coordinates, for example: 10 0 0" : "Put each point on its own line.", "point-columns");
     }
     if (n === 3 && !vars && vals[0] === -999 && vals[1] === -999 && vals[2] === -999) return { op: OP_WRITE, line: line, terminator: true, extra: false };
-    return { op: OP_POINT, line: line, x: vals[0], y: vals[1], z: vals[2], p: vals[3], n: n, vars: vars };
+    return { op: OP_POINT, line: line, x: vals[0], y: vals[1], z: vals[2], p: vals[3], n: n, vars: vars, sign: sign };
   }
 
   function parseCommand(s, line, P) {
@@ -870,13 +1002,34 @@
     u = UNSUP[low];
     if (u) return { op: OP_UNSUPPORTED, line: line, u: u, rest: rest, neutral: u.neutral !== undefined && NUM_RE.test(rest) && +rest === u.neutral };
 
+    f = low + (rest === "" ? "" : rest.charAt(0) === "$" ? " $" : " 1") + (/=/.test(rest) ? "=" : "") + (/[<>]/.test(rest) ? "<" : "") + (/\bto\b/i.test(rest) ? "t" : "");
     if (ALIASES[low]) sug = ALIASES[low];
-    else if (low in P.R.suggest) sug = P.R.suggest[low];
-    else if (P.R.suggestCount++ < 200) sug = P.R.suggest[low] = nearest(low, ALL_NAMES);     /* looking for a near name costs time: not for every line of a huge wrong file */
+    else if (f in P.R.suggest) sug = P.R.suggest[f];
+    else if (P.R.suggestCount++ < 200) sug = P.R.suggest[f] = nearest(low, ALL_NAMES.filter(function (c) { return fits(c, rest); }));     /* looking for a near name costs time: not for every line of a huge wrong file */
     else sug = null;
+    /* Free play (opts.lenient): the line is skipped with a warning, so that a real job with a command the simulator has never heard of still runs */
+    if (P.R.lenient && !steers(rest)) return { op: OP_SKIPPED, line: line, name: name, rest: rest, sug: sug || "" };
     throw new ParseError("'" + name + "' is not a GWL command the simulator knows.",
       sug ? "Did you mean " + sug + "?" : (rest === "" && s.length > 20 ? "If this line is a remark, start it with %." : "Check the spelling; a remark starts with %."), "unknown-command");
   }
+
+  /* could "<name> <rest>" be a line with this name? (keeps "Did you mean for?" away from "Foo 3") */
+  function fits(name, rest) {
+    var n = name.toLowerCase(), d = CMD[n];
+    if (d) return d.arg === "none" ? rest === "" : d.arg === "num" || d.arg === "text" ? rest !== "" : true;
+    switch (n) {
+      case "for": return /=/.test(rest) && /\bto\b/i.test(rest);
+      case "var": case "local": case "set": case "showvar": return rest.charAt(0) === "$";
+      case "if": case "elif": case "while": return /[<>=]/.test(rest);
+      case "else": case "end": case "break": case "continue": return rest === "";
+      case "include": return rest !== "";
+    }
+    return true;                                             /* a command that is recognized and not simulated */
+  }
+  /* Does a line with an unknown name set a variable or steer the job ("elseif $a == 1", "fro $i = 1 to 5", "power = 40")?
+     Those are recognized by a =, < or > outside a quoted text. Leaving such a line out would change what the lines after
+     it do, so it stays an error; whatever else follows an unknown name (no value, one, several, a text) is left out. */
+  function steers(rest) { return /[=<>]/.test(rest.replace(/"(?:[^"\\]|\\.)*(?:"|$)/g, "")); }
 
   function condition(rest, P) { var toks = lex(rest); return compile(toks, 0, toks.length, "bool", P.used); }
   function need(rest, message, hint) { if (rest === "") throw new ParseError(message, hint, "missing-value"); return rest; }
@@ -903,7 +1056,12 @@
     if (m[2] === "") throw new ParseError(kind === "set" ? "set needs a new value." : "A variable needs a start value.", "Write a value after the =, for example: " + kind + " $" + m[1] + " = 0", "missing-value");
     if (m[2].charAt(0) === '"') throw new ParseError("A variable holds a number, not text.", "Text in variables is not known from any public GWL script.", "text-variable");
     toks = lex(m[2]);
-    f = compile(toks, 0, toks.length, "num", P.used);
+    try { f = compile(toks, 0, toks.length, "num", P.used); }
+    catch (e) {
+      if (e instanceof ParseError && e.code === "comma-separator")
+        throw new ParseError("A " + kind + " line holds one variable; a comma cannot add a second one.", "One variable per line: write the second one on a line of its own, with its own " + kind + ".", "comma-separator");
+      throw e;
+    }
     P.used.vars.push(m[1]);
     return { op: kind === "set" ? OP_SET : OP_VAR, line: line, scope: kind, key: m[1].toLowerCase(), disp: m[1], expr: f };
   }
@@ -984,7 +1142,13 @@
         }
       }
     }
-    st.args = list || [compile(toks, 0, toks.length, "num", P.used)];
+    if (list) { st.args = list; return st; }
+    try { st.args = [compile(toks, 0, toks.length, "num", P.used)]; }
+    catch (e) {
+      if (e instanceof ParseError && e.code === "comma-separator")
+        throw new ParseError("Several values after the # stand in brackets.", "Put the values in brackets: # (" + tail.slice(1).trim() + ")", "comma-separator");
+      throw e;
+    }
     return st;
   }
 
@@ -1004,7 +1168,7 @@
           word = st.op === OP_ELIF ? "elif" : "else";
           if (!top.st || top.st.op !== OP_IF) { structure(st.line, "structure", "This '" + word + "' has no 'if' that it belongs to.", "An " + word + " stands between an if and its end."); break; }
           if (top.inElse) { structure(st.line, "structure", "This '" + word + "' comes after the 'else' of the same if.", "else is the last branch; put elif branches before it."); break; }
-          if (st.op === OP_ELIF) { k = { cond: st.cond, body: [], line: st.line, error: st.error }; top.st.branches.push(k); top.block = k.body; }
+          if (st.op === OP_ELIF) { k = { cond: st.cond, body: [], line: st.line, error: st.error }; top.st.branches.push(k); top.block = k.body; top.st.w += st.w; }
           else { top.st.elseBody = []; top.block = top.st.elseBody; top.inElse = true; }
           break;
         case OP_END:
@@ -1044,7 +1208,11 @@
   }
   /* start values that are the simulator's own choice, because the start-up value of a real machine is not public */
   var OWN_CHOICE = ["ScanMode", "ExposureMode", "LaserPower", "ScanSpeed", "ExposureTime", "TextLaserPower", "TextScanSpeed", "LineDistance", "LineSpacingY"];
+  /* half a nanometre: a z of sin(3.1416) or a sum of steps that misses 0 or 300 by less is a rounding remainder, not a height */
+  var RANGE_SLACK = 5e-4;
   var PIEZO_RANGE = 300, STAGE_RANGE = 50000, MAX_LINE_NUMBER = 1000, MAX_INCLUDE_DEPTH = 20;
+  var GALVO_FAST = 100000;      /* µm/s: one paper calls 100 mm/s the recommended maximum scan speed, for the 25x objective (data/gwl.json, typical values:
+                                   "Fast printing with the 25x objective"); for the other objectives no public value was found. Above it a note asks */
 
   function GwlStop(problem) { this.problem = problem; }
 
@@ -1056,9 +1224,16 @@
     this.fieldDiameter = typeof machine.fieldDiameter === "number" && machine.fieldDiameter > 0 ? machine.fieldDiameter : 0;
     c = typeof machine.configuration === "string" ? machine.configuration.toLowerCase() : "";
     this.expectInvert = /dip|dill/.test(c) ? 1 : /oil|immersion/.test(c) ? 0 : -1;
-    this.configName = this.expectInvert === 1 ? "dip-in (DiLL)" : "oil immersion";
+    this.lenient = opts.lenient === true;              /* an unknown but well-formed command line is skipped with a warning (Free play); default: an error */
     this.maxEvents = limits.maxEvents > 0 ? limits.maxEvents : 200000;
-    this.maxSteps = limits.maxSteps > 0 ? limits.maxSteps : 2000000;
+    this.maxSteps = limits.maxSteps > 0 ? limits.maxSteps : 10000000;
+    /* The step limit counts lines, and a line can hold a long formula: ten million passes of a 700-character line took
+       6 s in node. So the characters of the lines that ran are counted too. Ten million lines of 60 characters stay
+       under this budget; a runaway loop of very long lines ends at it after about half a second. Reported as step-limit. */
+    this.maxWork = limits.maxWork > 0 ? limits.maxWork : 600000000;
+    this.work = 0;
+    this.maxPoints = limits.maxPoints > 0 ? limits.maxPoints : 2000000;     /* point lines of one run: as many as the step limit let through before it was raised, so a longer run cannot hold more */
+    this.nPoints = 0;
     this.maxPasses = limits.maxLoopPasses > 0 ? limits.maxLoopPasses : 100000;
     this.maxLog = limits.maxLog > 0 ? limits.maxLog : 5000;
     this.maxProblems = limits.maxProblems > 0 ? limits.maxProblems : 200;
@@ -1073,49 +1248,118 @@
     this.pend = { x: [], y: [], z: [], p: [], n: 0, has4: false, line: 0, file: null, mainLine: 0 };
     this.steps = 0; this.depth = 0; this.file = this.mainName; this.mainLine = 0; this.loops = []; this.cur = null;
     this.programs = Object.create(null); this.seen = Object.create(null);
-    this.stats = { lines: 0, points: 0, paths: 0, pathLength: 0, dots: 0, textPaths: 0, steps: 0, events: 0, files: 1 };
-    this.stageMovedLine = 0; this.stoppedAt = null; this.logFull = false;
-    this.flat = true; this.top = 0; this.lowest = 0;   /* for jobs that make their height with the z-drive: see layerJob */
+    this.stats = { lines: 0, points: 0, paths: 0, pathLength: 0, dots: 0, dark: 0, textPaths: 0, steps: 0, events: 0, files: 1 };
+    this.stageMovedLine = 0; this.stageMovedFile = null; this.stoppedAt = null; this.logFull = false;
+    this.exposed = false; this.piezoStart = [0, 0];    /* where the piezo stood when the first exposure was made: see origin() */
+    this.piezoAt = [0, 0]; this.piezoMovedLine = 0;    /* the piezo shift of the last exposure, and the line of a move since then */
+    this.invertAt = null;                              /* { line, file, mainLine } of the InvertZAxis line that ran last */
+    this.invertFirst = null;                           /* the InvertZAxis value in force at the first exposure with the laser on (see lit()) */
+    this.iface = null;                                 /* the FindInterfaceAt line in force when its value is negative: see interfaceAt() */
+    this.usesZDrive = false; this.axisTurned = false;
+    /* The whole job, counted from the first line on (see overflow()): when the limit of kept events is met, the run
+       goes on WITHOUT keeping events and only counts, so that the page can say which part of the job it shows. */
+    this.counting = false; this.kept = null;
+    /* The count may take COUNT_MS of wall clock (limits.maxCountMs sets another time) and may run five times the step
+       limit. Measured in node on one core of a shared machine: about two million two-point lines a second, so a job of
+       3.2 million lines in ten structures (0.45 s for its kept part) is counted to its end in 1.2 to 1.7 s; with the
+       0.9 s the count had at first it ended at structure 6 or 7 of 10. A loop that never ends costs COUNT_MS more than
+       its kept part. */
+    this.maxCountMs = limits.maxCountMs > 0 ? limits.maxCountMs : 0;
+    this.began = Date.now(); this.countFrom = 0; this.countTick = 0;
+    this.all = { paths: 0, dots: 0, dark: 0, points: 0, pathLength: 0, writeSeconds: 0, lo: [Infinity, Infinity, Infinity], hi: [-Infinity, -Infinity, -Infinity], spots: Object.create(null), nSpots: 0, lastZ: null, sx: NaN, sy: NaN };
+    this.passes = [];                                  /* the for and while loops that are running: { st, pass, of } */
   }
+  function GwlCountEnd() {}                            /* ends the count of the rest of a job (its step or time budget is used up) */
+  var COUNT_MS = 2000;                                 /* ms: how long the count of the rest of a job may take (see Runtime) */
+
+  /* notes about the housekeeping of an ordinary header: a page may fold them into one line */
+  var ROUTINE = { "not-simulated": 1, "assumed-settings": 1, "for-counter": 1, "piezogoto-start": 1, "point-sign": 1 };
 
   Runtime.prototype.problem = function (level, code, message, hint, line, file) {
     var f = file === undefined ? this.file : file;
     var p = { level: level, line: line, file: f, message: message, hint: hint || "", code: code, mainLine: f === this.mainName ? line : this.mainLine };
+    if (level === "note" && ROUTINE[code]) p.routine = true;
+    if (this.counting) p.afterStop = true;             /* found beyond the part of the job that is kept and drawn */
     if (level === "error") this.errors++;
     if (this.problems.length < this.maxProblems) this.problems.push(p);
     else if (this.problems.length === this.maxProblems) this.problems.push({ level: "note", line: line, file: f, code: "more-problems", mainLine: p.mainLine,
       message: "There are more problems than the " + this.maxProblems + " listed here.", hint: "Repair the first ones and run the script again." });
     return p;
   };
-  /* A dip-in job may set InvertZAxis 0 on purpose: all points at z = 0, and the z-drive makes the height, away from the
-     substrate. Whether it does is known only at the end; then the warning about InvertZAxis becomes a note. */
-  Runtime.prototype.layerJob = function () {
-    if (this.expectInvert !== 1 || !this.isSet.InvertZAxis || this.S.InvertZAxis !== 0 || this.errors || !this.flat || !(this.top > -this.lowest)) return;
-    this.problems.forEach(function (p) {
-      if (p.code !== "invertz-mismatch") return;
-      p.level = "note";
-      p.message = "InvertZAxis 0 in a dip-in job: this fits here, because all points lie at z = 0 and negative AddZDrivePosition steps make the height.";
-      p.hint = "As soon as a point has another z, a dip-in job needs InvertZAxis 1." + CHECK;
-    });
+  /* THE Z AXIS. InvertZAxis tells the machine on which side of the substrate the objective is. When the value in force
+     is not the one the objective needs (1 for dip-in, 0 for oil immersion), the whole z axis of the job counts the
+     other way round: the z of the points, ZOffset, TextPositionZ, the FindInterfaceAt value and the z-drive alike.
+     This is the only place that decides it; write(), WriteText, AddZDrivePosition and interfaceAt() ask here.
+     With no configuration given (expectInvert -1) nothing is ever turned. */
+  Runtime.prototype.turned = function () { return this.expectInvert >= 0 && this.S.InvertZAxis !== this.expectInvert; };
+  /* The one note about it, once per job. It is given where the turned axis is first USED (something is written, or the
+     z-drive moves), not where InvertZAxis is set: a header may set one value and the job another before anything is
+     written. The note points at the InvertZAxis line in force, or at the place of first use when no such line ran. */
+  Runtime.prototype.axisNote = function (st) {
+    var S = this.S, dip = this.expectInvert === 1, at = this.invertAt, p;
+    this.axisTurned = true;
+    if (this.seen["axis-turned"]) return;
+    this.seen["axis-turned"] = true;
+    /* Two short sentences; the reasons, and what to change, stand in `more`, which a page can fold. */
+    p = this.problem("note", "axis-turned",
+      "The z axis of this job is turned: InvertZAxis " + S.InvertZAxis + (at === null ? " (never set)" : "") + " on " + (dip ? "a dip-in objective" : "an oil-immersion objective") +
+      ". Positive z and ZOffset lead into the glass, negative z-drive steps build the part.", "",
+      at === null ? st.line : at.line, at === null ? undefined : at.file);
+    p.more = (dip ? "A dip-in (DiLL) objective" : "An oil-immersion objective") + " counts z away from the glass with InvertZAxis " + this.expectInvert + ". With InvertZAxis " + S.InvertZAxis + " the simulator turns the whole z axis round: " +
+      "the z of the points, ZOffset, TextPositionZ, the FindInterfaceAt value and AddZDrivePosition alike. So a positive ZOffset starts the job inside the glass, and a positive FindInterfaceAt value lifts it off the glass. " +
+      "This direction is not taken from a manual: it is derived from the geometry of the machine, because the command says on which side of the glass the objective is (an inference" + (dip ? "" : "; for oil immersion it is the mirror image of the dip-in case") + "). " +
+      (at === null ? "Write InvertZAxis " + this.expectInvert + " at the top" : "Change that line to InvertZAxis " + this.expectInvert) +
+      " only if the job was made for that value, that is, if its positive z values and positive z-drive steps are meant to build the part; " +
+      "in a job that builds with negative z-drive steps the change would turn every height round." + CHECK;
+    if (at !== null) p.mainLine = at.mainLine;
   };
-  /* a note or warning that is given once per run (key) */
+  /* The FindInterfaceAt value that counts for what is written now. A negative value is kept when the z axis is turned
+     (there it starts the job inside the glass); otherwise 0 is used in its place, which is the simulator's own rule.
+     This is judged where the value is first used, not at the FindInterfaceAt line, because the InvertZAxis line of the
+     job may still follow; at the latest when the next FindInterfaceAt comes or the job ends. */
+  Runtime.prototype.interfaceAt = function () {
+    var S = this.S, v = S.InterfaceAt, f = this.iface, turned, key, p;
+    if (!(v < 0) || f === null) return v;
+    turned = this.turned();
+    key = "interface-negative\u0001" + f.file + "\u0001" + f.line + (turned ? "\u0001kept" : "");
+    if (turned) this.axisNote(this.cur || f);
+    if (!this.seen[key]) {
+      this.seen[key] = true;
+      p = turned ? this.problem("note", "interface-negative", "FindInterfaceAt " + show(v) + " is kept as written: with the z axis turned round (see the note on InvertZAxis), the job starts " + show(-v) + " µm inside the glass.",
+            "Elsewhere the simulator replaces a negative value by 0. Whether a real machine accepts a negative value is not documented; it may take 0 instead. If yours does, start inside the glass with a positive ZOffset." + CHECK, f.line, f.file)
+        : this.problem("warning", "interface-negative", "FindInterfaceAt " + show(v) + ": the value must not be negative; 0 is used instead.",
+            "This is the simulator's rule; what a real machine does with it is not documented. To start inside the substrate use a positive value, for example FindInterfaceAt 0.5.", f.line, f.file);
+      p.mainLine = f.mainLine;
+    }
+    if (turned) return v;
+    S.InterfaceAt = 0; this.iface = null;                        /* replaced for good, as the message says */
+    if (f.event !== null) f.event.at = 0;
+    return 0;
+  };
+  /* a note or warning that is given once per run (key); returns the problem, or null when it was given before */
   Runtime.prototype.noteOnce = function (key, level, message, hint, line) {
-    if (this.seen[key]) return false;
+    if (this.seen[key]) return null;
     this.seen[key] = true;
-    this.problem(level, key, message, hint, line === undefined ? (this.cur ? this.cur.line : 0) : line);
-    return true;
+    return this.problem(level, key, message, hint, line === undefined ? (this.cur ? this.cur.line : 0) : line);
   };
   /* a warning that is given once per source line */
   Runtime.prototype.warnLine = function (code, level, message, hint, st) {
     var key = code + "\u0001" + this.file + "\u0001" + st.line;
-    if (this.seen[key]) return;
+    if (this.seen[key]) return null;
     this.seen[key] = true;
-    this.problem(level, code, message, hint, st.line);
+    return this.problem(level, code, message, hint, st.line);
+  };
+  /* a large whole number for a message: 10 000 000 */
+  function count(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, " "); }
+  /* a limit of the simulator itself: the run ends here with a warning, not with an error, and what was written stays */
+  Runtime.prototype.limit = function (code, message, hint, line) {
+    throw new GwlStop(this.problem("warning", code, message, hint, line === undefined ? (this.cur ? this.cur.line : 0) : line));
   };
   Runtime.prototype.fail = function (code, message, hint, line) {
     throw new GwlStop(this.problem("error", code, message, hint, line === undefined ? (this.cur ? this.cur.line : 0) : line));
   };
   Runtime.prototype.say = function (text, kind, st) {
+    if (this.counting) return;                         /* the log ends where the kept part of the job ends */
     if (this.log.length >= this.maxLog) {
       if (!this.logFull) { this.logFull = true; this.log.push({ line: st ? st.line : 0, text: "(more messages are not shown: the simulator keeps " + this.maxLog + " lines)", kind: "info", file: this.file }); }
       return;
@@ -1152,12 +1396,75 @@
   Runtime.prototype.assign = function (key, v) { if (this.loc[key] !== undefined) this.loc[key] = v; else this.glob[key] = v; };
 
   Runtime.prototype.emit = function (ev) {
-    if (this.events.length >= this.maxEvents)
-      this.fail("too-many-events", "The script produced more than " + this.maxEvents + " events; the simulator stops here.",
-        "This is a limit of the simulator, not of the machine. Shorten a loop or write fewer lines.");
+    if (this.counting) { ev.index = -1; return ev; }             /* beyond the limit: nothing is kept */
+    if (this.events.length >= this.maxEvents) {
+      this.overflow("the job has more than the " + count(this.maxEvents) + " lines, moves and messages it keeps", "", this.cur ? this.cur.line : 0);
+      ev.index = -1; return ev;
+    }
     ev.index = this.events.length;
     this.events.push(ev);
     return ev;
+  };
+  /* A place that a message cites in its text: "line 12", or "line 12 of part.gwl" when the line is not one of the
+     main script; a line of the main script is named as one while an included file runs, because the message then
+     stands at a line of that file. */
+  Runtime.prototype.at = function (line, file) {
+    var f = file === undefined ? this.file : file;
+    if (f === this.mainName || f === null || f === undefined) return "line " + line + (this.file !== this.mainName ? " of the main script" : "");
+    return "line " + line + " of " + baseName(f);
+  };
+  /* in which pass of its loops the job is: the outermost two loops that run more than once (", in pass 3 of 10 of the loop that starts on line 5") */
+  Runtime.prototype.passText = function () {
+    var out = [], i, q;
+    for (i = 0; i < this.passes.length && out.length < 2; i++) {
+      q = this.passes[i];
+      if (q.of !== null && q.of < 2) continue;
+      out.push("pass " + count(q.pass) + (q.of !== null ? " of " + count(q.of) : "") + " of the loop that starts on " + this.at(q.st.line, q.file));
+    }
+    return out.length ? ", in " + out.join(" and ") : "";
+  };
+  /* The limit of kept events (or points) is met. The run is not ended: from here on nothing is kept, and the rest of the
+     job is only counted (lines, path length, laser-on time, bounds, stage positions), so that the message can say
+     which part of the job the page shows. What the result says about settings, variables, the log and stats is the
+     state at this place; result.whole holds the count. */
+  Runtime.prototype.overflow = function (why, hintMore, line) {
+    var k, vars = {}, S = {}, st = {}, a = this.all, p;
+    p = this.problem("warning", "event-limit", "The simulator stops here, at " + this.at(line) + this.passText() + ": " + why + ". You see the job up to this point.",
+      "This is a limit of this page, not a fault of the job and not a limit of the machine. To see another part of the job, run that part on its own (one structure of an array, or fewer layers), or look at the whole shape with wider line and layer distances." + (hintMore || ""), line);
+    this.stoppedAt = { line: line, file: this.file, mainLine: p.mainLine, code: "event-limit" };
+    for (k in this.glob) vars[this.spell[k] || k] = this.glob[k];
+    for (k in this.topLoc) vars[this.spell[k] || k] = this.topLoc[k];
+    for (k in this.S) S[k] = this.S[k];
+    for (k in this.stats) st[k] = this.stats[k];
+    st.steps = this.steps; st.events = this.events.length;
+    this.kept = { problem: p, variables: vars, settings: S, stats: st, pending: this.pend.n > 0,
+      paths: a.paths, dots: a.dots, dark: a.dark, points: a.points, pathLength: a.pathLength, writeSeconds: a.writeSeconds, stagePositions: a.nSpots,
+      top: a.hi[2] === -Infinity ? null : a.hi[2], height: a.lastZ,
+      loops: this.passes.filter(function (q) { return q.of === null || q.of > 1; }).slice(0, 2).map(function (q) { return { line: q.st.line, file: q.file, pass: q.pass, of: q.of }; }) };
+    this.counting = true; this.countFrom = Date.now(); this.countTick = 0;
+    if (!(this.maxCountMs > 0)) this.maxCountMs = COUNT_MS;
+    return p;
+  };
+  /* One exposure of the whole job: n lines of the length len (µm, the part with the laser on) at the speed v, or n points
+     of ms milliseconds, around the stage position o; dark: how many lines or points had power 0 all along. Those are
+     moves with the laser off: they are counted apart, and not as written. */
+  Runtime.prototype.tally = function (o, lines, len, v, dots, ms, npts, dark) {
+    var a = this.all, key;
+    a.points += npts;
+    if (dark) { a.dark += dark; if (!lines && !dots) return; }
+    a.paths += lines; a.dots += dots; a.pathLength += len;
+    a.writeSeconds += (v > 0 ? len / v : 0) + dots * ms / 1000;
+    if (o[0] === a.sx && o[1] === a.sy) return;        /* the stage has not moved since the last exposure */
+    a.sx = o[0]; a.sy = o[1];
+    key = Math.round(o[0] * 1000) + "," + Math.round(o[1] * 1000);
+    if (a.spots[key] === undefined && a.nSpots < 100000) { a.spots[key] = 1; a.nSpots++; }
+  };
+  Runtime.prototype.reach = function (x, y, z) {
+    var lo = this.all.lo, hi = this.all.hi;
+    if (x < lo[0]) lo[0] = x; if (x > hi[0]) hi[0] = x;
+    if (y < lo[1]) lo[1] = y; if (y > hi[1]) hi[1] = y;
+    if (z < lo[2]) lo[2] = z; if (z > hi[2]) hi[2] = z;
+    this.all.lastZ = z;                                /* the height of what was written last */
   };
   Runtime.prototype.setS = function (name, value, st) {
     this.S[name] = value; this.isSet[name] = true;
@@ -1178,16 +1485,29 @@
 
   Runtime.prototype.point = function (st) {
     var S = this.S, pend = this.pend, x, y, z, p, v = st.vars;
+    if (++this.nPoints > this.maxPoints && !this.counting)
+      this.overflow("the job has more than the " + count(this.maxPoints) + " points it keeps",
+        " Fewer points per line help too." + (pend.n > this.maxPoints / 4 ? " Only if that was not meant: " + count(pend.n) + " points since " + this.at(pend.line, pend.file) + " are still waiting for their Write." : ""), st.line);
+    /* points that wait for their Write are held in memory, counting or not: a loop that never writes ends here */
+    if (pend.n >= this.maxPoints) throw new GwlCountEnd();
     if (v === null) { x = st.x; y = st.y; z = st.z; p = st.p; }
     else {
       x = v[0] === null ? st.x : this.getVar(v[0]);
       y = v[1] === null ? st.y : this.getVar(v[1]);
       z = v[2] === null ? st.z : this.getVar(v[2]);
       p = v[3] === null ? st.p : this.getVar(v[3]);
+      if (st.sign !== null) {                                 /* -$x in a point line */
+        v = st.sign;
+        if (v[0] < 0) x = x === 0 ? 0 : -x;
+        if (v[1] < 0) y = y === 0 ? 0 : -y;
+        if (v[2] < 0) z = z === 0 ? 0 : -z;
+        if (v[3] < 0) p = p === 0 ? 0 : -p;
+        if (!this.seen["point-sign"]) this.noteOnce("point-sign", "note", "A sign stands in front of a variable in this point line; the simulator takes the value with that sign.",
+          "Public scripts work the value out first (set $x = -$half) and write the plain variable. Whether every version of the machine software reads a sign here is not confirmed." + CHECK, st.line);
+      }
     }
     if (pend.n === 0) { pend.line = st.line; pend.file = this.file; pend.mainLine = this.mainLine; }
     if (S.ScanMode === "galvo") { x += S.GalvoXOffset; y += S.GalvoYOffset; }
-    if (z !== 0) this.flat = false;
     pend.x.push(x + S.XOffset); pend.y.push(y + S.YOffset); pend.z.push(z + S.ZOffset);
     if (st.n === 4) {
       if (S.PowerValues === false) {
@@ -1212,30 +1532,40 @@
 
   /* checks that belong to every exposure (path, dot or text) */
   Runtime.prototype.beforeExposure = function (st) {
-    var S = this.S;
+    var S = this.S, dx, dy;
     this.use("ScanMode", st);
-    if (S.ZDrive > this.top) this.top = S.ZDrive;
-    if (S.ZDrive < this.lowest) this.lowest = S.ZDrive;
-    if (this.expectInvert >= 0 && S.InvertZAxis !== this.expectInvert) this.noteOnce("invertz-mismatch", "warning",
-      "InvertZAxis is " + S.InvertZAxis + (this.isSet.InvertZAxis ? "" : " (never set)") + ", but this job is set up for " + this.configName + " printing, which needs InvertZAxis " + this.expectInvert + ".",
-      "On a real machine the other value reverses the z direction of the whole job. Write InvertZAxis " + this.expectInvert + " at the top" + (this.expectInvert === 1 ? ", unless the script is made for it: all points at z = 0 and negative AddZDrivePosition steps." : "."), st.line);
+    if (!this.exposed) {                                      /* the first exposure: from here on a piezo move shifts what is written */
+      this.exposed = true;
+      if (S.ScanMode === "galvo") this.piezoStart = [S.PiezoX, S.PiezoY];
+    }
+    if (S.ScanMode === "galvo") {                             /* the piezo was moved since the last exposure: say so where something lands shifted, once */
+      dx = S.PiezoX - this.piezoStart[0]; dy = S.PiezoY - this.piezoStart[1];
+      if (this.piezoMovedLine && (dx !== this.piezoAt[0] || dy !== this.piezoAt[1])) this.noteOnce("piezogoto-shift", "note",
+        "The piezo was moved after the job had begun to write (PiezoGoto in GalvoScanMode): everything written from here on lands shifted by that move, like after a stage move.",
+        "That follows from the description of GalvoScanMode (points are relative to the stage and piezo position); an equal and opposite PiezoGotoX therefore undoes a GalvoXOffset. The shift counts from where the piezo stood when the first line was written." + CHECK, this.piezoMovedLine);
+      this.piezoAt = [dx, dy]; this.piezoMovedLine = 0;
+    }
+    if (this.turned()) this.axisNote(st);
     if (this.stageMovedLine) {
       this.noteOnce("stage-move-interface", "note",
-        "The stage was moved (line " + this.stageMovedLine + ") and this is written without finding the interface again.",
+        "The stage was moved (" + this.at(this.stageMovedLine, this.stageMovedFile) + ") and this is written without finding the interface again.",
         "On a real, slightly tilted substrate the surface is at another height after a stage move; DeScribe writes FindInterfaceAt for every block. The simulated substrate is flat.", st.line);
       this.stageMovedLine = 0;
     }
   };
 
   Runtime.prototype.write = function (st) {
-    var S = this.S, pend = this.pend, n = pend.n, i, pts, power, powerMw, base, dz, any, lo, hi, r2, v, off, d, copies, c, q, first;
+    var S = this.S, pend = this.pend, n = pend.n, i, pts, power, powerMw, base, dz, on, any, lo, hi, r2, v, off, d, copies, c, q, first, turned, up, same;
     if (st.terminator) this.noteOnce("old-terminator", "note", "The line '-999 -999 -999' is the Write of very old GWL files; the simulator reads it as Write.",
       "Seen in one repository of old files only. Use Write in new scripts.", st.line);
     else if (st.extra) this.warnLine("extra-text", "warning", "Write takes no value; the rest of this line is ignored.", "", st);
     if (n === 0) return;
+    if (this.counting) { this.countWrite(); return; }
     this.beforeExposure(st);
     this.use("ExposureMode", st);
-    dz = S.ZDrive - S.InterfaceAt;
+    v = this.interfaceAt();
+    dz = S.ZDrive - v;                                            /* height of a point: (z + ZOffset) + dz */
+    turned = this.turned(); up = S.ZDrive + v;                    /* with the axis turned: up - (z + ZOffset); the z-drive is turned where it moves */
     first = { line: pend.line, file: pend.file };
 
     /* ranges */
@@ -1246,8 +1576,8 @@
         v = pend.y[i]; if (v < lo) lo = v; if (v > hi) hi = v;
         v = pend.z[i]; if (v < lo) lo = v; if (v > hi) hi = v;
       }
-      if (lo < -1e-9 || hi > PIEZO_RANGE + 1e-9) this.noteOnce("piezo-range", "warning",
-        "In PiezoScanMode a coordinate (with its offset) is " + show(lo < -1e-9 ? lo : hi) + " µm, outside the piezo range of 0 to " + PIEZO_RANGE + " µm.",
+      if (lo < -RANGE_SLACK || hi > PIEZO_RANGE + RANGE_SLACK) this.noteOnce("piezo-range", "warning",
+        "In PiezoScanMode a coordinate (with its offset) is " + show(lo < -RANGE_SLACK ? lo : hi) + " µm, outside the piezo range of 0 to " + PIEZO_RANGE + " µm.",
         "Keep piezo coordinates between 0 and 300; move larger steps with the stage. What the real machine does outside the range is not public: this warning is the simulator's.", st.line);
       if (S.ExposureMode === "continuous" && S.ScanSpeed > 1000) this.noteOnce("piezo-speed", "note",
         "PiezoScanMode with ScanSpeed " + show(S.ScanSpeed) + " µm/s: the piezo stage is slow.",
@@ -1255,17 +1585,20 @@
     } else {
       lo = Infinity; hi = -Infinity;
       for (i = 0; i < n; i++) { v = pend.z[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
-      if (lo < -1e-9 || hi > PIEZO_RANGE + 1e-9) this.noteOnce("piezo-z-range", "note",
-        "z" + (S.ZOffset ? " plus ZOffset" : "") + " is " + show(lo < -1e-9 ? lo : hi) + " µm here. In GalvoScanMode z is moved by the piezo, whose range is 0 to " + PIEZO_RANGE + " µm.",
-        lo < -1e-9 ? "One printed job adds 'ZOffset 20' (with FindInterfaceAt 20.3) to keep z above 0. What the real machine does below 0 is not public."
+      if (lo < -RANGE_SLACK || hi > PIEZO_RANGE + RANGE_SLACK) this.noteOnce("piezo-z-range", "note",
+        "z" + (S.ZOffset ? " plus ZOffset" : "") + " is " + show(lo < -RANGE_SLACK ? lo : hi) + " µm here. In GalvoScanMode z is moved by the piezo, whose range is 0 to " + PIEZO_RANGE + " µm.",
+        lo < -RANGE_SLACK ? "One printed job adds 'ZOffset 20' (with FindInterfaceAt 20.3) to keep z above 0. What the real machine does below 0 is not public."
                    : "For taller parts the z-drive is used (AddZDrivePosition).", st.line);
       if (this.fieldDiameter) {
         r2 = 0;
         for (i = 0; i < n; i++) { v = pend.x[i] * pend.x[i] + pend.y[i] * pend.y[i]; if (v > r2) r2 = v; }
         if (Math.sqrt(r2) > this.fieldDiameter / 2 + 1e-9) this.noteOnce("galvo-field", "warning",
-          "A point lies " + show(Math.sqrt(r2)) + " µm from the optical axis, outside the scan field of this objective (about " + show(this.fieldDiameter) + " µm across).",
+          "A point lies " + show(Math.round(100 * Math.sqrt(r2)) / 100) + " µm from the optical axis, outside the scan field of this objective (about " + show(this.fieldDiameter) + " µm across).",
           "Away from the axis the focus gets weaker and distorted; it is not a hard limit. Split wide structures into blocks and move the stage between them.", st.line);
       }
+      if (S.ExposureMode === "continuous" && S.ScanSpeed > GALVO_FAST) this.noteOnce("galvo-speed", "note",
+        "ScanSpeed " + show(S.ScanSpeed) + " µm/s is " + show(S.ScanSpeed / 1000) + " mm/s. Is that meant?",
+        "The one public text that names an upper end calls 100 mm/s (ScanSpeed 100000) the recommended maximum scan speed for the 25x objective; for the other objectives no public value was found, and no public starting value is faster. The simulator writes with the speed as given." + CHECK, st.line);
     }
 
     /* power */
@@ -1288,20 +1621,29 @@
         "The simulator uses " + show(S.ExposureTime) + " ms, its own choice. Set it yourself, for example: ExposureTime 10", st.line);
       if (n > 1) this.noteOnce("pulsed-many-points", "note", "Several points before one Write in PulsedMode: the simulator exposes each programmed point once.",
         "On a real machine the result also depends on ConnectPointsOn / ConnectPointsOff (extra points in between). Printed jobs use one point per Write." + CHECK, st.line);
+      this.lit(power);
       for (i = 0; i < n; i++) {
-        this.emit({ type: "dot", index: 0, line: st.line, file: this.file, mainLine: this.mainLine,
-          at: [pend.x[i], pend.y[i], pend.z[i] + dz],
+        q = this.emit(this.zFacts({ type: "dot", index: 0, line: st.line, file: this.file, mainLine: this.mainLine,
+          at: [pend.x[i], pend.y[i], turned ? up - pend.z[i] : pend.z[i] + dz],
           power: pend.has4 ? power[i] : power, powerMw: pend.has4 ? powerMw[i] : powerMw,
-          exposure: S.ExposureTime, scan: S.ScanMode, stage: this.origin(), firstLine: first.line });
-        this.stats.dots++; this.stats.points++;
+          exposure: S.ExposureTime, scan: S.ScanMode, stage: this.origin(), firstLine: first.line }, turned, false));
+        on = (pend.has4 ? power[i] : power) > 0;
+        this.tally(q.stage, 0, 0, 0, on ? 1 : 0, S.ExposureTime, 1, on ? 0 : 1);
+        if (on) this.reach(q.at[0] + q.stage[0], q.at[1] + q.stage[1], q.at[2]);
+        if (!this.counting) { this.stats[on ? "dots" : "dark"]++; this.stats.points++; }
       }
     } else if (n === 1) {
       this.warnLine("single-point", "warning", "Only one point came before this Write, so there is no line to write.",
         "A line needs two points. For a single exposed spot switch to PulsedMode and set ExposureTime.", st);
     } else {
       this.use("ScanSpeed", st);
-      pts = new Array(n);
-      for (i = 0; i < n; i++) pts[i] = [pend.x[i], pend.y[i], pend.z[i] + dz];
+      pts = new Array(n); same = true;
+      for (i = 0; i < n; i++) {
+        pts[i] = [pend.x[i], pend.y[i], turned ? up - pend.z[i] : pend.z[i] + dz];
+        if (same && i > 0 && (pend.x[i] !== pend.x[0] || pend.y[i] !== pend.y[0] || pend.z[i] !== pend.z[0])) same = false;
+      }
+      if (same) this.noteOnce("zero-length", "note", (n === 2 ? "Both points" : "All " + n + " points") + " of this line are the same place, so the line has no length and nothing is written there.",
+        "A line needs two different points. For a single exposed spot switch to PulsedMode and set ExposureTime.", st.line);
       copies = S.LineNumber;
       if (copies <= 1) this.emitPath(st, pts, power, powerMw, S.ScanSpeed, false, 0, 0, first.line);
       else {
@@ -1325,25 +1667,72 @@
     pend.x = []; pend.y = []; pend.z = []; pend.p = []; pend.n = 0; pend.has4 = false;
   };
 
-  /* where the origin of the points lies on the substrate: the stage position, plus the piezo position in GalvoScanMode */
+  /* where the origin of the points lies on the substrate: the stage position, plus, in GalvoScanMode, how far the piezo
+     has moved since the first exposure (a PiezoGoto in the header only says where the piezo starts: it shifts nothing) */
   Runtime.prototype.origin = function () {
     var S = this.S;
-    return S.ScanMode === "galvo" ? [S.StageX + S.PiezoX, S.StageY + S.PiezoY] : [S.StageX, S.StageY];
+    return S.ScanMode === "galvo" ? [S.StageX + S.PiezoX - this.piezoStart[0], S.StageY + S.PiezoY - this.piezoStart[1]] : [S.StageX, S.StageY];
   };
   Runtime.prototype.emitPath = function (st, pts, power, powerMw, speed, isText, copy, of, firstLine) {
-    var S = this.S, len = 0, i, a, b, dx, dy, dz, ev;
+    var S = this.S, len = 0, lit = 0, i, a, b, dx, dy, dz, ev, each = typeof power !== "number", on = anyPower(power);
     for (i = 1; i < pts.length; i++) {
       a = pts[i - 1]; b = pts[i]; dx = b[0] - a[0]; dy = b[1] - a[1]; dz = b[2] - a[2];
-      len += Math.sqrt(dx * dx + dy * dy + dz * dz);
+      dx = Math.sqrt(dx * dx + dy * dy + dz * dz); len += dx;
+      if (each ? power[i - 1] > 0 || power[i] > 0 : on) lit += dx;      /* the laser is on between two points unless both have power 0 */
     }
-    ev = { type: "path", index: 0, line: st.line, file: this.file, mainLine: this.mainLine,
+    ev = this.zFacts({ type: "path", index: 0, line: st.line, file: this.file, mainLine: this.mainLine,
       points: pts, power: power, powerMw: powerMw, speed: speed, scan: S.ScanMode, stage: this.origin(), text: isText,
-      length: len, firstLine: firstLine };
+      length: len, firstLine: firstLine }, this.turned(), isText);
     if (of > 1) { ev.copy = copy; ev.of = of; }
+    this.lit(power);
     this.emit(ev);
-    this.stats.paths++; this.stats.points += pts.length; this.stats.pathLength += len;
-    if (isText) this.stats.textPaths++;
+    this.tally(ev.stage, on ? 1 : 0, lit, speed, 0, 0, pts.length, on ? 0 : 1);
+    if (on) for (i = 0; i < pts.length; i++) this.reach(pts[i][0] + ev.stage[0], pts[i][1] + ev.stage[1], pts[i][2]);
+    if (this.counting) return ev;
+    this.stats[on ? "paths" : "dark"]++; this.stats.points += pts.length; this.stats.pathLength += lit;
+    if (isText && on) this.stats.textPaths++;
     return ev;
+  };
+  /* The first exposure with the laser on (a power above 0; with a power for each point, any of them): the InvertZAxis
+     value in force there is what the job says about its z axis where it starts to write (result.invertZAxis.atFirstExposure).
+     A header may set one value and the job another before anything is written; a line written with power 0 is a move. */
+  Runtime.prototype.lit = function (power) {
+    if (this.invertFirst === null && anyPower(power)) this.invertFirst = this.S.InvertZAxis;
+  };
+  /* is the laser on anywhere on this exposure (a power, or one for each point)? */
+  function anyPower(power) {
+    if (typeof power === "number") return power > 0;
+    for (var i = 0; i < power.length; i++) if (power[i] > 0) return true;
+    return false;
+  }
+  /* What the script said about z, for the report of the print: turned (the z axis counts the other way round for this
+     exposure), zOffset and interfaceAt (the values in force; text takes no ZOffset). Left out when false or 0. */
+  Runtime.prototype.zFacts = function (ev, turned, isText) {
+    var S = this.S, v = S.InterfaceAt < 0 && !turned ? 0 : S.InterfaceAt;    /* the value in force (interfaceAt()) */
+    if (turned) { ev.turned = true; ev.invertZAxis = S.InvertZAxis; }
+    if (!isText && S.ZOffset !== 0) ev.zOffset = S.ZOffset;
+    if (v !== 0) ev.interfaceAt = v;
+    return ev;
+  };
+  /* A Write beyond the limit of kept events: nothing is made or checked, the exposure is only counted. The copies of
+     LineNumber count with the length of the programmed line (on a curve they differ a little). */
+  Runtime.prototype.countWrite = function () {
+    var S = this.S, pend = this.pend, n = pend.n, i, len = 0, dx, dy, dz, o = this.origin(), copies, v, zd, turned = this.turned(), z;
+    var base = S.LaserPower * S.PowerScaling, scale = S.PowerScaling, each = pend.has4, on = !each && base > 0, nOn = 0, was = false, q;
+    v = S.InterfaceAt < 0 && !turned ? 0 : S.InterfaceAt; zd = turned ? S.ZDrive + v : S.ZDrive - v;
+    if (each) { for (i = 0; i < n; i++) { q = pend.p[i]; if ((q !== q ? S.LaserPower : q) * scale > 0) nOn++; } } else if (on) nOn = n;
+    var exposes = nOn > 0 && (S.ExposureMode === "pulsed" || n > 1);
+    if (exposes && this.invertFirst === null) this.invertFirst = S.InvertZAxis;       /* the first exposure of the job lies beyond the kept part */
+    for (i = 0; exposes && i < n; i++) {
+      if (each) { q = pend.p[i]; on = (q !== q ? S.LaserPower : q) * scale > 0; }
+      z = turned ? zd - pend.z[i] : pend.z[i] + zd;
+      if (on || S.ExposureMode !== "pulsed") this.reach(pend.x[i] + o[0], pend.y[i] + o[1], z);
+      if (i > 0 && (on || was)) { dx = pend.x[i] - pend.x[i - 1]; dy = pend.y[i] - pend.y[i - 1]; dz = pend.z[i] - pend.z[i - 1]; len += Math.sqrt(dx * dx + dy * dy + dz * dz); }
+      was = on;
+    }
+    if (S.ExposureMode === "pulsed") this.tally(o, 0, 0, 0, nOn, S.ExposureTime, n, n - nOn);
+    else if (n > 1) { copies = S.LineNumber > 1 ? S.LineNumber : 1; this.tally(o, nOn ? copies : 0, len * copies, S.ScanSpeed, 0, 0, n * copies, nOn ? 0 : copies); }
+    pend.x = []; pend.y = []; pend.z = []; pend.p = []; pend.n = 0; pend.has4 = false;
   };
 
   /* a parallel copy of a polyline, shifted by `off` µm to the left of the direction of travel, in the x-y plane */
@@ -1435,7 +1824,6 @@
       ", so the simulator writes the text with " + (!R.isSet.TextLaserPower ? "TextLaserPower " + show(S.TextLaserPower) : "") + (!R.isSet.TextLaserPower && !R.isSet.TextScanSpeed ? " and " : "") + (!R.isSet.TextScanSpeed ? "TextScanSpeed " + show(S.TextScanSpeed) : "") + ".",
       "Text has its own settings and a fixed PowerScaling of 1.0, so labels can come out too weak or burnt although the structure is fine. Set TextLaserPower and TextScanSpeed yourself. (The values used here are the simulator's own choice.)", st.line);
     R.use("TextLaserPower", st); R.use("TextScanSpeed", st);
-    if (S.TextPositionZ !== 0) R.flat = false;
     spacing = S.LineSpacingY;
     if (L > 1 && spacing === null) { spacing = -1.5 * S.TextFontSize; R.use("LineSpacingY", st, spacing); }
     R.noteOnce("text-approximation", "note", "Text is drawn with the simulator's own single-stroke letters; small letters appear as small capitals.",
@@ -1443,7 +1831,8 @@
     if (S.LineNumber > 1) R.noteOnce("linenumber-text", "note", "LineNumber " + S.LineNumber + " is in force, but the simulator writes text as single lines.",
       "One printed job sets LineNumber 2 before WriteText; whether the machine applies it to text is not documented.", st.line);
     power = S.TextLaserPower;                                    /* text uses a fixed PowerScaling of 1.0 */
-    z = S.TextPositionZ + S.ZDrive - S.InterfaceAt;
+    z = R.interfaceAt();
+    z = R.turned() ? S.ZDrive + z - S.TextPositionZ : S.TextPositionZ + S.ZDrive - z;     /* the same axis as the points */
     R.say("WriteText: " + text.replace(/\n/g, " / "), "text", st);
     for (j = 0; j < L; j++) {
       lay = lineStrokes(lines[j], S.TextFontSize);
@@ -1469,6 +1858,8 @@
   HANDLERS.laserpower = function (R, st, v) { R.checkPower(v, "LaserPower", st); R.setS("LaserPower", v, st); };
   HANDLERS.powerscaling = function (R, st, v) {
     if (v < 0) R.fail("value-range", "PowerScaling " + show(v) + " is negative.", "PowerScaling is a factor; 1.0 is the default.", st.line);
+    if (v === 0) R.warnLine("powerscaling-zero", "warning", "PowerScaling 0 makes every laser power 0: nothing is exposed until it is set again.",
+      "PowerScaling is a factor on the power scale; 1.0 is the default.", st);
     R.setS("PowerScaling", v, st);
   };
   HANDLERS.multlaserpower = function (R, st, v) {
@@ -1497,7 +1888,7 @@
   Runtime.prototype.moveStage = function (nx, ny, st) {
     var S = this.S, from = [S.StageX, S.StageY];
     S.StageX = nx; S.StageY = ny;
-    if (nx !== from[0] || ny !== from[1]) this.stageMovedLine = st.line;
+    if (nx !== from[0] || ny !== from[1]) { this.stageMovedLine = st.line; this.stageMovedFile = this.file; }
     this.emit({ type: "stage", index: 0, line: st.line, file: this.file, mainLine: this.mainLine, from: from, to: [nx, ny], velocity: S.StageVelocity });
     if (Math.abs(nx) > STAGE_RANGE || Math.abs(ny) > STAGE_RANGE) this.noteOnce("stage-range", "warning",
       "The stage is now " + show(Math.max(Math.abs(nx), Math.abs(ny)) / 1000) + " mm from the centre; the motorised stage of these printers covers about 100 mm x 100 mm.",
@@ -1513,47 +1904,55 @@
   HANDLERS.stagegotoy = function (R, st, v) { stageGotoNote(R, st); R.moveStage(R.S.StageX, v, st); };
   HANDLERS.centerstage = function (R, st) { R.moveStage(0, 0, st); };
   function piezoGoto(R, st, axis, v) {
+    var p;
     if (v < 0 || v > PIEZO_RANGE) R.warnLine("piezo-range", "warning", "PiezoGoto" + axis + " " + show(v) + " is outside the piezo range of 0 to " + PIEZO_RANGE + " µm.",
       "What the real machine does outside the range is not public: this warning is the simulator's.", st);
-    if (axis !== "Z" && R.S.ScanMode === "galvo") R.noteOnce("piezogoto-shift", "note",
-      "PiezoGoto" + axis + " in GalvoScanMode: everything written afterwards lands shifted by the piezo position, like after a stage move.",
-      "That follows from the description of GalvoScanMode (points are relative to the stage and piezo position); an equal and opposite PiezoGotoX therefore undoes a GalvoXOffset. The simulator's piezo starts at 0." + CHECK, st.line);
+    if (axis === "Z") {
+      if (R.S.ScanMode === "galvo" && !R.seen["piezogoto-z"]) p = R.noteOnce("piezogoto-z", "note", "PiezoGotoZ " + show(v) + ": the position is stored, but the z of the points is not shifted by it here.",
+        "The next point line sets z again. To lift everything that follows use ZOffset, or AddZDrivePosition.", st.line);
+      if (p && !R.exposed) p.routine = true;
+    } else if (R.S.ScanMode === "galvo") {
+      if (!R.exposed) R.noteOnce("piezogoto-start", "note",
+        "PiezoGoto" + axis + " before anything is written: taken as the position the piezo starts from. The job is not shifted by it.",
+        "In GalvoScanMode a point is counted from the piezo position, so a PiezoGoto later in the job does shift what follows." + CHECK, st.line);
+      else if (!R.piezoMovedLine) R.piezoMovedLine = st.line;      /* the note comes with the next exposure, and only if the piezo is then somewhere else: see beforeExposure */
+    }
     R.setS("Piezo" + axis, v, st);
   }
   HANDLERS.piezogotox = function (R, st, v) { piezoGoto(R, st, "X", v); };
   HANDLERS.piezogotoy = function (R, st, v) { piezoGoto(R, st, "Y", v); };
   HANDLERS.piezogotoz = function (R, st, v) { piezoGoto(R, st, "Z", v); };
+  /* The event keeps `by`, the change of height in the picture (positive: away from the substrate), and carries
+     `written`, the number of the script, and `away`, so that a page can say "0.5 µm away from the glass". */
   HANDLERS.addzdriveposition = function (R, st, v) {
-    if (R.expectInvert >= 0 && R.S.InvertZAxis !== R.expectInvert) {        /* the axis counts the other way round */
-      R.noteOnce("zdrive-direction", "note", "With InvertZAxis " + R.S.InvertZAxis + " in " + R.configName + " printing, a negative AddZDrivePosition leads away from the substrate and a positive one towards it.",
-        R.expectInvert === 1 ? "A job can be built layer by layer in this way: all points at z = 0 and AddZDrivePosition -$dz after each layer (an inference from what InvertZAxis does). With InvertZAxis 1 the sign is the other way round." + CHECK
-                             : "That is the mirror image of the dip-in case; for oil immersion it is an inference." + CHECK, st.line);
-      v = v === 0 ? 0 : -v;
+    var written = v;
+    if (v !== 0 && R.turned()) {                              /* the axis counts the other way round */
+      R.axisNote(st);
+      v = -v;
     }
+    if (v !== 0) R.usesZDrive = true;
     R.S.ZDrive += v;
-    R.emit({ type: "zdrive", index: 0, line: st.line, file: R.file, mainLine: R.mainLine, by: v, position: R.S.ZDrive });
+    R.emit({ type: "zdrive", index: 0, line: st.line, file: R.file, mainLine: R.mainLine, by: v, position: R.S.ZDrive, written: written, away: v > 0 });
   };
   HANDLERS.findinterfaceat = function (R, st, v) {
-    var S = R.S;
-    if (v < 0) {
-      R.warnLine("interface-negative", "warning", "FindInterfaceAt " + show(v) + ": the value must not be negative; 0 is used instead.",
-        "This is the simulator's rule; what a real machine does with it is not documented. To start inside the substrate use a positive value, for example FindInterfaceAt 0.5.", st);
-      v = 0;
-    }
+    var S = R.S, ev;
+    R.interfaceAt();                                          /* a negative value of an earlier line that was never used is judged now */
     if (S.ZDrive !== 0) {
-      R.warnLine("interface-resets-zdrive", "warning", "FindInterfaceAt goes back to the substrate surface: the " + show(S.ZDrive) + " µm set with AddZDrivePosition are lost.",
-        "To print on top of something, leave FindInterfaceAt out (or comment it out with %) after the z-drive move.", st);
+      R.warnLine("interface-resets-zdrive", "note", "The z-drive stood " + show(Math.abs(S.ZDrive)) + " µm " + (S.ZDrive > 0 ? "away from the glass" : "inside the glass") + " when the interface was searched; the search brings it back to the surface.",
+        "For a new structure beside the last one this is what you want. If you wanted to print on top of the last structure, leave FindInterfaceAt out here.", st);
       S.ZDrive = 0;
     }
     S.InterfaceAt = v; R.isSet.InterfaceAt = true; R.stageMovedLine = 0;
-    R.emit({ type: "interface", index: 0, line: st.line, file: R.file, mainLine: R.mainLine, at: v, stage: [S.StageX, S.StageY] });
+    /* With the axis turned a positive value lifts the job and a negative one puts its first layers into the glass: 0 in
+       its place would take the anchoring away. Which of the two holds is judged where the value is used: interfaceAt(). */
+    R.iface = v < 0 ? { line: st.line, file: R.file, mainLine: R.file === R.mainName ? st.line : R.mainLine, event: null } : null;
+    ev = R.emit({ type: "interface", index: 0, line: st.line, file: R.file, mainLine: R.mainLine, at: v, stage: [S.StageX, S.StageY] });
+    if (R.iface !== null) R.iface.event = ev;
   };
   HANDLERS.invertzaxis = function (R, st, v) {
     if (v !== 0 && v !== 1) R.fail("value-range", "InvertZAxis " + show(v) + ": the value must be 0 or 1.", "1 is for dip-in (DiLL) printing, 0 for oil immersion.", st.line);
     R.setS("InvertZAxis", v, st);
-    if (R.expectInvert >= 0 && v !== R.expectInvert) R.noteOnce("invertz-mismatch", "warning",
-      "InvertZAxis " + v + " does not match this job, which is set up for " + R.configName + " printing (InvertZAxis " + R.expectInvert + ").",
-      "On a real machine the other value reverses the z direction of the whole job" + (R.expectInvert === 1 ? "; scripts made for it keep all points at z = 0 and build with negative AddZDrivePosition steps." : "."), st.line);
+    R.invertAt = { line: st.line, file: R.file, mainLine: R.file === R.mainName ? st.line : R.mainLine };     /* the note comes where the axis is used: axisNote() */
   };
   HANDLERS.linenumber = function (R, st, v) {
     var n = Math.round(v);
@@ -1603,6 +2002,7 @@
 
   HANDLERS.galvoscanmode = function (R, st) {
     R.setS("ScanMode", "galvo", st);
+    if (R.exposed && !R.piezoMovedLine && (R.S.PiezoX !== 0 || R.S.PiezoY !== 0)) R.piezoMovedLine = st.line;
     if (R.S.PiezoX !== 0) R.setS("PiezoX", 0, st);               /* one source: on switching to this mode the piezo goes to (0,0,0) */
     if (R.S.PiezoY !== 0) R.setS("PiezoY", 0, st);
     if (R.S.PiezoZ !== 0) R.setS("PiezoZ", 0, st);
@@ -1621,8 +2021,13 @@
   /* ---- include ---- */
 
   function normPath(p) { return String(p).replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+/g, "/").trim(); }
+  function baseName(p) { var m = normPath(p); return m.slice(m.lastIndexOf("/") + 1); }
+  /* Which of the files is meant: the name exactly as written; then the same path next to the including file or as
+     written, with either slash and any capitals; then the file name alone, without folders and drive letter, whatever
+     the capitals (a job written for C:\\jobs\\part.gwl finds the file that was given as part.gwl). */
   Runtime.prototype.resolve = function (path, from) {
     var files = this.files, want = normPath(path), names = Object.keys(files), i, cand = [], dir, base, hit;
+    if (Object.prototype.hasOwnProperty.call(files, path)) return path;
     if (from) { dir = normPath(from); i = dir.lastIndexOf("/"); if (i >= 0) cand.push(dir.slice(0, i + 1) + want); }
     cand.push(want);
     for (i = 0; i < cand.length; i++) {
@@ -1630,12 +2035,14 @@
       if (hit === undefined) hit = names.filter(function (n) { return normPath(n).toLowerCase() === cand[i].toLowerCase(); })[0];
       if (hit !== undefined) return hit;
     }
-    base = want.slice(want.lastIndexOf("/") + 1).toLowerCase();
-    hit = names.filter(function (n) { var m = normPath(n).toLowerCase(); return m.slice(m.lastIndexOf("/") + 1) === base; });
-    return hit.length === 1 ? hit[0] : null;
+    base = baseName(want).toLowerCase();
+    hit = names.filter(function (n) { return baseName(n).toLowerCase() === base; });
+    if (hit.length < 2) return hit.length ? hit[0] : null;
+    cand = hit.filter(function (n) { return baseName(n) === baseName(want); });           /* several files of that name: the one with the same capitals, else the first */
+    return cand.length ? cand[0] : hit[0];
   };
   Runtime.prototype.include = function (st) {
-    var name = this.resolve(st.path, this.file), prog, saveLoc, saveFile, names, near, binary = /\.gwl[bc]$/i.test(st.path);
+    var name = this.resolve(st.path, this.file), prog, saveLoc, saveFile, names, near, base, prob, binary = /\.gwl[bc]$/i.test(st.path);
     if (name === null || typeof this.files[name] !== "string") {
       if (binary) {
         this.noteOnce("binary-include", "note", "'" + st.path + "' is a binary block file. Its format is not public, so the simulator cannot read it and shows a placeholder.",
@@ -1645,10 +2052,13 @@
           text: "Binary block file " + st.path + " (not simulated)", placeholder: true, path: st.path, stage: [this.S.StageX, this.S.StageY] });
         return;
       }
-      names = Object.keys(this.files); near = nearest(st.path, names);
-      this.fail("include-missing", "The file '" + st.path + "' is not among the files of this job.",
-        (near ? "Did you mean " + near + "? " : "") + (names.length ? "Files here: " + names.slice(0, 8).join(", ") + (names.length > 8 ? ", ..." : "") + "." : "This job has no other files.") +
-        " The name is written exactly as the file is called, without quotation marks.", st.line);
+      names = Object.keys(this.files); base = baseName(st.path); near = nearest(base, names.map(baseName));
+      prob = this.problem("error", "include-missing",
+        "The file '" + base + "' is not among the files of this job" + (base !== st.path.trim() ? " (the folders in front of the name play no role here)." : "."),
+        names.length ? (near ? "Did you mean " + near + "? " : "") + "Files here: " + names.slice(0, 8).join(", ") + (names.length > 8 ? ", ..." : "") + ". The file is found by its name alone, whatever the capitals; the name is written without quotation marks."
+                     : "No other file was given to the simulator with this job, and it cannot open files on its own. Add the file '" + base + "' to the job, or put the lines of that file here in place of this include line.", st.line);
+      prob.path = st.path; prob.wanted = base;                 /* for a page that offers to add the file */
+      throw new GwlStop(prob);
     }
     if (binary) this.noteOnce("binary-include-text", "note", "'" + st.path + "' stands in for a binary block file: the lesson supplies its content as text.",
       "Real *.gwlb files are binary and cannot be opened in an editor.", st.line);
@@ -1667,16 +2077,22 @@
 
   Runtime.prototype.stepLimit = function (st) {
     var loop = this.loops.length ? this.loops[this.loops.length - 1] : null;
-    if (loop) this.fail("too-many-steps", "The simulator stopped after " + this.maxSteps + " steps. The loop that starts on line " + loop.line + " does not end, or is far too long.",
-      "Check its range and step. This is a limit of the simulator so that the page cannot hang.", st.line);
-    this.fail("too-many-steps", "The script is longer than the " + this.maxSteps + " steps the simulator runs.", "This is a limit of the simulator, not of the machine.", st.line);
+    if (this.counting) {                               /* the rest of the job is only being counted: the count may run five times as far, then it ends */
+      if (this.steps <= 5 * this.maxSteps && this.work <= 5 * this.maxWork) return;
+      throw new GwlCountEnd();
+    }
+    this.limit("step-limit", "The simulator stops here, " + (!loop ? "at " + this.at(st.line) : loop.line === st.line ? "in the loop that starts on " + this.at(loop.line) : "at " + this.at(st.line) + " in the loop that starts on line " + loop.line) +
+      (this.steps > this.maxSteps ? ": it runs " + count(this.maxSteps) + " steps of a job and no more."
+        : ": the lines it has run add up to " + count(this.maxWork) + " characters, and it works through no more for one job.") + " You see the job up to this point.",
+      "This is a limit of this page, so that it cannot hang; it is not a fault of the job and not a limit of the machine." + (loop ? " Only if the loop was not meant to run that long: check its range and its step." : ""), st.line);
   };
 
   function execBlock(R, block) {
     var i, n = block.length, st, sig, k, v, store;
     for (i = 0; i < n; i++) {
       st = block[i];
-      if (++R.steps > R.maxSteps) R.stepLimit(st);
+      if (++R.steps > R.maxSteps || (R.work += st.w) > R.maxWork) R.stepLimit(st);
+      if (R.counting && (++R.countTick & 4095) === 0 && Date.now() - R.countFrom > R.maxCountMs) throw new GwlCountEnd();
       R.cur = st;
       if (R.depth === 0) R.mainLine = st.line;
       switch (st.op) {
@@ -1723,13 +2139,22 @@
         case OP_NOEFFECT:
           if (st.d.name === "ConnectPointsOn") R.S.ConnectPoints = true;
           else if (st.d.name === "ConnectPointsOff") R.S.ConnectPoints = false;
-          if (st.d.name === "ZDrivePosition") R.say("ZDrivePosition: the z-drive stands " + show(R.S.ZDrive) + " µm above where the interface was found", "info", st);
-          else R.say(st.d.name + (st.fmt !== null && st.fmt !== undefined ? " \"" + R.textOf(st) + "\"" : (st.rest ? " " + st.rest : "")) + "  (accepted; no effect in the simulator)", "info", st);
+          if (st.d.name === "ZDrivePosition") {
+            if (st.rest) R.warnLine("zdriveposition-value", "warning", "ZDrivePosition takes no value: it only writes the position of the z-drive into the log, and '" + st.rest + "' is ignored.",
+              "To move the z-drive by a distance use AddZDrivePosition.", st);
+            R.say("ZDrivePosition: the z-drive stands " + show(R.S.ZDrive) + " µm above where the interface was found", "info", st);
+          } else R.say(st.d.name + (st.fmt !== null && st.fmt !== undefined ? " \"" + R.textOf(st) + "\"" : (st.rest ? " " + st.rest : "")) + "  (accepted; no effect in the simulator)", "info", st);
           break;
         case OP_UNSUPPORTED:
-          if (!st.neutral) R.warnLine("not-simulated", st.u.level, st.u.name + " is recognized but not simulated. " + st.u.reason,
-            st.u.name === "repeat" ? "Write the repetition as a for loop." : "The line is skipped.", st);
+          if (!st.neutral && (v = R.warnLine("not-simulated", st.u.level, st.u.name + " is not simulated. " + st.u.reason,
+            st.u.name === "repeat" ? "Write the repetition as a for loop." : "The line is skipped.", st))) v.command = st.u.name;
           R.say(st.u.name + (st.rest ? " " + st.rest : "") + "  (not simulated)", "info", st);
+          break;
+        case OP_SKIPPED:                                       /* opts.lenient: a line with a name the simulator does not know */
+          if ((v = R.warnLine("unknown-command-skipped", "warning", "'" + st.name + "' is not a command the simulator knows; the line is skipped and the job goes on.",
+            (st.sug ? "Did you mean " + st.sug + "? Then correct it: as written, the line does nothing here. " : "") +
+            "If it is a command of your machine's software, it has no effect in this simulation; if it is a typing slip or a remark without its %, correct it.", st))) v.command = st.name;
+          R.say(st.name + (st.rest ? " " + st.rest : "") + "  (not known to the simulator: skipped)", "info", st);
           break;
         default:                                               /* OP_ERROR and the broken openers: already reported when the file was read */
           throw new GwlStop(st.error);
@@ -1739,7 +2164,7 @@
   }
 
   function execFor(R, st) {
-    var a, b, s, tol, k, v, cur, sig, key = st.key;
+    var a, b, s, tol, k, v, cur, sig, key = st.key, pass;
     if (st.error) throw new GwlStop(st.error);
     a = R.num(st.a); b = R.num(st.b); s = st.s ? R.num(st.s) : 1;
     if (s === 0) R.fail("for-step-zero", "The step of this for loop is 0, so the counter would never move.", "Give a step that is not 0, or leave 'step' out for a step of 1.", st.line);
@@ -1755,35 +2180,42 @@
     k = 0; v = a;
     R.assign(key, v);
     R.loops.push(st);
+    /* which pass of how many (for the message of a limit); the number of passes is unknown once the body changes the counter */
+    pass = { st: st, file: R.file, pass: 0, of: Math.max(0, Math.floor((b - a) / s + 1e-6) + 1) };
+    R.passes.push(pass);
     while (s > 0 ? v <= b + tol : v >= b - tol) {
+      pass.pass++;
       sig = execBlock(R, st.body);
       if (sig === 1) break;
       cur = R.lookup(key);
       k++;
       if (cur === v) v = a + k * s;                    /* exact multiples, no creeping rounding error */
-      else { v = cur + s; a = v; k = 0; }              /* the body changed the counter: go on from there */
+      else { v = cur + s; a = v; k = 0; pass.of = null; }   /* the body changed the counter: go on from there */
       R.assign(key, v);
       if (++R.steps > R.maxSteps) R.stepLimit(st);
     }
-    R.loops.pop();
+    R.loops.pop(); R.passes.pop();
   }
 
   function execWhile(R, st) {
-    var passes = 0, sig;
+    var passes = 0, sig, pass;
     if (st.error) throw new GwlStop(st.error);
     R.noteOnce("grade-b-while", "note", "while is known from one written description only; no real script with it was found.", CHECK.trim(), st.line);
     R.loops.push(st);
+    pass = { st: st, file: R.file, pass: 0, of: null };
+    R.passes.push(pass);
     for (;;) {
       R.cur = st;
       if (!st.cond(R)) break;
+      pass.pass++;
       if (++passes > R.maxPasses) R.fail("endless-loop",
         "This while loop ran " + R.maxPasses + " times and its condition was still true. The simulator stops it here.",
         "A loop that never ends would hang the job. Change the variable of the condition inside the loop, for example: set $i = $i + 1.", st.line);
       sig = execBlock(R, st.body);
       if (sig === 1) break;
-      if (++R.steps > R.maxSteps) R.stepLimit(st);
+      if (++R.steps > R.maxSteps || (R.work += st.w) > R.maxWork) R.stepLimit(st);
     }
-    R.loops.pop();
+    R.loops.pop(); R.passes.pop();
   }
 
   /* ------------------------------------------------------------------ */
@@ -1791,7 +2223,7 @@
   /* ------------------------------------------------------------------ */
 
   function run(source, opts) {
-    var R, prog, k, names, vars = {}, list, first, e2;
+    var R, prog, k, names, vars = {}, list, first, e2, whole = null;
     opts = opts && typeof opts === "object" ? opts : {};
     try { R = new Runtime(opts); }
     catch (e0) { R = new Runtime({}); }
@@ -1799,20 +2231,39 @@
       prog = parseProgram(source === null || source === undefined ? "" : source, R.mainName, R);
       R.stats.lines = prog.lines;
       if (!prog.broken) execBlock(R, prog.block);
-      else R.stoppedAt = { line: R.problems.length ? R.problems[0].line : 0, file: R.mainName };
+      else {                                                   /* the blocks do not match: nothing is run; the stop is at the first error of the list */
+        first = R.problems.filter(function (p) { return p.level === "error"; })[0] || R.problems[0];
+        R.stoppedAt = { line: first ? first.line : 0, file: R.mainName, mainLine: first ? first.line : 0, code: first ? first.code : "" };
+        first = undefined;
+      }
     } catch (e) {
-      if (e instanceof GwlStop) R.stoppedAt = { line: e.problem ? e.problem.line : 0, file: e.problem ? e.problem.file : R.mainName };
+      if (e instanceof GwlCountEnd) {
+        /* the count of the rest ended early (steps, time, or points that wait for a Write): what it has is a lower bound */
+        if (R.kept !== null) R.kept.open = true;
+      } else if (R.counting) {
+        /* An error beyond the kept part. The job as shown is not wrong, so the result stays ok and the stop stays where
+           the limit was; the error is listed as a warning that says where it is, and the count ends there. */
+        R.kept.open = true;
+        if (e instanceof GwlStop && e.problem) {
+          if (e.problem.level === "error") { e.problem.level = "warning"; R.errors--; }
+          e.problem.afterStop = true;
+          e.problem.message = "Further on, beyond the part that is shown, the job has an error: " + e.problem.message;
+          R.kept.error = e.problem;
+        }
+      } else if (e instanceof GwlStop) R.stoppedAt = { line: e.problem ? e.problem.line : 0, file: e.problem ? e.problem.file : R.mainName, mainLine: e.problem ? e.problem.mainLine : 0, code: e.problem ? e.problem.code : "" };
       else {
         e2 = e && e.message ? e.message : String(e);
         if (e instanceof RangeError) R.problem("error", "too-deep", "The script is nested too deeply for the simulator.", "Does a file include itself?", R.cur ? R.cur.line : 0);
         else R.problem("error", "internal", "The simulator itself failed on this script (" + e2 + ").", "This is a fault of the simulator, not of your script.", R.cur ? R.cur.line : 0);
-        R.stoppedAt = { line: R.cur ? R.cur.line : 0, file: R.file };
+        R.stoppedAt = { line: R.cur ? R.cur.line : 0, file: R.file, mainLine: R.mainLine, code: e instanceof RangeError ? "too-deep" : "internal" };
       }
     }
     try {
-      R.layerJob();
+      whole = R.kept === null ? null : wholeOf(R);             /* the count of the whole job, and the message of the limit says which part is shown */
+      R.counting = false;                                      /* what follows is about the job as a whole */
+      if (R.kept === null && !R.turned()) R.interfaceAt();     /* a negative FindInterfaceAt value that nothing used: 0 in the settings, and the warning */
       if (R.pend.n > 0 && R.stoppedAt === null) R.problem("warning", "points-without-write",
-        (R.pend.n === 1 ? "1 point (line " + R.pend.line + ") was" : R.pend.n + " points (from line " + R.pend.line + ") were") + " never followed by Write, so nothing was exposed there.",
+        (R.pend.n === 1 ? "1 point (" + R.at(R.pend.line, R.pend.file) + ") was" : R.pend.n + " points (from " + R.at(R.pend.line, R.pend.file) + ") were") + " never followed by Write, so nothing was exposed there.",
         "Add a line 'Write' after the last point of the trajectory. (What the real machine does with such points is not documented.)", R.pend.line, R.pend.file);
       list = [];
       for (k = 0; k < OWN_CHOICE.length; k++) if (R.assumed[OWN_CHOICE[k]]) list.push(R.assumed[OWN_CHOICE[k]]);
@@ -1831,11 +2282,61 @@
       for (k in R.topLoc) vars[R.spell[k] || k] = R.topLoc[k];
     } catch (e3) { /* never throw */ }
     R.stats.steps = R.steps; R.stats.events = R.events.length;
+    /* The events of a job that met the limit carry the count of the whole job too (events.whole === result.whole, not
+       enumerable), so that whoever plans these events knows that they are a part of a job (Sim.plan reads it). */
+    if (whole) Object.defineProperty(R.events, "whole", { value: whole, enumerable: false, writable: true, configurable: true });
     return {
       ok: R.errors === 0,
-      events: R.events, problems: R.problems, log: R.log, variables: vars, settings: R.S, stats: R.stats,
-      assumed: list || [], stoppedAt: R.stoppedAt
+      /* a job that met the limit of kept events: variables, settings and stats are those at that place (the kept part) */
+      events: R.events, problems: R.problems, log: R.log, variables: R.kept ? R.kept.variables : vars, settings: R.kept ? R.kept.settings : R.S, stats: R.kept ? R.kept.stats : R.stats,
+      assumed: list || [], stoppedAt: R.stoppedAt,
+      /* set: the job has an InvertZAxis command (itself or a file it includes); value: at the end of the job; line: of the
+         main script; atFirstExposure: the value in force where the job first writes with the laser on (null: it never does) */
+      invertZAxis: { set: R.invertAt !== null, value: R.S.InvertZAxis, line: R.invertAt === null ? null : R.invertAt.mainLine, atFirstExposure: R.invertFirst },
+      usesZDrive: R.usesZDrive, axisTurned: R.axisTurned,
+      whole: whole || null
     };
+  }
+  /* a time for a message: "42 s", "12 min", "3 h 20 min", "2 days 5 h" */
+  function clockText(s) {
+    if (!(s >= 0)) return "0 s";
+    if (s < 1) return show(Math.round(s * 1000)) + " ms";
+    if (s < 90) return show(Math.round(s)) + " s";
+    var m = Math.round(s / 60), h = Math.round(s / 3600);
+    if (s < 600) return Math.floor(Math.round(s) / 60) + " min" + (Math.round(s) % 60 ? " " + Math.round(s) % 60 + " s" : "");
+    if (s < 5400) return show(m) + " min";
+    if (s < 172800) return Math.floor(m / 60) + " h " + m % 60 + " min";     /* rounded first: never "2 h 60 min" */
+    return Math.floor(h / 24) + " days " + h % 24 + " h";
+  }
+  function lengthText(um) { return um >= 1e6 ? show(+(um / 1e6).toPrecision(3)) + " m" : um >= 1000 ? show(+(um / 1000).toPrecision(3)) + " mm" : show(+um.toPrecision(3)) + " µm"; }
+  /* result.whole of a job that met the limit of kept events; the message of that limit gets the sentence on what is shown.
+     complete: false when the count itself ended early (the step limit, its time, an error further on): then the numbers
+     of the whole job are lower bounds. share: the part that is shown, by path length (by exposures when nothing has a length). */
+  function wholeOf(R) {
+    var a = R.all, d = R.kept, complete = !d.open, w, share, text, lines = a.paths + a.dots, shown = d.paths + d.dots, where = "";
+    share = a.pathLength > 0 ? d.pathLength / a.pathLength : lines > 0 ? shown / lines : 1;
+    w = {
+      complete: complete, paths: a.paths, dots: a.dots, dark: a.dark, points: a.points, pathLength: a.pathLength, writeSeconds: a.writeSeconds, stagePositions: a.nSpots,
+      bounds: a.lo[0] === Infinity ? null : [a.lo.slice(), a.hi.slice()],
+      drawn: { paths: d.paths, dots: d.dots, dark: d.dark, points: d.points, pathLength: d.pathLength, writeSeconds: d.writeSeconds, stagePositions: d.stagePositions, top: d.top, height: d.height, share: share, loops: d.loops },
+      error: d.error ? { line: d.error.line, file: d.error.file, mainLine: d.error.mainLine, code: d.error.code } : null
+    };
+    if (shown > 0) {
+      /* where the shown part ends: the height of the last exposure, and at which stage position */
+      if (d.height !== null) where = "; it ends " + (d.height < -1e-9 ? lengthText(-d.height) + " below the surface of the glass" : d.height < 1e-9 ? "on the glass" : lengthText(d.height) + " above the glass");
+      if (a.nSpots > 1 && d.stagePositions > 0) where += (where ? ", at" : "; it ends at") + " stage position " + count(d.stagePositions) + " of " + (complete ? "" : "at least ") + count(a.nSpots);
+      text = (a.paths ? count(a.paths) + (a.paths === 1 ? " line" : " lines") + " (" + lengthText(a.pathLength) + " of path)" : "") + (a.paths && a.dots ? " and " : "") + (a.dots ? count(a.dots) + (a.dots === 1 ? " point" : " points") : "");
+      if (complete) d.problem.message += " That is the first " + shareText(share) + " of the job" + (a.pathLength > 0 ? " by path length" : "") + where + ". The whole job writes " + text +
+        (a.nSpots > 1 ? " at " + count(a.nSpots) + " stage positions" : "") + ", with the laser on for " + clockText(a.writeSeconds) + ".";
+      else if (lines > shown) d.problem.message += " The rest of the job was only counted, and the count ended " + (d.error ? "at an error further on (see its message)" : "before the end of the job (it has a limit of time and steps of its own)") +
+        ": the job writes at least " + text + (a.nSpots > 1 ? " at " + count(a.nSpots) + " or more stage positions" : "") + ", with the laser on for at least " + clockText(a.writeSeconds) +
+        ", so you see at most the first " + shareText(share) + " of it" + (a.pathLength > 0 ? " by path length" : "") + where + ".";
+    }
+    return w;
+  }
+  function shareText(v) {
+    var p = v * 100;
+    return (p >= 99.5 ? (v < 1 ? "99" : "100") : p >= 9.5 ? String(Math.round(p)) : p >= 0.95 ? show(+p.toPrecision(2)) : p >= 0.095 ? show(+p.toPrecision(1)) : "less than 0.1") + " %";
   }
   function joinWords(a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
 
@@ -1923,7 +2424,8 @@
       try { return run(source, opts); }
       catch (e) {
         return { ok: false, events: [], problems: [{ level: "error", line: 0, file: null, message: "The simulator itself failed on this script.", hint: String(e && e.message ? e.message : e), code: "internal" }],
-          log: [], variables: {}, settings: defaults(), stats: { lines: 0, points: 0, paths: 0, pathLength: 0, dots: 0, textPaths: 0, steps: 0, events: 0, files: 1 }, assumed: [], stoppedAt: { line: 0, file: null } };
+          log: [], variables: {}, settings: defaults(), stats: { lines: 0, points: 0, paths: 0, pathLength: 0, dots: 0, dark: 0, textPaths: 0, steps: 0, events: 0, files: 1 }, assumed: [],
+          stoppedAt: { line: 0, file: null, mainLine: 0, code: "internal" }, invertZAxis: { set: false, value: 0, line: null, atFirstExposure: null }, usesZDrive: false, axisTurned: false, whole: null };
       }
     },
     tokenize: tokenize,

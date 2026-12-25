@@ -106,6 +106,7 @@
   const gapAt = (us) => simpleOf(50, us) / ratioOf(50, us);        // how far the rule lies above the model: the same at every power
   const CAPTION = { hard: "One exposure at rest: the focus does not move, and a single voxel hardens, taller than wide.",
     none: "One exposure at rest: the focus does not move, and nothing hardens: the dose stays below the threshold.",
+    off: "At 0 % the laser is off: the job exposes nothing, and nothing hardens. The glass stays empty.",
     more: " Dose: the surface inside which the resist hardens, and around it the shell where it has half the net dose it needs (its light minus what it recovered)." };
   // for the text: the largest voxel the sliders give below the damage limit, the aspect ratios of
   // both foci over the sliders, and how far the Gaussian formulas lie from the diffracted focus
@@ -178,7 +179,10 @@
     const power = Number(powerSlider.value), us = microseconds(Number(timeSlider.value)), animate = !!event;
     const guess = sizeOf(ratioOf(power, us));
     const z = guess ? Math.max(0.05, Math.round(420 * guess.length) / 1000) : 0.2;
-    const text = script(power, us, z), job = plan(text), dot = job.dots[0];
+    const text = script(power, us, z), job = plan(text);
+    // At 0 % the laser is off: the job exposes nothing (PrintSim.plan leaves such an exposure out), so it has
+    // no dot to read. The readout then gives the dose of the model at that setting, which is none.
+    const off = !job.dots.length, dot = off ? { state: "under", width: 0, length: 0, ratio: Math.max(0, ratioOf(power, us)) || 0 } : job.dots[0];
     const hard = dot.state !== "under" && dot.width > 0, simple = simpleOf(power, us);
     const formula = hard ? formulaOf(dot.ratio) : null;             // the chart's markers sit on its curves: the Gaussian formulas at the dose of the job
     out.power.textContent = power + "\u00a0% \u00b7 " + (Math.round(power * model.referencePowerMw) / 100) + "\u00a0mW";
@@ -202,12 +206,13 @@
           : "Above the threshold: the resist hardens in the focus.";
     } else {
       out.sizes.textContent = "dose " + dot.ratio.toFixed(2) + "\u00a0\u00d7 threshold \u00b7 no voxel";
-      out.state.textContent = "Below the threshold: nothing hardens, the resist stays liquid.";
+      out.state.textContent = off ? "Below the threshold: the laser is off, so nothing is exposed and nothing hardens."
+        : "Below the threshold: nothing hardens, the resist stays liquid.";
     }
     out.rule.textContent = "with dose = P\u00b2\u00a0\u00b7\u00a0t alone: " + simple.toFixed(2) + "\u00a0\u00d7 threshold, " + (dot.ratio > 0 ? (simple / dot.ratio).toFixed(2) + " times the dose of the model" : "as in the model") + " (at " + T_MIN + "\u00a0µs the rule gives " +
       gapAt(T_MIN).toFixed(2) + " times the model's dose, at " + T_MAX + "\u00a0µs " + gapAt(T_MAX).toFixed(0) + " times). The size of this gap is set by the floor power of the model, " +
       preset.floorPercent + "\u00a0%: chosen for the model, not measured.";
-    caption = (hard ? CAPTION.hard : CAPTION.none) + CAPTION.more;
+    caption = (hard ? CAPTION.hard : off ? CAPTION.off : CAPTION.none) + (off ? "" : CAPTION.more);
     if (player) player.setCaption(caption);
     out.gwl.textContent = text;
     out.link.href = "../../lab/index.html#script=" + toBase64Url(text) + "&objective=" + OBJECTIVE + "&resist=" + RESIST;
