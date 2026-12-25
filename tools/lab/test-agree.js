@@ -143,6 +143,10 @@ function writeJobs() {
   job("glass", "a block lifted by ZOffset 3", HEAD.replace("FindInterfaceAt 0", "ZOffset 3\nFindInterfaceAt 0") + small(0.2), fill);
   job("glass", "FindInterfaceAt 0.5 with lines at 0.2", HEAD.replace("FindInterfaceAt 0", "FindInterfaceAt 0.5") + lines(4, [[-1, 50], [0, 50], [1, 50]]));
   job("glass", "InvertZAxis 0 on a dip-in objective", HEAD.replace("InvertZAxis 1", "InvertZAxis 0") + small(0.2), fill);
+  // the same wedge of lines written for 0: x and z turned together, the glass at z = 20 (it stands as if written for 1)
+  const wedge = (t, k) => [0, 1, 2, 3].map((n) => line([t * -3, n * 0.3, k + t * 0.2], [t * (n - 1), n * 0.3, k + t * 0.2])).join("");
+  job("glass", "a wedge written for InvertZAxis 1", HEAD + at(50) + wedge(1, 0));
+  job("glass", "the same wedge written for InvertZAxis 0, counted down from FindInterfaceAt 20", HEAD.replace("InvertZAxis 1", "InvertZAxis 0").replace("FindInterfaceAt 0", "FindInterfaceAt 20") + at(50) + wedge(-1, 20));
   job("glass", "a plate of 30 µm lifted by the z-drive", HEAD + "AddZDrivePosition 4\n" + plate({ x: 30, hatch: 0.5, layer: 0.5, n: 3, power: 50 }));
   /* large, and above the limits */
   const field = "var $x = 0\nvar $y = 0\nvar $e = 0\nfor $x = 0 to 59\n  set $e = $x + 0.7\n  for $y = 0 to 99\n    $x $y 0.2\n    $e $y 0.2\n    Write\n  end\nend\n";

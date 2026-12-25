@@ -1115,19 +1115,21 @@ group("command: InvertZAxis", {
     assert.strictEqual(clean(run("var $DiLL = 1\nInvertZAxis $DiLL")).settings.InvertZAxis, 1);
     fails(run("InvertZAxis 2"), "value-range", 1);
   },
-  "a value that does not fit the objective turns the whole z axis, said in one note": function () {
-    /* changed on purpose (one z axis): the warning "invertz-mismatch" is gone; the job is read with the axis turned and ONE note says so */
+  "a value that does not fit the objective turns x and z together, said in one note": function () {
+    /* changed on purpose (one z axis): the warning "invertz-mismatch" is gone; the job is read with the axes turned and ONE note says so */
     var r = clean(run("InvertZAxis 0\n" + HEAD + "0 0 0\n1 0 0\nWrite", { machine: { configuration: "dip-in" } })), p = prob(r, "axis-turned");
     assert.strictEqual(p.level, "note"); assert.strictEqual(p.line, 1); assert.strictEqual(p.routine, undefined, "this one matters: it is not folded away");
     /* changed on purpose: the note is two short sentences now; what stood in its hint (the reasons, and what to change) is in `more`, which the page folds */
-    assert.strictEqual(p.message, "The z axis of this job is turned: InvertZAxis 0 on a dip-in objective. Positive z and ZOffset lead into the glass, negative z-drive steps build the part.");
-    assert.ok(p.message.split(/\s+/).length <= 30 && p.message.split(". ").length === 2, "two short sentences"); assert.strictEqual(p.hint, "");
+    assert.strictEqual(p.message, "The axes of this job are turned: InvertZAxis 0 on a dip-in objective. x and z count the other way round: positive z and ZOffset lead into the glass, negative z-drive steps build the part.");
+    assert.ok(p.message.split(/\s+/).length <= 36 && p.message.split(". ").length === 2, "two short sentences"); assert.strictEqual(p.hint, "");
     assert.ok(/derived from the geometry of the machine/.test(p.more) && /an inference/.test(p.more) && /Check this on your machine/.test(p.more), p.more);
-    assert.ok(/ZOffset/.test(p.more) && /FindInterfaceAt/.test(p.more) && /AddZDrivePosition/.test(p.more), "one note covers the whole matter");
+    assert.ok(/ZOffset/.test(p.more) && /FindInterfaceAt/.test(p.more) && /AddZDrivePosition/.test(p.more) && /MoveStageX/.test(p.more), "one note covers the whole matter");
+    /* changed on purpose (x turns with z): half a turn, no mirror image; what rests on one hint is said once */
+    assert.ok(/half a turn about the y axis: x and z change their sign together, y stays/.test(p.more) && /no mirror image: a right-handed spiral stays right-handed/.test(p.more) && /For MoveStageX there is one hint only/.test(p.more), p.more);
     assert.strictEqual(r.axisTurned, true); assert.strictEqual(prob(r, "invertz-mismatch"), undefined);
     /* changed on purpose (second pass): the note is given where the turned axis is USED, so this case now writes a line */
     r = run("InvertZAxis 1\n" + HEAD + "0 0 0\n1 0 0\nWrite", { machine: { configuration: "oil" } }); p = prob(r, "axis-turned");
-    assert.strictEqual(p.level, "note"); assert.strictEqual(p.line, 1); assert.ok(/InvertZAxis 1 on an oil-immersion objective/.test(p.message) && /mirror image/.test(p.more));
+    assert.strictEqual(p.level, "note"); assert.strictEqual(p.line, 1); assert.ok(/InvertZAxis 1 on an oil-immersion objective/.test(p.message) && /no mirror image/.test(p.more));
     assert.strictEqual(prob(run("InvertZAxis 1\n" + HEAD + "0 0 0\n1 0 0\nWrite", { machine: { configuration: "dip-in" } }), "axis-turned"), undefined);
     r = run("InvertZAxis 0\n" + HEAD + "0 0 0\n1 0 0\nWrite");
     assert.strictEqual(prob(r, "axis-turned"), undefined, "no configuration given: nothing is turned"); assert.strictEqual(r.axisTurned, false);
@@ -1162,7 +1164,7 @@ group("command: InvertZAxis", {
     var a = clean(run(body, dip)), b = clean(run("InvertZAxis 0\n" + body, dip)), p = prob(a, "axis-turned");
     assert.ok(/never set/.test(p.message)); assert.strictEqual(p.level, "note"); assert.strictEqual(p.line, 9, "where the turned axis is first used");
     /* the advice must not break the job: the line is only for a job that was made for it, and the note says what it would do here */
-    assert.ok(/Write InvertZAxis 1 at the top only if the job was made for that value/.test(p.more) && /would turn every height round/.test(p.more), p.more);
+    assert.ok(/Write InvertZAxis 1 at the top only if the job was made for that value/.test(p.more) && /would turn the part upside down, into the glass/.test(p.more), p.more);
     assert.ok(/Change that line to InvertZAxis 1 only if the job was made for that value/.test(prob(run("InvertZAxis 0\n" + body, dip), "axis-turned").more), "with a line in the job the advice names that line");
     assert.ok(/Change that line to InvertZAxis 0 only if/.test(prob(run("InvertZAxis 1\n" + body, { machine: { configuration: "oil" } }), "axis-turned").more));
     assert.deepStrictEqual(paths(clean(run("InvertZAxis 1\n" + body, dip))).map(function (q) { return q.points[0][2]; }), [0, -0.5, -1], "which is what the line does to this job");
@@ -1197,7 +1199,7 @@ group("command: InvertZAxis", {
     assert.deepStrictEqual(zs(one(clean(run("InvertZAxis 0\n" + layers("0", "0"), dip)), "nothing makes the height")), [0, 0, 0, 0]);
     assert.deepStrictEqual(zs(one(clean(run("InvertZAxis 0\n" + HEAD + "AddZDrivePosition 0.3\n" + layers("0", "-0.3").slice(HEAD.length), dip)), "the first layer starts inside the glass")), [-0.3, 0, 0.3, 0.6]);
     assert.deepStrictEqual(zs(one(clean(run(layers("0", "-0.3"), dip)), "InvertZAxis was never set")), [0, 0.3, 0.6, 0.9]);
-    assert.deepStrictEqual(zs(one(clean(run("InvertZAxis 1\n" + layers("0", "0.3"), { machine: { configuration: "oil" } })), "oil immersion, the mirror image")), [0, -0.3, -0.6, -0.9]);
+    assert.deepStrictEqual(zs(one(clean(run("InvertZAxis 1\n" + layers("0", "0.3"), { machine: { configuration: "oil" } })), "oil immersion, the other way round")), [0, -0.3, -0.6, -0.9]);
     var label = one(clean(run("InvertZAxis 0\n" + layers("0", "-0.3") + "TextPositionZ 1\nWriteText \"A\"", dip)), "a label at another height");
     assert.strictEqual(prob(label, "text-approximation").level, "note");
     assert.strictEqual(prob(run("InvertZAxis 1\n" + layers("0", "0.3"), dip), "axis-turned"), undefined);
@@ -1212,21 +1214,21 @@ group("command: InvertZAxis", {
     near(r.settings.ZDrive, 0, 1e-9);
     /* a point with a z of its own, and text */
     r = clean(run("InvertZAxis 0\n" + HEAD + "TextLaserPower 40\nTextScanSpeed 10000\n0 0 0.3\n1 0 -0.2\nWrite\nTextPositionZ 0.5\nWriteText \"A\"\nPulsedMode\nExposureTime 1\n0 0 0.7\nWrite", dip));
-    assert.deepStrictEqual(paths(r)[0].points, [[0, 0, -0.3], [1, 0, 0.2]]);
+    assert.deepStrictEqual(paths(r)[0].points, [[0, 0, -0.3], [-1, 0, 0.2]]);      /* changed on purpose: x turns with z */
     paths(r).filter(function (q) { return q.text; }).forEach(function (q) { q.points.forEach(function (pt) { assert.strictEqual(pt[2], -0.5); }); });
     assert.ok(paths(r).some(function (q) { return q.text; }));
     assert.strictEqual(dots(r)[0].at[2], -0.7);
-    /* everything together is one mirror at the glass: the same job with InvertZAxis 1 and every sign of z changed */
+    /* every height changes its sign at the glass: the same job with InvertZAxis 1 and every sign of z changed */
     var a = clean(run("InvertZAxis 0\n" + HEAD + "ZOffset 0.4\n0 0 0.5\n1 0 1\nWrite\nAddZDrivePosition -2\n0 0 0.5\n1 0 1\nWrite", dip));
     var b = clean(run("InvertZAxis 1\n" + HEAD + "ZOffset -0.4\n0 0 -0.5\n1 0 -1\nWrite\nAddZDrivePosition 2\n0 0 -0.5\n1 0 -1\nWrite", dip));
     assert.deepStrictEqual(paths(a).map(function (q) { return q.points.map(function (pt) { return Math.round(pt[2] * 1e6); }); }), paths(b).map(function (q) { return q.points.map(function (pt) { return Math.round(pt[2] * 1e6); }); }));
     assert.strictEqual(prob(b, "axis-turned"), undefined); assert.strictEqual(a.problems.filter(function (q) { return q.code === "axis-turned"; }).length, 1);
-    /* the mirror case: oil immersion with InvertZAxis 1 */
+    /* the other case: oil immersion with InvertZAxis 1 */
     r = clean(run("InvertZAxis 1\n" + HEAD + "ZOffset 1\n0 0 0.5\n1 0 0.5\nWrite", oil));
     assert.strictEqual(paths(r)[0].points[0][2], -1.5);
-    /* x, y, the range check of the piezo and the stored settings are not touched */
+    /* y, the range check of the piezo and the stored settings are not touched; x turns with z (changed on purpose) */
     r = clean(run("InvertZAxis 0\n" + HEAD + "ZOffset 1.5\n3 4 0\n5 6 0\nWrite", dip));
-    assert.deepStrictEqual(paths(r)[0].points.map(function (pt) { return [pt[0], pt[1]]; }), [[3, 4], [5, 6]]); assert.strictEqual(r.settings.ZOffset, 1.5);
+    assert.deepStrictEqual(paths(r)[0].points.map(function (pt) { return [pt[0], pt[1]]; }), [[-3, 4], [-5, 6]]); assert.strictEqual(r.settings.ZOffset, 1.5);
   },
   "the result says what InvertZAxis was and whether the z-drive was used": function () {
     var r = clean(run("LaserPower 10"));
@@ -1268,6 +1270,197 @@ group("command: InvertZAxis", {
     /* a job whose first exposure lies beyond the part that is kept */
     r = run("InvertZAxis 1\n" + HEAD + "var $i = 0\nfor $i = 1 to 30\nMoveStageX 1\nend\n" + line, { limits: { maxEvents: 20 } });
     assert.strictEqual(paths(r).length, 0); assert.strictEqual(r.whole.paths, 1); assert.strictEqual(r.invertZAxis.atFirstExposure, 1);
+  }
+});
+
+/* ------------------------------------------------------------------ x and z turn together --- */
+var DIP = { machine: { configuration: "dip-in" } }, OIL = { machine: { configuration: "oil" } };
+/* everything a run exposes, on the sample: points with the stage added, power, speed or time, in order */
+function onSample(r) {
+  return r.events.filter(function (e) { return e.type === "path" || e.type === "dot"; }).map(function (e) {
+    return { p: (e.type === "dot" ? [e.at] : e.points).map(function (q) { return [q[0] + e.stage[0], q[1] + e.stage[1], q[2]]; }), w: e.power, v: e.type === "dot" ? e.exposure : e.speed, copy: e.copy || 0 };
+  });
+}
+function samePart(a, b, why, eps) {
+  assert.strictEqual(a.length, b.length, why + ": number of exposures"); assert.ok(a.length > 0, why);
+  a.forEach(function (e, i) {
+    assert.deepStrictEqual([e.w, e.v, e.copy, e.p.length], [b[i].w, b[i].v, b[i].copy, b[i].p.length], why + ": exposure " + i);
+    e.p.forEach(function (q, k) { for (var c = 0; c < 3; c++) assert.ok(Math.abs(q[c] - b[i].p[k][c]) < (eps || 1e-9), why + ": exposure " + i + ", point " + k + ": " + q + " is not " + b[i].p[k]); });
+  });
+}
+/* half a turn about y */
+function halfTurn(list) { return list.map(function (e) { return { p: e.p.map(function (q) { return [-q[0], q[1], -q[2]]; }), w: e.w, v: e.v, copy: e.copy }; }); }
+/* the hand of a curve: the sign of the sum of (a x b) . c over three steps in a row (positive: right-handed, like a cork screw) */
+function hand(pts) {
+  var s = 0, i, d = [];
+  for (i = 1; i < pts.length; i++) d.push([pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]]);
+  for (i = 2; i < d.length; i++) s += (d[i - 2][1] * d[i - 1][2] - d[i - 2][2] * d[i - 1][1]) * d[i][0] + (d[i - 2][2] * d[i - 1][0] - d[i - 2][0] * d[i - 1][2]) * d[i][1] + (d[i - 2][0] * d[i - 1][1] - d[i - 2][1] * d[i - 1][0]) * d[i][2];
+  return s;
+}
+/* A part as numbers, written for one of the two values. t: 1 when the value fits the objective, -1 when not. */
+function num3(v) { return String(Math.round(v * 1e6) / 1e6); }
+function helixScript(t, invert, extra) {
+  var out = "InvertZAxis " + invert + "\n" + HEAD + (extra || "") + "FindInterfaceAt " + (t > 0 ? 0 : 12) + "\n", k, a, h;
+  for (k = 0; k <= 60; k++) { a = 2 * Math.PI * k / 20; h = 0.1 * k; out += num3(t * (3 + 2 * Math.cos(a))) + " " + num3(1 + 2 * Math.sin(a)) + " " + num3(t > 0 ? h : 12 - h) + "\n"; }
+  return out + "Write";
+}
+/* a letter F, two layers: stem, long arm, short arm */
+var F_LINES = [[[1, 0], [1, 5]], [[1, 5], [4, 5]], [[1, 3], [3, 3]]];
+function letterF(t, z, dz) {
+  var out = "";
+  [0, 1].forEach(function (k) { F_LINES.forEach(function (l) { l.forEach(function (p) { out += num3(t * p[0]) + " " + num3(p[1]) + " " + num3(z + k * dz) + "\n"; }); out += "Write\n"; }); });
+  return out;
+}
+/* the hand of the F of one run: (arm x stem) . (from the first layer to the second); positive for an F read from the side of the second layer */
+function handOfF(list) {
+  var arm = [list[1].p[1][0] - list[1].p[0][0], list[1].p[1][1] - list[1].p[0][1]], stem = [list[0].p[1][0] - list[0].p[0][0], list[0].p[1][1] - list[0].p[0][1]];
+  return (arm[0] * stem[1] - arm[1] * stem[0]) * (list[3].p[0][2] - list[0].p[0][2]);
+}
+
+group("InvertZAxis that does not fit turns x and z together: half a turn about y, never a mirror image", {
+  "a right-handed helix stays right-handed, for both values and both configurations": function () {
+    [[DIP, 1, 0], [OIL, 0, 1]].forEach(function (c) {
+      var fits = clean(run(helixScript(1, c[1]), c[0])), other = clean(run(helixScript(-1, c[2]), c[0])), same = clean(run(helixScript(1, c[2]), c[0]));
+      assert.strictEqual(fits.axisTurned, false); assert.strictEqual(other.axisTurned, true);
+      samePart(onSample(other), onSample(fits), "the same helix written for " + c[2] + " and for " + c[1]);
+      assert.ok(hand(paths(fits)[0].points) > 0 && hand(paths(other)[0].points) > 0, "right-handed on the sample");
+      assert.ok(hand(paths(same)[0].points) > 0, "the same numbers with the other value: still right-handed");
+      assert.strictEqual(Math.sign(hand(paths(same)[0].points)), Math.sign(hand(paths(fits)[0].points)));
+      samePart(onSample(same), halfTurn(onSample(fits)), "the same numbers with the other value are the part after half a turn");
+    });
+  },
+  "a letter F stays an F, read from the same end of the script's z axis": function () {
+    var one = onSample(clean(run("InvertZAxis 1\n" + HEAD + letterF(1, 0, 0.3), DIP))), zero = onSample(clean(run("InvertZAxis 0\n" + HEAD + "FindInterfaceAt 1\n" + letterF(-1, 1, -0.3), DIP)));
+    samePart(zero, one, "the F written for 0 and for 1");
+    assert.ok(handOfF(one) > 0 && handOfF(zero) > 0);
+    var plain = onSample(clean(run("InvertZAxis 0\n" + HEAD + letterF(1, 0, 0.3), DIP)));      /* the numbers for 1, read with 0: the F upside down in the glass, but an F */
+    assert.ok(handOfF(plain) > 0, "no mirror image");
+    assert.strictEqual(plain[1].p[1][0], -4); assert.ok(plain[3].p[0][2] < 0);
+  },
+  "offsets, galvo offsets, dots, four columns, LineNumber and z-drive steps: the part written for 0 and for 1 is the same": function () {
+    var part = function (t, inv) {
+      var x = function (v) { return num3(t * v); }, z = function (h) { return num3(t > 0 ? h : 5 - h); };
+      return "InvertZAxis " + inv + "\n" + HEAD + "FindInterfaceAt " + (t > 0 ? 0 : 5) + "\nXOffset " + x(2) + "\nYOffset 1\nZOffset " + x(0.5) + "\nGalvoXOffset " + x(-7) + "\nGalvoYOffset 3\n" +
+        x(0) + " 0 " + z(0) + "\n" + x(4) + " 2 " + z(1) + "\n" + x(6) + " 2 " + z(1) + "\nWrite\n" +
+        "PowerValuesOn\n" + x(1) + " 1 " + z(0) + " 20\n" + x(5) + " 1 " + z(0) + " 45\nWrite\nPowerValuesOff\n" +
+        "LineNumber 3\nLineDistance 200\n" + x(0) + " 0 " + z(0) + "\n" + x(3) + " 0 " + z(0) + "\n" + x(3) + " 3 " + z(0) + "\nWrite\nLineNumber 1\n" +
+        "PulsedMode\nExposureTime 2\n" + x(1.5) + " 2 " + z(0.7) + "\nWrite\nContinuousMode\n" +
+        "AddXOffset " + x(1) + "\nAddZDrivePosition " + x(2) + "\n" + x(1) + " 1 " + z(0.1) + "\n" + x(2) + " 1 " + z(0.1) + "\nWrite\nAddZDrivePosition " + x(-0.5) + "\n" + x(1) + " 1 " + z(0.1) + "\n" + x(2) + " 1 " + z(0.1) + "\nWrite";
+    };
+    var a = clean(run(part(1, 1), DIP)), b = clean(run(part(-1, 0), DIP));
+    samePart(onSample(b), onSample(a), "dip-in"); assert.strictEqual(a.axisTurned, false); assert.strictEqual(b.axisTurned, true);
+    samePart(onSample(clean(run(part(-1, 1), OIL))), onSample(clean(run(part(1, 0), OIL))), "oil with 1");
+    near(b.stats.pathLength, a.stats.pathLength, 1e-9); assert.strictEqual(b.settings.XOffset, -3, "the settings stay the numbers of the script");
+    assert.ok(dots(b).length === 1 && dots(b)[0].turned === true && !Object.is(dots(b)[0].at[0], -0));
+    /* and the same numbers with the other value are the part after half a turn (the copies of LineNumber lie the same way, in the other order) */
+    var c = onSample(clean(run(part(1, 0), DIP))), h = halfTurn(onSample(a));
+    c = c.filter(function (e) { return !e.copy; }); h = h.filter(function (e) { return !e.copy; });
+    samePart(c, h, "half a turn");
+  },
+  "stage moves: MoveStageX counts the other way round, MoveStageY and the stored numbers do not": function () {
+    var job = function (t, inv) {
+      var m = function (v) { return num3(t * v); }, f = "0 0 0\n" + m(4) + " 1 0\nWrite\n";
+      return "InvertZAxis " + inv + "\n" + HEAD + "MoveStageX " + m(-50) + "\nMoveStageY 30\nFindInterfaceAt 0\n" + f + "MoveStageX " + m(100) + "\nFindInterfaceAt 0\n" + f + "StageGotoX " + m(20) + "\nStageGotoY -5\nFindInterfaceAt 0\n" + f + "CenterStage\nFindInterfaceAt 0\n" + f;
+    };
+    var a = clean(run(job(1, 1), DIP)), b = clean(run(job(-1, 0), DIP)), c = clean(run(job(1, 0), DIP));
+    samePart(onSample(b), onSample(a), "written for 0 and for 1");
+    samePart(onSample(c), halfTurn(onSample(a)), "the same numbers, half a turn");
+    assert.deepStrictEqual(of(a, "stage").map(function (e) { return e.to; }), [[-50, 0], [-50, 30], [50, 30], [20, 30], [20, -5], [0, 0]]);
+    assert.deepStrictEqual(of(b, "stage").map(function (e) { return e.to; }), of(a, "stage").map(function (e) { return e.to; }), "on the sample");
+    assert.deepStrictEqual(of(b, "stage").map(function (e) { return e.from; }), of(a, "stage").map(function (e) { return e.from; }));
+    assert.deepStrictEqual(of(b, "stage").map(function (e) { return e.written; }), [[50, 0], [0, 30], [-100, 0], [30, 0], [0, -35], [20, 5]], "written: the move in the numbers of the script");
+    assert.ok(of(b, "stage").every(function (e) { return e.turned === true; }) && of(a, "stage").every(function (e) { return e.turned === undefined && e.written === undefined; }));
+    assert.deepStrictEqual(of(b, "interface").map(function (e) { return e.stage; }), of(a, "interface").map(function (e) { return e.stage; }));
+    b = clean(run("InvertZAxis 0\n" + HEAD + "MoveStageX 40\n0 0 0\n1 0 0\nWrite", DIP)); assert.strictEqual(b.settings.StageX, 40); assert.deepStrictEqual(paths(b)[0].stage, [-40, 0]);
+  },
+  "a stage move before the first exposure follows the InvertZAxis in force at that exposure; later changes do not make the sample jump": function () {
+    var line = "0 0 0\n1 0 0\nWrite\n";
+    var r = clean(run("MoveStageX 50\nInvertZAxis 1\n" + HEAD + line, DIP));                    /* the move stands before the line that fits: nothing is turned */
+    assert.deepStrictEqual(paths(r)[0].stage, [50, 0]); assert.deepStrictEqual(of(r, "stage")[0].to, [50, 0]); assert.strictEqual(of(r, "stage")[0].turned, undefined); assert.strictEqual(r.axisTurned, false);
+    r = clean(run("InvertZAxis 1\nMoveStageX 50\nInvertZAxis 0\nFindInterfaceAt 0\n" + HEAD + line, DIP));
+    assert.deepStrictEqual(paths(r)[0].stage, [-50, 0]); assert.deepStrictEqual(of(r, "stage")[0].to, [-50, 0]); assert.deepStrictEqual(of(r, "interface")[0].stage, [-50, 0]);
+    r = clean(run("InvertZAxis 0\n" + HEAD + "MoveStageX 10\n" + line + "InvertZAxis 1\n" + line + "MoveStageX 5\n" + line + "InvertZAxis 0\nMoveStageX 5\n" + line, DIP));
+    assert.deepStrictEqual(paths(r).map(function (e) { return e.stage; }), [[-10, 0], [-10, 0], [-5, 0], [-10, 0]]);
+    r = clean(run("InvertZAxis 0\nMoveStageX 10\ninclude a.gwlb\n" + HEAD + line + "include a.gwlb", DIP));      /* the placeholder of a binary block file stands where the stage stands */
+    assert.deepStrictEqual(of(r, "message").map(function (e) { return e.stage; }), [[-10, 0], [-10, 0]]);
+    r = clean(run("InvertZAxis 0\nMoveStageX 10", DIP)); assert.deepStrictEqual(of(r, "stage")[0].to, [10, 0], "a job that writes nothing has no direction"); assert.strictEqual(r.axisTurned, false);
+  },
+  "PiezoGotoX in the middle of a galvo job counts the other way round as well": function () {
+    var line = "0 0 0\n1 0 0\nWrite\n", r = clean(run("InvertZAxis 0\n" + HEAD + "PiezoGotoX 150\n" + line + "PiezoGotoX 160\nPiezoGotoY 5\n" + line, DIP));
+    assert.deepStrictEqual(paths(r).map(function (e) { return e.stage; }), [[0, 0], [-10, 5]]);
+    r = clean(run("InvertZAxis 0\n" + HEAD + "PiezoGotoX 150\n" + line + "GalvoXOffset -10\nPiezoGotoX 160\n" + line, DIP));      /* "writing beside the axis": the shift and the piezo move cancel */
+    near(onSample(r)[1].p[1][0], onSample(r)[0].p[1][0], 1e-9);
+  },
+  "PiezoScanMode: x becomes 300 - x, because it is a place of the piezo": function () {
+    var P = "PiezoScanMode\nContinuousMode\nLaserPower 40\nScanSpeed 100\n";
+    var a = clean(run("InvertZAxis 1\n" + P + "FindInterfaceAt 10\nMoveStageX 7\n100 20 10\n120 25 12\nWrite", DIP)), b = clean(run("InvertZAxis 0\n" + P + "FindInterfaceAt 250\nMoveStageX -7\n200 20 250\n180 25 248\nWrite", DIP));
+    samePart(onSample(b), onSample(a), "piezo job written for 0 and for 1");
+    assert.deepStrictEqual(paths(b)[0].points, [[100, 20, 0], [120, 25, 2]]); assert.strictEqual(prob(b, "piezo-range"), undefined);
+    b = clean(run("InvertZAxis 0\n" + P + "XOffset 5\n100 20 0\n120 20 0\nWrite", DIP)); assert.deepStrictEqual(paths(b)[0].points, [[195, 20, 0], [175, 20, 0]]);
+  },
+  "the strokes of WriteText turn with the points; a label beside a part stays beside it": function () {
+    var job = function (inv) { return "InvertZAxis " + inv + "\n" + HEAD + "TextLaserPower 40\nTextScanSpeed 10000\nTextPositionX 10\nTextPositionY 2\nTextPositionZ 0.5\n8 0 0.5\n9 0 0.5\nWrite\nWriteText \"F7\"\nMoveStageX 20\nWriteText \"F7\""; };
+    var a = clean(run(job(1), DIP)), b = clean(run(job(0), DIP));
+    samePart(onSample(b), halfTurn(onSample(a)), "half a turn");
+    assert.ok(paths(b).filter(function (e) { return e.text; }).every(function (e) { return e.turned === true && e.points.every(function (q) { return q[0] <= -10 && q[2] === -0.5; }); }));
+    var r = clean(run(job(0).replace("GalvoScanMode", "PiezoScanMode").replace("8 0", "108 0").replace("9 0", "109 0").replace("TextPositionX 10", "TextPositionX 110"), DIP));
+    assert.ok(paths(r).filter(function (e) { return e.text; }).every(function (e) { return e.points.every(function (q) { return q[0] <= 190 && q[0] > 150; }); }));
+  },
+  "a job without the line counts as 0; a value that fits, and a run without a configuration, change nothing": function () {
+    var body = HEAD + "XOffset 1\nMoveStageX 3\n1 2 0.5\n4 5 0.5\nWrite\nPulsedMode\nExposureTime 1\n2 2 0\nWrite";
+    samePart(onSample(clean(run(body, DIP))), onSample(clean(run("InvertZAxis 0\n" + body, DIP))), "bare is 0"); assert.strictEqual(clean(run(body, DIP)).axisTurned, true);
+    var plain = [[5, 2, 0.5], [8, 5, 0.5]];
+    [["InvertZAxis 1\n", DIP], ["InvertZAxis 0\n", OIL], ["", OIL], ["InvertZAxis 0\n", undefined], ["InvertZAxis 1\n", undefined], ["", undefined]].forEach(function (c) {
+      var r = clean(run(c[0] + body, c[1])); assert.deepStrictEqual(onSample(r)[0].p, plain); assert.strictEqual(r.axisTurned, false); assert.deepStrictEqual(of(r, "stage")[0].to, [3, 0]);
+      assert.ok(r.events.every(function (e) { return e.turned === undefined && (e.type === "zdrive" || e.written === undefined); }));
+    });
+  },
+  "beyond the limit of kept events the count turns x too": function () {
+    var src = function (inv) { return "InvertZAxis " + inv + "\n" + HEAD + "var $i = 0\nfor $i = 1 to 40\n$i 0 0\n$i 1 0\nWrite\nend\nMoveStageX 100\n0 0 0\n5 0 0\nWrite"; };
+    var a = run(src(1), { machine: DIP.machine, limits: { maxEvents: 20 } }), b = run(src(0), { machine: DIP.machine, limits: { maxEvents: 20 } });
+    assert.deepStrictEqual([a.whole.bounds[0][0], a.whole.bounds[1][0]], [1, 105]); assert.deepStrictEqual([b.whole.bounds[0][0], b.whole.bounds[1][0]], [-105, -1]);
+    assert.strictEqual(b.whole.stagePositions, 2);
+    /* and when nothing at all was kept: the stage moves fill the list, the first line comes later */
+    b = run("InvertZAxis 0\n" + HEAD + "var $i = 0\nfor $i = 1 to 30\nMoveStageX 1\nend\n0 0 0\n1 0 0\nWrite", { machine: DIP.machine, limits: { maxEvents: 20 } });
+    assert.deepStrictEqual([b.whole.bounds[0][0], b.whole.bounds[1][0]], [-31, -30]);
+  },
+  "every lesson (starter and solution) and every example of the page, written again for 1 and for 0, dip-in and oil: the same exposures": function () {
+    /* A writer of its own, from the events: the glass at z = 50, the part above it for the value that fits, below it for the other. */
+    var again = function (r, inv, t) {
+      var out = ["InvertZAxis " + inv, "GalvoScanMode"], at = [0, 0], n = function (v) { return v.toFixed(9); }, found = false;
+      r.events.forEach(function (e) {
+        var each, d;
+        if (e.type === "stage") { d = [e.to[0] - at[0], e.to[1] - at[1]]; at = e.to; out.push("MoveStageX " + n(t * d[0]), "MoveStageY " + n(d[1])); found = false; }
+        if (e.type !== "path" && e.type !== "dot") return;
+        assert.strictEqual(e.scan, "galvo");
+        if (!found) { out.push("FindInterfaceAt 50"); found = true; }
+        each = Array.isArray(e.power); if (!each) out.push("LaserPower " + n(e.power));
+        out.push(e.type === "dot" ? "PulsedMode" : "ContinuousMode", e.type === "dot" ? "ExposureTime " + e.exposure : "ScanSpeed " + e.speed, each ? "PowerValuesOn" : "PowerValuesOff");
+        (e.type === "dot" ? [e.at] : e.points).forEach(function (q, k) { out.push(n(t * (q[0] + e.stage[0] - at[0])) + " " + n(q[1] + e.stage[1] - at[1]) + " " + n(50 + t * q[2]) + (each ? " " + n(e.power[k]) : "")); });
+        out.push("Write");
+      });
+      return out.join("\n");
+    };
+    var L = require(path.join(__dirname, "..", "..", "assets", "lab", "lessons.js")), jobs = [], n = 0, lines = 0;
+    L.lessons.forEach(function (l) { jobs.push([l.id + " starter", l.starter], [l.id + " solution", l.solution]); });
+    L.examples.forEach(function (x) { jobs.push([x.id, x.script]); });
+    jobs.forEach(function (j) {
+      var r = run(j[1], DIP), want = onSample(r).map(function (e) { e.copy = 0; return e; });
+      if (!want.length || want.length > 4000) return;
+      n++; lines += want.length;
+      [[1, 1, DIP], [0, -1, DIP], [0, 1, OIL], [1, -1, OIL]].forEach(function (c) {
+        var q = clean(run(again(r, c[0], c[1]), c[2])), got = onSample(q);
+        assert.strictEqual(q.axisTurned, c[1] < 0, j[0]);
+        got.forEach(function (e, i) { if (typeof e.w === "number" && Math.abs(e.w - want[i].w) < 1e-8) e.w = want[i].w; else if (Array.isArray(e.w)) e.w = e.w.map(function (v, k) { return Math.abs(v - want[i].w[k]) < 1e-8 ? want[i].w[k] : v; }); });
+        samePart(got, want, j[0] + ", InvertZAxis " + c[0] + (c[2] === OIL ? ", oil" : ", dip-in"), 1e-8);
+      });
+    });
+    assert.ok(n >= 50, n + " jobs"); remark = n + " jobs of the page, " + lines + " exposures, each written four ways";
+  },
+  "the reference says it as it is": function () {
+    var e = GWL.reference.filter(function (x) { return x.name === "InvertZAxis"; })[0];
+    assert.ok(/half a turn about the y axis: x and z count the other way round together, y stays/.test(e.note) && /one hint only/.test(e.note), e.note);
+    assert.ok(!/whole z axis|only z\b/.test(JSON.stringify(GWL.reference) + JSON.stringify(GWL.unsupported)));
   }
 });
 
@@ -2718,21 +2911,21 @@ group("a line or a point with power 0 is a move with the laser off: it is counte
 });
 
 group("events: what the script said about z travels with every exposure (turned, invertZAxis, zOffset, interfaceAt)", {
-  "a job with the z axis turned": function () {
+  "a job with x and z turned": function () {
     var r = run("InvertZAxis 0\nLaserPower 50\nScanSpeed 10000\nFindInterfaceAt 0.5\nZOffset 3\n0 0 0\n5 0 0\nWrite\nPulsedMode\nExposureTime 1\n1 1 0\nWrite", { machine: { configuration: "dip-in" } });
     var p = paths(r)[0], d = dots(r)[0];
     assert.deepStrictEqual([p.turned, p.invertZAxis, p.zOffset, p.interfaceAt], [true, 0, 3, 0.5]);
     assert.deepStrictEqual([d.turned, d.invertZAxis, d.zOffset, d.interfaceAt], [true, 0, 3, 0.5]);
     near(p.points[0][2], 0.5 - 3);                          // the height: (z-drive + FindInterfaceAt) - (z + ZOffset)
   },
-  "a job whose axis fits the objective says nothing it does not use": function () {
+  "a job whose InvertZAxis fits the objective says nothing it does not use": function () {
     var r = run("InvertZAxis 1\nLaserPower 50\nScanSpeed 10000\n0 0 0\n5 0 0\nWrite\nZOffset -0.5\n0 1 1\n5 1 1\nWrite\nFindInterfaceAt -2\n0 2 1\n5 2 1\nWrite", { machine: { configuration: "dip-in" } });
     var p = paths(r);
     assert.deepStrictEqual([p[0].turned, p[0].invertZAxis, p[0].zOffset, p[0].interfaceAt], [undefined, undefined, undefined, undefined]);
     assert.deepStrictEqual([p[1].turned, p[1].zOffset], [undefined, -0.5]);
-    assert.strictEqual(p[2].interfaceAt, undefined, "a negative FindInterfaceAt value is not used on an axis that is not turned");
+    assert.strictEqual(p[2].interfaceAt, undefined, "a negative FindInterfaceAt value is not used where the axes are not turned");
   },
-  "the oil-immersion mirror image": function () {
+  "the other way round: oil immersion with 1": function () {
     var r = run("InvertZAxis 1\nLaserPower 50\nScanSpeed 10000\nZOffset 1\n0 0 0\n5 0 0\nWrite", { machine: { configuration: "oil" } });
     assert.deepStrictEqual([paths(r)[0].turned, paths(r)[0].invertZAxis, paths(r)[0].zOffset], [true, 1, 1]);
   },

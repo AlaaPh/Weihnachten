@@ -2018,15 +2018,17 @@
     check: function (s) {
       var q = rooms(s), ch = q ? q.channels : [], n = ch.length, two = !!q && q.openings.length === 2, high = endsText(ch, "up", ENDS);
       var from = function (i) { return ch.filter(function (c) { return c.from.indexOf(i) >= 0; }); };
+      // places are told in the numbers of the script: x counts the other way where the axes of the job are turned (GWL.run, axisTurned)
+      var turned = !!(s.result && s.result.axisTurned), side = function (o) { return SIDE(turned ? (540 - o.angle) % 360 : o.angle); };
       // a liquid arrives where a way of ROOM µm leads; two liquids mix through any way at all, a slit too
       var dry = ch.filter(function (c) { return !c.from.length; }), thin = dry.filter(function (c) { return c.seep.length; }), both = ch.filter(function (c) { return c.seep.length > 1; });
       var A = two ? from(0) : [], B = two ? from(1) : [], sorted = two && !both.length && A.length >= 2 && B.length >= 2;
       var leads = function (list) { return !list.length ? "no channel" : list.length === 1 ? "one channel (" + list[0].number + ")" : list.length + " channels (" + list.map(function (c) { return c.number; }).join(", ") + ")"; };
       var why = !two ? "" : both.length ? (q.middle < 0.25 ? "now nothing divides the room: both liquids reach " + (both.length === n ? "every channel" : names(both)) :
-        q.middle > 0.6 && q.hole ? "now both liquids reach " + (both.length === n ? "every channel" : names(both)) + ": there is still a way through, at x = " + fmt(q.hole.x, 1) + ", y = " + fmt(q.hole.y, 1) + ", z = " + fmt(q.hole.z, 1) :
+        q.middle > 0.6 && q.hole ? "now both liquids reach " + (both.length === n ? "every channel" : names(both)) + ": there is still a way through, at x = " + fmt(turned ? -q.hole.x : q.hole.x, 1) + ", y = " + fmt(q.hole.y, 1) + ", z = " + fmt(q.hole.z, 1) :
           "now both liquids reach " + (both.length === n ? "every channel" : names(both)) + ": the wall does not lie between the openings") :
         // the two numbers with their names: which opening leads to how many channels
-        A.length < 2 || B.length < 2 ? "now the opening at " + SIDE(q.openings[0].angle) + " leads to " + leads(A) + ", the one at " + SIDE(q.openings[1].angle) + " to " + leads(B) : "";
+        A.length < 2 || B.length < 2 ? "now the opening at " + side(q.openings[0]) + " leads to " + leads(A) + ", the one at " + side(q.openings[1]) + " to " + leads(B) : "";
       var wide = two && q.apart > 140 && q.openings.every(function (o) { return o.wide >= 1.2; });
       var open = !q ? "" : " (now " + q.openings.length + (q.openings.length === 1 ? " opening" : " openings") + (q.openings.length && q.openings.length < 3 ? ": " + q.openings.map(function (o) { return fmt(o.wide, 1); }).join(" and ") + " µm wide, " + q.openings.map(function (o) { return fmt(o.high, 1); }).join(" and ") + " µm high" : q.openings.length > 2 ? ": does a wall divide an opening?" : "") + (q.low ? "; " + q.low + " more " + (q.low > 1 ? "are" : "is") + " lower than " + fmt(ROOM, 1) + " µm and " + (q.low > 1 ? "do" : "does") + " not count" : "") + ")";
       return [
@@ -2034,7 +2036,7 @@
         { ok: wide, text: "The ring is tight, but for two openings opposite each other, at least 1.2 µm wide and " + fmt(ROOM, 1) + " µm high" + open },
         // without two openings there are no two liquids to follow: then the next two lines wait
         { ok: two && !dry.length, pending: !!q && !two, text: "Every channel is reached by a liquid" + (two && dry.length ? " (now not " + names(dry) + ": " + (thin.length === dry.length ? "the way to " + (dry.length > 1 ? "them" : "it") + " is narrower than " + fmt(ROOM, 1) + " µm" : "polymer closes the lower end") + ")" : "") },
-        { ok: sorted, pending: !!q && !two, text: sorted ? "Two liquids, two rooms: from " + SIDE(q.openings[0].angle) + " to " + names(A) + ", from " + SIDE(q.openings[1].angle) + " to " + names(B) : "Each opening leads to at least two channels, and no channel is reached by both liquids" + (why ? " (" + why + ")" : "") },
+        { ok: sorted, pending: !!q && !two, text: sorted ? "Two liquids, two rooms: from " + side(q.openings[0]) + " to " + names(A) + ", from " + side(q.openings[1]) + " to " + names(B) : "Each opening leads to at least two channels, and no channel is reached by both liquids" + (why ? " (" + why + ")" : "") },
         { ok: !!q && q.pieces === 1 && !(q.bubbles > 0.004), text: "It is one solid piece" + (q && q.bubbles > 0.004 ? " (now liquid is shut in)" : "") },
         stands(s, "Everything"),
       ];

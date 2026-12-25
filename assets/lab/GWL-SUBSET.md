@@ -265,39 +265,56 @@ LineDistance 100
 | `XOffset` `YOffset` `ZOffset <v>` | µm | A | `ZOffset 0` | Added to every following point. |
 | `GalvoXOffset` `GalvoYOffset <v>` | µm | B | `GalvoXOffset -10` | Shifts the points inside the scan field, in GalvoScanMode only. |
 | `AddXOffset` `AddYOffset` `AddZOffset <v>` | µm | A | `AddXOffset -20` | Changes the offset by the value. |
-| `MoveStageX` `MoveStageY <d>` | µm | A | `MoveStageX 90` | Moves the stage by a distance, no exposure. |
+| `MoveStageX` `MoveStageY <d>` | µm | A | `MoveStageX 90` | Moves the stage by a distance, no exposure. With the axes turned (below) the move in x counts the other way round. |
 | `StageGotoX` `StageGotoY <c>` | µm (assumed) | B | `StageGotoX 0` | Moves the stage to an absolute position. |
 | `CenterStage` | | A | `CenterStage` | Stage back to (0,0). |
 | `PiezoGotoX` `PiezoGotoY <c>` | µm, 0 to 300 | B | `PiezoGotoX 150` | Moves the piezo, no exposure. Before anything is written it only says where the piezo starts; later it shifts what follows (section 4). |
 | `PiezoGotoZ <c>` | µm, 0 to 300 | B | `PiezoGotoZ 150` | The position is stored. The z of the points is not shifted by it (note in GalvoScanMode). |
 | `AddZDrivePosition <d>` | µm | A | `AddZDrivePosition 200` | Moves the writing position with the z-drive; the direction depends on `InvertZAxis` (below). |
-| `FindInterfaceAt <z>` | µm | A | `FindInterfaceAt 0.5` | Finds the substrate surface and calls its height z. The simulator replaces a negative value by 0 (its own rule), except when the z axis is turned (below). |
-| `InvertZAxis <0\|1>` | | A | `InvertZAxis 1` | 1 for dip-in (DiLL), 0 for oil immersion. With the other value the whole z axis is turned (below). |
+| `FindInterfaceAt <z>` | µm | A | `FindInterfaceAt 0.5` | Finds the substrate surface and calls its height z. The simulator replaces a negative value by 0 (its own rule), except when the axes are turned (below). |
+| `InvertZAxis <0\|1>` | | A | `InvertZAxis 1` | 1 for dip-in (DiLL), 0 for oil immersion. With the other value x and z are turned together (below). |
 
 Height of a point above the substrate surface = z + ZOffset - (the FindInterfaceAt value) + (the
 sum of the AddZDrivePosition moves since the interface was found).
 
-**Which way z counts.** With `InvertZAxis` as the objective needs it (1 for dip-in, 0 for oil),
+**Which way x and z count.** With `InvertZAxis` as the objective needs it (1 for dip-in, 0 for oil),
 growing z leads away from the substrate, and a positive `AddZDrivePosition` lifts the writing
 position away from it. When the value in force is the other one, and that includes a script that
-never sets it on a dip-in objective (the default is 0), the simulator reads the job with the
-**whole z axis turned round**: the z of the points, `ZOffset`, `TextPositionZ`, the
-`FindInterfaceAt` value and `AddZDrivePosition` alike. Then
+never sets it on a dip-in objective (the default is 0), the simulator reads the job **turned by
+half a turn about the y axis: x and z together**, y stays. It is never a mirror image: a
+right-handed helix stays right-handed, and a letter F stays an F when it is read from the same end
+of the script's own z axis. (The picture is seen from above the glass. There one looks at the back of
+such a part, so its letters read reversed.) It holds for the points, the offsets, the strokes of `WriteText`, the
+`FindInterfaceAt` value, `AddZDrivePosition` and `MoveStageX` alike. Then
 
 Height above the surface = (the z-drive steps, each with its sign turned) + (the FindInterfaceAt
 value) - (z + ZOffset).
 
+x on the sample = -(x + XOffset + GalvoXOffset) - (the sum of the MoveStageX moves) in
+GalvoScanMode; in PiezoScanMode, where x is a place of the piezo from 0 to 300 µm,
+300 - (x + XOffset) - (the sum of the MoveStageX moves). y is as written.
+
+That x turns together with z is public: one description of the commands says that "to conserve a
+right-handed coordinate system the x-axis is inverted at the same time", and one remote-control
+program converts x to 300 - x and z to 300 - z, and leaves y alone. For the stage there is **one
+hint only**: that program moves the piezo by d and the stage by minus d to stay at the same place,
+with either value, which holds in both cases only if `MoveStageX` follows the x of the job. So check
+on your machine where a block lands after a stage move in x. Whether the letters that the machine makes
+itself for `WriteText` turn as well is not public either; here they do. The moves before the first exposure
+follow the value in force at that exposure (a header may move the stage before its `InvertZAxis`
+line), every later one the value in force when it is made.
+
 So positive z and a positive `ZOffset` lead towards the glass and into it, negative z-drive steps
 lead away from it, a positive `FindInterfaceAt` value lifts the job off the glass, and a negative
 one, which is kept in this case, starts it inside. One note (`axis-turned`) says so, once per job,
-in two short sentences ("The z axis of this job is turned: InvertZAxis 0 on a dip-in objective.
-Positive z and ZOffset lead into the glass, negative z-drive steps build the part."); the reasons,
-and when to change the line, are in its field `more`, for a page to show on request.
-It is given only when the turned axis is used (a `Write`, a `WriteText` or a z-drive step), and it
+in two short sentences ("The axes of this job are turned: InvertZAxis 0 on a dip-in objective. x
+and z count the other way round: positive z and ZOffset lead into the glass, negative z-drive steps
+build the part."); the reasons, and when to change the line, are in its field `more`, for a page to show on request.
+It is given only when the turned axes are used (a `Write`, a `WriteText` or a z-drive step), and it
 points at the `InvertZAxis` line in force, or, in a script without one, at the line that first used
 the axis: an `InvertZAxis` line that is corrected before anything is written turns nothing and gets
 no note.
-**This direction is not taken from a manual.** It is derived from the geometry of the machine: the
+**That larger z then leads into the glass is not taken from a manual.** It is derived from the geometry of the machine: the
 command says on which side of the substrate the objective is. It is an inference; check it on your
 machine. The page must tell the interpreter which objective is in use (`machine.configuration`);
 without that nothing is ever turned. A dip-in job written for `InvertZAxis 0` keeps every layer at
@@ -488,7 +505,7 @@ Also not simulated:
 What the real software does in these cases is not documented in public. Every warning and error of
 the interpreter is the simulator's own. These are its own rules:
 an undefined variable and an unknown command name end the job when their line is reached, not
-before; and a negative `FindInterfaceAt` is replaced by 0 (unless the z axis is turned, section 2).
+before; and a negative `FindInterfaceAt` is replaced by 0 (unless the axes are turned, section 2).
 
 **What an error does: one rule.** The whole file is checked first and every line that cannot be
 read is listed. Then the script runs until the first such line, or until the first error that only
@@ -577,14 +594,14 @@ how far the drive stood from the surface; for an array that finds the interface 
 structure that is what is wanted.
 
 **InvertZAxis** is stored and compared with the objective the page names. When the two do not fit,
-the whole z axis is turned in one place (section 2) and one note says so; there is no warning and
+x and z are turned together in one place (section 2) and one note says so; there is no warning and
 no special case for particular kinds of job. The value that counts is the one in force when a line
 is written or the z-drive moves; the note is given then, and points at the `InvertZAxis` line in
 force (at the line of first use when the script has none). The note does not simply tell the
 reader to change the value: it says that this is right only for a job that was made for the other
 value, because a job that builds with negative z-drive steps would be turned upside down by it.
 
-**A negative FindInterfaceAt** is replaced by 0 with a warning; with the axis turned it is kept,
+**A negative FindInterfaceAt** is replaced by 0 with a warning; with the axes turned it is kept,
 with a note, because there it is what starts the job inside the glass. Which of the two applies is
 decided where the value is first used (the next `Write` or `WriteText`), because the `InvertZAxis`
 line may stand after the `FindInterfaceAt` line; a value that is never used is judged at the next
@@ -670,9 +687,9 @@ quoted include name (`include-quotes`), `=` in place of `==` (`single-equals`), 
 that joins two variables or two values (`comma-separator`), two statements on one line, such as
 `if $a == 1 Write end` (`two-statements`), a `...` copied from an example (`ellipsis`).
 
-Messages that are not errors, with their codes: the z axis is turned (`axis-turned`, note), the
+Messages that are not errors, with their codes: x and z are turned (`axis-turned`, note), the
 interface search brought the z-drive back (`interface-resets-zdrive`, note), a negative
-FindInterfaceAt (`interface-negative`, warning, or note when the axis is turned), a limit of the
+FindInterfaceAt (`interface-negative`, warning, or note when the axes are turned), a limit of the
 simulator (`step-limit`, `event-limit`, warnings), a line skipped in lenient mode
 (`unknown-command-skipped`, warning), a minus sign from a text document (`bad-minus`, warning), a
 `%` that was probably meant as an operator (`percent-comment`, note), a piezo move that shifts
@@ -702,7 +719,7 @@ GWL.run(source, opts) -> { ok, events, problems, log, variables, settings, stats
   unknown name is that error. Everything else is as strict as without it.
 * `machine: { referencePowerMw: 50, fieldDiameter, configuration }`. `fieldDiameter` (µm) switches
   the scan-field warning on. `configuration` ("dip-in" or "oil") tells the interpreter which
-  objective is in use: only then can it turn the z axis when InvertZAxis does not fit (section 2).
+  objective is in use: only then can it turn x and z when InvertZAxis does not fit (section 2).
 * `limits: { maxEvents: 200000, maxSteps: 10000000, maxWork: 600000000, maxPoints: 2000000, maxLoopPasses: 100000, maxLog: 5000, maxProblems: 200 }`.
   Also `maxCountMs` (2000): the time the count of a job beyond `maxEvents` or `maxPoints` may take (section 4).
 * `settings: { ... }` start values that replace those of `GWL.defaults()`; `name` for the main file.
@@ -742,7 +759,7 @@ Result:
   `events.whole` (not enumerable), so that a consumer that is handed the events alone can tell that
   they are a part of the job.
 * `usesZDrive`: true when an AddZDrivePosition with a value other than 0 ran.
-* `axisTurned`: true when the job was read with the z axis turned (the note `axis-turned`).
+* `axisTurned`: true when the job was read with x and z turned (the note `axis-turned`).
 * `log`: `{ line, file, text, kind }` with kind "message" (MessageOut), "var" (ShowVar), "text"
   (WriteText) or "info" (the simulator's own lines).
 * `variables`: final values, keyed by name without the `$`.
@@ -766,10 +783,10 @@ Events, in execution order. Every event has `type`, `index`, `line`, `file` and 
 
 | type | fields |
 |---|---|
-| `path` | `points [[x, y, z], ...]`, `power`, `powerMw`, `speed`, `scan`, `stage [sx, sy]`, `text`, `length`, `firstLine`; with LineNumber above 1 also `copy` (1 to n) and `of`; what the script said about z, when it said something: `turned: true` and `invertZAxis` (the value in force) when the z axis is turned, `zOffset` when ZOffset is not 0 (not on text), `interfaceAt` when the FindInterfaceAt value in force is not 0 |
+| `path` | `points [[x, y, z], ...]`, `power`, `powerMw`, `speed`, `scan`, `stage [sx, sy]`, `text`, `length`, `firstLine`; with LineNumber above 1 also `copy` (1 to n) and `of`; what the script said about z, when it said something: `turned: true` and `invertZAxis` (the value in force) when x and z are turned, `zOffset` when ZOffset is not 0 (not on text), `interfaceAt` when the FindInterfaceAt value in force is not 0 |
 | `dot` | `at [x, y, z]`, `power`, `powerMw`, `exposure` (ms), `scan`, `stage`, `firstLine`, and `turned`, `invertZAxis`, `zOffset`, `interfaceAt` as on a path |
-| `stage` | `from [sx, sy]`, `to [sx, sy]`, `velocity` (the StageVelocity in force, or null) |
-| `interface` | `at` (the FindInterfaceAt value as it is used: 0 for a negative one that was replaced, the negative value when the axis is turned), `stage` |
+| `stage` | `from [sx, sy]`, `to [sx, sy]` on the sample, `velocity` (the StageVelocity in force, or null); with the axes turned also `turned: true` and `written [dx, dy]`, the move in the numbers of the script |
+| `interface` | `at` (the FindInterfaceAt value as it is used: 0 for a negative one that was replaced, the negative value when the axes are turned), `stage` |
 | `zdrive` | `by` and `position` (the sum since the interface was found) in the frame of the picture: positive is away from the substrate, whatever the sign in the script; `written`, the number the script wrote; `away`, true when the step leads away from the substrate |
 | `wait` | `seconds`; for Pause: `seconds: 0, pause: true` |
 | `message` | `text`; for a binary block file also `placeholder: true`, `path`, `stage` |
@@ -780,9 +797,10 @@ of the points lies on the substrate: the stage position, plus, in GalvoScanMode,
 has moved since the first exposure (a PiezoGoto before that shifts nothing). World position =
 point + `stage`. In GalvoScanMode x and y are also the
 distance from the optical axis. **z is the height above the substrate surface**: z + ZOffset minus the
-FindInterfaceAt value **plus the z-drive sum**, or, with the axis turned, the z-drive sum plus the
-FindInterfaceAt value minus (z + ZOffset). The turn is already in the numbers: a consumer must not
-add the `zdrive` events again and must not mirror anything. To show a z-drive step, print
+FindInterfaceAt value **plus the z-drive sum**, or, with the axes turned, the z-drive sum plus the
+FindInterfaceAt value minus (z + ZOffset); x is then turned as well (section 2). The turn is already
+in the numbers, those of `stage` included: a consumer must not add the `zdrive` events again and must
+not mirror anything. `settings.StageX`, `XOffset` and `PiezoX` stay the numbers of the script. To show a z-drive step, print
 `written` and say the direction from `away` ("0.5 µm away from the glass"). `line` of a path is the line of its `Write`; `firstLine` is the line of its first point.
 `power` is in % of the reference power, after PowerScaling: one number, or one value per point
 when a point of the path carried a fourth value. `turned`, `zOffset` and `interfaceAt` change no

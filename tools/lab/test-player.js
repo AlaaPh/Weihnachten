@@ -188,7 +188,7 @@ const HELIX = ["LaserPower 46", "ScanSpeed 10000", "var $phi = 0", "var $x = 0",
       await two.load("LaserPower 50\nScanSpeed 10000\n0 0 0\n5 0 0\nWritte\n");
       const card = document.querySelector("#two .pl-msg:not([hidden]) .pl-card");
       out.error = { event: err && err.line, card: card ? card.textContent : null, job: two.job, stage: two.stage, disabled: two.button.disabled };
-      // (a dip-in job says InvertZAxis 1; without it the player now turns the z axis of the script, as the lab does: see "a script is run on the machine of the objective")
+      // (a dip-in job says InvertZAxis 1; without it the player turns x and z of the script, as the lab does: see "a script is run on the machine of the objective")
       await two.load("InvertZAxis 1\n" + LINE, { objective: "63x-dill" });
       out.reload = { job: !!two.job, flip: two.flip, cardGone: !document.querySelector("#two .pl-msg:not([hidden])"), webgl: two.stage.webgl, halfAngle: Math.round(two.job.optics.halfAngle) };
       await two.seek(1); await two.setPhase("developed");
@@ -1102,11 +1102,11 @@ const HELIX = ["LaserPower 46", "ScanSpeed 10000", "var $phi = 0", "var $x = 0",
       // ---- a script is run on the machine of the objective: its InvertZAxis is read as the print lab reads it
       const m = await PrintLab.player(box("m"), { script: FLOATING, objective: "63x-dill", height: 160, autoplay: false });
       const lab = GWL.run(FLOATING, { machine: { referencePowerMw: 50, configuration: "dip-in", fieldDiameter: PrintSim.objectives["63x-dill"].field } });
-      const zs = (p) => p.job.segments.map((s) => s.a[2]);
-      out.machine = { turned: m.result.axisTurned === true, z: zs(m), labZ: PrintSim.plan(lab.events, { objective: "63x-dill", resist: "ip-dip" }).segments.map((s) => s.a[2]),
+      const zs = (p) => p.job.segments.map((s) => s.a[2]), xs = (p) => p.job.segments.map((s) => s.a[0] + ">" + s.b[0]).join(), mark = (p) => p.axis.map((a) => a.text.textContent).join();
+      out.machine = { x: xs(m), mark: mark(m), turned: m.result.axisTurned === true, z: zs(m), labZ: PrintSim.plan(lab.events, { objective: "63x-dill", resist: "ip-dip" }).segments.map((s) => s.a[2]),
         sunk: m.P.sunk, n: m.P.n, status: await atEnd(m, "write"), caption: m.caption.textContent };
       await m.load("InvertZAxis 1\n" + FLOATING);
-      out.machine.fits = { turned: !!m.result.axisTurned, z: zs(m), sunk: m.P.sunk, caption: m.caption.textContent };
+      out.machine.fits = { x: xs(m), mark: mark(m), turned: !!m.result.axisTurned, z: zs(m), sunk: m.P.sunk, caption: m.caption.textContent };
       await m.load("InvertZAxis 1\n" + FLOATING, { objective: "63x" });
       out.machine.oil = { turned: !!m.result.axisTurned, z: zs(m), caption: m.caption.textContent };
       await m.load(FLOATING, { objective: "63x" });
@@ -1189,14 +1189,17 @@ const HELIX = ["LaserPower 46", "ScanSpeed 10000", "var $phi = 0", "var $x = 0",
       e.dispose();
       return out;
     }, { LINE, FLOATING });
-    const TURN = "InvertZAxis is not set (0) and the objective is dip-in, which expects 1: the z axis of this script counts the other way round, so positive z leads into the glass (an inference from the geometry of the machine).";
-    check("a script without InvertZAxis on a dip-in objective has its z axis turned in an embedded picture as in the print lab: it lies in the glass (" + r.machine.status + ")",
+    const TURN = "InvertZAxis is not set (0) and the objective is dip-in, which expects 1: x and z of this script count the other way round together, so positive z leads into the glass (an inference from the geometry of the machine).";
+    check("a script without InvertZAxis on a dip-in objective has its x and z turned in an embedded picture as in the print lab: it lies in the glass (" + r.machine.status + ")",
       r.machine.turned && r.machine.z.join() === "-1.5" && r.machine.labZ.join() === r.machine.z.join() && r.machine.sunk === 1 && r.machine.n === 1 &&
       r.machine.status === "written: 1 segment, all inside the glass: nothing hardened", r.machine);
     check("... and the caption says why, once, as an inference; with InvertZAxis 1 the same script stands on the glass and nothing is said",
       r.machine.caption.split(TURN).length === 2 && !r.machine.fits.turned && r.machine.fits.z.join() === "1.5" && r.machine.fits.sunk === 0 && !/InvertZAxis/.test(r.machine.fits.caption), [r.machine.caption, r.machine.fits]);
+    // x turns with z (half a turn about y, no mirror image), and the small mark names the arms as the script counts them
+    check("the picture turns x with z, and the axis mark says -x and -z for the turned script and x and z for one that fits",
+      r.machine.x === "2.5>-2.5" && r.machine.mark === "\u2212x,y,\u2212z" && r.machine.fits.x === "-2.5>2.5" && r.machine.fits.mark === "x,y,z", [r.machine.x, r.machine.mark, r.machine.fits.x, r.machine.fits.mark]);
     check("oil immersion expects InvertZAxis 0: a script that sets 1 is turned there and the caption says so; a script without the command is left alone",
-      r.machine.oil.turned && r.machine.oil.z.join() === "-1.5" && /InvertZAxis is 1 and the objective is oil immersion, which expects 0: the z axis of this script counts the other way round/.test(r.machine.oil.caption) &&
+      r.machine.oil.turned && r.machine.oil.z.join() === "-1.5" && /InvertZAxis is 1 and the objective is oil immersion, which expects 0: x and z of this script count the other way round together/.test(r.machine.oil.caption) &&
       !r.machine.oilBare.turned && r.machine.oilBare.z.join() === "1.5" && !/InvertZAxis/.test(r.machine.oilBare.caption), [r.machine.oil, r.machine.oilBare]);
     check("a page that passes the result of its own run decides the machine itself: the picture follows it and adds no sentence; a script run by the player knows the scan field of its objective",
       r.machine.own.z.join() === "-1.5" && !/InvertZAxis/.test(r.machine.own.caption) && r.machine.field === 1, [r.machine.own, r.machine.field]);

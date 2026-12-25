@@ -144,8 +144,16 @@
   function lookFrom(v) {
     const b = plain(v) ? plain(v.back) : null, m = plain(v) ? plain(v.machine) : null;
     if (!b || !m || !/^(file|job)$/.test(v.kind) || typeof b.lesson !== "string" || !Sim.objectives[m.objective] || !Sim.resists[m.resist]) return null;
-    return { name: String(v.name || ""), kind: v.kind, from: /^(ladder|numbers|series|print)$/.test(v.from) ? v.from : "", edited: !!v.edited, machine: { objective: m.objective, resist: m.resist },
+    return { name: String(v.name || ""), kind: v.kind, from: /^(ladder|numbers|series|print)$/.test(v.from) ? v.from : "", edited: !!v.edited, own: !!v.own, machine: { objective: m.objective, resist: m.resist },
       back: { lesson: b.lesson, script: typeof b.script === "string" ? b.script : null, files: cleanFiles(b.files), powers: typeof b.powers === "string" ? b.powers : "", visit: null, look: lookFrom(b.look) } };
+  }
+  /* What the visitor said about the own machine: { invertZ: 0, 1 or null, header: the settings of an own job as clean lines ("" = none),
+     left: short words for what was left out of that job, missed: the names of the settings among it, which a file repeats }. The store
+     holds no other line of the pasted text. */
+  function realFrom(v) {
+    const r = plain(v) || {}, X = window.GWLExport, h = X && typeof r.header === "string" && r.header && r.header.length < 6000 ? X.header(r.header) : null;
+    return { invertZ: r.invertZ === 0 || r.invertZ === 1 ? r.invertZ : null, header: h && h.ok ? h.text : "", missed: h && h.ok ? X.header({ text: h.text, missed: r.missed }).missed : [],
+      left: h && h.ok && Array.isArray(r.left) ? r.left.filter(function (t) { return typeof t === "string"; }).slice(0, 10).map(function (t) { return t.slice(0, 300); }) : [] };
   }
   const STORE_VERSION = 3;
   const older = Object.keys(kept).length > 0 && kept.v !== STORE_VERSION;
@@ -168,7 +176,7 @@
     given: plain(kept.given) || {},  // per lesson: true while its job is the solution that "Show a solution" loaded, untouched
     cal: calsFrom(kept, older),      // the visitor's calibrations, per resist and objective (see calibration)
     free: freeFrom(kept.free, +kept.v || 0),
-    real: { invertZ: plain(kept.real) && (kept.real.invertZ === 0 || kept.real.invertZ === 1) ? kept.real.invertZ : null },      // the z setting of the visitor's machine (see "print it for real")
+    real: realFrom(kept.real),       // the z setting and the header of the visitor's machine (see "print it for real")
     look: typeof (plain(kept.scripts) || {}).free === "string" ? lookFrom(kept.look) : null,
     objective: FREE.objective, resist: FREE.resist, hints: 0,   // the machine in use for this run: the lesson's, or free play's (its base, or what the job chose)
     filesKept: true,
@@ -177,7 +185,7 @@
   function save() {
     const all = { v: STORE_VERSION, lesson: state.lesson, scripts: state.scripts, done: state.done, own: state.own, given: state.given, cal: state.cal, free: state.free };
     if (notice) all.notice = notice;
-    if (state.real.invertZ !== null) all.real = state.real;
+    if (state.real.invertZ !== null || state.real.header) all.real = state.real;
     if (state.look) all.look = state.look;
     state.filesKept = store.write(all);
     // a made file that is too large to be kept: the job that waits for it is kept in its place
@@ -901,7 +909,7 @@
       text = m.by === "hand" ? "You chose the objective (" + name + "). " :
         ({ link: "The link", example: "The example", file: "The file you look at", job: "The lesson" })[m.by] + " names the machine (" + name + " with " + Sim.resists[state.resist].name + "): it holds for this visit and is not stored as yours. ";
       text += pair ? (m.by === "hand" ? "It" : "The objective") + " stays until the InvertZAxis line of the job changes." : (m.by === "hand" ? "It" : "The objective") + " stays until you choose another: a job chooses only between the two 63× objectives.";
-      if (inv && inv.value !== null && study.result.axisTurned) text += " With it the z axis of this job is turned: see the note under the editor.";
+      if (inv && inv.value !== null && study.result.axisTurned) text += " With it x and z of this job are turned: see the note under the editor.";
       if (moved && moved.text !== ed.value) moved = null;
       if (moved && m.by === "hand") text += " The resist changed to " + Sim.resists[moved.resist].name + ", which belongs to this objective.";
       more = [m.by !== "hand" ? "Use my own machine" : pair ? "Let the job choose" : "Back to " + home, "machine-auto", function () { leaveChoice(); }];
@@ -918,7 +926,7 @@
       // (a job whose first InvertZAxis line comes after its first exposure starts with the value 0 as well)
       text = (c.place ? "The job sets InvertZAxis 0" + at(c.place) : "The job writes before its InvertZAxis line" + (c.later ? " (line " + c.later + ")" : "") + ", so it starts with InvertZAxis 0") +
         (c.place ? ", so it" : ": it") + " stays on the machine of free play, " + name + (deep ? ". There " + below(c.below, c.one) + ": the print report says why. To see the job with oil immersion, choose " + shortName(PAIR[state.objective]) + " in the menu." :
-        (study && study.result.axisTurned ? ", where the z axis of the job is turned (see the note under the editor)" : "") + ". A choice in the menu overrules this.");
+        (study && study.result.axisTurned ? ", where x and z of the job are turned (see the note under the editor)" : "") + ". A choice in the menu overrules this.");
       if (deep) more = ["Show it with " + shortName(PAIR[state.objective]), "machine-other", function () { chooseObjective(PAIR[state.objective]); }];
     } else {
       why = "none";
@@ -1514,7 +1522,7 @@
   /* ------------------------------------------------------------------------ problems --- */
   /* The messages about the script, under the editor. Quiet about routine, loud about what matters:
        1. errors;
-       2. what decides where the job lands (the z axis, the interface, shifts by piezo and stage, the writing field),
+       2. what decides where the job lands (the turned axes, the interface, shifts by piezo and stage, the writing field),
           warnings before notes;
        3. the other warnings, then the other notes;
        4. ONE line for everything the interpreter marks as routine (settings without effect in the simulation, start
@@ -1964,6 +1972,9 @@
     const at = [top % f.dims[0], Math.floor(top / f.dims[0]) % f.dims[1], Math.floor(top / (f.dims[0] * f.dims[1]))].map(function (n, k) { return box[0][k] + n * f.cell[k]; });
     cut.a = at[AX[o[0]]]; cut.b = at[AX[o[1]]];
   }
+  /* The x of a turned job (its InvertZAxis does not fit the objective) is counted the other way round on the sample: every x that
+     the page writes beside a cut is that of the job. */
+  function jobX(s, x) { return s.result.axisTurned ? (s.result.settings.ScanMode === "piezo" ? 300 : 0) - x : x; }
   function drawCut() {
     const s = viewed(), note = $("chart-note");
     const base = "The highest net dose along a straight cut through the sample, in units of the dose needed to harden. Where the curve is above the threshold line, the resist hardens.";
@@ -1992,8 +2003,10 @@
     sa.value = String(Math.round(1000 * (cut.a - box[0][ia]) / ((box[1][ia] - box[0][ia]) || 1)));
     sb.value = String(Math.round(1000 * (cut.b - box[0][ib]) / ((box[1][ib] - box[0][ib]) || 1)));
     $("cut-a-name").textContent = "at " + o[0]; $("cut-b-name").textContent = "at " + o[1];
-    $("cut-a-value").textContent = num(cut.a, 2) + " µm"; $("cut-b-value").textContent = num(cut.b, 2) + " µm";
-    sa.setAttribute("aria-valuetext", o[0] + " = " + num(cut.a, 2) + " micrometres"); sb.setAttribute("aria-valuetext", o[1] + " = " + num(cut.b, 2) + " micrometres");
+    // (x comes first of the two, so only the first slider can stand for it)
+    const own = o[0] === "x" ? jobX(s, cut.a) : cut.a, back = cut.axis === "x" && s.result.axisTurned;
+    $("cut-a-value").textContent = num(own, 2) + " µm"; $("cut-b-value").textContent = num(cut.b, 2) + " µm";
+    sa.setAttribute("aria-valuetext", o[0] + " = " + num(own, 2) + " micrometres"); sb.setAttribute("aria-valuetext", o[1] + " = " + num(cut.b, 2) + " micrometres");
     const N = 280, lo = box[0][i], hi = box[1][i], pts = [], bands = [];
     let peak = 0, open = null;
     for (let q = 0; q <= N; q++) {
@@ -2005,10 +2018,17 @@
       if (d < 1 && open != null) { bands.push([open, u]); open = null; }
     }
     if (open != null) bands.push([open, hi]);
-    cut.plot.domain({ x: [lo, hi], y: [0, Math.max(2, Math.ceil(peak * 1.15 * 2) / 2)] });
+    if (back) {
+      const turn = function (u) { return jobX(s, u); };
+      pts.reverse().forEach(function (q) { q[0] = turn(q[0]); });
+      bands.reverse().forEach(function (b, n) { bands[n] = [turn(b[1]), turn(b[0])]; });
+    }
+    cut.range = back ? [jobX(s, hi), jobX(s, lo)] : [lo, hi]; cut.hard = bands;
+    cut.plot.domain({ x: cut.range, y: [0, Math.max(2, Math.ceil(peak * 1.15 * 2) / 2)] });
     cut.plot.set("dose", pts); cut.plot.set("hard", bands);
     const widths = bands.map(function (b) { return len(b[1] - b[0]); });
     note.textContent = base + (bands.length ? " On this cut: " + bands.length + (bands.length === 1 ? " hardened stretch, " : " hardened stretches, ") + widths.slice(0, 6).join(", ") + (widths.length > 6 ? " …" : "") + "." : " On this cut nothing reaches the threshold.") +
+      (back ? " The x of this chart is the one of your job; the picture shows it the other way round." : "") +
       (s.fine ? "" : " The field is coarse here (samples " + len(Math.max(f.cell[0], f.cell[1])) + " apart), so fine lines are smeared out: write a smaller job to see them sharply.");
   }
   function showChart(s) {
@@ -2089,7 +2109,7 @@
     return of;
   }
   function drawSection(canvas, s, plane) {
-    const f = s.field, b = f.box, dpr = Math.min(2, window.devicePixelRatio || 1);
+    const f = s.field, b = f.box, dpr = Math.min(2, window.devicePixelRatio || 1), turned = !!s.result.axisTurned;
     const iu = plane === "z" ? 0 : plane === "x" ? 1 : 0, level = plane === "z";
     const is = cutClasses(s), seen = [0, 0, 0, 0], nx = f.dims[0], ny = f.dims[1], nz = f.dims[2];
     // the class of a place: that of the sample nearest to it or, at the rim of the polymer, of a hardened sample around it
@@ -2127,19 +2147,21 @@
     if (level) sec.tags.forEach(function (c) { g.fillStyle = "#fff"; g.textAlign = "center"; g.font = "600 13px " + getComputedStyle(document.body).fontFamily; g.fillText(String(c.number), X(c.x), Y(c.y)); });
     // which way the axes of the job run in this cut: a small cross in the corner, as in the 3D picture
     (function () {
-      const ox = 13, oy = 37, n = 19, across = level || plane === "y" ? "x" : "y", up = level ? "y" : "z";
-      g.fillStyle = "rgba(10,12,24,.74)"; g.fillRect(2, 2, 46, 44);
+      // (a job whose InvertZAxis does not fit the objective counts x and z the other way: there the arms are named −x and −z)
+      const ox = 13, oy = 37, n = 19, minus = turned ? "−" : "", across = level || plane === "y" ? minus + "x" : "y", up = level ? "y" : minus + "z";
+      g.fillStyle = "rgba(10,12,24,.74)"; g.fillRect(2, 2, turned ? 52 : 46, 44);
       g.strokeStyle = "#c6cadb"; g.fillStyle = "#c6cadb"; g.lineWidth = 1.2;
       g.beginPath(); g.moveTo(ox, oy); g.lineTo(ox + n, oy); g.moveTo(ox, oy); g.lineTo(ox, oy - n); g.stroke();
       g.beginPath(); g.moveTo(ox + n + 4, oy); g.lineTo(ox + n - 1, oy - 3); g.lineTo(ox + n - 1, oy + 3); g.closePath(); g.fill();
       g.beginPath(); g.moveTo(ox, oy - n - 4); g.lineTo(ox - 3, oy - n + 1); g.lineTo(ox + 3, oy - n + 1); g.closePath(); g.fill();
       g.font = "12px " + getComputedStyle(document.body).fontFamily; g.textAlign = "center";
-      g.fillText(across, ox + n + 10, oy - 1); g.fillText(up, ox + 9, oy - n - 1);
+      g.fillText(across, ox + n + (across.length > 1 ? 12 : 10), oy - 1); g.fillText(up, ox + (up.length > 1 ? 12 : 9), oy - n - 1);
       g.lineWidth = 1;
     })();
+    canvas.dataset.turned = turned ? "x and z" : "";
     canvas.dataset.axes = (level || plane === "y" ? "x" : "y") + (level ? "y" : "z");
-    canvas.setAttribute("aria-label", level ? "A level cut through the developed print, seen from above: x runs to the right, y upward." + colours(seen) + (sec.tags.length ? " The channels are numbered 1 to " + sec.tags.length + "." : "") :
-      "An upright cut through the developed print, seen from the side: " + (plane === "y" ? "x" : "y") + " runs to the right, z upward." + colours(seen) + " The glass is at the bottom.");
+    canvas.setAttribute("aria-label", level ? "A level cut through the developed print, seen from above: x runs to the " + (turned ? "left" : "right") + ", y upward." + colours(seen) + (sec.tags.length ? " The channels are numbered 1 to " + sec.tags.length + "." : "") :
+      "An upright cut through the developed print, seen from the side: " + (plane === "y" ? "x" : "y") + " runs to the " + (turned && plane === "y" ? "left" : "right") + ", z " + (turned ? "downward." : "upward.") + colours(seen) + " The glass is at the bottom.");
     // the scale bar
     const bar = [0.5, 1, 2, 5, 10, 20, 50, 100].filter(function (q) { return q * k >= 34; })[0] || 100, r = W - 8;
     g.fillStyle = "#fff"; g.fillRect(r - bar * k, level ? H - 8 : H - 5, bar * k, 2); g.textAlign = "right"; g.font = "12px " + getComputedStyle(document.body).fontFamily; g.fillText(bar + " µm", r - bar * k - 6, level ? H - 8 : H - 7);
@@ -2155,8 +2177,10 @@
     const b = s.field.box, k = sec.axis === "x" ? 0 : 1, share = function (v, lo, hi) { return String(Math.round(1000 * (v - lo) / ((hi - lo) || 1))); };
     sec.z = Math.max(0, Math.min(b[1][2], sec.z)); sec.at = Math.max(b[0][k], Math.min(b[1][k], sec.at));
     $("sec-z").value = share(sec.z, 0, b[1][2]); $("sec-at").value = share(sec.at, b[0][k], b[1][k]); $("sec-axis").value = sec.axis;
-    $("sec-z-value").textContent = num(sec.z, 2) + " µm"; $("sec-at-value").textContent = num(sec.at, 2) + " µm";
-    $("sec-z").setAttribute("aria-valuetext", num(sec.z, 2) + " micrometres above the glass"); $("sec-at").setAttribute("aria-valuetext", sec.axis + " = " + num(sec.at, 2) + " micrometres");
+    // (an upright cut across x is named by the x of the job)
+    const own = sec.axis === "x" ? jobX(s, sec.at) : sec.at;
+    $("sec-z-value").textContent = num(sec.z, 2) + " µm"; $("sec-at-value").textContent = num(own, 2) + " µm";
+    $("sec-z").setAttribute("aria-valuetext", num(sec.z, 2) + " micrometres above the glass"); $("sec-at").setAttribute("aria-valuetext", sec.axis + " = " + num(own, 2) + " micrometres");
     const p = drawSection($("sec-level"), s, "z"), q = drawSection($("sec-upright"), s, sec.axis), seen = p.map(function (n, i) { return n + q[i]; });
     // the key under the cuts names what they show, and nothing else
     sec.shown = [1, 2, 3].filter(function (i) { return seen[i]; });
@@ -2292,9 +2316,10 @@
       // the z-drive with its direction in words; InvertZAxis with what it means for this objective
       if (key === "ZDrive" && typeof v === "number") text = !v ? "at the surface" : num(Math.abs(v), 4) + " µm " + (v > 0 ? "away from the glass" : "into the glass");
       const td = el("td", "", tr, text), touched = row[3].some(function (c) { return used[c.toLowerCase()]; });
-      // (with the axis turned the script's own number has the other sign)
+      // (with the axes turned the script's own number has the other sign)
       if (key === "ZDrive" && result.axisTurned && v) el("small", "", td, "the script counts this as " + (v < 0 ? "+" : "−") + num(Math.abs(v), 4) + " µm");
-      if (key === "InvertZAxis") el("small", "", td, result.axisTurned ? (dip ? "the objective is dip-in and expects 1" : "the objective is oil immersion and expects 0") + ": z counts the other way round in this job" :
+      if (key === "StageX" && result.axisTurned && v) el("small", "", td, "in the picture this is " + (v < 0 ? "+" : "−") + num(Math.abs(v), 4) + " µm");
+      if (key === "InvertZAxis") el("small", "", td, result.axisTurned ? (dip ? "the objective is dip-in and expects 1" : "the objective is oil immersion and expects 0") + ": x and z count the other way round in this job" :
         v === 1 ? "dip-in writing" : "the objective looks through the glass");
       if (assumed[key]) el("small", "", td, "assumed: the job did not set it");
       else if (!touched && v === start[key]) { td.insertBefore(el("small", "start", null, "start value"), td.firstChild).title = "The job did not set it: this is the value the simulator starts with"; tr.dataset.start = "1"; any = true; }
@@ -2794,6 +2819,8 @@
     return url;
   }
   $("copy-link").addEventListener("click", function () {
+    // (a made file that begins with the visitor's own header: that header is in no link)
+    if (isFree() && state.look && state.look.own) { $("link").hidden = true; $("copy-state").textContent = "No link of this one: the file holds the header of your own job, and that stays in this browser. Save the file, or go back to your job."; return; }
     const url = link(), input = $("link"), status = $("copy-state");
     input.hidden = false; input.value = url;
     try { history.replaceState(null, "", url); } catch (e) { /* file:// in some browsers: the field still has it */ }
@@ -2811,11 +2838,13 @@
   /* ------------------------------------------------------------- print it for real --- */
   /* The card "Print it for real" (#real): files for a real machine, made by assets/lab/export.js (window.GWLExport) in
      this browser. The page only asks, shows and saves; what stands in a file and what a check says is decided there.
-       state.real   { invertZ }: the z setting of the visitor's machine, asked once and stored: 1, 0, or null (not known:
+       state.real   { invertZ, header, left, missed }: the z setting of the visitor's machine, asked once and stored: 1, 0, or null (not known:
                     the file takes what the job says, and 1 for dip-in when it says nothing). With oil immersion nothing
-                    is asked: the file says 0.
+                    is asked: the file says 0. header: the settings out of the top of an own job that was pasted (GWLExport.header,
+                    clean lines); every file then begins with them, and an InvertZAxis in them answers the question. Kept in the
+                    store only: no link holds it, and one click removes it.
        state.look   a made file, or the job of a lesson, that stands in the editor of free play in place of the job that
-                    was there: { name, kind: "file" | "job", from: the step of the card it came from, edited, machine,
+                    was there: { name, kind: "file" | "job", from: the step of the card it came from, edited, own (it holds the pasted header), machine,
                     back: { lesson, script, files, visit, look } }. One click brings back what was there before (lookBack).
      A file is always made of the job that the page shows: when the editor is ahead of the picture, the job runs first. */
   const X = window.GWLExport || null;
@@ -2835,10 +2864,14 @@
   }
   const isDip = function (objective) { return Sim.objectives[objective].immersion === "dip-in"; };
   // what the file says when the visitor answers nothing: the job's own InvertZAxis, else that of the objective
-  function realDefaults(s) { return X.defaults({ objective: state.objective, resist: state.resist, job: s ? s.result : null, calibration: calNow() }); }
+  function realDefaults(s) { return X.defaults({ objective: state.objective, resist: state.resist, job: s ? s.result : null, calibration: calNow(), header: ownHeader() }); }
+  // the settings out of the visitor's own job, or null
+  function ownHeader() { return state.real.header ? X.header({ text: state.real.header, missed: state.real.missed }) : null; }
   function realOpts(s, defaults) {
     const o = Object.assign({}, defaults || realDefaults(s));
+    const h = ownHeader();
     if (isDip(state.objective)) { if (state.real.invertZ !== null) o.invertZ = state.real.invertZ; } else o.invertZ = 0;
+    if (h) { o.header = h; if (h.invertZ !== null) o.invertZ = h.invertZ; }         // (their InvertZAxis counts; with an oil objective export.js refuses a 1)
     o.name = jobName();
     const powers = readPowers();
     if (powers.list) o.powers = powers.list; else delete o.powers;                       // (missing: chosen around the power of the job)
@@ -2889,6 +2922,7 @@
   }
   const pct = function (v) { return num(v, 1) + "\u00a0%"; };
   const size3 = function (v) { return v && v.length === 3 && v.every(isFinite) ? v.map(function (q) { return num(q, q < 10 ? 1 : 0); }).join("\u00a0×\u00a0") + "\u00a0µm" : ""; };
+  const ends = function (t) { return /\?$/.test(t) ? t : t + "."; };        // (a title may be a question)
   const kilo = function (n) { return n < 1000 ? n + " bytes" : n < 1e6 ? num(n / 1000, n < 1e4 ? 1 : 0) + " kB" : num(n / 1e6, 1) + " MB"; };
   // what was made, under the buttons of its step
   function sayFile(box, f, saved, open) {
@@ -2906,7 +2940,7 @@
       q.append(one.map(function (m) { return m.n + " = " + pct(m.power); }).join(", ") + ".");
       if (rows.length) q.append(" Long bars: " + rows.map(function (m) { return m.row + " = " + num(m.speed) + " µm/s"; }).join(", ") + ".");
     }
-    if (open && open.length) { const q = el("p", "", box); el("b", "", q, "Look at this before you print:"); q.append(" " + open.join("; ") + ". The file says so too."); }
+    if (open && open.length) { const q = el("p", "", box); el("b", "", q, "Look at this before you print:"); q.append(" " + ends(open.join("; ")) + " The file says so too."); }
     if (f.remarks && f.remarks.length) {
       const d = el("details", "", box); el("summary", "", d, "What stands at the top of the file");
       // (the file breaks a long remark and moves the rest of it in; here it runs on)
@@ -2926,22 +2960,23 @@
       madeFor[kind] = f.ok ? { name: f.name, saved: !look, on: madeOn() } : null;
       lastMade = f;
       if (kind !== "ladder") saidFor = ed.value;
-      return look ? lookAt({ name: f.name, kind: "file", from: kind }, f.text) .then(function () { return f; }) : f;
+      return look ? lookAt({ name: f.name, kind: "file", from: kind, own: !!state.real.header }, f.text) .then(function () { return f; }) : f;
     });
   }
   /* What a file was made for. The box below a button speaks of a file that the visitor has on disk by now: when the z setting, the
      objective or the resist changes afterwards, it may no longer look like the right one. */
   const madeFor = {};                     // for each kind: { name, saved, on: madeOn() }
-  function madeOn() { return { z: realOpts(study).invertZ, objective: state.objective, resist: state.resist }; }
+  function madeOn() { return { z: realOpts(study).invertZ, objective: state.objective, resist: state.resist, header: state.real.header }; }
   function markOld() {
     const now = madeOn();
     ["ladder", "series", "print"].forEach(function (kind) {
       const m = madeFor[kind], box = $("real-" + kind).querySelector(".lab-real-said");
-      if (!m || !box.textContent || (m.on.z === now.z && m.on.objective === now.objective && m.on.resist === now.resist)) return;
+      if (!m || !box.textContent || (m.on.z === now.z && m.on.objective === now.objective && m.on.resist === now.resist && m.on.header === now.header)) return;
       box.textContent = ""; madeFor[kind] = null;
       if (!m.saved) return;
       const p = el("p", "lab-real-why", box, "Do not print the file you saved: "); el("code", "", p, m.name);
-      p.append(" was made for InvertZAxis " + m.on.z + ", " + shortName(m.on.objective) + " with " + Sim.resists[m.on.resist].name + ". The card now says InvertZAxis " + now.z + ", " + shortName(now.objective) + " with " + Sim.resists[now.resist].name + ". Save it again.");
+      if (m.on.z === now.z && m.on.objective === now.objective && m.on.resist === now.resist) p.append(" was made with another header. Save it again.");
+      else p.append(" was made for InvertZAxis " + m.on.z + ", " + shortName(m.on.objective) + " with " + Sim.resists[m.on.resist].name + ". The card now says InvertZAxis " + now.z + ", " + shortName(now.objective) + " with " + Sim.resists[now.resist].name + ". Save it again.");
     });
   }
   let openNow = {};                       // what the checks ask about, by name, for each kind of file (see showReal)
@@ -2955,7 +2990,7 @@
     if (!isFree()) while (state.look) unlook();                            // (a look that free play still held ends first)
     const now = state.look, back = now && now.kind === "file" ? now.back :
       { lesson: state.lesson, script: typeof state.scripts.free === "string" ? state.scripts.free : null, files: state.free.files, powers: $("series-powers").value, visit: visit, look: now || null };
-    state.look = { name: what.name, kind: what.kind, from: what.from || "", edited: false, machine: { objective: state.objective, resist: state.resist }, back: back };
+    state.look = { name: what.name, kind: what.kind, from: what.from || "", edited: false, own: !!what.own, machine: { objective: state.objective, resist: state.resist }, back: back };
     state.free.files = {};
     visit = null;                         // (lookVisit names the machine)
     const done = openFree(text, null, true);
@@ -3026,11 +3061,10 @@
     box.hidden = !w;
     if (!w) return;
     const l = L.lessons.filter(function (x) { return x.id === w.back.lesson; })[0];
-    const turned = w.kind === "file" && !X.labTurnsX && study && study.script === ed.value && study.result.axisTurned;
     $("look-text").textContent = w.kind === "file" ?
       "This is the file " + w.name + ", in free play." +
         (w.from === "ladder" ? " It is a test: the weakest steps have to wash away and the strongest ones have to burn, so the report below is full of warnings. That is as it should be." :
-          w.from === "series" ? " It is a test: weak copies may wash away and strong ones may burn." : "") + (turned ? " It is written for InvertZAxis " + (isDip(state.objective) ? "0" : "1") + ". With that setting the machine turns x and z together; the lab turns only z, so the picture here is the mirror image of the part." : "") +
+          w.from === "series" ? " It is a test: weak copies may wash away and strong ones may burn." : "") +
         (w.edited ? " You changed it: Save my script keeps your changes, going back drops them." : "") :
       "This is the job of the lesson “" + (l ? l.title : "") + "”, in free play, where your own numbers count.";
     $("look-back").textContent = l ? "Back to the lesson" : "Back to my job";
@@ -3045,7 +3079,7 @@
     const item = function (parent, c) {
       const li = el("li", "", parent); li.dataset.level = CHECK_LEVEL[c.level]; li.dataset.code = c.id;
       el("span", "lab-rated", li, c.level);
-      el("b", "", li, " " + c.title.replace(/\.$/, "") + "."); li.append(" " + c.text);
+      el("b", "", li, " " + ends(c.title.replace(/\.$/, ""))); li.append(" " + c.text);
       // (a line of the job; a line of an included file only when the check names the line that includes it as well)
       if (c.line) { const pl = placeOf(c.file && c.mainLine ? c : { line: c.line }); placeButton(li, pl, "Show " + placeText(pl, true)); }
     };
@@ -3061,7 +3095,7 @@
     p.textContent = ""; p.hidden = !why;
     if (!why) return;
     p.append(why + " ");
-    if (/^Switched off/.test(why)) { const b = el("button", "", p, "Save my script"); b.type = "button"; b.addEventListener("click", saveScript); p.append(" still works."); }
+    if (/^Switched off/.test(why)) { const b = el("button", "", p, "Save my script"); b.type = "button"; b.addEventListener("click", saveScript); p.append(" still works. " + scriptAsIs()); }
   }
   /* The checks stand below the five steps; what they ask about is named beside the buttons as well. The two that hold for every
      job (teaching values, the right glass) are left out, and for the dose test what is said about the powers of the job. */
@@ -3070,7 +3104,7 @@
     openNow[kind] = ask.map(function (q) { return q.title.replace(/\.$/, ""); });
     p.textContent = ""; p.hidden = !ask.length;
     if (!ask.length) return;
-    p.append("Look at this first: " + openNow[kind].join("; ") + ". ");
+    p.append("Look at this first: " + ends(openNow[kind].join("; ")) + " ");
     const b = el("button", "", p, "Show the checks"); b.type = "button";
     b.addEventListener("click", function () { const h = $("real-checks-h"); h.tabIndex = -1; h.scrollIntoView({ block: "start" }); h.focus({ preventScroll: true }); });
   }
@@ -3088,13 +3122,15 @@
     const wrote = !!(s && s.result.invertZAxis && s.result.invertZAxis.set), pair = $("real-pair"); pair.textContent = "";
     pair.append("For " + shortName(state.objective) + " with " + Sim.resists[state.resist].name + ". Load the same objective, holder and resist on the machine. ");
     const ch = el("button", "", pair, "Change"); ch.type = "button"; ch.setAttribute("aria-label", "Change the objective or the resist"); ch.addEventListener("click", function () { $("machine").scrollIntoView({ block: "center" }); objSel.focus({ preventScroll: true }); });
-    const d = realDefaults(s), auto = d.invertZ, mine = state.real.invertZ;
-    $("real-z").hidden = !dip;
+    const h = ownHeader(), d = realDefaults(s), auto = d.invertZ, mine = state.real.invertZ, given = h && h.invertZ !== null, z = given ? h.invertZ : mine === null ? auto : mine;
+    $("real-z").hidden = !dip || !!given;
+    showHeader(h, !!(s && s.result.settings && s.result.settings.ScanMode === "piezo"));
     document.querySelectorAll("input[name=real-z]").forEach(function (r) { r.checked = r.value === (mine === null ? "" : String(mine)); });
     $("real-z-auto").textContent = auto + (wrote ? ", as this job does" : ", as the public manuals do for dip-in");
-    $("real-z-note").textContent = !dip ? "Oil immersion: the files say InvertZAxis 0, and the button “Invert Z-Axis” of NanoWrite has to match." + (s && !wrote && !made ? " This job does not say whether it is for oil or dip-in. For a dip-in machine write InvertZAxis 1 at its top." : "") :
-      "Look it up: open a job that printed well on your machine and read the number near its top. The button “Invert Z-Axis” of NanoWrite has to match it. Your answer is kept in this browser." +
-      ((mine === null ? auto : mine) === 0 ? (s && s.result.axisTurned ? "" : " With 0 the file turns x and z together and counts z downwards, below 0: the part is meant to come out the same.") + " No public manual shows dip-in printing with 0: check it on your machine." : "");
+    $("real-z-note").textContent = !dip && given && z ? "Your header says InvertZAxis 1, which is dip-in, and the lab is set to oil immersion. So no file is made: choose the dip-in objective, or remove the header." :
+      !dip ? "Oil immersion: the files say InvertZAxis 0, and the button “Invert Z-Axis” of NanoWrite has to match." + (s && !wrote && !made ? " This job does not say whether it is for oil or dip-in. For a dip-in machine write InvertZAxis 1 at its top." : "") :
+      (given ? "InvertZAxis " + z + " stands in your header. " + (z === 0 ? "0 is what oil immersion uses. Did that job print with oil? Then choose the oil objective: for an oil machine these files are wrong. " : "") + "The button “Invert Z-Axis” of NanoWrite has to match it." : "Look it up: open a job that printed well on your machine and read the number near its top. The button “Invert Z-Axis” of NanoWrite has to match it. Your answer is kept in this browser.") +
+      (z === 0 ? (s && s.result.axisTurned ? "" : " With 0 the file turns x and z together and counts z down from the glass, but never below 0: the part is meant to come out the same.") + " No public manual shows dip-in printing with 0: check it on your machine." + (given ? "" : " Oil immersion uses 0: when that job printed with oil, choose the oil objective.") : "");
     // step 2: the numbers in use
     const c = calNow(), k = calScale();
     $("real-speed").textContent = num(Sim.resists[state.resist].referenceSpeed);
@@ -3137,6 +3173,41 @@
       realAsk(kind, stops.length ? [] : list);
     });
   }
+  /* The header out of the visitor's own job: what was taken and what was left out, each in one line, and one click that removes it. */
+  function showHeader(h, piezo) {
+    const box = $("real-head"), one = h ? h.text + "|" + state.real.left.join("|") + "|" + piezo : "", t = h ? X.headerSays(h, piezo) : null;
+    $("real-paste-word").textContent = h ? "Paste another one" : "Or paste the top of a job that printed well on your machine";
+    if (box.dataset.shows === one) return;                 // (it stays as it is, with the focus that may be on its button)
+    box.dataset.shows = one; box.hidden = !h; box.textContent = "";
+    if (!h) return;
+    let p = el("p", "", box);
+    el("b", "", p, "Every file begins with the settings of your own job."); p.append(" They stay in this browser and are in no link. ");
+    const b = el("button", "", p, "Remove them"); b.type = "button"; b.id = "real-head-off";
+    b.addEventListener("click", function () { setHeader(null); $("real-paste").querySelector("summary").focus({ preventScroll: true }); });
+    p = el("p", "lab-fine", box); p.append("Taken: "); el("code", "", p, t.taken.join(", ") || "nothing as it stands"); p.append("." + (t.changed.length ? " Changed, because the file needs its own: " + t.changed.join(", ") + "." : ""));
+    if (state.real.left.length) el("p", "lab-fine", box, "Left out: " + state.real.left.join("; ") + ".");
+  }
+  function setHeader(h) { state.real.header = h ? h.text : ""; state.real.left = h ? h.left : []; state.real.missed = h ? h.missed : []; save(); showReal(false); }
+  /* What was pasted is read once, at a click. Only the settings are kept: the text itself goes, it may hold names. */
+  function useHeader() {
+    const field = $("real-header"), said = $("real-header-said"), h = X.header(field.value);
+    said.textContent = h.ok ? "" : field.value.trim() ? h.why : "Paste the first lines of the job into the field first.";
+    field.setAttribute("aria-invalid", h.ok ? "false" : "true");
+    if (!h.ok) { field.focus({ preventScroll: true }); return; }
+    field.value = ""; $("real-paste").open = false;
+    setHeader(h);
+    $("real-head").tabIndex = -1; $("real-head").focus({ preventScroll: true });
+    if ($("real-head").getBoundingClientRect().top < 90) $("real-head").scrollIntoView({ block: "center" });
+  }
+  /* The answer about InvertZAxis and the pasted header go into the made files only. Where that makes a difference to the script, it is said
+     where the script is offered in place of a file, and after it was saved. A made file that is looked at brings its own settings. */
+  function scriptAsIs() {
+    const s = study, h = ownHeader(), w = isFree() ? state.look : null, z = s && s.result.invertZAxis;
+    if (!s || !z || w && w.kind === "file" || state.real.invertZ === null && !h) return "";
+    const says = z.set && (z.atFirstExposure === 0 || z.atFirstExposure === 1) ? z.atFirstExposure : null, want = realOpts(s).invertZ, other = isDip(state.objective) && says !== want;
+    if (!other && !h) return "";
+    return "The script is saved as it stands: it says " + (says === null ? "no InvertZAxis" : "InvertZAxis " + says) + (other ? ", and your answer for the machine is " + want : "") + (h ? "; your pasted header is not in it" : "") + "." + (other ? " Do not print it as it is on that machine." : "");
+  }
   function saveScript() {
     const f = X.script({ script: ed.value, files: isFree() ? state.free.files : {}, name: jobName(), objective: state.objective, resist: state.resist }), said = $("save-state");
     lastMade = f;
@@ -3145,7 +3216,7 @@
     // (what export.js says about a .zip, about an include line that needs a hand, and about a text that is written differently)
     const zip = f.type === "application/zip", about = (f.remarks || []).filter(function (t) { return /WriteText|folder of another PC|same name|^Unpack/.test(t); });
     said.textContent = "Given to your browser to save: " + f.name + (zip ? ", the job with its " + count(Object.keys(state.free.files).length, "file") : ", the text of the editor") + "." +
-      ((f.remarks || []).some(function (t) { return /^Signs/.test(t); }) ? " Signs like µ are plain letters in it, because the PC of a machine may not read them." : "") + (about.length ? " " + about.join(" ") : "");
+      ((f.remarks || []).some(function (t) { return /^Signs/.test(t); }) ? " Signs like µ are plain letters in it, because the PC of a machine may not read them." : "") + (about.length ? " " + about.join(" ") : "") + (scriptAsIs() ? " " + scriptAsIs() : "");
   }
   function openReal() {
     realOpen.open = true;
@@ -3162,6 +3233,7 @@
     // (a little later: the change comes with the press on a button, and a line more or less would move that button away from under the pointer)
     $("series-powers").addEventListener("change", function () { realFieldsFit("series"); setTimeout(function () { showReal(false); }, 300); });
     ["from", "to", "step"].forEach(function (k) { $("ladder-" + k).addEventListener("change", function () { realFieldsFit("ladder"); }); });
+    $("real-header-use").addEventListener("click", useHeader);
     $("real-to-calib").addEventListener("click", function () {
       if (isFree()) { toCalibration(); return; }
       const l = lessonNow();
@@ -3198,6 +3270,7 @@
     get held() { return held; },          // { line, mark, block } while a line or a block that is being typed waits to run
     get choice() { return choice; },      // what the job chose in free play
     get channels() { return found; },     // the channel finder of free play: { key, tags, z, skipped, ms }
+    get cut() { return { axis: cut.axis, a: cut.a, b: cut.b, range: cut.range, hard: cut.hard }; },      // the chart: its axis, the place on the sample, and what it shows
     get sections() { return sec; },       // the two cuts: { z, at, axis, tags, shown: the classes of polymer they show }
     get outcome() { return outcomeNow; }, // what the picture was told
     get grade() { return grade; },

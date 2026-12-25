@@ -24,9 +24,10 @@
 (function (root) {
   "use strict";
 
-  var VERSION = "1.2";      /* 1.1: one z axis (axis-turned), limits as warnings, opts.lenient, includes by file name, routine notes;
+  var VERSION = "1.3";      /* 1.1: one z axis (axis-turned), limits as warnings, opts.lenient, includes by file name, routine notes;
                                1.2: beyond the limit of kept events the rest of the job is counted (result.whole), messages name the file of a line,
-                               the note on the turned axis is two sentences with its reasons in `more`, exposures carry the z facts of the script */
+                               the note on the turned axis is two sentences with its reasons in `more`, exposures carry the z facts of the script;
+                               1.3: an InvertZAxis that does not fit the objective turns x together with z (half a turn about y), the stage move in x too */
 
   /* ------------------------------------------------------------------ */
   /* helpers                                                             */
@@ -206,7 +207,7 @@
   /* --- where things land --- */
   cmd("XOffset", "num", "µm", "A", "position", "XOffset <value>", "Sets a shift that is added to the x value of every following point.", "In GalvoScanMode this moves the pattern inside the scan field; the stage stays where it is.");
   cmd("YOffset", "num", "µm", "A", "position", "YOffset <value>", "Sets a shift that is added to the y value of every following point.", "");
-  cmd("ZOffset", "num", "µm", "A", "position", "ZOffset <value>", "Sets a shift that is added to the z value of every following point.", "It moves the points, not the interface: height above the substrate = z + ZOffset - the FindInterfaceAt value. When InvertZAxis does not fit the objective, the whole z axis counts the other way round, and a positive ZOffset starts the job that far inside the substrate (an inference: see InvertZAxis).");
+  cmd("ZOffset", "num", "µm", "A", "position", "ZOffset <value>", "Sets a shift that is added to the z value of every following point.", "It moves the points, not the interface: height above the substrate = z + ZOffset - the FindInterfaceAt value. When InvertZAxis does not fit the objective, x and z count the other way round, and a positive ZOffset starts the job that far inside the substrate (an inference: see InvertZAxis).");
   cmd("AddXOffset", "num", "µm", "A", "position", "AddXOffset <value>", "Changes the current XOffset by the given amount, which may be negative.", "");
   cmd("AddYOffset", "num", "µm", "A", "position", "AddYOffset <value>", "Changes the current YOffset by the given amount, which may be negative.", "");
   cmd("AddZOffset", "num", "µm", "A", "position", "AddZOffset <value>", "Changes the current ZOffset by the given amount, which may be negative.", "");
@@ -217,7 +218,7 @@
     "Shifts the y value of every following point inside the scan field, in GalvoScanMode only; it adds to YOffset.", "See GalvoXOffset." + CHECK);
   cmd("MoveStageX", "num", "µm", "A", "position", "MoveStageX <distance>",
     "Moves the motorised stage by a distance in x without writing, so that everything written afterwards lands displaced by it.",
-    "The stage is accurate to micrometres, not nanometres. Only the effect on where structures land is documented, not the sign of the physical motion.");
+    "The stage is accurate to micrometres, not nanometres. Only the effect on where structures land is documented, not the sign of the physical motion. When InvertZAxis does not fit the objective, the simulator lets the move count the other way round, like the x of the points: that rests on one hint only." + CHECK);
   cmd("MoveStageY", "num", "µm", "A", "position", "MoveStageY <distance>",
     "Moves the motorised stage by a distance in y without writing, so that everything written afterwards lands displaced by it.", "");
   cmd("StageGotoX", "num", "µm", "B", "position", "StageGotoX <coordinate>",
@@ -238,13 +239,13 @@
     "The next point sets z again, so the simulator only stores this position and says so in a note." + CHECK);
   cmd("AddZDrivePosition", "num", "µm", "A", "interface", "AddZDrivePosition <distance>",
     "Moves the microscope's z-drive by a distance; positive values lift the writing position away from the substrate when InvertZAxis fits the configuration.",
-    "Used to print higher than the 300 µm of the piezo, or slice by slice with all points at z = 0. The direction for dip-in is stated for InvertZAxis 1. With InvertZAxis 0 on a dip-in objective the whole z axis counts the other way round (an inference, see InvertZAxis): every layer at z = 0, AddZDrivePosition -$dz after each layer, and the positive total to come back. The simulator follows both when it knows the configuration, and shows each step with the number of the script and its direction in words.");
+    "Used to print higher than the 300 µm of the piezo, or slice by slice with all points at z = 0. The direction for dip-in is stated for InvertZAxis 1. With InvertZAxis 0 on a dip-in objective x and z count the other way round (an inference, see InvertZAxis): every layer at z = 0, AddZDrivePosition -$dz after each layer, and the positive total to come back. The simulator follows both when it knows the configuration, and shows each step with the number of the script and its direction in words.");
   cmd("FindInterfaceAt", "num", "µm", "A", "interface", "FindInterfaceAt <z>",
     "Searches the substrate surface and calls its height <z>; a point then lies z + ZOffset - <z> above the surface.",
-    "DeScribe writes 0.5 so that the first layer starts half a micrometre inside the substrate and the part sticks. The finder goes back to the surface: a z-drive position set before with AddZDrivePosition is lost. The value should not be negative: the simulator takes 0 instead (its own rule). The one exception is a job whose z axis is turned (see InvertZAxis): there a positive value lifts the job off the glass and a negative one starts it inside, so the negative value is kept.");
+    "DeScribe writes 0.5 so that the first layer starts half a micrometre inside the substrate and the part sticks. The finder goes back to the surface: a z-drive position set before with AddZDrivePosition is lost. The value should not be negative: the simulator takes 0 instead (its own rule). The one exception is a job whose axes are turned (see InvertZAxis): there a positive value lifts the job off the glass and a negative one starts it inside, so the negative value is kept.");
   cmd("InvertZAxis", "num", "", "A", "interface", "InvertZAxis <0|1>",
     "Tells the machine on which side of the substrate the objective is: 1 for dip-in (DiLL) printing, 0 for oil immersion.",
-    "With the matching value, growing z leads away from the substrate into the resist in both configurations (an inference). With the other value the simulator turns the whole z axis in one go: the z of the points, ZOffset, TextPositionZ, the FindInterfaceAt value and AddZDrivePosition all count the other way round. Positive values then lead towards the substrate and into it, and negative z-drive steps lead away from it. A dip-in job can be written like that with InvertZAxis 0: every layer at z = 0, AddZDrivePosition -$dz after each layer. The direction is not taken from a manual: it follows from the geometry of the machine, because the command says on which side of the substrate the objective is (an inference)." + CHECK);
+    "With the matching value, growing z leads away from the substrate into the resist in both configurations (an inference). With the other value the simulator turns the job by half a turn about the y axis: x and z count the other way round together, y stays. So nothing is mirrored: a right-handed spiral stays right-handed. (Two public tools say that x is inverted together with z.) This holds for the points, the offsets, the text strokes, the FindInterfaceAt value, AddZDrivePosition and MoveStageX; for MoveStageX there is one hint only. Positive z then leads towards the substrate and into it, and negative z-drive steps lead away from it: that follows from the geometry of the machine, because the command says on which side of the substrate the objective is (an inference). A dip-in job can be written like that with InvertZAxis 0: every layer at z = 0, AddZDrivePosition -$dz after each layer." + CHECK);
 
   /* --- text --- */
   cmd("WriteText", "text", "", "B", "text", "WriteText \"<text>\" [# (<value>, ...)]",
@@ -424,7 +425,7 @@
   unsupBehaviour("Change of the per-point power along a line", "One slicer author says the machine interpolates linearly between points; nothing else confirms it. The interpreter hands on one power per point and leaves the rest to the dose model.");
   unsupBehaviour("LineNumber on text", "One job sets LineNumber 2 before WriteText; whether the machine applies it to text is not documented. Text is written as single lines.");
   unsupBehaviour("Expressions inside a point line, text in variables", "Not seen in any source. A point line takes numbers and $variables only; a sign in front of a variable (-$x) is taken, with a note that this is the simulator's choice.");
-  unsupBehaviour("The z direction when InvertZAxis does not fit the objective", "No public source says which way z, ZOffset and the z-drive then count. The simulator turns the whole z axis round, which follows from the geometry of the machine: an inference, said in a note.");
+  unsupBehaviour("The z direction when InvertZAxis does not fit the objective", "Public tools say that x is inverted together with z, so the simulator turns the job by half a turn about y. No public source says in words which way z, ZOffset and the z-drive then lead: that follows from the geometry of the machine, an inference, said in a note.");
   unsupBehaviour("Commands the simulator has never heard of", "In a lesson an unknown name is an error. In Free play the line is skipped with a warning, whatever values follow the name, so that a real job with a machine command still runs; only a line that would set a variable or steer the job (with =, < or >) stays an error.");
   unsupBehaviour("Binary files *.gwlb and *.gwlc", "The formats are not public. An include of such a file becomes a placeholder, unless the lesson supplies a text file under that name.");
   unsupBehaviour("Old terminator -999 -999 -999", "Seen in one repository of old files. It is read as Write, with a note; do not use it in new scripts.");
@@ -1256,6 +1257,9 @@
     this.invertFirst = null;                           /* the InvertZAxis value in force at the first exposure with the laser on (see lit()) */
     this.iface = null;                                 /* the FindInterfaceAt line in force when its value is negative: see interfaceAt() */
     this.usesZDrive = false; this.axisTurned = false;
+    /* Where the stage stands on the sample: stageSign * StageX + stageShift (see place()). S.StageX stays the number of
+       the script. early: the stage and interface events before the first exposure, until settle() has judged them. */
+    this.stageSign = 1; this.stageShift = 0; this.early = [];
     /* The whole job, counted from the first line on (see overflow()): when the limit of kept events is met, the run
        goes on WITHOUT keeping events and only counts, so that the page can say which part of the job it shows. */
     this.counting = false; this.kept = null;
@@ -1286,13 +1290,36 @@
       message: "There are more problems than the " + this.maxProblems + " listed here.", hint: "Repair the first ones and run the script again." });
     return p;
   };
-  /* THE Z AXIS. InvertZAxis tells the machine on which side of the substrate the objective is. When the value in force
-     is not the one the objective needs (1 for dip-in, 0 for oil immersion), the whole z axis of the job counts the
-     other way round: the z of the points, ZOffset, TextPositionZ, the FindInterfaceAt value and the z-drive alike.
-     This is the only place that decides it; write(), WriteText, AddZDrivePosition and interfaceAt() ask here.
-     With no configuration given (expectInvert -1) nothing is ever turned. */
+  /* THE AXES. InvertZAxis tells the machine on which side of the substrate the objective is. When the value in force
+     is not the one the objective needs (1 for dip-in, 0 for oil immersion), the job is turned by half a turn about the
+     y axis: x AND z count the other way round, y stays. So it is a turn and never a mirror image: a right-handed helix
+     stays right-handed. (Public: "To conserve a right-handed coordinate system the x-axis is inverted at the same time",
+     data/gwl.json.) It holds for the points, the offsets, the strokes of WriteText, the FindInterfaceAt value, the
+     z-drive, and, on one hint only, for the stage move in x and PiezoGotoX. In PiezoScanMode x is a place of the piezo
+     from 0 to 300 µm, and the turned x is 300 - x.
+     turned() is the only place that decides it; write(), WriteText, AddZDrivePosition, interfaceAt(), origin(), settle()
+     and moveStage() ask here. With no configuration given (expectInvert -1) nothing is ever turned. */
   Runtime.prototype.turned = function () { return this.expectInvert >= 0 && this.S.InvertZAxis !== this.expectInvert; };
-  /* The one note about it, once per job. It is given where the turned axis is first USED (something is written, or the
+  /* the x of a point (offsets included) with the axes turned; 0 stays 0, not -0 */
+  Runtime.prototype.turnX = function (x) { return this.S.ScanMode === "piezo" ? PIEZO_RANGE - x : 0 - x; };
+  /* Where the stage stands on the sample. The place does not jump when InvertZAxis changes in the middle of a job: each
+     move is turned, or not, by the value in force when it is made. */
+  Runtime.prototype.place = function () { return [this.stageSign < 0 ? this.stageShift - this.S.StageX : this.S.StageX + this.stageShift, this.S.StageY]; };
+  /* The first exposure decides about the stage moves before it: a header may move the stage first and set InvertZAxis after
+     that. They are kept as written until then, and turned here, once, when the axes are turned where the job begins to write. */
+  Runtime.prototype.settle = function () {
+    var i, e;
+    if (this.early === null) return;
+    if (this.turned()) {
+      this.stageSign = -1;
+      for (i = 0; i < this.early.length; i++) {
+        e = this.early[i];
+        if (e.type === "stage") { e.written = [e.to[0] - e.from[0], e.to[1] - e.from[1]]; e.from[0] = 0 - e.from[0]; e.to[0] = 0 - e.to[0]; e.turned = true; } else e.stage[0] = 0 - e.stage[0];
+      }
+    }
+    this.early = null;
+  };
+  /* The one note about it, once per job. It is given where the turned axes are first USED (something is written, or the
      z-drive moves), not where InvertZAxis is set: a header may set one value and the job another before anything is
      written. The note points at the InvertZAxis line in force, or at the place of first use when no such line ran. */
   Runtime.prototype.axisNote = function (st) {
@@ -1302,18 +1329,20 @@
     this.seen["axis-turned"] = true;
     /* Two short sentences; the reasons, and what to change, stand in `more`, which a page can fold. */
     p = this.problem("note", "axis-turned",
-      "The z axis of this job is turned: InvertZAxis " + S.InvertZAxis + (at === null ? " (never set)" : "") + " on " + (dip ? "a dip-in objective" : "an oil-immersion objective") +
-      ". Positive z and ZOffset lead into the glass, negative z-drive steps build the part.", "",
+      "The axes of this job are turned: InvertZAxis " + S.InvertZAxis + (at === null ? " (never set)" : "") + " on " + (dip ? "a dip-in objective" : "an oil-immersion objective") +
+      ". x and z count the other way round: positive z and ZOffset lead into the glass, negative z-drive steps build the part.", "",
       at === null ? st.line : at.line, at === null ? undefined : at.file);
-    p.more = (dip ? "A dip-in (DiLL) objective" : "An oil-immersion objective") + " counts z away from the glass with InvertZAxis " + this.expectInvert + ". With InvertZAxis " + S.InvertZAxis + " the simulator turns the whole z axis round: " +
-      "the z of the points, ZOffset, TextPositionZ, the FindInterfaceAt value and AddZDrivePosition alike. So a positive ZOffset starts the job inside the glass, and a positive FindInterfaceAt value lifts it off the glass. " +
-      "This direction is not taken from a manual: it is derived from the geometry of the machine, because the command says on which side of the glass the objective is (an inference" + (dip ? "" : "; for oil immersion it is the mirror image of the dip-in case") + "). " +
+    p.more = (dip ? "A dip-in (DiLL) objective" : "An oil-immersion objective") + " counts z away from the glass with InvertZAxis " + this.expectInvert + ". With InvertZAxis " + S.InvertZAxis + " the simulator turns the job by half a turn about the y axis: " +
+      "x and z change their sign together, y stays. That is a turn and no mirror image: a right-handed spiral stays right-handed. (Seen from above you look at the back of such a part, so a letter reads reversed there.) " +
+      "It holds for the points, the offsets, the strokes of WriteText, the FindInterfaceAt value, AddZDrivePosition and MoveStageX alike. So a positive ZOffset starts the job inside the glass, and a positive FindInterfaceAt value lifts it off the glass. " +
+      "Public tools say that x is inverted together with z. That larger z then leads into the glass is not taken from a manual: it is derived from the geometry of the machine, because the command says on which side of the glass the objective is (an inference). " +
+      "For MoveStageX there is one hint only. " +
       (at === null ? "Write InvertZAxis " + this.expectInvert + " at the top" : "Change that line to InvertZAxis " + this.expectInvert) +
       " only if the job was made for that value, that is, if its positive z values and positive z-drive steps are meant to build the part; " +
-      "in a job that builds with negative z-drive steps the change would turn every height round." + CHECK;
+      "in a job that builds with negative z-drive steps the change would turn the part upside down, into the glass." + CHECK;
     if (at !== null) p.mainLine = at.mainLine;
   };
-  /* The FindInterfaceAt value that counts for what is written now. A negative value is kept when the z axis is turned
+  /* The FindInterfaceAt value that counts for what is written now. A negative value is kept when the axes are turned
      (there it starts the job inside the glass); otherwise 0 is used in its place, which is the simulator's own rule.
      This is judged where the value is first used, not at the FindInterfaceAt line, because the InvertZAxis line of the
      job may still follow; at the latest when the next FindInterfaceAt comes or the job ends. */
@@ -1325,7 +1354,7 @@
     if (turned) this.axisNote(this.cur || f);
     if (!this.seen[key]) {
       this.seen[key] = true;
-      p = turned ? this.problem("note", "interface-negative", "FindInterfaceAt " + show(v) + " is kept as written: with the z axis turned round (see the note on InvertZAxis), the job starts " + show(-v) + " µm inside the glass.",
+      p = turned ? this.problem("note", "interface-negative", "FindInterfaceAt " + show(v) + " is kept as written: with the axes turned (see the note on InvertZAxis), the job starts " + show(-v) + " µm inside the glass.",
             "Elsewhere the simulator replaces a negative value by 0. Whether a real machine accepts a negative value is not documented; it may take 0 instead. If yours does, start inside the glass with a positive ZOffset." + CHECK, f.line, f.file)
         : this.problem("warning", "interface-negative", "FindInterfaceAt " + show(v) + ": the value must not be negative; 0 is used instead.",
             "This is the simulator's rule; what a real machine does with it is not documented. To start inside the substrate use a positive value, for example FindInterfaceAt 0.5.", f.line, f.file);
@@ -1534,6 +1563,7 @@
   Runtime.prototype.beforeExposure = function (st) {
     var S = this.S, dx, dy;
     this.use("ScanMode", st);
+    this.settle();
     if (!this.exposed) {                                      /* the first exposure: from here on a piezo move shifts what is written */
       this.exposed = true;
       if (S.ScanMode === "galvo") this.piezoStart = [S.PiezoX, S.PiezoY];
@@ -1565,7 +1595,7 @@
     this.use("ExposureMode", st);
     v = this.interfaceAt();
     dz = S.ZDrive - v;                                            /* height of a point: (z + ZOffset) + dz */
-    turned = this.turned(); up = S.ZDrive + v;                    /* with the axis turned: up - (z + ZOffset); the z-drive is turned where it moves */
+    turned = this.turned(); up = S.ZDrive + v;                    /* with the axes turned: up - (z + ZOffset); the z-drive is turned where it moves */
     first = { line: pend.line, file: pend.file };
 
     /* ranges */
@@ -1624,7 +1654,7 @@
       this.lit(power);
       for (i = 0; i < n; i++) {
         q = this.emit(this.zFacts({ type: "dot", index: 0, line: st.line, file: this.file, mainLine: this.mainLine,
-          at: [pend.x[i], pend.y[i], turned ? up - pend.z[i] : pend.z[i] + dz],
+          at: turned ? [this.turnX(pend.x[i]), pend.y[i], up - pend.z[i]] : [pend.x[i], pend.y[i], pend.z[i] + dz],
           power: pend.has4 ? power[i] : power, powerMw: pend.has4 ? powerMw[i] : powerMw,
           exposure: S.ExposureTime, scan: S.ScanMode, stage: this.origin(), firstLine: first.line }, turned, false));
         on = (pend.has4 ? power[i] : power) > 0;
@@ -1639,7 +1669,7 @@
       this.use("ScanSpeed", st);
       pts = new Array(n); same = true;
       for (i = 0; i < n; i++) {
-        pts[i] = [pend.x[i], pend.y[i], turned ? up - pend.z[i] : pend.z[i] + dz];
+        pts[i] = turned ? [this.turnX(pend.x[i]), pend.y[i], up - pend.z[i]] : [pend.x[i], pend.y[i], pend.z[i] + dz];
         if (same && i > 0 && (pend.x[i] !== pend.x[0] || pend.y[i] !== pend.y[0] || pend.z[i] !== pend.z[0])) same = false;
       }
       if (same) this.noteOnce("zero-length", "note", (n === 2 ? "Both points" : "All " + n + " points") + " of this line are the same place, so the line has no length and nothing is written there.",
@@ -1668,10 +1698,12 @@
   };
 
   /* where the origin of the points lies on the substrate: the stage position, plus, in GalvoScanMode, how far the piezo
-     has moved since the first exposure (a PiezoGoto in the header only says where the piezo starts: it shifts nothing) */
+     has moved since the first exposure (a PiezoGoto in the header only says where the piezo starts: it shifts nothing);
+     with the axes turned a piezo move in x counts the other way round, like the x of the points */
   Runtime.prototype.origin = function () {
-    var S = this.S;
-    return S.ScanMode === "galvo" ? [S.StageX + S.PiezoX - this.piezoStart[0], S.StageY + S.PiezoY - this.piezoStart[1]] : [S.StageX, S.StageY];
+    var S = this.S, o = this.place();
+    if (S.ScanMode !== "galvo") return o;
+    return [this.turned() ? o[0] - S.PiezoX + this.piezoStart[0] : o[0] + S.PiezoX - this.piezoStart[0], o[1] + S.PiezoY - this.piezoStart[1]];
   };
   Runtime.prototype.emitPath = function (st, pts, power, powerMw, speed, isText, copy, of, firstLine) {
     var S = this.S, len = 0, lit = 0, i, a, b, dx, dy, dz, ev, each = typeof power !== "number", on = anyPower(power);
@@ -1705,7 +1737,7 @@
     for (var i = 0; i < power.length; i++) if (power[i] > 0) return true;
     return false;
   }
-  /* What the script said about z, for the report of the print: turned (the z axis counts the other way round for this
+  /* What the script said about z, for the report of the print: turned (x and z count the other way round for this
      exposure), zOffset and interfaceAt (the values in force; text takes no ZOffset). Left out when false or 0. */
   Runtime.prototype.zFacts = function (ev, turned, isText) {
     var S = this.S, v = S.InterfaceAt < 0 && !turned ? 0 : S.InterfaceAt;    /* the value in force (interfaceAt()) */
@@ -1717,6 +1749,7 @@
   /* A Write beyond the limit of kept events: nothing is made or checked, the exposure is only counted. The copies of
      LineNumber count with the length of the programmed line (on a curve they differ a little). */
   Runtime.prototype.countWrite = function () {
+    this.settle();
     var S = this.S, pend = this.pend, n = pend.n, i, len = 0, dx, dy, dz, o = this.origin(), copies, v, zd, turned = this.turned(), z;
     var base = S.LaserPower * S.PowerScaling, scale = S.PowerScaling, each = pend.has4, on = !each && base > 0, nOn = 0, was = false, q;
     v = S.InterfaceAt < 0 && !turned ? 0 : S.InterfaceAt; zd = turned ? S.ZDrive + v : S.ZDrive - v;
@@ -1726,7 +1759,7 @@
     for (i = 0; exposes && i < n; i++) {
       if (each) { q = pend.p[i]; on = (q !== q ? S.LaserPower : q) * scale > 0; }
       z = turned ? zd - pend.z[i] : pend.z[i] + zd;
-      if (on || S.ExposureMode !== "pulsed") this.reach(pend.x[i] + o[0], pend.y[i] + o[1], z);
+      if (on || S.ExposureMode !== "pulsed") this.reach((turned ? this.turnX(pend.x[i]) : pend.x[i]) + o[0], pend.y[i] + o[1], z);
       if (i > 0 && (on || was)) { dx = pend.x[i] - pend.x[i - 1]; dy = pend.y[i] - pend.y[i - 1]; dz = pend.z[i] - pend.z[i - 1]; len += Math.sqrt(dx * dx + dy * dy + dz * dz); }
       was = on;
     }
@@ -1817,7 +1850,7 @@
   var HANDLERS = Object.create(null);
 
   HANDLERS.writetext = function (R, st) {
-    var S = R.S, text = R.textOf(st).replace(/\\n/g, "\n"), lines = text.split("\n"), L = lines.length, j, k, i, lay, s, pts, power, spacing, oy, z, unknown = [];
+    var S = R.S, text = R.textOf(st).replace(/\\n/g, "\n"), lines = text.split("\n"), L = lines.length, j, k, i, lay, s, pts, power, spacing, oy, z, unknown = [], turned;
     R.beforeExposure(st);
     if (!R.isSet.TextLaserPower || !R.isSet.TextScanSpeed) R.noteOnce("text-own-settings", "note",
       "WriteText does not use LaserPower and ScanSpeed. The script never set " + (!R.isSet.TextLaserPower ? "TextLaserPower" : "") + (!R.isSet.TextLaserPower && !R.isSet.TextScanSpeed ? " and " : "") + (!R.isSet.TextScanSpeed ? "TextScanSpeed" : "") +
@@ -1831,15 +1864,15 @@
     if (S.LineNumber > 1) R.noteOnce("linenumber-text", "note", "LineNumber " + S.LineNumber + " is in force, but the simulator writes text as single lines.",
       "One printed job sets LineNumber 2 before WriteText; whether the machine applies it to text is not documented.", st.line);
     power = S.TextLaserPower;                                    /* text uses a fixed PowerScaling of 1.0 */
-    z = R.interfaceAt();
-    z = R.turned() ? S.ZDrive + z - S.TextPositionZ : S.TextPositionZ + S.ZDrive - z;     /* the same axis as the points */
+    z = R.interfaceAt(); turned = R.turned();                    /* the same axes as the points */
+    z = turned ? S.ZDrive + z - S.TextPositionZ : S.TextPositionZ + S.ZDrive - z;
     R.say("WriteText: " + text.replace(/\n/g, " / "), "text", st);
     for (j = 0; j < L; j++) {
       lay = lineStrokes(lines[j], S.TextFontSize);
       oy = S.TextPositionY - (L - 1 - j) * (spacing || 0);
       for (k = 0; k < lay.strokes.length; k++) {
         s = lay.strokes[k].points; pts = new Array(s.length);
-        for (i = 0; i < s.length; i++) pts[i] = [S.TextPositionX + s[i][0], oy + s[i][1], z];
+        for (i = 0; i < s.length; i++) pts[i] = [turned ? R.turnX(S.TextPositionX + s[i][0]) : S.TextPositionX + s[i][0], oy + s[i][1], z];
         R.emitPath(st, pts, power, power * R.refMw / 100, S.TextScanSpeed, true, 0, 0, st.line);
       }
       for (k = 0; k < lay.unknown.length; k++) if (unknown.indexOf(lay.unknown[k]) < 0) unknown.push(lay.unknown[k]);
@@ -1885,11 +1918,19 @@
   HANDLERS.addxoffset = function (R, st, v) { R.setS("XOffset", R.S.XOffset + v, st); };
   HANDLERS.addyoffset = function (R, st, v) { R.setS("YOffset", R.S.YOffset + v, st); };
   HANDLERS.addzoffset = function (R, st, v) { R.setS("ZOffset", R.S.ZOffset + v, st); };
+  /* nx, ny: the new position as the script counts it (S.StageX, S.StageY). The event says where the stage goes on the
+     sample (from, to); written: the move in the script's own numbers; turned: true when its x counts the other way. */
   Runtime.prototype.moveStage = function (nx, ny, st) {
-    var S = this.S, from = [S.StageX, S.StageY];
-    S.StageX = nx; S.StageY = ny;
-    if (nx !== from[0] || ny !== from[1]) { this.stageMovedLine = st.line; this.stageMovedFile = this.file; }
-    this.emit({ type: "stage", index: 0, line: st.line, file: this.file, mainLine: this.mainLine, from: from, to: [nx, ny], velocity: S.StageVelocity });
+    var S = this.S, from = this.place(), was = [S.StageX, S.StageY], to, ev, sign = this.early === null && this.turned() ? -1 : 1;
+    if (this.early === null && sign !== this.stageSign) {        /* InvertZAxis changed since the last move: the place stays, the direction of x changes */
+      this.stageShift = sign < 0 ? from[0] + S.StageX : from[0] - S.StageX; this.stageSign = sign;
+    }
+    S.StageX = nx; S.StageY = ny; to = this.place();
+    if (nx !== was[0] || ny !== was[1]) { this.stageMovedLine = st.line; this.stageMovedFile = this.file; }
+    ev = { type: "stage", index: 0, line: st.line, file: this.file, mainLine: this.mainLine, from: from, to: to, velocity: S.StageVelocity };
+    if (sign < 0) { ev.turned = true; ev.written = [nx - was[0], ny - was[1]]; }
+    this.emit(ev);
+    if (this.early !== null && !this.counting) this.early.push(ev);
     if (Math.abs(nx) > STAGE_RANGE || Math.abs(ny) > STAGE_RANGE) this.noteOnce("stage-range", "warning",
       "The stage is now " + show(Math.max(Math.abs(nx), Math.abs(ny)) / 1000) + " mm from the centre; the motorised stage of these printers covers about 100 mm x 100 mm.",
       "Stage moves are in micrometres: MoveStageX 1000 is one millimetre.", st.line);
@@ -1943,10 +1984,11 @@
       S.ZDrive = 0;
     }
     S.InterfaceAt = v; R.isSet.InterfaceAt = true; R.stageMovedLine = 0;
-    /* With the axis turned a positive value lifts the job and a negative one puts its first layers into the glass: 0 in
+    /* With the axes turned a positive value lifts the job and a negative one puts its first layers into the glass: 0 in
        its place would take the anchoring away. Which of the two holds is judged where the value is used: interfaceAt(). */
     R.iface = v < 0 ? { line: st.line, file: R.file, mainLine: R.file === R.mainName ? st.line : R.mainLine, event: null } : null;
-    ev = R.emit({ type: "interface", index: 0, line: st.line, file: R.file, mainLine: R.mainLine, at: v, stage: [S.StageX, S.StageY] });
+    ev = R.emit({ type: "interface", index: 0, line: st.line, file: R.file, mainLine: R.mainLine, at: v, stage: R.place() });
+    if (R.early !== null && !R.counting) R.early.push(ev);
     if (R.iface !== null) R.iface.event = ev;
   };
   HANDLERS.invertzaxis = function (R, st, v) {
@@ -2042,14 +2084,15 @@
     return cand.length ? cand[0] : hit[0];
   };
   Runtime.prototype.include = function (st) {
-    var name = this.resolve(st.path, this.file), prog, saveLoc, saveFile, names, near, base, prob, binary = /\.gwl[bc]$/i.test(st.path);
+    var name = this.resolve(st.path, this.file), prog, saveLoc, saveFile, names, near, base, prob, out, binary = /\.gwl[bc]$/i.test(st.path);
     if (name === null || typeof this.files[name] !== "string") {
       if (binary) {
         this.noteOnce("binary-include", "note", "'" + st.path + "' is a binary block file. Its format is not public, so the simulator cannot read it and shows a placeholder.",
           "DeScribe stores the sliced laser paths in such files. Only text GWL can be simulated.", st.line);
         this.say("include " + st.path + " (binary block file: not readable, placeholder)", "info", st);
-        this.emit({ type: "message", index: 0, line: st.line, file: this.file, mainLine: this.mainLine,
-          text: "Binary block file " + st.path + " (not simulated)", placeholder: true, path: st.path, stage: [this.S.StageX, this.S.StageY] });
+        out = this.emit({ type: "message", index: 0, line: st.line, file: this.file, mainLine: this.mainLine,
+          text: "Binary block file " + st.path + " (not simulated)", placeholder: true, path: st.path, stage: this.place() });
+        if (this.early !== null && !this.counting) this.early.push(out);      /* its place turns with the stage: settle() */
         return;
       }
       names = Object.keys(this.files); base = baseName(st.path); near = nearest(base, names.map(baseName));

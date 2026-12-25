@@ -37,11 +37,12 @@ older branches. Before going live all suites in `tools/qa/` and `tools/lab/` and
   and a print file (`assets/lab/export.js`, read `EXPORT.md`: the form, the z setting, the checks, and what is not known). **No file
   was tried on a machine or opened in DeScribe**, and no text may say more than that. Before it goes live, or at the latest before
   the first print, somebody with the machine should: open the four kinds of file in DeScribe (F5); compare the header and the
-  direction of z with a job that printed well there, above all for InvertZAxis 0 on dip-in, where the files count z downwards below 0;
-  print the ladder first.
-* **Open about these files:** (a) `gwl.js` turns only z for the InvertZAxis value that does not fit the objective, a machine turns x
-  as well: the lab's picture of such a job is a mirror image. The files follow the machine and the page says so; turning x in `gwl.js` would
-  end it, but changes a documented choice (`data/gwl.json`). (b) The sign of `MoveStageX` with that value rests on one public hint. (c) The lessons
+  direction of z with a job that printed well there, above all for InvertZAxis 0 on dip-in, where the files count z down from
+  the glass (z = K - height, `FindInterfaceAt K`, never below 0); print the ladder first. Somebody whose NanoWrite does not know a line of
+  our header can paste the top of an own job into the card; the files then begin with its settings (kept in the browser, in no link)
+  and have `_own` in their names. A pasted `InvertZAxis 0` with a dip-in objective first gets the question whether that job was for oil.
+* **Open about these files:** (a) With InvertZAxis 0 on dip-in `FindInterfaceAt K` brings the sample K µm nearer to the lens
+  before the search. The lab asks above 10 µm and makes no file above 50 µm. Both are our own rule (largest public value that we can quote: 20.3): are these the right numbers? (b) The sign of `MoveStageX` with that value rests on one public hint. (c) The lessons
   start on the glass, public jobs about 0.5 µm inside: change the lessons or leave the check? (d) The limits marked "our own
   rule" in `EXPORT.md` section 6 want the eye of somebody who runs a machine.
 * **Open questions for Alaa about the print lab:** (a) from which power does a hatched fill close on the real

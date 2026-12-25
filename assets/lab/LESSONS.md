@@ -211,9 +211,12 @@ For the lessons this matters:
   the others say in one sentence that the part is not the finished part of a device.
 * A power ladder or a dose test opened in the lab is a test: weak steps wash away and strong ones burn. The line above the editor says so,
   because the report below it is full of warnings then.
-
 * The box below a button speaks of a file that the visitor has on disk by then. When the z setting, the objective or the resist changes afterwards, it
   says for what the file was made and asks to save it again.
+* "Save my script" saves the text of the editor as it stands: the answer about `InvertZAxis` and a pasted header go only into the files of the card, and
+  the page says so when they differ from the script. All scripts of the lessons say `InvertZAxis 1`.
+* When a visitor changes that line to 0, x and z of the job turn together. The report, the cuts, the dose along a cut and the table then give the x of the job, and the axes in the
+  picture are named -x and -z.
 
 ## Tests
 

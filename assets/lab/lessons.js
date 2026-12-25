@@ -1478,7 +1478,7 @@
         { ok: tall && !!q && !q.fault && washedParts(s) === 0 && keeps(s) && nothingBurnt(s), pending: !tall, says: "stays", text: "The block is solid and stays on the glass" + (!tall ? "" : q && q.fault ? " (now " + q.fault + ")" : washedParts(s) ? " (now a part washes away)" : nothingBurnt(s) ? "" : " (now a line is over-exposed)") },
       ];
     },
-    next: "Leave out the last line and write a second block at another x: it floats, because the drive still stands away from the glass. A dip-in job can also be written with InvertZAxis 0; then the whole z axis counts the other way: positive z and positive steps lead into the glass, negative steps away from it. Which way the axis counts on a real machine is derived here from its geometry: test the sign on your machine with a small, low print first.",
+    next: "Leave out the last line and write a second block at another x: it floats, because the drive still stands away from the glass. A dip-in job can also be written with InvertZAxis 0; then x and z count the other way: positive z and positive steps lead into the glass, negative steps away from it, and +x points to the other side. Which way z counts on a real machine is derived here from its geometry: test the sign on your machine with a small, low print first.",
   });
   lessons[11].solution = lessons[11].starter.replace("seven layers on one place", "height from the z-drive").replace(/  end\nend\n$/, "  end\n  AddZDrivePosition $slice\nend\n% back, for the next part\nAddZDrivePosition -$layers * $slice\n");
 

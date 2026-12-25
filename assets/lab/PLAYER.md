@@ -121,9 +121,10 @@ or a selector. If it is a `.animation` box the player fills it; any other elemen
 with `machine.configuration` set from its objective (`"dip-in"` or `"oil"`) and with the
 diameter of its writing field, as the print lab does. So a script whose `InvertZAxis` does not
 fit the objective (none at all on a dip-in objective, or `InvertZAxis 1` on oil immersion) has
-its z axis turned as a whole here too (`GWL-SUBSET.md`): its positive z leads into the glass,
-the picture shows that, and the caption says why ("InvertZAxis is not set (0) and the objective
-is dip-in, which expects 1: the z axis of this script counts the other way round ..."). A page
+its x and z turned together here too (`GWL-SUBSET.md`: half a turn about y, no mirror image): its
+positive z leads into the glass, the picture shows that, and the caption says why ("InvertZAxis is
+not set (0) and the objective is dip-in, which expects 1: x and z of this script count the other way
+round together ..."). A page
 that passes the result of its own `GWL.run` decides this itself.
 
 ## The player
@@ -327,7 +328,9 @@ next `load`. A page that wants to keep its last picture uses `showProblem` inste
 * **The glass** is a slab one can see: a disc just larger than the job, with its edge in the
   picture and the word "glass" on it in all three views (the label keeps to the side that faces the
   visitor). A small **x/y/z mark** at the bottom right shows how the axes of the script lie in the
-  picture; it turns with the scene.
+  picture; it turns with the scene. Its z arm is the height above the glass. For a script whose x and z
+  are turned (its `InvertZAxis` does not fit the objective) the arms are named −x and −z: that way the
+  numbers of the script fall.
 * **The structure fills the picture**: the region that is fitted is what is written, with the edge
   of the glass disc just inside it. The camera glides in when the player first comes into view.
   The liquid hides the mirror image in the glass (nearly the same refractive index); a faint one

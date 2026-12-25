@@ -2086,13 +2086,13 @@ group("lines centred in the glass: all of them below the reach of their own heig
   let rep = reportOf(job);
   assert.ok(rep[0].title === "The print stands" && /What hardened is only the top of each line, at most \d+ nm high: every line is centred below the surface of the glass/.test(rep[0].text), rep[0].text);
   assert.ok(rep.find((x) => x.code === "sunk").title === "Lines centred in the glass" && /These sizes are those of a line in free resist/.test(rep.find((x) => x.code === "dose").text));
-  // the same written with the z axis of the job turned (the events of GWL.run say so): a warning, and the advice is InvertZAxis, never "use positive z"
+  // the same written with the axes of the job turned (the events of GWL.run say so): a warning, and the advice is InvertZAxis, never "use positive z"
   job = S.plan(rows(-0.2, 60, { turned: true, invertZAxis: 0 }), {});
   f = job.findings.find((x) => x.code === "sunk");
-  assert.ok(job.glass.cause === "turned" && job.glass.turned === true && f.level === "warning" && /Positive z leads into the glass in this job: the z axis of this job is turned/.test(f.message) &&
+  assert.ok(job.glass.cause === "turned" && job.glass.turned === true && f.level === "warning" && /Positive z leads into the glass in this job: x and z of this job are turned/.test(f.message) &&
     /write InvertZAxis 1 at the top of the script/.test(f.hint) && !/Use positive z/.test(f.hint), JSON.stringify(f));
   rep = reportOf(job);
-  // led there by the turned axis, the tops of the lines are not the print that was written: the verdict is "in part"
+  // led there by the turned axes, the tops of the lines are not the print that was written: the verdict is "in part"
   // (and facts.verdict "part", facts.sunk true), so that no place of the page says "stays" for these lines
   assert.ok(rep[0].level === "warning" && rep[0].title === "The print stands in part" && !/But see/.test(rep[0].text) &&
     /^Only the tops of the lines are written in resist: every line is centred below the surface of the glass, up to 200 nm deep, and at most the top \d+ nm of each hardens\. That part is connected to the substrate and stays\.$/.test(rep[0].text), rep[0].level + " " + rep[0].text);
@@ -2110,16 +2110,16 @@ group("lines centred in the glass: all of them below the reach of their own heig
   assert.ok(dose.level === "note" && /^In resist every line segment would be inside the writing window/.test(dose.text) && !/hardens about/.test(dose.text), dose.text);
   assert.ok(/write InvertZAxis 1 at the top of the script \(the header of the lessons does that\)/.test(all.text) && !/Use positive z|Likely cause/.test(all.text), all.text);
   assert.ok(!rep.some((x) => x.level === "good"), "nothing is good in a job that lies in the glass: " + JSON.stringify(rep.map((x) => [x.level, x.code])));
-  return "tops in the resist: stands, with a note (in part when the turned axis led there); out of reach: nothing hardens";
+  return "tops in the resist: stands, with a note (in part when the turned axes led there); out of reach: nothing hardens";
 });
 
-group("the cause of exposures in the glass is told as far as the job tells it: ZOffset, the turned axis, the z-drive, or a guess about the z direction", () => {
-  // a layer job written for the turned axis: ZOffset 3 starts it 3 µm in the glass, the layers follow 0.25 µm apart
+group("the cause of exposures in the glass is told as far as the job tells it: ZOffset, the turned axes, the z-drive, or a guess about the z direction", () => {
+  // a layer job written for the turned axes: ZOffset 3 starts it 3 µm in the glass, the layers follow 0.25 µm apart
   const layers = (zo, n) => { const ev = []; for (let k = 0; k < n; k++) for (let j = 0; j < 3; j++) ev.push(Object.assign(pathOf([[0, j * 0.2, -zo + 0.25 * k], [6, j * 0.2, -zo + 0.25 * k]], 60, 19), { turned: true, invertZAxis: 0, zOffset: zo })); return ev; };
   let job = S.plan(layers(3, 20), {});
   let g = job.glass, f = job.findings.find((x) => /in-glass$/.test(x.code));
   assert.deepStrictEqual([g.kind, g.cause, g.setting, g.settingDepth, g.bySetting === g.n, g.turned], ["most", "setting", "ZOffset 3", 3, true, true]);
-  assert.ok(f.level === "warning" && /ZOffset 3 puts the start of this job 3\.00 µm below the surface of the glass \(the z axis of this job is turned, see the note on InvertZAxis in the check of the script\)/.test(f.message) &&
+  assert.ok(f.level === "warning" && /ZOffset 3 puts the start of this job 3\.00 µm below the surface of the glass \(x and z of this job are turned, see the note on InvertZAxis in the check of the script\)/.test(f.message) &&
     !/Likely cause|does not fit the objective/.test(f.message) && /^That is what the script asks for\. To keep more of the part, bring ZOffset closer to 0/.test(f.hint) && !/positive z/.test(f.hint), JSON.stringify(f));
   // ... and what is left of the job: its layers run from 3 µm below the surface to 1.75 µm above it
   assert.ok(/: of the 4\.75 µm between its lowest and its highest line, 1\.75 µm lie above the surface\. A job that starts a little below the surface is anchored/.test(f.message), f.message);
@@ -2127,13 +2127,13 @@ group("the cause of exposures in the glass is told as far as the job tells it: Z
   job = S.plan(layers(0.5, 20), {});
   f = job.findings.find((x) => x.code === "glass-start");
   assert.ok(job.glass.kind === "start" && f && f.level === "note" && /Here ZOffset 0\.5 puts the start 500 nm below the surface/.test(f.message), JSON.stringify(job.findings));
-  // FindInterfaceAt on an axis that is not turned
+  // FindInterfaceAt with axes that are not turned
   job = S.plan([0, 1, 2, 3].map((k) => Object.assign(pathOf([[0, 0, -1 + 0.5 * k], [6, 0, -1 + 0.5 * k]], 60, 9), { interfaceAt: 1 })), {});
   assert.deepStrictEqual([job.glass.cause, job.glass.setting, job.glass.turned], ["setting", "FindInterfaceAt 1", false]);
-  // the turned axis alone (positive z of the script leads down), deeper than any setting explains
+  // the turned axes alone (positive z of the script leads down), deeper than any setting explains
   job = S.plan([0, 1, 2, 3].map((k) => Object.assign(pathOf([[0, 0, -k], [6, 0, -k]], 60, 9), { turned: true, invertZAxis: 0, zOffset: 0.2 })), {});
   f = job.findings.find((x) => /in-glass$/.test(x.code));
-  assert.ok(job.glass.cause === "turned" && job.glass.setting === null && /Positive z leads into the glass in this job/.test(f.message) && /If the job is written for the turned axis, heights are negative z or negative z-drive steps there/.test(f.hint), JSON.stringify(f));
+  assert.ok(job.glass.cause === "turned" && job.glass.setting === null && /Positive z leads into the glass in this job/.test(f.message) && /If the job is written for the turned axes, heights are negative z or negative z-drive steps there/.test(f.hint), JSON.stringify(f));
   // on an oil-immersion job the other value is the one to write
   job = S.plan([0, 1, 2, 3].map((k) => Object.assign(pathOf([[0, 0, -k], [6, 0, -k]], 60, 9), { turned: true, invertZAxis: 1 })), {});
   assert.ok(/write InvertZAxis 0 at the top/.test(job.findings.find((x) => /in-glass$/.test(x.code)).hint));
@@ -2205,6 +2205,13 @@ group("a job the samples of the whole job cannot follow gets its verdict from th
     /where it comes closest to what stays, the hardened lines do not join in a fine box of the dose field \(they lie 1\.00 µm apart there, centre to centre; each is \d+ nm wide and \d+ nm tall\); parts with the same gap or a wider one are taken not to join either\./.test(v.text) &&
     /Estimated from the size of each line and from a fine box of the dose field, at \(4\.0, \d\.\d, 0\.\d\) µm/.test(v.text), v.text);
   assert.deepStrictEqual([v.facts.verdict, v.facts.resolved, v.facts.basis, v.facts.boxes.length, v.facts.boxes[0].what, v.facts.boxes[0].joins], ["part", false, "boxes", 1, "join", false]);
+  // the same wall written for the other InvertZAxis value, 12 µm to the side: the place is said with the x of the job (GWL.run counts it the other way round on the sample), in PiezoScanMode from 300
+  [[undefined, -12], ["piezo", 188]].forEach(([scan, from]) => {
+    const j = S.plan(ev.map((e) => Object.assign({}, e, { points: e.points.map((p) => [from - p[0], p[1], p[2]]), turned: true, invertZAxis: 0 }, scan ? { scan } : {})), {}), t = coarse(j)[0].text, box = coarse(j)[0].facts.boxes[0];
+    const m = /at \((-?[\d.]+), \d\.\d, 0\.\d\) µm \(x and y as the job counts them, and the height above the glass\)/.exec(t);
+    assert.ok(m && Math.abs(+m[1] - ((scan ? 300 : 0) - box.at[0])) < 0.051 && j.turnedX === (scan ? 300 : 0) && +m[1] > 0, scan + ": " + t);
+  });
+  assert.strictEqual(job.turnedX, null);
   // the box says how far apart the two lines are there and how large the thinner one is: the layer distance against the height of a line
   close(v.facts.boxes[0].gap, 1, 1e-9); close(v.facts.boxes[0].size[0], job.segments[0].width, 1e-9); close(v.facts.boxes[0].size[1], job.segments[0].height, 1e-9);
   assert.ok(v.facts.boxes[0].gap > v.facts.boxes[0].size[1], "the layers are further apart than a line is tall");
@@ -2478,7 +2485,7 @@ group("a job that does not touch the glass: the finding names what lifted it (ZO
   assert.ok(!/first layer at z = 0/.test(a.f.text), "the first layer is at z = 0 already: " + a.f.text);
   // the same header on dip-in anchors the job: nothing to say
   assert.strictEqual(run("InvertZAxis 0\nZOffset 3\n", "0 0 3\n10 0 3\nWrite\n").f, undefined);
-  // with the axis turned it is a negative ZOffset that lifts
+  // with the axes turned it is a negative ZOffset that lifts
   assert.ok(/ZOffset -3 puts z = 0 of this job 3\.00 µm above the surface/.test(run("InvertZAxis 0\nZOffset -3\n", LINE).f.text));
   // the z value of the line itself: the old advice fits
   a = run("InvertZAxis 1\n", "0 0 2\n10 0 2\nWrite\n");
@@ -2489,6 +2496,18 @@ group("a job that does not touch the glass: the finding names what lifted it (ZO
   // a z-drive step before the first layer
   a = run("InvertZAxis 1\n", "AddZDrivePosition 4\n" + LINE);
   assert.ok(/The z-drive \(AddZDrivePosition\) had moved the focus 4\.00 µm away from the glass before this line was written\. Write the first layer before the first AddZDrivePosition step\.$/.test(a.f.text), a.f.text);
+  // the glass at another z of the script: FindInterfaceAt 10 with InvertZAxis 0 on dip-in, heights counted down from it. The line stands 1.5 µm
+  // above the glass by its own z; "set FindInterfaceAt to 0" would put the whole part 10 µm into the glass, and z = 0 is 10 µm above it
+  const down = (head, tail) => { const r = G.run(head + HEAD + tail, { machine: { referencePowerMw: 50, fieldDiameter: 200, configuration: "dip-in" } }); const job = S.plan(r.events, { objective: "63x-dill" }); return reportOf(job); };
+  let f = down("InvertZAxis 0\nFindInterfaceAt 10\n", "0 0 8.5\n10 0 8.5\nWrite\n").find((x) => x.code === "not-anchored");
+  assert.ok(/washed away\. Write the first layer at z = 10 \(that is where this job has the surface of the glass: ZOffset and FindInterfaceAt say so\), or a few hundred/.test(f.text) && !/FindInterfaceAt to 0/.test(f.text), f.text);
+  f = down("InvertZAxis 0\nFindInterfaceAt 10\n", "AddZDrivePosition -2\n0 0 10\n10 0 10\nWrite\n").find((x) => x.code === "not-anchored");
+  assert.ok(/The z-drive \(AddZDrivePosition\) had moved the focus 2\.00 µm away/.test(f.text) && !/FindInterfaceAt/.test(f.text), f.text);
+  f = down("InvertZAxis 1\nFindInterfaceAt 5\n", "0 0 7\n10 0 7\nWrite\n").find((x) => x.code === "not-anchored");
+  assert.ok(/Write the first layer at z = 5 \(that is/.test(f.text), f.text);
+  assert.strictEqual(down("InvertZAxis 0\nFindInterfaceAt 10\n", "0 0 9.8\n10 0 9.8\nWrite\n").find((x) => x.code === "not-anchored"), undefined);
+  f = down("InvertZAxis 0\nFindInterfaceAt 10\n", "0 0 12\n10 0 12\nWrite\n").find((x) => /glass$/.test(x.code));
+  assert.ok(/heights are z values below 10 or negative z-drive steps there/.test(f.text), f.text);
   // so far above the glass that the volume of the job starts above the surface: still a verdict, and the same one
   for (const up of [6, 12, 40]) {
     a = run("InvertZAxis 1\n", "AddZDrivePosition " + up + "\n" + LINE + "0 2 0\n0 6 0\nWrite\n");

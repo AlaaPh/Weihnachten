@@ -1,5 +1,5 @@
 // node tools/lab/test-export.js             tests of the files for a real machine (assets/lab/export.js)
-// node tools/lab/test-export.js --quick     without the runs of the whole simulator (sections 9 and 10, in part)
+// node tools/lab/test-export.js --quick     without the runs of the whole simulator (sections 9 and 12, in part)
 //
 // The files are read here by a reader of this test's own (read(), below). It knows nothing of gwl.js or export.js: it takes a
 // print file as plain statements, adds up the stage and the z-drive, and turns the whole by half a turn about y when
@@ -14,7 +14,9 @@
 //  7. the script and the .zip (opened by python and by unzip)
 //  8. what is refused, the checks, and a writer that is wrong on purpose
 //  9. what a person at a machine would trip over: the lens, the names, the bars, the visitor's own numbers, the advice
-// 10. the simulator judges the print file as it judges the job
+// 10. z between 0 and 300 in every made file, and what a FindInterfaceAt value does with InvertZAxis 0
+// 11. the header of the visitor's own job
+// 12. the simulator judges the print file as it judges the job
 // Final line: "N passed, 0 failed".
 "use strict";
 const fs = require("fs"), path = require("path"), os = require("os"), { spawnSync } = require("child_process");
@@ -31,7 +33,7 @@ const quick = process.argv.includes("--quick");
 
 /* ---- a reader of print files, from the public descriptions of the commands alone ---- */
 const KNOWN = /^(InvertZAxis|GalvoScanMode|PiezoScanMode|ContinuousMode|PulsedMode|PiezoSettlingTime|GalvoAcceleration|StageVelocity|XOffset|YOffset|ZOffset|PowerScaling|PowerValuesOn|PowerValuesOff|LineNumber|LaserPower|ScanSpeed|ExposureTime|FindInterfaceAt|AddZDrivePosition|MoveStageX|MoveStageY|MessageOut|Write|Wait|Pause)$/;
-function read(text, native) {
+function read(text, native, pasted) {       // pasted: the names of the settings of a pasted header, which this reader lets pass
   // toward: how far (µm) the lens goes towards the glass past the place where it stands when the focus is on the glass: by a
   // FindInterfaceAt value before the glass is looked for (the piezo stands at 0 before), and by points and drive after it
   const out = { list: [], finds: [], marks: [], errors: [], commands: {}, header: [], z: [Infinity, -Infinity], drives: [], moves: [], toward: 0 };
@@ -48,7 +50,7 @@ function read(text, native) {
       return pts.push(v);
     }
     const w = l.split(" "), c = w[0], v = Number(w[1]);
-    if (!KNOWN.test(c)) return bad("unknown command");
+    if (!KNOWN.test(c) && !(pasted && pasted.has(c))) return bad("unknown command");
     out.commands[c] = (out.commands[c] || 0) + 1;
     if (!wrote && !pts.length) out.header.push(l);
     if (pts.length && c !== "Write") bad("a command between points");
@@ -76,14 +78,13 @@ function read(text, native) {
     }
   });
   if (pts.length) out.errors.push("points without a Write at the end");
-  if (s.four) out.errors.push("PowerValuesOn is left on");
+  if (s.four && !(pasted && pasted.has("PowerValuesOn"))) out.errors.push("PowerValuesOn is left on");
   return out;
 }
-// may z stand like this? With the setting the objective needs between 0 and 300 (the piezo); with the other one it may count
-// below 0. And on a dip-in machine (native 1) nothing takes the lens more than 5 µm towards the glass.
+// may z stand like this? Never outside 0 to 300, the range of the piezo. And on a dip-in machine (native 1) nothing takes the lens and the
+// glass more than 5 µm nearer to each other, but for the FindInterfaceAt value of the other setting: that one ends at 50.
 function zBad(r, z, native) {
-  const range = z === native ? r.z[0] < 0 || r.z[1] > 300 : r.z[0] < -300 || r.z[1] > 300;
-  return range ? "z of the file " + r.z : native === 1 && r.toward > 5 ? "the lens goes " + r.toward + " µm towards the glass" : "";
+  return r.z[0] < 0 || r.z[1] > 300 ? "z of the file " + r.z : native === 1 && r.toward > (z === native ? 5 : 50) ? "the lens goes " + r.toward + " µm towards the glass" : "";
 }
 // how far two readings are apart: "" when they are the same (2 nm), else what differs
 function differ(a, b, tol) {
@@ -172,7 +173,7 @@ hand("oil immersion: InvertZAxis 0 fits, and 1 gives the same part", HEAD0 + "-5
 hand("PiezoScanMode: x counts from the corner of the piezo, the other setting takes 300 - x", HEAD.replace("GalvoScanMode", "PiezoScanMode").replace("10000", "100") + "100 50 0.5\n110 50 0.7\nWrite\n", [[[[100, 50, 0], [110, 50, 0.2]], 50, 100]]);
 hand("a real way to build with InvertZAxis 0: every layer at z = 0, ZOffset 1.5 into the glass, the drive steps -0.5; x is turned as the machine turns it",
   HEAD0.replace("At 0.5", "At 0") + "ZOffset 1.5\nfor $i = 1 to 5\n0 $i 0\n4 $i 0\nWrite\nAddZDrivePosition -0.5\nend\nAddZDrivePosition 2.5\n", [1, 2, 3, 4, 5].map((i) => [[[0, i, -1.5 + 0.5 * (i - 1)], [-4, i, -1.5 + 0.5 * (i - 1)]], 50, 10000]));
-hand("a job that builds with negative z: InvertZAxis 0, FindInterfaceAt -0.5 and z from 0 down to -5 (the lab keeps the negative value there); the files write FindInterfaceAt 0 and no negative value", HEAD0.replace("At 0.5", "At -0.5") + "0 0 0\n2 0 0\nWrite\n0 0 -5\n2 0 -5\nWrite\n", [[[[0, 0, -0.5], [-2, 0, -0.5]], 50, 10000], [[[0, 0, 4.5], [-2, 0, 4.5]], 50, 10000]]);
+hand("a job that builds with negative z: InvertZAxis 0, FindInterfaceAt -0.5 and z from 0 down to -5 (the lab keeps the negative value there); the files move it above 0", HEAD0.replace("At 0.5", "At -0.5") + "0 0 0\n2 0 0\nWrite\n0 0 -5\n2 0 -5\nWrite\n", [[[[0, 0, -0.5], [-2, 0, -0.5]], 50, 10000], [[[0, 0, 4.5], [-2, 0, 4.5]], 50, 10000]]);
 {
   const c = job(HEAD0.replace("At 0.5", "At 0") + "ZOffset 1.5\nfor $i = 1 to 3\n0 $i 0\n4 $i 0\nWrite\nAddZDrivePosition -0.5\nend\nAddZDrivePosition 1.5\n"), t = X.print(c, { invertZ: 0 }).text, u = X.print(c, { invertZ: 1 }).text;
   ok(/FindInterfaceAt 0\r\n0 1 1\.5\r\n4 1 1\.5\r\nWrite\r\nAddZDrivePosition -0\.5\r\n0 2 1\.5/.test(t), "  written for its own setting it keeps its numbers: x 4, z 1.5, AddZDrivePosition -0.5");
@@ -181,11 +182,9 @@ hand("a job that builds with negative z: InvertZAxis 0, FindInterfaceAt -0.5 and
   ok(X.defaults({ objective: "63x-dill", resist: "ip-dip", job: c.result }).invertZ === 0 && X.defaults({ objective: "63x-dill" }).invertZ === 1 && X.defaults({ objective: "63x" }).invertZ === 0, "the setting that is taken: what the job says, else 1 for dip-in and 0 for oil");
 }
 {
-  const c = job(HEAD + "0 0 0.5\n1 0 10.5\nWrite\nMoveStageX 30\nFindInterfaceAt 0.5\nAddZDrivePosition 3\n0 0 0.5\n1 0 0.5\nWrite\n"), t = X.print(c, { invertZ: 0 }).text, k = t.slice(t.indexOf("FindInterfaceAt"));
-  ok(k.replace(/\r\n/g, "|") === "FindInterfaceAt 0|0 0 0|-1 0 -10|Write|MoveStageX -30|FindInterfaceAt 0|AddZDrivePosition -3|0 0 0|-1 0 0|Write|", "InvertZAxis 0, by hand: FindInterfaceAt 0 and z = -height, x, MoveStageX and the drive with the other sign", k.replace(/\r\n/g, "|"));
-  ok(/goes below 0/.test(plainText(t)), "  and the file says that z goes below 0");
-  const n = X.print(c, { invertZ: 0, zBelowZero: false }).text;
-  ok(/FindInterfaceAt 10\r\n0 0 10\r\n-1 0 0\r\n/.test(n) && /closer to the glass/.test(plainText(n)), "  zBelowZero false: z = 10 - height with FindInterfaceAt 10, and a remark about the lens");
+  const c = job(HEAD + "0 0 0.5\n1 0 10.5\nWrite\nMoveStageX 30\nFindInterfaceAt 0.5\nAddZDrivePosition 3\n0 0 0.5\n1 0 0.5\nWrite\n"), t = X.print(c, { invertZ: 0 }).text, k = t.slice(t.indexOf("\r\nInvertZAxis"));
+  ok(k.slice(k.indexOf("\r\nFindInterfaceAt") + 2).replace(/\r\n/g, "|") === "FindInterfaceAt 10|0 0 10|-1 0 0|Write|MoveStageX -30|FindInterfaceAt 10|AddZDrivePosition -3|0 0 10|-1 0 10|Write|", "InvertZAxis 0, by hand: FindInterfaceAt 10 and z = 10 - height, x, MoveStageX and the drive with the other sign", k.replace(/\r\n/g, "|"));
+  ok(/z counts down here: FindInterfaceAt 10 gives the glass the z 10/.test(plainText(t)) && !/below 0\. What a machine/.test(plainText(t)), "  and the file says how its z counts");
 }
 {
   const s = HEAD + "PiezoSettlingTime 20\nGalvoAcceleration 2\nMoveStageX 10\nWait 0.5\n0 0 0.5\n1 0 0.5\nWrite\nStageVelocity 100\nPause\n0 1 0.5\n1 1 0.5\nWrite\nMoveStageX -10\n", t = X.print(job(s), {}).text;
@@ -194,7 +193,7 @@ hand("a job that builds with negative z: InvertZAxis 0, FindInterfaceAt -0.5 and
 }
 
 {
-  // 400 random jobs, half of them written for the InvertZAxis value that does not fit their objective: there x is turned, as the machine turns it
+  // 400 random jobs, half of them written for the InvertZAxis value that does not fit their objective: there x and z are turned
   let seed = 20261225, made = 0; const wrong = [], rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, int = (a, b) => a + Math.floor(rnd() * (b - a + 1)), f = (a, b) => (a + rnd() * (b - a)).toFixed(int(0, 5));
   for (let k = 0; k < 400; k++) {
     const m = [DIP, OIL, BIG][int(0, 2)], native = m === OIL ? 0 : 1, inv = int(0, 1), minus = inv === native ? "" : "-", find = () => "FindInterfaceAt " + f(0, 2) + "\n";
@@ -208,7 +207,6 @@ hand("a job that builds with negative z: InvertZAxis 0, FindInterfaceAt -0.5 and
     }
     const c = job(s, m), truth = ofLab(c.result.events);
     if (!truth.length) continue;
-    if (inv !== native && !X.labTurnsX) truth.forEach((e) => e.p.forEach((p) => { p[0] = -p[0]; }));
     [0, 1].forEach((z) => { const g = X.print(c, { invertZ: z }), r = g.ok ? read(g.text, native) : null, d = g.ok ? r.errors[0] || differ(truth, r.list) || zBad(r, z, native) : g.why; made++; if (d) wrong.push(d); });
   }
   ok(made > 700 && !wrong.length, made + " files of 400 random jobs (stage, drive, offsets, points, four columns, both settings of the job and of the file) are the same part for the reader of this test", wrong.slice(0, 3).join(" | ") || undefined);
@@ -224,12 +222,11 @@ function hand3(p) { let h = 0; for (let i = 3; i < p.length; i++) { const d = [1
   // the raw numbers of the two files are half a turn apart, and that turn is no mirror
   const raw = (z) => { const g = read(X.print(c, { invertZ: z }).text, 1).list[0].raw; return hand3(g); };
   ok(raw(1) > 0 && raw(0) > 0, "the numbers of both files have the same hand (x and z change sign together; z alone would turn it round)");
-  // the same script written for InvertZAxis 0: the machine turns x and z, so what it prints has the hand of the numbers, not of the lab's picture
+  // the same script written for InvertZAxis 0: x and z are turned, so what is printed has the hand of the numbers
   const w = job((HEAD0 + pre + HELIX).replace("0.5 + $a * 0.6", "9 - $a * 0.6").replace("At 0.5", "At 9")), a = read(X.print(w, { invertZ: 0 }).text, 1).list[0], b = read(X.print(w, { invertZ: 1 }).text, 1).list[0];
   const plain = []; for (let q = 0; q <= 12.5; q += 0.25) plain.push([5 * Math.cos(q), 5 * Math.sin(q), 9 - q * 0.6]);
   ok(Math.sign(hand3(plain)) === Math.sign(hand3(a.p)) && !differ([a], [b]) && a.raw.every((q, i) => Math.hypot(...q.map((v, k) => v - plain[i][k])) < 0.002), "a helix written for InvertZAxis 0 is saved with its own numbers, and the file for 1 is the same part");
-  const chk = X.check(w, { invertZ: 0 });
-  ok(X.labTurnsX || (chk.some((q) => q.id === "mirror") && /mirror image/.test(X.print(w, { invertZ: 0 }).text)), "  the visitor is told that the lab's picture of such a job is the mirror image");
+  ok(!differ(ofLab(w.result.events), [a]) && Math.sign(hand3(ofLab(w.result.events)[0].p)) === Math.sign(hand3(plain)) && !X.check(w, { invertZ: 0 }).some((q) => /mirror image/i.test(q.id + q.text)) && !/mirror image/i.test(X.print(w, { invertZ: 0 }).text), "  and the picture of the lab is that part too: no text speaks of a mirror image");
 }
 {
   const F = "0 0 0.5\n0 10 0.5\n6 10 0.5\nWrite\n0 5 0.5\n4 5 0.5\nWrite\n", c = job(HEAD + F);
@@ -344,8 +341,15 @@ function refused(name, script, id, word, m, kinds) {
 }
 ok(refused("a job with an error", PLAIN + "LaserPwer = 3\n", "error", /error|Repair/).line === 10, "  it names the line");
 refused("nothing written", HEAD, "no-steps", /writes nothing/);
+ok(!/[Rr]epair/.test(refused("a loop that is too long for the lab", PLAIN + "var $i = 0\nfor $i = 0 to 90000000\nset $i = $i + 0\nend\n", "too-long", /limit of the lab/).text), "  and nobody is told to repair it");
 refused("laser power 0 all along", PLAIN.replace("LaserPower 50", "LaserPower 0"), "no-steps", /writes nothing/);
-ok(refused("a point outside the field", PLAIN + "0 0 0.5\n101 0 0.5\nWrite\n", "field", /field/).line === 12, "  it names the line");
+ok(refused("a point far outside the field", PLAIN + "0 0 0.5\n201 0 0.5\nWrite\n", "field", /field/).line === 12, "  it names the line");
+refused("a point outside the piezo", PLAIN.replace("GalvoScanMode", "PiezoScanMode") + "0 0 0.5\n301 0 0.5\nWrite\n", "field", /300/);
+{
+  const c = job(PLAIN + "0 0 0.5\n143 0 0.5\nWrite\n"), q = X.check(c, {}).find((t) => t.id === "field"), f = X.print(c, {}), s = X.series(c, {});
+  ok(q.level === "look" && q.line === 12 && /143/.test(q.text) && f.ok && f.proof.same && s.ok && s.proof.same && /Outside the good field/.test(f.text.replace(/\r\n% +/g, " ")), "outside the good field the lab asks, and the file says so", q.title);
+  ok(X.check(job(PLAIN + "0 0 0.5\n100 0 0.5\nWrite\n"), {}).find((t) => t.id === "field").level === "fine", "at the edge of the field it is fine");
+}
 refused("more than 100 % through PowerScaling", "PowerScaling 2.5\n" + PLAIN, "power", /100 %/);
 refused("an exposure time that three decimals would write as 0", HEAD + "PulsedMode\nExposureTime 0.0004\n1 2 0.7\nWrite\n", "small-number", /three decimals/);
 refused("an exposure time that rounding would change by a third", HEAD + "PulsedMode\nExposureTime 0.0015\n1 2 0.7\nWrite\n", "small-number", /three decimals/);
@@ -414,10 +418,10 @@ const looks = (c, o) => X.check(c, o || {}), one = (c, id, o) => looks(c, o).fin
   refused("3 µm by the z-drive and 3 more by z", HEAD + "0 0 0.5\n1 0 0.5\nWrite\nAddZDrivePosition -3\n0 0 -2.5\n1 0 -2.5\nWrite\n", "deep", /into the glass/);
   ok(X.print(job(HEAD + "0 0 -4\n1 0 -4\nWrite\n" + LAYERS), {}).ok && one(job(HEAD + "0 0 -4\n1 0 -4\nWrite\n" + LAYERS), "start").level === "look", "4.5 µm inside: made, but asked about");
   const tower = job(HEAD.replace("At 0.5", "At 0") + "for $i = 0 to 250\n0 0 $i\n4 0 $i\nWrite\nend\n"), f = X.print(tower, { invertZ: 0 }), t = X.series(tower, { invertZ: 0, copies: 2 });
-  ok(f.ok && read(f.text, 1).toward <= 5 && t.ok && read(t.text, 1).toward <= 5, "a part of 250 µm for InvertZAxis 0: nothing in the file takes the lens to the glass", [read(f.text, 1).toward, read(f.text, 1).finds[0].v, read(f.text, 1).z]);
+  ok(!f.ok && !t.ok && /Too tall for InvertZAxis 0/.test(f.why) && /AddZDrivePosition/.test(f.why) && X.print(tower, { invertZ: 1 }).ok, "a part of 250 µm: no file for InvertZAxis 0, a file for 1", f.why);
   refused("a job for InvertZAxis 0 that looks for the glass at 120", HEAD0.replace("At 0.5", "At 120") + "0 0 120\n1 0 120\nWrite\n0 0 0\n1 0 0\nWrite\n", "find-lens", /lens/);
   const k = job(HEAD0.replace("At 0.5", "At 20") + "0 0 20\n1 0 20\nWrite\n0 0 0\n1 0 0\nWrite\n");
-  ok(one(k, "find-lens").level === "look" && /closer to the glass/.test(plainText(X.print(k, {}).text)) && /\r\nFindInterfaceAt 20\r\n/.test(X.print(k, {}).text), "  at 20 it keeps the value of the job, and check and file name the lens");
+  ok(one(k, "find-lens").level === "look" && /20 um nearer to the lens/.test(plainText(X.print(k, {}).text)) && /\r\nFindInterfaceAt 20\r\n/.test(X.print(k, {}).text), "  at 20 it keeps the value of the job, and check and file name the lens");
 }
 {
   // the setting of the machine, and jobs that do not say theirs
@@ -430,9 +434,9 @@ const looks = (c, o) => X.check(c, o || {}), one = (c, id, o) => looks(c, o).fin
     // but a machine whose button stands on 1 would print the script itself the other way up: the check and the file have to say it
     const into = job(bare.replace("FindInterfaceAt 0.5", "FindInterfaceAt 0") + "0 0 0\n10 0 0\nWrite\n0 0 0.3\n10 0 0.3\n10 2 0.3\nWrite\n"), q = one(into, "no-invert"), f = X.print(into, { invertZ: 1 });
     ok(q && /larger z leads into the glass/.test(q.text) && /InvertZAxis 1/.test(q.text) && /larger z leads into the glass/.test(plainText(f.text)), "a dip-in job without InvertZAxis: the check and the file say that its larger z leads into the glass", q && q.text);
-    ok([1, 0].every((z) => { const l = read(X.print(into, { invertZ: z }).text, 1).list; return l.length === 2 && l[1].p.every((p, i) => Math.abs(p[2] + 0.3) < 1e-6 && Math.abs(p[0] - [0, 10, 10][i]) < 1e-6); }), "and both files hold what the picture shows: x as written, 0.3 um inside the glass");
+    ok([1, 0].every((z) => { const l = read(X.print(into, { invertZ: z }).text, 1).list; return l.length === 2 && l[1].p.every((p, i) => Math.abs(p[2] + 0.3) < 1e-6 && Math.abs(p[0] + [0, 10, 10][i]) < 1e-6); }), "and both files hold what the picture shows: x and z turned, 0.3 um inside the glass");
   }
-  [1, 0].forEach((z) => { const f = X.print(dip, { invertZ: z }), d = differ(ofLab(dip.result.events), read(f.text, 1).list); ok(f.ok && !d && !/mirror image|written for InvertZAxis/.test(plainText(f.text).replace(/its picture of this file is the mirror image of the part/, "")) && !one(dip, "mirror", { invertZ: z }) && one(dip, "no-invert"), "a dip-in job without InvertZAxis: the file for " + z + " gives the part of the picture, not its mirror image", d || undefined); });
+  [1, 0].forEach((z) => { const f = X.print(dip, { invertZ: z }), d = differ(ofLab(dip.result.events), read(f.text, 1).list); ok(f.ok && !d && !/mirror|written for InvertZAxis/.test(plainText(f.text)) && one(dip, "no-invert"), "a dip-in job without InvertZAxis: the file for " + z + " gives the part of the picture, not its mirror image", d || undefined); });
   const names = [["63x-dill", "ip-dip"], ["63x", "ip-dip"], ["25x", "ip-s"], ["63x-dill", "ip-s"], ["63x", "ip-s"]].flatMap(([objective, resist]) => [0, 1].map((z) => X.ladder({ objective, resist, invertZ: z }).name)).concat(X.ladder({ from: 20, to: 30, step: 1 }).name, X.ladder({ from: 20.5, to: 30, step: 1 }).name);
   ok(new Set(names).size === names.length && names.every((n) => /_(oil|dip-in)[_a-z0-9-]*_job\.gwl$/.test(n)), "no two ladders have the same name: oil or dip-in, z setting and powers stand in it", names.join(" "));
   ok(X.print(oil, {}).name === "job_oil_job.gwl" && X.print(c, {}).name === "job_dip-in_job.gwl" && X.print(c, { invertZ: 0 }).name === "job_dip-in_z0_job.gwl" && X.series(c, {}).name === "job_dip-in_dose_test_job.gwl", "  the same for print file and dose test");
@@ -502,7 +506,150 @@ if (!quick) {
   ok(!bad.length && said.length > 5, "the advice \"start inside the glass\", followed in every basic lesson, leaves the part on the glass", bad.join(" | ") || said.join(", "));
 }
 
-/* ---------------------------------------------------------------- 10 the simulator, and the time it takes */
+
+/* ---------------------------------------------------------------- 10 z between 0 and 300 */
+{
+  // FindInterfaceAt K, z = K - height: K is the smallest step of 0.5 that keeps every z at or above 0
+  const rod = (h) => HEAD + "0 0 0.2\n4 0 0.2\nWrite\n0 0 " + (0.5 + h) + "\n4 0 " + (0.5 + h) + "\nWrite\n", k = (h, z) => { const f = X.print(job(rod(h)), { invertZ: z === undefined ? 0 : z }), r = f.ok ? read(f.text, 1) : null; return r ? r.finds[0].v : f.why; }, lens = (h) => one(job(rod(h)), "find-lens", { invertZ: 0 });
+  ok(k(9.5) === 9.5 && k(9.51) === 10 && k(10) === 10 && k(10.2) === 10.5 && k(49.9) === 50 && k(0.1) === 0.5 && k(49.9, 1) === 0.5, "InvertZAxis 0 on dip-in: the glass gets the smallest z, in steps of 0.5, that keeps the part above 0", [9.5, 9.51, 10, 10.2, 49.9, 0.1].map((h) => h + ": " + k(h)).join(", "));
+  ok(!lens(10) && lens(10.2).level === "look" && /10\.5 µm nearer to the lens/.test(lens(10.2).text) && /360 µm/.test(lens(10.2).text) && lens(49.9).level === "look" && lens(50.1).level === "stop" && /AddZDrivePosition/.test(lens(50.1).text) && /save your script/.test(lens(50.1).text), "  fine up to 10, asked about from there to 50 with the reason, no file above 50", lens(50.1).text);
+  ok(/380 µm/.test(one(job(rod(20), BIG), "find-lens", { invertZ: 0 }).text), "  the working distance is that of the objective");
+  ok(["print", "series"].every((q) => !X[q](job(rod(60)), { invertZ: 0 }).ok && X[q](job(rod(60)), { invertZ: 1 }).ok) && X.script({ script: rod(60) }).ok, "  a part of 60 µm: nothing for 0, both files for 1, and the script can be saved");
+  // z-drive steps only when the job has them: they stay, with the other sign
+  const steps = job(HEAD + "for $i = 1 to 8\n0 0 0.2\n4 0 0.2\nWrite\n0 0 20.5\n4 0 20.5\nWrite\nAddZDrivePosition 20\nend\n"), t = X.print(steps, { invertZ: 0 }), r = read(t.text, 1);
+  ok(t.ok && r.finds[0].v === 20 && r.drives.length === 7 && r.drives.every((d) => d === -20) && !differ(ofLab(steps.result.events), r.list) && !/AddZDrive/.test(X.print(job(rod(30)), { invertZ: 0 }).text.replace(/^%.*$/gm, "")), "  160 µm in z-drive steps of the job: made, the steps keep their size and turn their sign; no file gets steps of ours", t.why || r.z);
+  // a job that is itself written for 0
+  const keep = job(HEAD0.replace("At 0.5", "At 30") + "ZOffset 1\n0 0 29.5\n4 0 29.5\nWrite\n0 0 9\n4 0 9\nWrite\nAddZDrivePosition -20\n0 0 29\n4 0 29\nWrite\n"), kf = X.print(keep, { invertZ: 0 }), body = (f) => f.text.slice(f.text.search(/^FindInterfaceAt/m)).replace(/\r\n/g, "|");
+  ok(body(kf) === "FindInterfaceAt 30|0 0 30.5|4 0 30.5|Write|0 0 10|4 0 10|Write|AddZDrivePosition -20|0 0 30|4 0 30|Write|" && !one(keep, "own-z"), "a job written for InvertZAxis 0 with all z in 0 to 300 keeps its FindInterfaceAt, z and z-drive steps", body(kf));
+  const low = job(HEAD0.replace("At 0.5", "At 0") + "0 0 0.3\n4 0 0.3\nWrite\n0 0 -7.2\n4 0 -7.2\nWrite\n"), lf = X.print(low, {}), s7 = X.series(low, { copies: 2 });
+  ok(body(lf) === "FindInterfaceAt 7.5|0 0 7.8|4 0 7.8|Write|0 0 0.3|4 0 0.3|Write|" && one(low, "own-z").level === "look" && /z of the job itself go from -7\.2 to 0\.3/.test(plainText(lf.text)) && s7.ok && !zBad(read(s7.text, 1), 0, 1), "  one that counts below 0 is moved, by as much for every z, and check and file say so", body(lf));
+  const deep1 = job(HEAD.replace("At 0.5", "At 0") + "0 0 -0.4\n4 0 -0.4\nWrite\n0 0 1\n4 0 1\nWrite\n"), oil1 = job(HEAD0.replace("At 0.5", "At 0") + "0 0 -0.4\n4 0 -0.4\nWrite\n0 0 1\n4 0 1\nWrite\n", OIL);
+  ok([deep1, oil1].every((c) => body(X.print(c, {})) === "FindInterfaceAt 0.4|0 0 0|4 0 0|Write|0 0 1.4|4 0 1.4|Write|" && one(c, "own-z").level === "look"), "a part that starts at z = -0.4 with the setting that fits, dip-in and oil: FindInterfaceAt goes up by 0.4");
+  const high = one(job(HEAD0.replace("At 0.5", "At 120") + "0 0 120\n4 0 120\nWrite\n0 0 110\n4 0 110\nWrite\n"), "find-lens");
+  ok(high.level === "stop" && /write FindInterfaceAt 10 and make every z 110 smaller/.test(high.text), "a FindInterfaceAt of the job above 50 is a stop, with the number that is enough", high.text);
+  // the proof itself refuses a z that the piezo does not have
+  const c = job(PLAIN), up1 = (d) => (t) => t.replace(/^FindInterfaceAt ([\d.]+)/m, (m, v) => "FindInterfaceAt " + (+v + d)).replace(/^(-?[\d.]+ -?[\d.]+) (-?[\d.]+)(?=\r)/gm, (m, a, z) => a + " " + +(+z + d).toFixed(3));
+  ok(X.print(c, { tamper: up1(5) }).ok && !X.print(c, { tamper: up1(300) }).ok && /outside the 0 to 300/.test(X.print(c, { tamper: up1(300) }).why), "the same part at another height of the piezo is the same part; one that leaves the 300 µm is refused", X.print(c, { tamper: up1(300) }).why);
+}
+{
+  // everything that is made, for both settings
+  let seed = 7, n = 0; const bad = [], rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, f = (a, b) => (a + rnd() * (b - a)).toFixed(3), look = (g, z, native, name) => { if (!g.ok) return; n++; const r = read(g.text, native), d = r.errors[0] || zBad(r, z, native); if (d) bad.push(name + ": " + d); };
+  for (let k = 0; k < 300; k++) {
+    const m = [DIP, OIL, BIG][k % 3], native = m === OIL ? 0 : 1, inv = rnd() < 0.5 ? 0 : 1, sign = inv === native ? 1 : -1, a = [0, 0.5, +f(0, 30)][Math.floor(rnd() * 3)], tall = +f(0.5, 60);
+    let s = "InvertZAxis " + inv + "\nGalvoScanMode\nContinuousMode\nLaserPower 40\nScanSpeed 9000\nFindInterfaceAt " + a + "\n";
+    for (let i = 0; i < 5; i++) { const z = +(a + sign * (rnd() * tall - 2)).toFixed(3); s += f(-20, 20) + " " + f(-20, 20) + " " + z + "\n" + f(-20, 20) + " " + f(-20, 20) + " " + z + "\nWrite\n" + (rnd() < 0.2 ? "MoveStageX 60\nFindInterfaceAt " + a + "\n" : ""); }
+    const c = job(s, m);
+    [0, 1].forEach((z) => { const g = X.print(c, { invertZ: z }); look(g, z, native, "job " + k + " z" + z); if (!g.ok && !/Too tall|deep into|too much/.test(g.why)) bad.push("job " + k + ": " + g.why); if (k % 3 === 0 || k % 10 === 0) look(X.series(c, { invertZ: z, copies: 2 }), z, native, "dose test " + k + " z" + z); });
+  }
+  [["63x-dill", "ip-dip"], ["25x", "ip-s"], ["63x", "ip-dip"]].forEach(([objective, resist]) => [0, 1].forEach((z) => look(X.ladder({ objective, resist, invertZ: z }), z, objective === "63x" ? 0 : 1, "ladder " + objective + " z" + z)));
+  ok(n > 700 && !bad.length, n + " print files, dose tests and ladders of 300 random jobs, both settings: no z outside 0 to 300, nothing nearer to the lens than allowed", bad.slice(0, 4).join(" | ") || undefined);
+}
+
+/* ---------------------------------------------------------------- 11 the header of the visitor's own job */
+{
+  const data = JSON.parse(fs.readFileSync(path.resolve(__dirname, "..", "..", "data", "gwl.json"), "utf8")), rows = {}; data.commands.forEach((c) => { rows[c.name] = c; });
+  // written for this test; none of them is a file of somebody
+  const LONG = "% made by Jane Example\r\n% System initialization\r\nInvertZAxis 1\r\nGalvoScanMode\r\nContinuousMode\r\nConnectPointsOff\r\nPerfectShapeOff\r\nInterfaceAccuracyHigh\r\nPiezoSettlingTime 15\r\nGalvoSettlingTime 2\r\nGalvoAcceleration 1.5\r\nStageVelocity 100\r\nXOffset 0\r\nYOffset 0\r\nZOffset 0\r\nPowerScaling 1.0\r\nPowerValuesOff\r\nTimeStampOn\r\n";
+  const HEADERS = {
+    short: ["InvertZAxis 1\nGalvoScanMode\nContinuousMode\nLaserPower 35\nScanSpeed 10000\n", "InvertZAxis 1|GalvoScanMode|ContinuousMode", 1],
+    long: [LONG, "InvertZAxis 1|GalvoScanMode|ContinuousMode|ConnectPointsOff|PerfectShapeOff|InterfaceAccuracyHigh|PiezoSettlingTime 15|GalvoSettlingTime 2|GalvoAcceleration 1.5|StageVelocity 100|XOffset 0|YOffset 0|ZOffset 0|PowerScaling 1.0|PowerValuesOff|TimeStampOn", 1],
+    variables: ["var $dill = 1\nlocal $acc = 0.5\nset $acc = 2 * $acc + 0.25\nvar $part = 4\nInvertZAxis $DiLL\nGalvoAcceleration $acc\nStageVelocity 10 * 20\nPowerScaling $nowhere\nLaserPower $part\n", "InvertZAxis 1|GalvoAcceleration 1.25|StageVelocity 200", 1],
+    german: ["% Versuch vom 3. M\u00e4rz, Gr\u00f6\u00dfe 5 \u00b5m, f\u00fcr Frau Muster\nInvertZAxis 0 % Eint\u00e4uchen, 100 % sicher?\n\tGalvoScanMode\t% schnell\ncontinuousmode\npiezosettlingtime   10%ms\nGalvoAcceleration 1,5\n", "InvertZAxis 0|GalvoScanMode|ContinuousMode|PiezoSettlingTime 10", 0],
+    unknown: ["InvertZAxis 0\nLaserTurboMode 3\nFastWarmup\nGalvoScanMode\nHeadTemperature $t\nInterfaceMin 200.005\npsPowerSlope 0.01\nTiltCorrectionOn\nStageVelocity 200\n", "InvertZAxis 0|GalvoScanMode|StageVelocity 200", 0],
+    four: ["InvertZAxis 1\nGalvoScanMode\nContinuousMode\nPowerValuesOn % the fourth number\nGalvoAcceleration 1\n", "InvertZAxis 1|GalvoScanMode|ContinuousMode|PowerValuesOn|GalvoAcceleration 1", 1],
+    shifts: ["InvertZAxis 0\nPiezoScanMode\nPulsedMode\nLineNumber 3\nLineDistance 200\nPolyLineMode 2\nPowerScaling 1.5\nXOffset 12\nYOffset -3\nZOffset 20\nGalvoXOffset 4\nPiezoZOffset 1\nDefocusFactor 1.05\n", "InvertZAxis 0|PiezoScanMode|PulsedMode|LineNumber 3|LineDistance 200|PolyLineMode 2|PowerScaling 1.5|XOffset 12|YOffset -3|ZOffset 20|GalvoXOffset 4|PiezoZOffset 1|DefocusFactor 1.05", 0],
+    only: ["InvertZAxis 0", "InvertZAxis 0", 0],
+    none: ["GalvoScanMode\nContinuousMode\nGalvoAcceleration 1\n", "GalvoScanMode|ContinuousMode|GalvoAcceleration 1", null],
+    whole: [LONG + "FindInterfaceAt 0.5\r\nMoveStageX 50\r\nCenterStage\r\nReloadIni\r\nResetInterface\r\nWait 2\r\nMessageOut \"by Jane Example\"\r\ninclude \"C:\\Users\\Jane\\part.gwl\"\r\nLaserPower 40\r\nScanSpeed 20000\r\n0 0 0.5\r\n10 0 0.5\r\nWrite\r\nGalvoAcceleration 9\r\nInvertZAxis 0\r\n0 1 0.5\r\n10 1 0.5\r\nWrite\r\n", null, 1],
+    branches: ["var $oil = 0\nInvertZAxis 1\nGalvoAcceleration 2\nStageVelocity 100\nif $oil == 1\nInvertZAxis 0\nset $v = 3\nelse\nfor $i = 1 to 2\nStageVelocity 300\nend\nend\nrepeat 2\nPiezoSettlingTime 7\nGalvoScanMode\nLineStartMode $v\n", "GalvoAcceleration 2|GalvoScanMode", null]
+  };
+  HEADERS.whole[1] = HEADERS.long[1];
+  const wrong = [], names = Object.keys(HEADERS);
+  names.forEach((n) => { const h = X.header(HEADERS[n][0]), again = X.header(h.text); if (!h.ok || h.text.replace(/\n/g, "|") !== HEADERS[n][1] || h.invertZ !== HEADERS[n][2]) wrong.push(n + ": " + h.text.replace(/\n/g, "|") + " " + h.invertZ); else if (again.text !== h.text || again.invertZ !== h.invertZ || again.left.length) wrong.push(n + ": not the same when it is read again"); });
+  ok(!wrong.length, names.length + " headers of our own: the settings are taken, with variables worked out, and nothing else", wrong.join(" || ") || names.join(", "));
+  const left = (n) => X.header(HEADERS[n][0]).left.join("; ");
+  ok(/^LaserPower, ScanSpeed \(the job here has its own\)$/.test(left("short")) && /LaserTurboMode, FastWarmup, HeadTemperature \(not known to the lab\)/.test(left("unknown")) && /InterfaceMin, psPowerSlope, TiltCorrectionOn/.test(left("unknown")) && /GalvoAcceleration \(no value that can be read\)/.test(left("german")) && /PowerScaling \(no value/.test(left("variables")) &&
+    /FindInterfaceAt, MoveStageX, CenterStage, Wait, MessageOut, include/.test(left("whole")) && /ReloadIni, ResetInterface/.test(left("whole")) && /from the first point on \(8 lines\)/.test(left("whole")) && /loops and conditions/.test(left("branches")), "  what is left out is said in a few words", [left("whole"), left("unknown"), left("branches")]);
+  ok(["", "Dear all,\nplease find the report of Anna Muster attached.\n3D print of a tower\n", "<html><body><p>InvertZAxis=1</p></body></html>", "%PDF-1.4\n\u0000\u0001\u0002", "0 0 0\n1 0 0\nWrite\nInvertZAxis 1\n", "LaserPower 30\nFooBar\n", "InvertZAxis 7\nGalvoScanMode on\n", "{\"a\": [1, 2, 3]}", "$x $y $z\n".repeat(20000)].every((t) => { const h = X.header(t), f = X.ladder({ header: t || " " }), p = X.print(job(PLAIN), { header: t || " " }); return !h.ok && /No setting/.test(h.why) && h.invertZ === null && !f.ok && !p.ok && f.text === "" && /pasted header/.test(p.why) && X.check(job(PLAIN), { header: t || " " })[0].level === "stop"; }), "rubbish: no header, no file, and the reason");
+  ok(!/Anna|Muster|report/.test(X.header("InvertZAxis 1\nAnna Muster\nMuster\nreport by Anna\n").left.join() + X.header("InvertZAxis 1\nAnna Muster\nMuster\n").missed.join()), "a word that is no command is counted, not repeated");
+  // which commands may stand in it: from data/gwl.json, spelled as there; nothing that moves, writes, looks for the glass or changes the machine
+  const value = (n) => (n === "PolyLineMode" || n === "LineStartMode" || n === "InvertZAxis" || n === "PerfectShape" ? " 1" : /Off$|On$|Mode$|High$|Low$|Default$|Quality$|Fast$|Intermediate$/.test(n) ? "" : " 3"), taken = data.commands.map((c) => c.name).filter((n) => X.header(n + value(n) + "\n").ok || X.header(n + "\n").ok || X.header(n + " 1\n").ok);
+  ok(taken.length === 50 && taken.every((n) => /^(mode|exposure|position|interface|logging)$/.test(rows[n].group)) && !taken.some((n) => /^(Write|FindInterfaceAt|MoveStage|StageGoto|Goto|PiezoGoto|CenterStage|AddZ|ZDrive|SamplePosition|ChooseObjective|InterfaceM|InterfacePos|ResetInterface|MeasureTilt|TiltCorrectionOn|ManualTilt|ps|Recalibrate|ManualControl|ReloadIni|Start|Stop|include|repeat|Wait|Pause|Text|Add|Mult|StageScan|LogMode|LaserPower|ScanSpeed|ExposureTime|MessageOut|SaveMessages|CapturePhoto|PowerValues$)/.test(n)) && ["Recalibrate", "ChooseObjective 2", "MoveStageX 5", "FindInterfaceAt 0.5", "include a.gwl"].every((l) => !X.header(l).ok), taken.length + " commands of data/gwl.json may be taken, none of them moves, writes or looks for the glass", taken.join(" "));
+  ok(taken.every((n) => { const f = X.ladder({ header: n + value(n) }); return f.ok && f.proof.same; }), "  each of them alone gives a ladder that passes the proof");
+
+  // the files: every kind, for jobs of every kind. The part is the same, the header holds what was pasted and only what the file needs besides
+  const JOBS = { lines: PRE + PART, columns: HEAD + "0 0 0.5 30\n3 0 0.5 45\nWrite\n0 1 0.5 40\n3 1 0.5 40\nWrite\nPowerValuesOff\n0 2 0.8\n3 2 0.8\nWrite\n", dots: HEAD + "PulsedMode\nExposureTime 2\n1 1 0.5\nWrite\nLaserPower 60\n1 2 0.5\nWrite\nContinuousMode\n0 0 0.5\n3 0 0.8\nWrite\n", moves: HEAD + "PiezoSettlingTime 20\n0 0 0.5\n3 0 0.5\nWrite\nMoveStageX 40\nFindInterfaceAt 0.5\nAddZDrivePosition 2\n0 0 0.5\n3 0 0.5\nWrite\n", piezo: HEAD.replace("GalvoScanMode", "PiezoScanMode").replace("10000", "100") + "100 50 0.5\n110 50 0.7\nWrite\n", other: HEAD0.replace("At 0.5", "At 5") + "0 0 5\n4 0 5\nWrite\n0 0 2\n4 1 2\nWrite\n" };
+  const NEEDS = /^(InvertZAxis|GalvoScanMode|PiezoScanMode|ContinuousMode|PulsedMode|XOffset|YOffset|ZOffset|PowerScaling|LaserPower|ScanSpeed|ExposureTime|FindInterfaceAt|AddZDrivePosition|MoveStageX|MoveStageY|MessageOut|Write)$/, bad = []; let n = 0;
+  names.forEach((h) => Object.keys(JOBS).concat("ladder").forEach((j) => (j === "ladder" ? ["ladder"] : j === "piezo" ? ["print"] : ["print", "series"]).forEach((kind) => [0, 1].forEach((z) => {
+    const head = X.header(HEADERS[h][0]), o = { header: HEADERS[h][0], invertZ: z, copies: 2 }, c = j === "ladder" ? null : job(JOBS[j]), f = c ? X[kind](c, o) : X.ladder(o), want = head.invertZ === null ? z : head.invertZ, name = h + " " + j + " " + kind + " " + z;
+    if (!f.ok || !f.proof.same) return bad.push(name + ": " + f.why);
+    n++;
+    const pasted = head.settings.map((g) => (j === "piezo" && g.name === "ConnectPointsOff" ? "ConnectPointsOn" : g.name)), r = read(f.text, 1, new Set(pasted)), top = r.header;
+    if (r.errors.length) bad.push(name + ": " + r.errors[0]); else if (zBad(r, want, 1)) bad.push(name + ": " + zBad(r, want, 1));
+    if (!top.includes("InvertZAxis " + want)) bad.push(name + ": InvertZAxis");
+    if (kind === "print") { const d = differ(ofLab(c.result.events), r.list); if (d) bad.push(name + ": " + d); }
+    Object.keys(r.commands).forEach((w) => { if (!NEEDS.test(w) && !pasted.includes(w) && !(j === "columns" && /^PowerValues/.test(w))) bad.push(name + ": " + w + " does not stand in the paste"); });
+    pasted.forEach((w) => { if (!top.some((l) => l.split(" ")[0] === w) && !/^(Piezo|Galvo)ScanMode$|^PulsedMode$/.test(w)) bad.push(name + ": " + w + " is missing"); });
+    if (head.four !== f.text.split("\r\n").filter((l) => /^-?\d/.test(l)).every((l) => l.split(" ").length === 4)) bad.push(name + ": columns");
+    if (/Jane|Muster|M.rz|nowhere/.test(f.text)) bad.push(name + ": a remark of the paste stands in the file");
+    if (/[^\x20-\x7e\r\n]/.test(f.text) || !/pasted into the lab/.test(plainText(f.text)) || !/NOT TRIED ON A MACHINE/.test(f.text)) bad.push(name + ": form");
+  }))));
+  ok(n > 240 && !bad.length, n + " files with these headers (print file, dose test, ladder): the same part, the pasted settings, and nothing else but what the file needs", bad.slice(0, 5).join(" | ") || undefined);
+  const c = job(PRE + PART), f = X.print(c, { header: HEADERS.shifts[0] }), t = plainText(f.text), top = read(f.text, 1, new Set(["LineDistance", "PolyLineMode", "GalvoXOffset", "PiezoZOffset", "DefocusFactor"])).header;
+  ok(["LineNumber 1", "PowerScaling 1.0", "XOffset 0", "YOffset 0", "ZOffset 0", "GalvoXOffset 0", "PiezoZOffset 0", "DefocusFactor 1", "GalvoScanMode", "ContinuousMode", "LineDistance 200"].every((l) => top.includes(l)) && /PowerScaling 1\.0 in place of 1\.5/.test(t) && /LineNumber 1 in place of 3/.test(t) && /XOffset 0 in place of 12/.test(t) && /PulsedMode \(the mode is that of the job\)/.test(t) && one(c, "header", { header: HEADERS.shifts[0] }).level === "look", "what would shift the part or change its dose is overruled, and the file says what", top.join("|"));
+  const s = plainText(X.print(c, { header: HEADERS.only[0] }).text), own = plainText(X.print(c, {}).text);
+  ok(/does not say PiezoSettlingTime, GalvoAcceleration, StageVelocity, PowerValuesOff, LineNumber, so this file does not either/.test(s) && /Does NanoWrite not know a line of the header\? Paste the top of a job/.test(own) && !/Does NanoWrite not know/.test(s) && !/LineNumber 1 stands/.test(s), "what our own header has and the paste has not is not written, and one remark says so; with our own header one sentence points to the paste");
+  const u = one(c, "header", { header: HEADERS.unknown[0] });
+  ok(u.level === "look" && /InterfaceMin, psPowerSlope, TiltCorrectionOn, 3 words that the lab does not know/.test(u.text) && /Not taken over from it: .*TiltCorrectionOn, 3 words that the lab does not know\./.test(plainText(X.print(c, { header: HEADERS.unknown[0] }).text)) && one(c, "header", { header: HEADERS.long[0] }).level === "fine", "a setting that was left out is named in the check and in the file, a word that the lab does not know is counted there (it may be a name); a plain header is fine", u.text);
+  const keptHead = X.header(HEADERS.unknown[0]), later = X.print(c, { header: { text: keptHead.text, missed: keptHead.missed } });
+  ok(later.ok && later.text === X.print(c, { header: HEADERS.unknown[0] }).text && !/Jane|2 words/.test(X.print(c, { header: { text: keptHead.text, missed: ["2 words of Jane", 5, null] } }).text), "a header that was kept as clean lines, with the names of what was left out, gives the same file");
+  ok(X.defaults(Object.assign({ header: "InvertZAxis 0" }, DIP)).invertZ === 0 && X.print(c, { header: "InvertZAxis 0", invertZ: 1 }).name === "job_dip-in_z0_own_job.gwl" && X.print(c, { header: HEADERS.none[0], invertZ: 0 }).name === "job_dip-in_z0_own_job.gwl", "InvertZAxis in the paste answers the question about the z setting; without it the answer of the visitor counts");
+  const oil = job(HEAD0 + LAYERS, OIL);
+  ok(X.check(oil, { header: "InvertZAxis 1" })[0].id === "header" && ["print", "series"].every((k) => !X[k](oil, { header: "InvertZAxis 1" }).ok) && !X.ladder({ objective: "63x", header: "InvertZAxis 1" }).ok && X.print(oil, { header: "InvertZAxis 0" }).ok, "a dip-in header with an oil objective is refused", X.print(oil, { header: "InvertZAxis 1" }).why);
+  ok(one(c, "settings", { header: "GalvoAcceleration 50" }).text.includes("The pasted header sets GalvoAcceleration 50") && !one(c, "settings", { header: "GalvoAcceleration 1" }), "unusual values of the paste are asked about");
+  const wrongs = [(t) => t.replace("PiezoSettlingTime 15", "PiezoSettlingTime 16"), (t) => t.replace("PowerScaling 1.0", "PowerScaling 1.5"), (t) => t.replace("PerfectShapeOff", "InterfaceMin 1"), (t) => t.replace(/^XOffset 0/m, "XOffset 3")];
+  ok(wrongs.every((fn) => !X.print(c, { header: LONG, tamper: fn }).ok) && !X.prove(X.print(c, { header: LONG }).text, X.exposures(c.result.events), DIP).same && X.prove(X.print(c, { header: LONG }).text, X.exposures(c.result.events), DIP, X.header(LONG)).same, "the proof knows the pasted lines and refuses any other");
+}
+
+{
+  // what a second reader found in these files: every sentence of a file has to hold for that file
+  const c = job(PRE + PART), LIFT = HEAD0.replace("At 0.5", "At 0"), top = (g) => plainText(g.text).split("\r\n%\r\n")[0];
+  // a header of an oil job, pasted while a dip-in lens is chosen
+  const q = one(c, "z-setting", { header: "InvertZAxis 0\nGalvoScanMode\n" }), q0 = one(c, "z-setting", { invertZ: 0 });
+  ok(q && /^The header you pasted says 0\. .*0 for oil immersion.*Did that job print with oil\? Then choose the oil objective/.test(q.text) && /oil/.test(q0.text) && ["ladder", "print", "series"].every((k) => /OIL IMMERSION\. Did the job of the pasted header print with oil\? Then this file is wrong/.test(top(k === "ladder" ? X.ladder({ header: "InvertZAxis 0" }) : X[k](c, { header: "InvertZAxis 0" })))) &&
+    /OIL IMMERSION/.test(top(X.print(c, { invertZ: 0 }))) && !/OIL IMMERSION/.test(top(X.print(c, {}))) && !/OIL IMMERSION/.test(top(X.print(job(HEAD0 + LAYERS, OIL), {}))), "InvertZAxis 0 with a dip-in objective: check and files ask whether that job was for oil", q && q.text);
+  // the remark on z, held against the numbers of the file: glass K, height h, and what the z-drive has gone up
+  const zTrue = (g) => { const t = top(g), m = /FindInterfaceAt (\S+) gives the glass the z (\S+),/.exec(t), r = read(g.text, 1), hi = Math.max(...r.list.map((e) => Math.max(...e.p.map((p) => p[2])))), ks = [...new Set(r.finds.map((f) => f.v))]; return !/z counts down here/.test(t) ? "no remark" : ks.length > 1 !== /K is not the same/.test(t) ? "several values" : r.drives.some(Boolean) !== /plus all that the z-drive has gone up by then/.test(t) ? "the z-drive" : m && (+m[1] !== ks[0] || ks.length > 1) ? "the number" : !r.drives.some(Boolean) && ks.length === 1 && hi > ks[0] + 1e-9 ? "a line above K" : ""; };
+  const flat = "0 0 0\n4 0 0\nWrite\n0 0 -0.3\n4 0 -0.3\nWrite\n", drive = job(LIFT + "ZOffset 0.5\nfor $i = 1 to 5\n" + flat + "AddZDrivePosition -3\nend\n"), two = job(HEAD0.replace("At 0.5", "At 5") + "0 0 5.3\n5 0 5.3\nWrite\n0 0 4.7\n5 0 4.7\nWrite\nMoveStageX 50\nFindInterfaceAt 20\n0 0 20\n5 0 20\nWrite\n0 0 19.7\n5 0 19.7\nWrite\n"), said0 = [drive, two, c, job(HEAD + "AddZDrivePosition 10\n" + LAYERS)].map((j) => [X.print(j, { invertZ: 0 }), X.series(j, { invertZ: 0, copies: 2 })]).flat().concat(X.ladder({ invertZ: 0 })).map((g) => (g.ok ? zTrue(g) : g.why));
+  ok(said0.every((t) => t === ""), "the remark on the z of a file for InvertZAxis 0 holds for that file: with z-drive steps, and with several FindInterfaceAt values", said0.join(" | "));
+  // settings that act on the lines of a PiezoScanMode job, and that the proof cannot see
+  const pz = job(HEAD.replace("GalvoScanMode", "PiezoScanMode").replace("10000", "100") + "100 50 0.5\n110 50 0.5\nWrite\n"), PZ = "InvertZAxis 1\nPiezoScanMode\nConnectPointsOff\nPointDistance 1000\nUpdateRate 1000\nAccelerationTime 5\nPerfectShapeOff\n", pf = X.print(pz, { header: PZ }), pq = one(pz, "header-piezo", { header: PZ });
+  ok(pf.ok && /^ConnectPointsOn\r$/m.test(pf.text) && !/^ConnectPointsOff/m.test(pf.text) && /ConnectPointsOn in place of ConnectPointsOff/.test(top(pf)) && /PointDistance, UpdateRate, AccelerationTime set how the piezo goes along a line/.test(top(pf)) && pq && pq.level === "look" && /^PointDistance, UpdateRate, AccelerationTime stand in/.test(pq.text) && one(pz, "header", { header: PZ }).level === "look" &&
+    !one(c, "header-piezo", { header: PZ }) && /^ConnectPointsOff\r$/m.test(X.print(c, { header: PZ }).text) && /ConnectPointsOn/.test(top(X.print(pz, {}))), "a PiezoScanMode job with a pasted header: ConnectPointsOff would write only the ends of a line and is overruled; what else the lab cannot work out is asked about, in check and file", pq && pq.text);
+  // what the check says about names, against the file
+  const own = job(HEAD.replace("ContinuousMode", "ContinuousMode\nPointDistance 50\nUpdateRate 900\nSettlingTime 4") + LAYERS), PD = { header: "InvertZAxis 1\nPointDistance 100\nUpdateRate 1000\n" }, sk = one(own, "skipped", PD), all = one(own, "skipped", { header: PD.header + "SettlingTime 4\n" });
+  ok(/PointDistance, UpdateRate, SettlingTime/.test(one(own, "skipped").text) && sk && /print file: SettlingTime\./.test(sk.text) && !all && /^PointDistance 100\r$/m.test(X.print(own, PD).text), "the check \"not in the print file\" does not name a setting that the pasted header puts there", sk && sk.text);
+  const says = X.headerSays || (() => ({ taken: [], changed: [] })), modes = (h, piezo) => says(X.header(h), piezo), hq = one(c, "header", { header: PZ });
+  ok(!/begin with its settings: [^.]*PiezoScanMode/.test(hq.text) && /Changed: PiezoScanMode \(the mode is that of the job\)/.test(hq.text) && modes(PZ, false).changed.some((t) => /^PiezoScanMode/.test(t)) && modes(PZ, true).taken.includes("PiezoScanMode") && modes("GalvoScanMode", false).taken.includes("GalvoScanMode"), "a scan mode that the file does not have is not named as taken", hq.text);
+  // two z settings with an included file between them, and a variable that such a file may change
+  const inc = (h) => X.header(h), twoZ = inc("InvertZAxis 1\ninclude settings.gwl\nInvertZAxis 0\nGalvoScanMode\n"), varZ = inc("var $a = 1\ninclude settings.gwl\nInvertZAxis $a\nGalvoScanMode\nvar $b = 1\nGalvoAcceleration $b\n");
+  ok(twoZ.invertZ === null && /InvertZAxis \(no value/.test(twoZ.left.join()) && varZ.invertZ === null && /GalvoAcceleration 1/.test(varZ.text) && inc("InvertZAxis 1\ninclude settings.gwl\nInvertZAxis 1\n").invertZ === 1 && inc("InvertZAxis 1\ninclude settings.gwl\nPiezoSettlingTime 20\n").invertZ === 1, "an included file between two different InvertZAxis lines, or before a variable is used: the question about z stays");
+  // the remarks about what is left as it was
+  const t1 = top(X.print(c, { header: "InvertZAxis 1\nGalvoScanMode\n" })), t2 = top(X.print(c, { header: "InvertZAxis 1\nDefocusFactor 1\n" + ["X", "Y", "Z"].map((a) => "Piezo" + a + "Offset 0\nGalvo" + a + "Offset 0\n").join("") }));
+  ok(/Not reset here, because that job does not say it: DefocusFactor, the offsets of piezo and galvo/.test(t1) && !/Not reset here/.test(t2) && /DefocusFactor and the offsets of piezo and galvo/.test(top(X.print(c, {}))), "a pasted header that says nothing of DefocusFactor and the offsets: the file says that they are not reset");
+  const col = job(HEAD + "PowerValuesOn\n0 0 0.5 30\n3 0 0.5 45\nWrite\n"), t3 = top(X.print(col, { header: "InvertZAxis 1\n" })), t4 = top(X.print(c, { header: "InvertZAxis 1\nif $x == 1\nPiezoSettlingTime 20\nend\nStageVelocity 100\n" }));
+  ok(!/does not say [^.]*PowerValuesOff, LineNumber/.test(t3) && /does not say PowerValuesOn and PowerValuesOff, and this file needs them/.test(t3) && /Not taken over from it: PiezoSettlingTime\./.test(t4) && /does not say GalvoAcceleration, PowerValuesOff, LineNumber,/.test(t4), "what \"that job does not say\" is neither in the file nor among what was left out of the paste");
+  const nm = X.header("Smith 12\nJohnSmith\nInvertZAxis 1\nend\nelse\nGalvoScanMode on\nSamplePosition 3\n"), t5 = top(X.print(c, { header: nm.text ? { text: nm.text, missed: nm.missed } : "" }));
+  ok(!/Smith/.test(t5) && !/\bend\b[^.]*Ask|else/.test(nm.left.join()) && !/end \(|, end/.test(nm.left.join()) && !/Not taken over from it: [^.]*GalvoScanMode/.test(t5) && /Not taken over from it: SamplePosition, 2 words that the lab does not know\./.test(t5) && /go to the right sample yourself before Start/.test(t5), "a word that may be a name is not in the file, \"end\" is no setting, and SamplePosition of the paste is named", nm.missed.join(", ") + " | " + nm.left.join("; "));
+  // names and words
+  const n0 = X.print(c, {}).name, n1 = X.print(c, { header: "InvertZAxis 1" }).name, l1 = X.ladder({ header: "InvertZAxis 1" }).name, d1 = X.series(c, { header: "InvertZAxis 0" }).name;
+  ok(n0 === "job_dip-in_job.gwl" && n1 === "job_dip-in_own_job.gwl" && l1 === "power_ladder_63x_ip-dip_dip-in_own_job.gwl" && d1 === "job_dip-in_z0_own_dose_test_job.gwl", "a file with a pasted header has a name of its own", [n1, l1, d1].join(" "));
+  ok(/divide its number by 50 and multiply every power of the job by the result/.test(top(X.series(c, {}))), "a dose test of a job with several powers says by what to divide");
+  const tall = one(job(HEAD + "0 0 0.5\n4 0 0.5\nWrite\n0 0 60\n4 0 60\nWrite\n"), "find-lens", { invertZ: 0 });
+  ok(/our own rule/.test(tall.text) && /quote from a public job is 20\.3/.test(tall.text) && /save your script: it stays written for InvertZAxis 1/.test(tall.text), "the limit of 50 is called our own, and the way out says for which setting the script is written", tall.text);
+}
+
+/* ---------------------------------------------------------------- 12 the simulator, and the time it takes */
 if (!quick) {
   const v = (s, m) => { const st = L.study(s, m), r = L.report(st); return r[0].facts.verdict + " " + r[0].title + " " + JSON.stringify(st.job.counts); };
   [["woodpile", 0], ["curves", 0], ["zdrive", 1], ["array", 1], ["support", 0]].forEach(([id, z]) => {

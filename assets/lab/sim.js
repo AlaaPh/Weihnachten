@@ -892,11 +892,12 @@
     var glassLow = 0, glassDrive = 0;                      // the deepest exposure in the glass; how many of them a z-drive step put there
     // exposures in the glass: their path length; how many lie there only because ZOffset or FindInterfaceAt put the
     // job that deep (glassSink), the deepest such setting and the command behind it; how many were written with the
-    // z axis turned. Sunk: centred below the surface with the top of the line still in the resist.
+    // axes turned (x and z). Sunk: centred below the surface with the top of the line still in the resist.
     var nCut = 0;                                          // pieces of paths that were cut where they enter the glass
     var glassLen = 0, glassSink = 0, sinkMax = 0, sinkBy = null, glassTurned = 0, sunkLen = 0, sunkDeep = 0, sunkAbove = 0;
     var sunkSet = 0;                                       // sunk exposures that ZOffset or FindInterfaceAt put below the surface
-    var eTurned = false, eSink = 0, eSinkBy = null, unturn = 1;   // unturn: the InvertZAxis value with which the axis of the job would not be turned
+    var turnedZ = 0;                                       // axes turned: the z of the script where the surface of the glass lies, at the last exposure in the glass
+    var turnedX = null, eTurned = false, eSink = 0, eSinkBy = null, unturn = 1;   // unturn: the InvertZAxis value with which the axes of the job would not be turned
     var x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
     var stage = [0, 0], last = null;                       // last = where the focus stopped, world coordinates
     var minRatio = Infinity, maxRatio = 0, maxWidth = 0, maxHeight = 0, lowest = Infinity, lowestLine = null, lowestAt = null;
@@ -982,11 +983,13 @@
       // the file of the line (null: the main script) and the line of the main script that led to it, for the tallies
       spot.file = e.file == null ? null : e.file; spot.mainLine = e.mainLine == null ? null : e.mainLine;
       if (e.type === "path" || e.type === "dot") {
-        // What the script said about z for this exposure (events of GWL.run): is its z axis turned, and how deep do
-        // ZOffset and FindInterfaceAt together put its z = 0 below the surface (eSink, µm; with the axis turned a
+        // What the script said about z for this exposure (events of GWL.run): are its axes turned, and how deep do
+        // ZOffset and FindInterfaceAt together put its z = 0 below the surface (eSink, µm; with the axes turned a
         // positive ZOffset does that, otherwise a positive FindInterfaceAt value or a negative ZOffset).
         eTurned = e.turned === true;
         if (eTurned && e.invertZAxis !== undefined) unturn = e.invertZAxis ? 0 : 1;
+        // (the x of such a job is counted the other way round: x of the job = turnedX - x on the sample)
+        if (eTurned && turnedX === null) turnedX = e.scan === "piezo" ? 300 : 0;
         var eZo = num(e.zOffset, 0), eIa = num(e.interfaceAt, 0);
         eSink = eTurned ? eZo - eIa : eIa - eZo;
         // (eSink below 0: they put it that far ABOVE the surface)
@@ -1074,12 +1077,12 @@
                   if (zlo < glassLow) glassLow = zlo;
                   if (zd < -1e-9 && zhi + height / 2 - zd >= 0) glassDrive++;   // without the z-drive steps it would not be in the glass
                   if (eSink > 1e-9 && zhi + height / 2 + eSink >= 0) { glassSink++; if (eSink > sinkMax) { sinkMax = eSink; sinkBy = eSinkBy; } }   // nor without ZOffset or FindInterfaceAt
-                  if (eTurned) glassTurned++;
+                  if (eTurned) { glassTurned++; turnedZ = +(eIa - eZo).toFixed(3); }
                 } else if (hard) {
-                  if (zlo - height / 2 < lowest) { lowest = zlo - height / 2; lowestLine = line; lowestAt = { line: line, file: spot.file, mainLine: spot.mainLine, zOffset: eZo, interfaceAt: eIa, turned: eTurned, raised: -eSink, drive: zd }; }
+                  if (zlo - height / 2 < lowest) { lowest = zlo - height / 2; lowestLine = line; lowestAt = { height: height, line: line, file: spot.file, mainLine: spot.mainLine, zOffset: eZo, interfaceAt: eIa, turned: eTurned, raised: -eSink, drive: zd }; }
                   // centred below the surface, with only the top of the line in the resist
                   if (isSunk) {
-                    sunk.add(line); sunkLen += pL; if (-zhi > sunkDeep) sunkDeep = -zhi; if (zhi + height / 2 > sunkAbove) sunkAbove = zhi + height / 2; if (eTurned) glassTurned++;
+                    sunk.add(line); sunkLen += pL; if (-zhi > sunkDeep) sunkDeep = -zhi; if (zhi + height / 2 > sunkAbove) sunkAbove = zhi + height / 2; if (eTurned) { glassTurned++; turnedZ = +(eIa - eZo).toFixed(3); }
                     if (eSink > 1e-9 && zhi + eSink >= -1e-9) { sunkSet++; if (eSink > sinkMax) { sinkMax = eSink; sinkBy = eSinkBy; } }
                   }
                 }
@@ -1140,16 +1143,16 @@
         if (dHard) {
           if (dw > maxWidth) maxWidth = dw;
           if (dl > maxHeight) maxHeight = dl;
-          if (!dGlass && pz - dl / 2 < lowest) { lowest = pz - dl / 2; lowestLine = line; lowestAt = { line: line, file: spot.file, mainLine: spot.mainLine, zOffset: eZo, interfaceAt: eIa, turned: eTurned, raised: -eSink, drive: zd }; }
+          if (!dGlass && pz - dl / 2 < lowest) { lowest = pz - dl / 2; lowestLine = line; lowestAt = { height: dl, line: line, file: spot.file, mainLine: spot.mainLine, zOffset: eZo, interfaceAt: eIa, turned: eTurned, raised: -eSink, drive: zd }; }
         }
         if (dGlass) {
           glass.add(line, pz);
           if (pz < glassLow) glassLow = pz;
           if (zd < -1e-9 && pz + dl / 2 - zd >= 0) glassDrive++;
           if (eSink > 1e-9 && pz + dl / 2 + eSink >= 0) { glassSink++; if (eSink > sinkMax) { sinkMax = eSink; sinkBy = eSinkBy; } }
-          if (eTurned) glassTurned++;
+          if (eTurned) { glassTurned++; turnedZ = +(eIa - eZo).toFixed(3); }
         } else if (dSunk) {
-          sunk.add(line); if (-pz > sunkDeep) sunkDeep = -pz; if (pz + dl / 2 > sunkAbove) sunkAbove = pz + dl / 2; if (eTurned) glassTurned++;
+          sunk.add(line); if (-pz > sunkDeep) sunkDeep = -pz; if (pz + dl / 2 > sunkAbove) sunkAbove = pz + dl / 2; if (eTurned) { glassTurned++; turnedZ = +(eIa - eZo).toFixed(3); }
           if (eSink > 1e-9 && pz + eSink >= -1e-9) { sunkSet++; if (eSink > sinkMax) { sinkMax = eSink; sinkBy = eSinkBy; } }
         }
         if (dRatio < minRatio) minRatio = dRatio;
@@ -1333,7 +1336,7 @@
     // is a job that loses a large part of itself (a warning with its own title, the amount, the depth and the cause).
     // The cause is told as far as the job tells it (cause): the z-drive steps lead there ("z-drive"); ZOffset or
     // FindInterfaceAt put the start of the job that deep, and nothing lies deeper ("setting": what the script asks
-    // for); the z axis of the job is turned, so that its positive z leads into the glass ("turned"); else its z
+    // for); the axes of the job are turned, so that its positive z leads into the glass ("turned"); else its z
     // values are negative ("direction"). Only the last is a guess about a z direction that does not fit the objective.
     var glassInfo = null, nAbove = 0;                     // nAbove: exposures that harden and are centred at or above the surface
     for (i = 0; i < segments.length; i++) if (segments[i].width > 0 && !segments[i].glass && !segments[i].sunk) nAbove++;
@@ -1344,7 +1347,7 @@
       // every exposure in the glass (and, when nothing stands above them, every sunk one) is there by ZOffset or FindInterfaceAt alone
       var bySet = !byDrive && sinkBy !== null && glassSink === gN && (!sunkAll || sunkSet === sunk.n) && (gN > 0 || sunkAll);
       var gCauseIs = byDrive ? "z-drive" : bySet ? "setting" : gTurned ? "turned" : "direction";
-      var axisSays = "the z axis of this job is turned, see the note on InvertZAxis in the check of the script";
+      var axisSays = "x and z of this job are turned, see the note on InvertZAxis in the check of the script";
       var gCause = gCauseIs === "z-drive" ? "The z-drive steps of this job lead into the glass: here they move the focus towards the glass, not away from it. " +
           "Likely cause: the sign of AddZDrivePosition, or InvertZAxis, does not fit the objective chosen for this job (oil immersion or dip-in)." :
         gCauseIs === "setting" ? sinkBy + " puts the start of this job " + fmtLen(sinkMax) + " below the surface of the glass" + (gTurned ? " (" + axisSays + ")" : "") +
@@ -1356,7 +1359,7 @@
       var gHint = gCauseIs === "z-drive" ? "Turn the sign of the AddZDrivePosition steps, or choose the configuration the job was written for." :
         gCauseIs === "setting" ? "That is what the script asks for. To keep more of the part, bring " + sinkBy.replace(/ -?[\d.]+/g, "") + " closer to 0: a first layer at the surface, or a little below it, anchors the structure." :
         gCauseIs === "turned" ? "If the z values of this job count upwards from the glass, write InvertZAxis " + unturn + " at the top of the script (the header of the lessons does that), or change its InvertZAxis line. " +
-          "If the job is written for the turned axis, heights are negative z or negative z-drive steps there." :
+          "If the job is written for the turned axes, heights are " + (Math.abs(turnedZ) > 0.5 ? "z values below " + turnedZ : "negative z") + " or negative z-drive steps there." :
         "Use positive z for everything above the first layer, or choose the configuration the job was written for. A first layer at z = 0, or a little below it, anchors the structure.";
       // the amount: the share of the written path (a post that is cut at the surface is two exposures, and its foot a short one), and
       // of the points; in words the number of exposures where it says the same as the path
@@ -1385,7 +1388,7 @@
           gHint, glassInfo.kind === "most" ? "most-in-glass" : "part-in-glass", 3 * gShare < 1 - THIRD ? { title: "A part of the job is in the glass" } : null);
       }
       // Nothing that hardens is centred above the surface: the lines that are left are centred in the glass, and only
-      // their tops reach into the resist. Said once; a warning when the turned axis led there, else what the script asks for.
+      // their tops reach into the resist. Said once; a warning when the turned axes led there, else what the script asks for.
       if (sunkAll) find(gCauseIs === "turned" || gCauseIs === "z-drive" ? "warning" : "note", sunk,
         (gN ? "The " + plural(sunk.n, one) + " that " + (sunk.n === 1 ? "is" : "are") + " not lost in the glass " + (sunk.n === 1 ? "is" : "are") : nExp === 1 ? "The " + one + " is" : "Every " + one + " that hardens is") +
         " centred below the surface of the glass" + where(sunk) + ", up to " + fmtLen(sunkDeep) + " deep: only the top of " + (sunk.n === 1 ? "it" : "each") + " reaches into the resist, at most " + fmtLen(sunkAbove) +
@@ -1395,19 +1398,25 @@
     // job tells it: ZOffset (or FindInterfaceAt) put z = 0 of the line above the surface, the z-drive had moved the
     // focus up before it, or its own z value does.
     if (isFinite(lowest) && lowest > TOUCH) {
-      var la = lowestAt || {}, raised = la.raised > 1e-6 ? la.raised : 0, driven = la.drive > 1e-6 ? la.drive : 0, ownGap = lowest - raised - driven;
-      // the name of the setting: with the z axis turned a negative ZOffset lifts a job, otherwise a positive one does
+      var la = lowestAt || {}, raised = la.raised > 1e-6 ? la.raised : 0, driven = la.drive > 1e-6 ? la.drive : 0, ownGap;
+      // The glass can lie at another z of the script than 0 (glassZ): a job for InvertZAxis 0 on dip-in may count down from
+      // FindInterfaceAt 10. There the setting is no lift, and without it the line would lie in the glass: then it is not blamed.
+      var glassZ = +((la.interfaceAt || 0) - (la.zOffset || 0)).toFixed(3);
+      if (raised && !(lowest + (la.height || 0) - raised - driven > 0)) raised = 0;
+      if (raised || Math.abs(glassZ) <= 0.5) glassZ = 0;
+      ownGap = lowest - raised - driven;
+      // the name of the setting: with the axes turned a negative ZOffset lifts a job, otherwise a positive one does
       var byOffset = raised > 0 && (la.turned ? la.zOffset < -1e-9 : la.zOffset > 1e-9), raisedBy = !raised ? "" : byOffset ? "ZOffset " + +la.zOffset.toFixed(3) : "FindInterfaceAt " + +la.interfaceAt.toFixed(3);
       var liftText = (raised ? raisedBy + " puts z = 0 of this job " + fmtLen(raised) + " above the surface of the glass (on this objective, " + obj.name + ", it moves the job away from the glass)" : "") +
         (driven ? (raised ? ", and the" : "The") + " z-drive (AddZDrivePosition) had moved the focus " + fmtLen(driven) + " away from the glass before this line was written" : "");
       var liftHint = [];
       if (raised) liftHint.push("set " + (byOffset ? "ZOffset" : "FindInterfaceAt") + " to 0 for this objective, or choose the configuration the job was written for");
       if (driven) liftHint.push("write the first layer before the first AddZDrivePosition step");
-      if (liftHint.length && ownGap > TOUCH) liftHint.push("start the first layer at z = 0 (the z value of the line lifts it as well)");
+      if (liftHint.length && ownGap > TOUCH) liftHint.push("start the first layer at z = " + glassZ + " (the z value of the line lifts it as well)");
       find("warning", { lines: lowestLine == null ? [] : [lowestLine], at: lowestAt == null || lowestLine == null ? [] : [lowestAt] },
         "The lowest hardened line ends " + fmtLen(lowest) + " above the glass: taken alone it does not touch the substrate, and what does not touch is washed away." + (liftText ? " " + liftText + "." : ""),
         liftHint.length ? liftHint.map(function (h, k) { return (k ? h.charAt(0) : h.charAt(0).toUpperCase()) + h.slice(1); }).join(", and ") + "." :
-          "Write the first layer at z = 0, or a few hundred nanometres into the substrate, so that the structure is anchored.", "not-anchored",
+          "Write the first layer at z = " + glassZ + (glassZ ? " (that is where this job has the surface of the glass: ZOffset and FindInterfaceAt say so)" : "") + ", or a few hundred nanometres into the substrate, so that the structure is anchored.", "not-anchored",
         liftText ? { cause: liftText + ".", raised: raised, driven: driven } : null);
     }
     if (outField.n) find("warning", outField, plural(outField.n, "point") + where(outField) + " lie" + (outField.n === 1 ? "s" : "") + " outside the writing field of the objective (" +
@@ -1445,6 +1454,8 @@
       bounds: [[x0, y0, z0], [x1, y1, z1]], findings: findings,
       // not in the contract, but useful to the player and the page:
       writeTime: writeTime,
+      // null, or (for a job whose InvertZAxis does not fit the objective) the number from which its x is counted back: x of the job = turnedX - x on the sample
+      turnedX: turnedX,
       // where the rest of the clock goes (s): dark jumps between paths, moves with the laser off inside paths
       // (power 0), stage moves, z-drive moves, the interface finder, waiting
       times: { write: writeTime, jump: tJump, off: offTime, stage: tStage, zdrive: tZDrive, interface: tInterface, wait: tWait },
@@ -3370,10 +3381,12 @@
         // no line reaches the glass by its own size, and what holds is still open (a job too large for linksOf): a look under the lowest lines
         var ground = fa.hard && !fa.reach && !fa.held && !fillHolds && !nHeldFills && (fa.len[4] > 0 || fa.pts[4] > 0) && !(fa.len[5] > 0) && !fa.pts[5] ? under || groundOf(job, memory) : under;
         if (ground) used = used.concat(ground.boxes);
-        var placeOf = function (q) { return "(" + fmt(q.at[0], 1) + ", " + fmt(q.at[1], 1) + ", " + fmt(q.at[2], 1) + ")"; };
+        // (the x of a turned job is said as its lines have it; its height is no z of the job, so it is said in words)
+        var turnX = job.turnedX === undefined ? null : job.turnedX, tail = turnX === null ? "" : " (x and y as the job counts them, and the height above the glass)";
+        var placeOf = function (q) { return "(" + fmt(turnX === null ? q.at[0] : turnX - q.at[0], 1) + ", " + fmt(q.at[1], 1) + ", " + fmt(q.at[2], 1) + ")"; };
         var cannot = "the samples of the simulated volume lie " + fmtLen(cellXY) + " apart and cannot follow " + tooFine + ".";
         var why = used.length ? " Estimated from the size of each line and from " + (used.length === 1 ? "a fine box" : used.length + " fine boxes") + " of the dose field, at " + list(used.slice(0, 3).map(placeOf)) +
-            (used.length > 3 ? " µm and elsewhere" : " µm") + ": " + cannot :
+            (used.length > 3 ? " µm and elsewhere" : " µm") + tail + ": " + cannot :
           " This is read from the size of each line: " + cannot;
         facts.boxes = used;
         var atMost = false;                                               // "in part at most": how much stays is not counted
@@ -3523,7 +3536,7 @@
           facts.verdict = "part";
         }
         else if (standing && tops && (job.glass.cause === "turned" || job.glass.cause === "z-drive")) {
-          // the lines were led below the surface by the turned axis or by the z-drive (the finding "sunk" is a warning then):
+          // the lines were led below the surface by the turned axes or by the z-drive (the finding "sunk" is a warning then):
           // what stands is not the print that was written, so the verdict is "in part", and nothing says "stays" for it
           verdict = ["warning", "The print stands in part", here + "Only the tops of the lines are written in resist: every line is centred below the surface of the glass, up to " + fmtLen(job.glass.sunk.depth) +
             " deep, and at most the top " + fmtLen(job.glass.sunk.above) + " of each hardens. That part is connected to the substrate and stays." + burnt];

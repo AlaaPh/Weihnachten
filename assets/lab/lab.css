@@ -328,6 +328,13 @@ ul.lab-problems.capped{max-height:148px;overflow:hidden;-webkit-mask-image:linea
 .lab-real-machine label{display:inline-flex;align-items:center;gap:6px;min-height:28px;cursor:pointer}
 .lab-real-machine .lab-fine{margin:4px 0 0}
 :where(main.lab) .lab-real-machine button,:where(main.lab) .lab-real-off button{min-height:28px;padding:3px 10px;font-size:12.5px}
+.lab-real-head{margin:10px 0 0;padding:9px 0 0;border-top:1px solid var(--line)}
+.lab-real-head:focus{outline:none}
+.lab-real-head code{font:12px/1.5 var(--mono);overflow-wrap:anywhere}
+.lab-real-machine .lab-real-set p{margin:4px 0 8px;max-width:78ch;font-size:13.5px;color:var(--mute)}
+#real-header{display:block;box-sizing:border-box;width:100%;max-width:520px;resize:vertical;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:12.5px/1.5 var(--mono)}
+#real-header[aria-invalid=true]{border-color:var(--laser)}
+#real-header-said{font-size:13.5px;color:var(--ink)}
 .lab-real-steps{list-style:none;counter-reset:real;margin:0 0 18px;padding:0}
 .lab-real-steps>li{counter-increment:real;position:relative;padding:12px 0 14px 42px;border-top:1px solid var(--line);font-size:14.5px;line-height:1.5}
 .lab-real-steps>li::before{content:counter(real);position:absolute;left:2px;top:11px;width:26px;height:26px;border-radius:50%;box-sizing:border-box;border:1.5px solid var(--accent);color:var(--accent);font:600 13px/23px var(--mono);text-align:center}
@@ -447,6 +454,8 @@ ul.lab-problems.capped{max-height:148px;overflow:hidden;-webkit-mask-image:linea
   .lab-real-steps>li::before{left:0}
   :where(main.lab) .lab-real-go button,:where(main.lab) .lab-look button,:where(main.lab) .lab-share button{min-height:40px}
   .lab-real-machine label{min-height:36px}
+  :where(main.lab) .lab-real-machine button{min-height:36px}
+  :where(main.lab) .lab-real-machine .lab-real-go button{min-height:40px}
   .lab-real-machine label:first-of-type{flex:1 1 100%}
 }
 @media (max-width:520px){

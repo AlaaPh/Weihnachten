@@ -6,16 +6,18 @@
  *   GWLExport.ladder(opts)                           a power ladder: single lines on the glass at rising power
  *   GWLExport.check({ result, job, report, .. }, opts)   what stands against a print: [{ id, level, title, text, line, file }]
  *   GWLExport.defaults({ objective, resist, job })   the options that are taken when nobody says anything
+ *   GWLExport.header(text)                           the settings out of the top of a job that somebody pastes (opts.header)
  *   GWLExport.prove(text, expected, machine)         the proof that every made file passes before it is given out
  *
  * What each file holds, why, which source says so and what is not known: assets/lab/EXPORT.md.
  * Nobody has printed one of these files yet. No text here may say otherwise.
  *
- * TWO FRAMES. "The sample": x, y in micrometres, z the height above the glass, for a job read with the InvertZAxis value
- * that the objective needs (1 for dip-in, 0 for oil). "The file": the numbers that are written. With the other InvertZAxis
- * value the machine turns x AND z together (half a turn about y, no mirror image), so the file then holds x with the other
- * sign, z counted the other way, and MoveStageX and AddZDrivePosition with the other sign. The interpreter of the lab
- * (gwl.js) turns only z in that case: place() is the one function that brings an exposure of the lab to the sample.
+ * TWO FRAMES. "The sample": x, y in micrometres, z the height above the glass; the interpreter (gwl.js) gives every exposure
+ * and every stage move like this, whatever InvertZAxis a job was written for. "The file": the numbers that are written. With
+ * the InvertZAxis value that the objective needs (1 for dip-in, 0 for oil) they are the same, but for the height of the glass. With the
+ * other value the machine turns x AND z together (half a turn about y, no mirror image), so the file holds x with the other
+ * sign, z counted down from the glass, and MoveStageX and AddZDrivePosition with the other sign.
+ * NO z OF A FILE LIES OUTSIDE 0 TO 300: that is the range of the piezo. Where the numbers would, FindInterfaceAt is raised (findValues).
  */
 (function (root, factory) {
   "use strict";
@@ -24,13 +26,14 @@
 })(typeof self !== "undefined" ? self : this, function (GWL, Sim) {
   "use strict";
 
-  var VERSION = "1.0";
+  var VERSION = "1.1";
   var FROM = "the Print lab of the course \"Direct laser writing\"";
   var NOT_TRIED = ["NOT TRIED ON A MACHINE. Open this file in DeScribe first, press F5 and look at the 3D preview.",
     "Ask the person in charge of the machine before the first print."];
 
   /* ------------------------------------------------------------------ limits, with their origin (EXPORT.md, section 6) --- */
   var PIEZO = 300;                      // µm: the range of the piezo in x, y and z (public manuals)
+  var HAIR = 4e-4;                      // µm: what three decimals round away
   var TOLERANCE = 0.002;                // µm: how far a point of the made file may lie from that of the job
   var FAST = 100000, FAST63 = 20000;    // µm/s: the recommended maximum named in one paper (25x); most published 63x jobs use 3 to 20 mm/s (one group 25 to 50)
   var LONG_LINES = 250000, LONG_BYTES = 6e6;   // about the longest public text job that could be opened (270 165 lines, 5.8 MB)
@@ -41,7 +44,10 @@
   var DEEP_START = 2;                   // µm: a first line deeper in the glass than this is asked about; public jobs start 0.3 to 1 µm inside: our own rule
   var STAGE_FAR = 5000, STAGE_RANGE = 100000;  // µm: a stage move worth a question (our own rule); the range of the stage (data/gwl.json, typical_values)
   var CLEAR = 300;                      // µm: how much higher than the focus a printed part may be, below the 360 and 380 µm working distance: our own rule
-  var HIGH_FIND = 50;                   // µm: no public job was seen with a larger FindInterfaceAt value
+  var HIGH_FIND = 50;                   // µm: a FindInterfaceAt value above this is refused with the other z setting: our own rule
+  var FAR_OUT = 2;                      // times the good field of the objective: beyond it no file is made: our own rule
+  var SEEN_FIND = 20.3;                 // µm: the largest FindInterfaceAt value of a public job that we can quote (data/gwl.json)
+  var NEAR_FIND = 10;                   // µm: from here on a FindInterfaceAt value that brings the sample nearer to a dip-in lens is asked about: our own rule
   var CLEAN = 20;                       // µm (63x; twice as much for 25x): how far from printed things the glass is looked for, and how far copies stand apart: our own rule
   // refractive index steps, substrates and starting values: EXPORT.md, section 6
   var PAIRS = { "ip-dip": { lens: "63x", glass: "fused silica or silicon" }, "ip-s": { lens: "25x", glass: "ITO glass (the ITO side to the resist) or silicon" } };
@@ -95,18 +101,11 @@
     obj = Sim.objectives[k];
     return { objective: k, resist: r, lens: obj, stuff: Sim.resists[r], oil: obj.immersion === "oil", native: obj.immersion === "oil" ? 0 : 1, field: obj.field / 2, wide: /^25x/.test(k), config: obj.immersion === "oil" ? "oil" : "dip-in" };
   }
-  // the name of a made file: what it is of, dip-in or oil, and the z setting where it is not the one the objective needs
-  function fileName(M, o, base, tail) { return base + "_" + M.config + (o.invertZ !== M.native ? "_z" + o.invertZ : "") + tail + "_job.gwl"; }
+  // the name of a made file: what it is of, dip-in or oil, the z setting where it is not the one the objective needs, and _own when it begins with a pasted header
+  function fileName(M, o, base, tail) { return base + "_" + M.config + (o.invertZ !== M.native ? "_z" + o.invertZ : "") + (o.head ? "_own" : "") + tail + "_job.gwl"; }
   function runText(text, M, files) {
     return GWL.run(text, { files: files, machine: { referencePowerMw: 50, fieldDiameter: M.lens.field, configuration: M.config }, limits: { maxEvents: 3000000, maxPoints: 6000000, maxSteps: 60000000, maxWork: 6000000000 } });
   }
-  /* Does the interpreter turn x together with z when InvertZAxis does not fit the objective? Version 1.2 does not (it
-     turns z alone), the machine does by all public descriptions. Asked, not assumed: when gwl.js learns it, nothing here changes. */
-  var LAB_TURNS_X = (function () {
-    var ev = GWL.run("InvertZAxis 0\nGalvoScanMode\nContinuousMode\nLaserPower 1\nScanSpeed 1\nFindInterfaceAt 0\n1 0 0\n2 0 0\nWrite\n", { machine: { configuration: "dip-in" } }).events.filter(function (e) { return e.type === "path"; })[0];
-    return !!ev && ev.points[0][0] < 0;
-  })();
-
   /* ------------------------------------------------------------------ the exposures of a run, on the sample --- */
   var DARK = 5e-4;                      // %: a power that three decimals write as 0
   function bright(w) { if (typeof w === "number") return w > DARK; for (var i = 0; i < w.length; i++) if (w[i] > DARK) return true; return false; }
@@ -114,28 +113,20 @@
     for (var i = 1; i < p.length; i++) if (Math.abs(p[i][0] - p[0][0]) > d || Math.abs(p[i][1] - p[0][1]) > d || Math.abs(p[i][2] - p[0][2]) > d) return true;
     return false;
   }
-  /* bare: a job that never says InvertZAxis. What a machine does with it depends on its button, so there the picture of the
-     lab counts, x as it is written. */
-  function side(e, bare) { return e.turned && !LAB_TURNS_X && !bare ? -1 : 1; }
-  function isBare(result) { return !(result && result.invertZAxis && result.invertZAxis.set); }
-  // one point of an exposure of the lab, on the sample
-  function place(e, p, bare) {
-    var s = side(e, bare);
-    return [(s < 0 && e.scan === "piezo" ? PIEZO - p[0] : s * p[0]) + s * e.stage[0], p[1] + e.stage[1], p[2]];
-  }
-  /* Everything that a run exposes with the laser on, in its order: { p: [[x, y, z], ..], w (power, % of the reference: one
+  function isBare(result) { return !(result && result.invertZAxis && result.invertZAxis.set); }        // a job that never says InvertZAxis
+  /* Everything that a run exposes with the laser on, in its order, on the sample: { p: [[x, y, z], ..], w (power, % of the reference: one
      number, or one for each point), v (µm/s) or ms (a point of PulsedMode), s (where the stage stood), line, file, mainLine }.
      t: a stroke of WriteText. Lines at power 0 and lines that go nowhere are moves and are left out. The proof compares two such lists. */
-  function exposures(events, bare) {
-    var out = [], stage = [0, 0], i, e, p;
+  function exposures(events) {
+    var out = [], stage = [0, 0], i, e;
+    function place(p) { return [p[0] + e.stage[0], p[1] + e.stage[1], p[2]]; }
     for (i = 0; i < events.length; i++) {
       e = events[i];
       if (e.type === "stage") stage = e.to;
       else if (e.type === "path") {
         if (!bright(e.power) || !longer(e.points, 0.0015)) continue;
-        p = e.points.map(function (q) { return place(e, q, bare); });
-        out.push({ p: p, w: e.power, v: e.speed, t: !!e.text, s: [side(e, bare) * stage[0], stage[1]], line: e.line, file: e.file, mainLine: e.mainLine });
-      } else if (e.type === "dot" && bright(e.power)) out.push({ p: [place(e, e.at, bare)], w: e.power, ms: e.exposure, s: [side(e, bare) * stage[0], stage[1]], line: e.line, file: e.file, mainLine: e.mainLine });
+        out.push({ p: e.points.map(place), w: e.power, v: e.speed, t: !!e.text, s: [stage[0], stage[1]], line: e.line, file: e.file, mainLine: e.mainLine });
+      } else if (e.type === "dot" && bright(e.power)) out.push({ p: [place(e.at)], w: e.power, ms: e.exposure, s: [stage[0], stage[1]], line: e.line, file: e.file, mainLine: e.mainLine });
     }
     return out;
   }
@@ -157,20 +148,19 @@
      Returns { steps, turned, piezo, why } (why: the sentence that says why there is no print file). */
   var KEEP = { PiezoSettlingTime: 1, GalvoAcceleration: 1, StageVelocity: 1 };
   function stepsOf(result) {
-    var ev = result.events, i, e, steps = [], stage = [0, 0], S = 0, sg, seen = null, scan = null, notes = { dark: 0, nowhere: 0, messages: 0 }, inv = null, wrote = false, first, find, k, q;
+    var ev = result.events, i, e, steps = [], stage = [0, 0], S = 0, seen = null, scan = null, notes = { dark: 0, nowhere: 0, messages: 0 }, inv = null, wrote = false, first, find, k, q;
     for (i = 0; i < ev.length; i++) if (ev[i].type === "path" || ev[i].type === "dot") {
       if (seen === null) { seen = !!ev[i].turned; scan = ev[i].scan; }
       if (!!ev[i].turned !== seen) return { why: "InvertZAxis changes while the job writes. Use one value for the whole job, or save your script." };
       if (ev[i].scan !== scan) return { why: "The job changes between GalvoScanMode and PiezoScanMode. Save your script, or make two jobs of it." };
     }
     if (seen === null) return { why: "The job writes nothing." };
-    sg = seen && !LAB_TURNS_X && !isBare(result) ? -1 : 1;
     for (i = 0; i < ev.length; i++) {
       e = ev[i];
       if (e.type === "setting") {
         if (KEEP[e.name] && typeof e.value === "number") steps.push({ o: "set", name: e.name, value: e.value });
         else if (e.name === "InvertZAxis") { if (wrote && inv !== null && e.value !== inv) return { why: "InvertZAxis changes after the job has begun to write. Use one value for the whole job, or save your script." }; inv = e.value; }
-      } else if (e.type === "stage") { stage = e.to; steps.push({ o: "stage", to: [sg * stage[0], stage[1]] }); }
+      } else if (e.type === "stage") { stage = e.to; steps.push({ o: "stage", to: [stage[0], stage[1]] }); }
       else if (e.type === "interface") { S = 0; steps.push({ o: "find", at: e.at }); }
       else if (e.type === "zdrive") { S = e.position; steps.push({ o: "drive", to: S }); }
       else if (e.type === "wait") steps.push(e.pause ? { o: "pause" } : { o: "wait", s: e.seconds });
@@ -184,8 +174,7 @@
         // a PiezoGoto in the middle of a job shifts what follows: that shift goes into the points
         first = [e.stage[0] - stage[0], e.stage[1] - stage[1]];
         q = (e.type === "dot" ? [e.at] : e.points).map(function (p) {
-          var x = p[0] + first[0];
-          return [scan === "piezo" && sg < 0 ? PIEZO - x : sg * x, p[1] + first[1], p[2] - S];
+          return [p[0] + first[0], p[1] + first[1], p[2] - S];
         });
         steps.push(e.type === "dot" ? { o: "dot", p: q[0], w: e.power, ms: e.exposure, line: e.line, file: e.file, mainLine: e.mainLine } : { o: "line", p: q, w: evened(e.power), v: e.speed, line: e.line, file: e.file, mainLine: e.mainLine });
       }
@@ -231,13 +220,12 @@
 
   /* The FindInterfaceAt values of the file. The number stands for the z of the glass; z of the file is then
        value + height          (the InvertZAxis value the objective needs)
-       value - height          (the other one)
-     With the setting the objective needs z stays between 0 and 300. With the other one the part grows towards smaller z: the
-     value is 0 and z goes below 0, as in jobs that are written for that setting. The other way, a value as large as the part is
-     high, keeps z above 0, but on a dip-in machine it takes the lens towards the glass by that much before the glass is looked
-     for (see "find-lens" in study). So it is written only for opts.zBelowZero false, and in PiezoScanMode, where all three axes are places of the piezo from 0 to 300. The value of the job is kept where that holds. */
-  function findValues(steps, turned, sameAsJob, opts, piezo) {
-    var i, j, s, seg = null, segs = [], lo = Infinity, hi = -Infinity, keep = sameAsJob, below = turned && opts.zBelowZero !== false && !piezo, v, z;
+       value - height          (the other one: the part counts down from the glass)
+     z is a place of the piezo and has to stay between 0 and 300, so the glass gets the smallest value that keeps every z there: in steps
+     of 0.5 with the other setting (at least the height of the part, without what the z-drive does), in steps of 0.1 for what lies
+     inside the glass with the setting that fits. The values of the job are kept where its own z hold to that. */
+  function findValues(steps, turned, sameAsJob) {
+    var i, j, s, seg = null, segs = [], lo = Infinity, hi = -Infinity, keep = sameAsJob, v, z;
     for (i = 0; i < steps.length; i++) {
       s = steps[i];
       if (s.o === "find") { seg = { step: s, lo: Infinity, hi: -Infinity }; segs.push(seg); }
@@ -247,12 +235,22 @@
       if (g.lo === Infinity) return;
       if (g.lo < lo) lo = g.lo; if (g.hi > hi) hi = g.hi;
       v = g.step.at === null ? 0 : g.step.at;
-      if (v < 0 || (turned ? v - g.hi < (below ? -PIEZO : -5e-4) || v - g.lo > PIEZO : v + g.lo < -5e-4 || v + g.hi > PIEZO)) keep = false;
+      if (v < 0 || (turned ? v - g.hi < -HAIR || v - g.lo > PIEZO + HAIR : v + g.lo < -HAIR || v + g.hi > PIEZO + HAIR)) keep = false;
     });
-    v = turned ? (below ? 0 : Math.max(0, up(hi, 0.5))) : Math.max(0, up(-lo, 0.1));
-    if (turned && !below && v > PIEZO && hi <= PIEZO) v = PIEZO;
-    return { values: segs.map(function (g) { return keep ? (g.step.at === null ? 0 : r3(g.step.at)) : v; }), kept: keep, lo: lo, hi: hi, value: v, below: below && (keep ? segs.some(function (g) { return g.lo !== Infinity && (g.step.at || 0) - g.hi < -5e-4; }) : hi > 5e-4),
-      out: !keep && (below ? hi - Math.min(0, lo) > PIEZO + 5e-4 : turned ? v - lo > PIEZO + 5e-4 || v > PIEZO : v + hi > PIEZO + 5e-4) };
+    v = turned ? Math.max(0, up(hi, 0.5)) : Math.max(0, up(-lo, 0.1));
+    if (turned && v > PIEZO && hi <= PIEZO) v = PIEZO;
+    return { values: segs.map(function (g) { return keep ? (g.step.at === null ? 0 : r3(g.step.at)) : v; }), kept: keep, lo: lo, hi: hi, value: v,
+      out: !keep && (turned ? v - lo > PIEZO + HAIR || v > PIEZO : v + hi > PIEZO + HAIR) };
+  }
+  // the z that the job itself writes, from the lowest to the highest (without the z-drive)
+  function ownZ(steps, jobTurned) {
+    var lo = Infinity, hi = -Infinity, at = 0;
+    steps.forEach(function (s) {
+      var h;
+      if (s.o === "find") at = s.at === null ? 0 : s.at;
+      else if (isExposure(s)) { h = lowHigh(s); lo = Math.min(lo, jobTurned ? at - h[1] : at + h[0]); hi = Math.max(hi, jobTurned ? at - h[0] : at + h[1]); }
+    });
+    return [r3(lo), r3(hi)];
   }
 
   /* ------------------------------------------------------------------ what a job could do to the lens --- */
@@ -275,19 +273,24 @@
   function nextLine(steps, i) { for (; i < steps.length; i++) if (isExposure(steps[i])) return steps[i]; return null; }
 
   /* ------------------------------------------------------------------ the writer --- */
-  /* cfg: { turned (is InvertZAxis not the value the objective needs?), invertZ, piezo, finds (the FindInterfaceAt values, in order) }.
+  /* cfg: { turned (is InvertZAxis not the value the objective needs?), invertZ, piezo, finds (the FindInterfaceAt values, in order),
+     head (the settings of a pasted header, see header(); null: our own) }.
      The steps `say` { text, message } put a remark, and the same words as a MessageOut, into the file. */
   function writeSteps(steps, cfg, M) {
-    var out = [], sx = cfg.turned ? -1 : 1, sz = sx, power = null, speed = null, ms = null, pulsed = false, four = false, at = [0, 0], S = 0, find = null, nFind = 0, set = {}, points = 0, i, s, j, w, dx, dy, first;
+    var out = [], sx = cfg.turned ? -1 : 1, sz = sx, power = null, speed = null, ms = null, pulsed = false, head = cfg.head || null, always = !!(head && head.four), four = always, at = [0, 0], S = 0, find = null, nFind = 0, set = {}, points = 0, i, s, j, w, dx, dy, first;
     function xyz(p) { return num(cfg.turned && cfg.piezo ? PIEZO - p[0] : sx * p[0]) + " " + num(p[1]) + " " + num(find + sz * p[2]); }
-    function noFour() { if (four) { out.push("PowerValuesOff"); four = false; } }
+    // (a pasted header with PowerValuesOn: every point carries its power, and the switch is never touched)
+    function noFour() { if (four && !always) { out.push("PowerValuesOff"); four = false; } }
     function setPower(v) { if (num(v) !== power) { power = num(v); out.push("LaserPower " + power); } }
     function setSpeed(v) { if (num(v) !== speed) { speed = num(v); out.push("ScanSpeed " + speed); } }
     first = nextLine(steps, 0);
-    set.PiezoSettlingTime = num(cfg.piezo ? 100 : 10); set.GalvoAcceleration = "1"; set.StageVelocity = "200";
-    for (i = 0; steps[i] !== first; i++) if (steps[i].o === "set") set[steps[i].name] = num(steps[i].value);
-    out.push("InvertZAxis " + cfg.invertZ, cfg.piezo ? "PiezoScanMode" : "GalvoScanMode", "ContinuousMode", "PiezoSettlingTime " + set.PiezoSettlingTime, "GalvoAcceleration " + set.GalvoAcceleration, "StageVelocity " + set.StageVelocity,
-      "XOffset 0", "YOffset 0", "ZOffset 0", "PowerScaling 1.0", "PowerValuesOff", "LineNumber 1");
+    if (head) out = headerLines(head, cfg);
+    else {
+      set.PiezoSettlingTime = num(cfg.piezo ? 100 : 10); set.GalvoAcceleration = "1"; set.StageVelocity = "200";
+      for (i = 0; steps[i] !== first; i++) if (steps[i].o === "set") set[steps[i].name] = num(steps[i].value);
+      out.push("InvertZAxis " + cfg.invertZ, cfg.piezo ? "PiezoScanMode" : "GalvoScanMode", "ContinuousMode", "PiezoSettlingTime " + set.PiezoSettlingTime, "GalvoAcceleration " + set.GalvoAcceleration, "StageVelocity " + set.StageVelocity,
+        "XOffset 0", "YOffset 0", "ZOffset 0", "PowerScaling 1.0", "PowerValuesOff", "LineNumber 1");
+    }
     setPower(top(first.w));
     if (first.v) setSpeed(first.v);
     for (i = 0; i < steps.length; i++) {
@@ -297,9 +300,9 @@
         setSpeed(s.v);
         if (typeof s.w === "number") {
           noFour(); setPower(s.w);
-          for (j = 0; j < s.p.length; j++) out.push(xyz(s.p[j]));
+          for (j = 0; j < s.p.length; j++) out.push(xyz(s.p[j]) + (always ? " " + power : ""));
         } else {
-          if (!four) { out.push("PowerValuesOn"); four = true; }
+          if (always) setPower(top(s.w)); else if (!four) { out.push("PowerValuesOn"); four = true; }
           for (j = 0; j < s.p.length; j++) out.push(xyz(s.p[j]) + " " + num(s.w[j]));
         }
         out.push("Write"); points += s.p.length;
@@ -307,7 +310,7 @@
         noFour();
         if (!pulsed) { out.push("PulsedMode"); pulsed = true; }
         if (num(s.ms) !== ms) { ms = num(s.ms); out.push("ExposureTime " + ms); }
-        setPower(s.w); out.push(xyz(s.p), "Write"); points++;
+        setPower(s.w); out.push(xyz(s.p) + (always ? " " + power : ""), "Write"); points++;
       } else if (s.o === "stage") {
         noFour();
         dx = r3(s.to[0]); dy = r3(s.to[1]);               // (the rounding is that of the place, so that it does not add up over many moves)
@@ -318,29 +321,218 @@
       else if (s.o === "drive") { noFour(); w = r3(s.to); if (num(w - S) !== "0") out.push("AddZDrivePosition " + num(sz * (w - S))); S = w; }
       else if (s.o === "wait") { noFour(); out.push("Wait " + num(s.s)); }
       else if (s.o === "pause") { noFour(); out.push("Pause"); }
-      else if (s.o === "set") { if (num(s.value) !== set[s.name]) { noFour(); set[s.name] = num(s.value); out.push(s.name + " " + set[s.name]); } }
+      else if (s.o === "set") { if (!head && num(s.value) !== set[s.name]) { noFour(); set[s.name] = num(s.value); out.push(s.name + " " + set[s.name]); } }
       else if (s.o === "say") { noFour(); out.push("% ---- " + s.text); if (s.message) out.push("MessageOut \"" + s.message + "\""); }
     }
     noFour();
     return { lines: out, points: points };
   }
 
+  /* ------------------------------------------------------------------ the header of the visitor's own job --- */
+  /* The versions of the machine's software differ, and nobody can list the commands that one machine knows. A header that worked there is
+     the best source. header(text) reads the top of a job that somebody pastes and takes only settings out of it: no point, no move, no search
+     for the glass, nothing that another file holds. Its remarks are dropped, because they may hold names.
+     The settings that may be taken, group by group of data/gwl.json: 0 = stands alone, 1 = with a number, a list = with one of these numbers.
+     Left out on purpose: what moves something, what looks for the glass, limits of the finder (one group warns of damage to the objective from copied
+     ones), tilt values and power profiles that belong to one sample or one PC, the settings of WriteText (no file here has a text), Add.. and Mult... */
+  var TAKE = {
+    mode: { GalvoScanMode: 0, PiezoScanMode: 0, ContinuousMode: 0, PulsedMode: 0, ConnectPointsOn: 0, ConnectPointsOff: 0, PerfectShape: [0, 1, 2, 3], PerfectShapeOff: 0, PerfectShapeQuality: 0, PerfectShapeIntermediate: 0, PerfectShapeFast: 0 },
+    exposure: { PowerScaling: 1, PointDistance: 1, UpdateRate: 1, SettlingTime: 1, PiezoSettlingTime: 1, GalvoSettlingTime: 1, GalvoAcceleration: 1, StageVelocity: 1, LineNumber: 1, LineDistance: 1, PolyLineMode: [0, 1, 2],
+      MeanderOn: 0, MeanderOff: 0, LineStartMode: [1, 2], PowerValuesOn: 0, PowerValuesOff: 0, AccelerationTime: 1, DecelerationTime: 1, Acceleration: 1, Deceleration: 1 },
+    position: { InvertZAxis: [0, 1], XOffset: 1, YOffset: 1, ZOffset: 1, PiezoXOffset: 1, PiezoYOffset: 1, PiezoZOffset: 1, GalvoXOffset: 1, GalvoYOffset: 1, GalvoZOffset: 1 },
+    "interface": { InterfaceAccuracyHigh: 0, InterfaceAccuracyDefault: 0, InterfaceAccuracyLow: 0, DefocusFactor: 1, TiltCorrectionOff: 0 },
+    logging: { DebugModeOn: 0, DebugModeOff: 0, TimeStampOn: 0, TimeStampOff: 0 }
+  };
+  // only one of these holds at a time: the last one said
+  var ONE_OF = [/^(Galvo|Piezo)ScanMode$/, /^(Continuous|Pulsed)Mode$/, /^ConnectPoints/, /^PerfectShape/, /^Meander/, /^PowerValues/, /^InterfaceAccuracy/, /^DebugMode/, /^TimeStamp/];
+  // what a made file has to say itself, whatever the pasted header says: everything else would move the part or change its dose
+  var OWN = { PowerScaling: "1.0", LineNumber: "1", XOffset: "0", YOffset: "0", ZOffset: "0", PiezoXOffset: "0", PiezoYOffset: "0", PiezoZOffset: "0", GalvoXOffset: "0", GalvoYOffset: "0", GalvoZOffset: "0", DefocusFactor: "1" };
+  // said by the job on the page
+  var OF_THE_JOB = /^(LaserPower|ScanSpeed|ExposureTime)$/;
+  var NAMES = (function () {               // every command that the lab knows by name (data/gwl.json, by way of gwl.js): lower case -> { name, take }
+    var t = Object.create(null), g, k;
+    GWL.reference.concat(GWL.unsupported).forEach(function (c) { if (/^[A-Za-z]+$/.test(c.name)) t[c.name.toLowerCase()] = { name: c.name }; });
+    for (g in TAKE) for (k in TAKE[g]) t[k.toLowerCase()] = { name: k, take: TAKE[g][k], group: g };
+    return t;
+  })();
+  function oneOf(name) { for (var i = 0; i < ONE_OF.length; i++) if (ONE_OF[i].test(name)) return "group " + i; return name; }
+  function unremarked(line) { var q = false, i; for (i = 0; i < line.length; i++) { if (line.charAt(i) === "\"") q = !q; else if (line.charAt(i) === "%" && !q) return line.slice(0, i); } return line; }
+  var lastHead = null, UNKNOWN = " that the lab does not know";
+  /* Returns { ok, why, settings: [{ name, value (a number or null), line }], text (the same as clean lines: header(text) gives the same again), invertZ (0, 1 or null: not said),
+     four (does PowerValuesOn hold?), taken, changed, left: [..] (short words: what stands in a file as it was pasted, what a file says otherwise, what was left out), missed: [..] (the names of left-out settings, worth a remark in the file; words that the lab does not know are only counted there, because they may be names) }. */
+  function header(text) {
+    // (what the page kept: { text, missed }. The names of what was left out stay with it, so that a file made later names them too)
+    if (text && typeof text === "object") return Object.assign({}, header(text.text), { missed: (Array.isArray(text.missed) ? text.missed : []).filter(function (n) { return typeof n === "string" && (/^[A-Za-z]\w{0,29}$/.test(n) || /^\d{1,3} words? that the lab does not know$/.test(n)); }).slice(0, 12) });
+    text = String(text == null ? "" : text);
+    if (lastHead && lastHead.of === text) return lastHead.head;
+    var lines = text.replace(/^\ufeff/, "").split(/\r\n?|\n/), vars = [], unsure = Object.create(null), got = [], at = Object.create(null), acts = [], own = [], bare = [], missed = [], unknown = [], strange = 0, sample = false, blocks = false, writes = false, depth = 0, skip = false, included = false, end = -1, after = 0, i, l, m, name, low, rest, known, v, key;
+    function add(list, w) { if (list.indexOf(w) < 0) list.push(w); }
+    function run(more) { return GWL.run(vars.concat(more).join("\n") + "\n", { lenient: true, limits: { maxSteps: 2000 } }); }
+    // a setting that stands here in a way that cannot be read, or that is changed by something that is not worked out: what was said before no longer holds
+    function spoil(known) {
+      var g = known.take !== undefined ? known.name : (/^(?:Add|Mult)([A-Z]\w+)$/.exec(known.name) || ["", ""])[1].replace(/^Defocus$/, "DefocusFactor"), k = oneOf(g);
+      if (known.take !== undefined) add(bare, g);
+      if (at[k] !== undefined) got[at[k]].bad = true;
+    }
+    // the value of a number, a variable or a sum as plain text; null: it cannot be worked out from what stands here
+    function plain(word) {
+      var r, x, t;
+      if (/^\+?-?\d{1,9}(\.\d{1,6})?$/.test(word)) return word.replace(/^\+/, "");
+      if (!word || (word.match(/\$\w+/g) || []).some(function (n) { return unsure[n.toLowerCase()]; })) return null;
+      r = run(["var $lab_value = " + word, "MessageOut \"%.9f\" #($lab_value)"]);
+      x = r.ok && !r.stoppedAt ? r.events.filter(function (e) { return e.type === "message"; }).pop() : null;
+      x = x ? Number(x.text) : NaN;
+      if (!isFinite(x) || Math.abs(x) >= 1e9) return null;
+      t = x.toFixed(6).replace(/\.?0+$/, "").replace(/^-0$/, "0");
+      return x !== 0 && +t === 0 ? null : t;
+    }
+    for (i = 0; i < lines.length && end < 0; i++) {
+      l = unremarked(lines[i]).replace(/[\s\u00a0]+/g, " ").trim();
+      if (!l) continue;
+      v = /^(?:[-+]?(?:\$\w+|\d*\.?\d+(?:e[-+]?\d+)?)(?: |$)){3,}$/i.test(l);
+      m = /^([A-Za-z]\w*)(?: (.*))?$/.exec(l); low = v ? "" : m ? m[1].toLowerCase() : null; rest = m && m[2] || "";
+      if (v || low === "write" || low === "writetext") {              // here the job begins to write: the header is over
+        if (depth) { writes = true; continue; }
+        end = i; break;
+      }
+      if (depth || skip) {                                            // (repeat holds for the line that follows it)
+        if (low === "for" || low === "while" || low === "if") depth++; else if (low === "end" && depth) { depth--; if (!depth && writes) { end = i + 1; break; } }
+        if (low === "include") { writes = true; included = true; }
+        if (low === "for" || low === "var" || low === "set" || low === "local") (l.match(/\$\w+/g) || []).slice(0, 1).forEach(function (n) { unsure[n.toLowerCase()] = 1; });
+        if (low && NAMES[low]) spoil(NAMES[low]);                     // (which branch runs, and how often, is not worked out here)
+        skip = false; continue;
+      }
+      if (low === null) {
+        m = /^([A-Za-z]\w*) ?[=:,;(]/.exec(l);
+        if (m && NAMES[m[1].toLowerCase()] && NAMES[m[1].toLowerCase()].take !== undefined) add(bare, NAMES[m[1].toLowerCase()].name); else strange++;
+        continue;
+      }
+      if (low === "for" || low === "while" || low === "if") { blocks = true; depth = 1; writes = false; (l.match(/\$\w+/g) || []).slice(0, low === "for" ? 1 : 0).forEach(function (n) { unsure[n.toLowerCase()] = 1; }); continue; }
+      if (low === "repeat") { blocks = true; skip = true; continue; }
+      if (low === "end" || low === "else" || low === "elseif") { strange++; continue; }      // (of a block that begins above the pasted lines)
+      // (an included file may give every variable another value, and InvertZAxis too: see below)
+      if (low === "include") { included = true; add(acts, "include"); vars.forEach(function (t) { unsure[t.split(" ")[1].toLowerCase()] = 1; }); continue; }
+      if (low === "var" || low === "local" || low === "set") {
+        m = /^(\$\w+) ?= ?(.+)$/.exec(rest); if (!m) { strange++; continue; }
+        key = m[1].toLowerCase(); v = vars.length < 300 ? plain(m[2]) : null;
+        if (v === null) unsure[key] = 1; else { delete unsure[key]; vars.push("var " + m[1] + " = " + v); }
+        continue;
+      }
+      known = NAMES[low];
+      if (!known) { if ((/^(?:-?[\d.]+|\$\w+)$/.test(rest) || rest === "" && /[a-z][A-Z]/.test(m[1])) && m[1].length <= 30) add(unknown, m[1]); else strange++; continue; }
+      name = known.name;
+      if (OF_THE_JOB.test(name)) { add(own, name); continue; }
+      if (known.take === undefined) {
+        if (/^(FindInterfaceAt|MoveStage|StageGoto|Goto|PiezoGoto|CenterStage|AddZDrive|ZDrivePosition|SamplePosition|MessageOut|ShowVar|ShowParameter|SaveMessages|CapturePhoto|Pause|Wait|NewStructure)/.test(name)) { add(acts, name); if (name === "SamplePosition") sample = true; }
+        else if (!/^(Text|LineSpacing)/.test(name)) { add(missed, name); spoil(known); }
+        continue;
+      }
+      v = known.take ? plain(rest) : rest === "" ? "" : null;
+      if (v !== null && (Array.isArray(known.take) && known.take.indexOf(+v) < 0 || known.take === 1 && !/Offset$/.test(name) && +v < 0 || /^(PowerScaling|DefocusFactor|LineNumber|StageVelocity)$/.test(name) && !(+v > 0))) v = null;
+      key = oneOf(name);
+      if (v === null) { spoil(known); continue; }
+      if (included && at[key] !== undefined) {                        // (an included file may have written already: what stood before it counts;
+        if (name === "InvertZAxis" && got[at[key]].value !== +v) spoil(known);      //  but of two different z settings nobody can say which one holds)
+        continue;
+      }
+      v = { name: name, value: v === "" ? null : +v, line: name + (v === "" ? "" : " " + (Array.isArray(known.take) ? String(+v) : v)) };
+      if (at[key] === undefined) { at[key] = got.length; got.push(v); } else got[at[key]] = v;
+    }
+    if (end >= 0) for (i = end; i < lines.length; i++) if (unremarked(lines[i]).trim()) after++;
+    got = got.filter(function (g) { return !g.bad; });
+    bare = bare.filter(function (n) { return !got.some(function (g) { return oneOf(g.name) === oneOf(n); }); });
+    var left = [], h, z = got.filter(function (g) { return g.name === "InvertZAxis"; })[0];
+    if (own.length) left.push(own.join(", ") + " (the job here has its own)");
+    if (acts.length) left.push(acts.slice(0, 8).join(", "));
+    if (missed.length) left.push(missed.slice(0, 8).join(", ") + (missed.length > 1 ? " (they belong" : " (it belongs") + " to one sample or one PC, or the lab cannot check " + (missed.length > 1 ? "them)" : "it)"));
+    if (unknown.length) left.push(unknown.slice(0, 8).join(", ") + (unknown.length > 8 ? " and " + (unknown.length - 8) + " more" : "") + " (not known to the lab)");
+    if (bare.length) left.push(bare.slice(0, 8).join(", ") + " (no value that can be read)");
+    if (blocks) left.push("what stands in loops and conditions");
+    if (strange) left.push(plural(strange, "line") + " that the lab cannot read");
+    if (after) left.push("everything from the first point on (" + plural(after, "line") + ")");
+    h = { ok: got.length > 0, why: got.length ? "" : "No setting of a GWL job was found in this text. Copy the first lines of the job as they stand in the file, one below the other.",
+      settings: got, text: got.map(function (g) { return g.line; }).join("\n"), invertZ: z ? z.value : null, four: got.some(function (g) { return g.name === "PowerValuesOn"; }), left: left,
+      // (what the file says itself needs no word there; a word that the lab does not know may be a name, so a file only counts it)
+      missed: missed.concat(sample ? "SamplePosition" : [], bare.filter(function (n) { return !OWN[n] && !/^InvertZAxis$|ScanMode$|^(Continuous|Pulsed)Mode$/.test(n); })).slice(0, 11).concat(unknown.length ? plural(unknown.length, "word") + UNKNOWN : []) };
+    i = headerSays(h); h.taken = i.taken; h.changed = i.changed;
+    lastHead = { of: text, head: h };
+    return h;
+  }
+  function said(head, name) { return head.settings.filter(function (g) { return oneOf(g.name) === oneOf(name); })[0] || null; }
+  /* In PiezoScanMode ConnectPointsOff would write only the two ends of a line, which stand in a made file as two points: so the file says ConnectPointsOn there.
+     The settings of PACE act on the points between, on the ends of a line and on its power there (data/gwl.json). The lab does not work that out: a question. */
+  var PACE = /^(PointDistance|UpdateRate|SettlingTime|LineStartMode|(Ac|De)celeration(Time)?|PerfectShape(Quality|Intermediate|Fast)?)$/;
+  function paceOf(head, piezo) { return piezo ? head.settings.filter(function (g) { return PACE.test(g.name) && !(g.name === "PerfectShape" && g.value === 0); }).map(function (g) { return g.name; }) : []; }
+  function ownLine(g, piezo) { return piezo && g.name === "ConnectPointsOff" ? "ConnectPointsOn" : OWN[g.name] ? g.name + " " + OWN[g.name] : g.line; }
+  /* The header of a file from the pasted settings: in their order and with their values, but with what the file has to say itself; then what
+     the file needs and the paste does not have. What else our own header would say is left out: that machine may not know it. */
+  function headerLines(head, cfg) {
+    var out = head.settings.map(function (g) {
+      return g.name === "InvertZAxis" ? "InvertZAxis " + cfg.invertZ : /ScanMode$/.test(g.name) ? (cfg.piezo ? "PiezoScanMode" : "GalvoScanMode") : /^(Continuous|Pulsed)Mode$/.test(g.name) ? "ContinuousMode" : ownLine(g, cfg.piezo);
+    });
+    if (!said(head, "InvertZAxis")) out.unshift("InvertZAxis " + cfg.invertZ);
+    if (!said(head, "GalvoScanMode")) out.push(cfg.piezo ? "PiezoScanMode" : "GalvoScanMode");
+    if (!said(head, "ContinuousMode")) out.push("ContinuousMode");
+    ["XOffset", "YOffset", "ZOffset", "PowerScaling"].forEach(function (n) { if (!said(head, n)) out.push(n + " " + OWN[n]); });
+    return out;
+  }
+  function mayStand(head, piezo) { var t = Object.create(null); head.settings.forEach(function (g) { t[ownLine(g, piezo)] = 1; }); return t; }
+  // for the card, the checks and the remarks: { taken, changed ("PowerScaling 1.0 in place of 1.5"), missed }. piezo: does the job of the file use PiezoScanMode? (not said: no job is known)
+  function headerSays(head, piezo) {
+    var taken = [], changed = [];
+    head.settings.forEach(function (g) {
+      if (OWN[g.name] && g.value !== +OWN[g.name]) changed.push(g.name + " " + OWN[g.name] + " in place of " + num(g.value));
+      else if (g.name === "PulsedMode" || piezo !== undefined && /ScanMode$/.test(g.name) && (g.name === "PiezoScanMode") !== piezo) changed.push(g.name + " (the mode is that of the job)");
+      else if (piezo && g.name === "ConnectPointsOff") changed.push("ConnectPointsOn in place of ConnectPointsOff (else the piezo goes only to the ends of a line)");
+      else taken.push(ownLine(g));
+    });
+    return { taken: taken, changed: changed, missed: head.missed };
+  }
+  function headerRemarks(cfg) {
+    var head = cfg.head, t = headerSays(head, cfg.piezo), out = [], lacks, set, four = cfg.job.some(function (s) { return s.o === "line" && typeof s.w !== "number"; }), pace = paceOf(head, cfg.piezo), rest;
+    out.push("Header: the settings of a job of the writer's own machine, as they were pasted into the lab (" + plural(head.settings.length, "setting") + "). Does that job still print well there?");
+    if (t.changed.length) out.push("Changed in it, because this file has to have its own: " + t.changed.join(", ") + "." + (said(head, "PowerScaling") && said(head, "PowerScaling").value !== 1 ? " So the powers here are per cent of PowerScaling 1.0, not of that job's scale." : ""));
+    if (t.missed.length) out.push("Not taken over from it: " + t.missed.join(", ") + ". Ask the person in charge of the machine whether this print needs it.");
+    if (t.missed.indexOf("SamplePosition") >= 0) out.push("SamplePosition would drive to another sample of the holder. This file does not: go to the right sample yourself before Start.");
+    if (pace.length) out.push("PiezoScanMode: " + pace.join(", ") + (pace.length > 1 ? " set" : " sets") + " how the piezo goes along a line, or how much light its ends get. The lab does not work that out. Compare with the job of the pasted header.");
+    if (head.four) out.push("PowerValuesOn stands in it: every point has four numbers here, and the last one is its laser power.");
+    if (four && !said(head, "PowerValuesOn")) out.push("That job does not say PowerValuesOn and PowerValuesOff, and this file needs them, because the power changes along a line: the machine may not know them.");
+    lacks = ["PiezoSettlingTime", "GalvoAcceleration", "StageVelocity", "PowerValuesOff", "LineNumber"].filter(function (n) { return !said(head, n) && t.missed.indexOf(n) < 0 && !(four && n === "PowerValuesOff"); });
+    if (lacks.length) out.push("That job does not say " + lacks.join(", ") + ", so this file does not either: the machine may not know " + (lacks.length > 1 ? "them" : "it") + ". What a job before has set may still hold.");
+    // (DefocusFactor stretches every z, and an offset moves the part: worth a word when the paste does not reset them)
+    rest = ["PiezoXOffset", "PiezoYOffset", "PiezoZOffset", "GalvoXOffset", "GalvoYOffset", "GalvoZOffset"].filter(function (n) { return !said(head, n); });
+    if (rest.length === 6) rest = ["the offsets of piezo and galvo (PiezoXOffset, GalvoXOffset and so on)"];
+    if (!said(head, "DefocusFactor")) rest.unshift("DefocusFactor");
+    if (rest.length) out.push("Not reset here, because that job does not say it: " + rest.join(", ") + ". When the job before used one of them, ask how to reset it.");
+    set = cfg.job.filter(function (s) { return s.o === "set" && !(said(head, s.name) && said(head, s.name).value === s.value); }).map(function (s) { return s.name + " " + num(s.value); }).filter(function (n, i, all) { return all.indexOf(n) === i; });
+    if (set.length) out.push("The job of the lab says " + set.slice(0, 5).join(", ") + ". That is not written: the pasted header counts.");
+    return out;
+  }
+
   /* ------------------------------------------------------------------ the proof --- */
   // the statements that may stand in a made file, each with the form of its value
   var N = "-?\\d+(?:\\.\\d{1,3})?", ALLOWED = new RegExp("^(?:%.*|" + N + " " + N + " " + N + "(?: \\d+(?:\\.\\d{1,3})?)?|Write|GalvoScanMode|PiezoScanMode|ContinuousMode|PulsedMode|PowerValuesOn|PowerValuesOff|Pause|InvertZAxis [01]|LineNumber 1|PowerScaling 1\\.0|[XYZ]Offset 0|" +
     "(?:LaserPower|ScanSpeed|ExposureTime|PiezoSettlingTime|GalvoAcceleration|StageVelocity|FindInterfaceAt|Wait) \\d+(?:\\.\\d{1,3})?|(?:MoveStageX|MoveStageY|AddZDrivePosition) " + N + "|MessageOut \"[ A-Za-z0-9.,:()/-]*\")$");
-  function lint(text) {
-    var lines, i;
+  // more: the lines of a pasted header, as they may stand in this file; then the settings of our own header may not stand there with other values
+  function lint(text, more) {
+    var lines, i, p, piezo;
     if (/[^\x20-\x7e\r\n]/.test(text)) return "it holds a sign that is not plain ASCII";
     if (!/\r\n$/.test(text) || /[^\r]\n|\r[^\n]/.test(text)) return "its line ends are not all CR LF";
-    lines = text.split("\r\n"); lines.pop();
-    for (i = 0; i < lines.length; i++) if (lines[i].length > 100 || !ALLOWED.test(lines[i])) return "line " + (i + 1) + " is no statement of a print file: " + lines[i].slice(0, 60);
+    lines = text.split("\r\n"); lines.pop(); piezo = lines.indexOf("PiezoScanMode") >= 0;
+    for (i = 0; i < lines.length; i++) {
+      if (lines[i].length > 100 || !ALLOWED.test(lines[i]) && !(more && more[lines[i]]) || more && !more[lines[i]] && /^(?:PiezoSettlingTime|GalvoAcceleration|StageVelocity|LineNumber) /.test(lines[i])) return "line " + (i + 1) + " is no statement of a print file: " + lines[i].slice(0, 60);
+      if (/^[-\d]/.test(lines[i])) {
+        p = lines[i].split(" ").map(Number);
+        if (p[2] < 0 || p[2] > PIEZO || piezo && (p[0] < 0 || p[0] > PIEZO || p[1] < 0 || p[1] > PIEZO)) return "line " + (i + 1) + " lies outside the 0 to 300 um of the piezo: " + lines[i];
+      }
+    }
     return "";
   }
   /* Runs a made file through the interpreter and compares every exposure with the one it stands for: the place of every
-     point, the order, the power, the speed (or the exposure time), and where the stage stood. */
-  function prove(text, expected, machine) {
-    var M = machineOf(machine), bad = lint(text), r, got, i, j, a, b, d, worst = 0, no = function (why) { return { same: false, worst: worst * 1000, exposures: got ? got.length : 0, why: why, result: r }; };
+     point, the order, the power, the speed (or the exposure time), and where the stage stood. No z may lie outside the piezo.
+     head: the pasted header (what header() gives) that the file was made with. */
+  function prove(text, expected, machine, head) {
+    var M = machineOf(machine), bad = lint(text, head ? mayStand(head, /^PiezoScanMode\r$/m.test(text)) : null), r, got, i, j, a, b, d, worst = 0, no = function (why) { return { same: false, worst: worst * 1000, exposures: got ? got.length : 0, why: why, result: r }; };
     if (bad) return no(bad);
     r = runText(text, M);
     if (!r.ok || r.stoppedAt || r.whole) return no("the interpreter does not run it to its end" + (r.problems.filter(function (p) { return p.level === "error"; })[0] || { message: "" }).message);
@@ -373,7 +565,7 @@
     text = head.map(function (l) { return ("% " + l).replace(/\s+$/, ""); }).concat(["%"], body.lines).join("\r\n") + "\r\n";
     if (typeof opts.tamper === "function") text = opts.tamper(text);           // (for the tests: what does the proof say to a writer that is wrong?)
     // the place of the time is held by signs that the proof reads as part of a remark
-    proof = prove(text, expected, M);
+    proof = prove(text, expected, M, cfg.head);
     if (!proof.same) { text = refuse(name, "The lab made the file and read it again, and it was not the same as the job: " + proof.why + ". So there is no file. That is a fault of the lab: save your script."); text.proof = { same: false, worst: proof.worst, exposures: proof.exposures }; return text; }
     try { sec = Sim.plan(proof.result.events, { objective: M.objective, resist: M.resist }).duration; } catch (e) { sec = 0; }
     text = text.split(TIME).join(timeText(sec)); head = head.map(function (l) { return l.split(TIME).join(timeText(sec)); });
@@ -381,24 +573,30 @@
       proof: { same: true, worst: proof.worst, exposures: proof.exposures } };
   }
   // the remarks that every made file carries
-  function machineRemarks(M, invertZ, cfg, calibration, lesson, find) {
-    var out = [], pair = PAIRS[M.resist], fits = pair && M.objective.indexOf(pair.lens) === 0, cal = calNumbers(calibration, M);
+  function machineRemarks(M, invertZ, cfg, calibration, lesson) {
+    var out = [], pair = PAIRS[M.resist], fits = pair && M.objective.indexOf(pair.lens) === 0, cal = calNumbers(calibration, M), top7, lifts, several;
     out.push("Objective: " + M.lens.name + ". Resist: " + M.stuff.name + ".");
     if (!M.oil && fits) out.push("Substrate: " + pair.glass + ". On other glass the machine may not find the surface.");
-    out.push("z setting: InvertZAxis " + invertZ + (M.oil ? " (oil immersion)." : invertZ === 1 ? " (what the public guides say for dip-in)." : " on a dip-in objective."));
+    out.push("z setting: InvertZAxis " + invertZ + (M.oil ? invertZ ? "." : " (oil immersion)." : invertZ === 1 ? " (what the public guides say for dip-in)." : " on a dip-in objective."));
     if (cfg.turned) {
-      out.push("CHECK ON YOUR MACHINE: we found no public job or manual that runs " + (M.oil ? "oil immersion with InvertZAxis 1" : "dip-in with InvertZAxis 0") + ". Use this file only when a job that printed well on your machine has the same value in its header. x and z are turned together here; so are MoveStageX and AddZDrivePosition (our reading of public sources).");
-      if (!LAB_TURNS_X) out.push("The Print lab turns only z for this setting: its picture of this file is the mirror image of the part.");
+      out.push("CHECK ON YOUR MACHINE: we found no public job or manual that runs " + (M.oil ? "oil immersion with InvertZAxis 1" : "dip-in with InvertZAxis 0") + ". " + (cfg.head && cfg.head.invertZ !== null ? "This value stands in the pasted header" : "Use this file only when a job that printed well on your machine has the same value in its header") + ". x and z are turned together here; so are MoveStageX and AddZDrivePosition (our reading of public sources).");
+      top7 = Math.max.apply(null, cfg.finds.concat(0));
+      if (!M.oil) out.push("InvertZAxis 0 is what the public guides use for OIL IMMERSION. " + (cfg.head && cfg.head.invertZ !== null ? "Did the job of the pasted header print with oil? Then this file is wrong" : "On a machine set up for oil this file is wrong") + ": the part would go into the glass. Choose the oil objective in the lab and make the file again.");
+      lifts = cfg.job.some(function (s) { return s.o === "drive" && s.to !== 0; }); several = cfg.finds.some(function (v) { return v !== cfg.finds[0]; });
+      out.push("z counts down here: " + (several ? "FindInterfaceAt K gives the glass the z K (K is not the same in all parts of this file)" : "FindInterfaceAt " + num(top7) + " gives the glass the z " + num(top7)) + ", and what stands h um above the glass has the z " + (several ? "K" : num(top7)) + " - h" +
+        (lifts ? ", plus all that the z-drive has gone up by then: AddZDrivePosition with a minus sign goes up, away from the glass. No z of this file lies below 0" : ". So no z lies below 0") + ": the piezo goes from 0 to 300 um." + (!M.oil && top7 > NEAR_FIND ? " When the search for the glass starts, the sample stands " + num(top7) + " um nearer to the lens than with FindInterfaceAt 0 (our reading of public descriptions). The working distance of this lens is " + M.lens.workingDistance + " um. The first time, watch it with the hand on Abort." : ""));
     }
     if (lesson || !cal) out.push("Laser powers: teaching values of the lab, not measured on a machine. Find yours with the power ladder and the dose test.");
     else out.push("Laser powers: the job was judged with the numbers its writer gave for a machine:" + (cal.threshold ? " a line hardens from " + num(cal.threshold) + " per cent" : "") + (cal.threshold && cal.damage ? "," : "") + (cal.damage ? " it burns above " + num(cal.damage) + " per cent" : "") + ".");
-    if (cfg.turned && find && find.below) out.push("The part grows towards smaller z here, and z goes below 0. What a machine does there is not public: compare with a job that printed well on your machine. Does its z count down in the same way?");
-    if (cfg.turned && !M.oil && find && Math.max.apply(null, find.values) > INTO_GLASS) out.push("FindInterfaceAt " + num(Math.max.apply(null, find.values)) + ": with this z setting the lens may come closer to the glass by as much before the machine looks for it.");
+    if (cfg.head) headerRemarks(cfg).forEach(function (t) { out.push(t); });
     return out;
   }
-  function before(invertZ) { return ["The button \"Invert Z-Axis\" of NanoWrite has a setting of its own. Before you look for the glass, set it so that it matches InvertZAxis " + invertZ + " of this file."].concat(BEFORE); }
-  var BEFORE = ["Before Start: holder, objective and resist are the ones chosen in NanoWrite (a wrong one can crash the lens); the place on the sample is free; the machine says that it found the interface. Stay beside it, and press Abort when something looks wrong.",
-    "LineNumber 1 stands in the header because a job before may have left another number (what the command does is written in one public source only). DefocusFactor and the offsets of piezo and galvo (PiezoXOffset, GalvoXOffset and so on) are not reset here: when the job before used them, ask how to reset them."];
+  function before(cfg) {
+    return ["The button \"Invert Z-Axis\" of NanoWrite has a setting of its own. Before you look for the glass, set it so that it matches InvertZAxis " + cfg.invertZ + " of this file.",
+      "Before Start: holder, objective and resist are the ones chosen in NanoWrite (a wrong one can crash the lens); the place on the sample is free; the machine says that it found the interface. Stay beside it, and press Abort when something looks wrong."]
+      .concat(cfg.head ? [] : ["LineNumber 1 stands in the header because a job before may have left another number (what the command does is written in one public source only). DefocusFactor and the offsets of piezo and galvo (PiezoXOffset, GalvoXOffset and so on) are not reset here: when the job before used them, ask how to reset them.",
+        "Does NanoWrite not know a line of the header? Paste the top of a job that printed well on this machine into the card of the lab, and make the file again."]);
+  }
   function calNumbers(c, M) {
     var w;
     if (!c) return null;
@@ -458,9 +656,10 @@
   function defaults(o) {
     o = o || {};
     var M = machineOf(o), j = o.job || null, r = j && j.result ? j.result : j, z = r && r.invertZAxis, ref = M.stuff.referenceSpeed, d;
-    d = { objective: M.objective, resist: M.resist, invertZ: !M.oil && z && z.set && (z.atFirstExposure === 0 || z.atFirstExposure === 1) ? z.atFirstExposure : M.native, name: "print_lab", copies: 7, zBelowZero: true,
+    var h = o.header ? header(o.header) : null;
+    d = { objective: M.objective, resist: M.resist, invertZ: !M.oil && h && h.ok && h.invertZ !== null ? h.invertZ : !M.oil && z && z.set && (z.atFirstExposure === 0 || z.atFirstExposure === 1) ? z.atFirstExposure : M.native, name: "print_lab", copies: 7,
       speeds: [ref, ref / 2], from: 10, to: 100, step: 5 };
-    if (r && r.events) { var list = exposures(r.events, isBare(r)), main = mainOf(list); if (list.length) { d.powers = around(main, d.copies, ownWindow(o.calibration, M, main.speed)); d.main = main.power; d.several = severalPowers(list, main); } }
+    if (r && r.events) { var list = exposures(r.events), main = mainOf(list); if (list.length) { d.powers = around(main, d.copies, ownWindow(o.calibration, M, main.speed)); d.main = main.power; d.several = severalPowers(list, main); } }
     return d;
   }
   function options(M, opts, result) {
@@ -468,7 +667,18 @@
     if (!M.oil && z && z.set && (z.atFirstExposure === 0 || z.atFirstExposure === 1)) d.invertZ = z.atFirstExposure;
     for (k in opts || {}) if (opts[k] !== undefined && opts[k] !== null) d[k] = opts[k];
     d.invertZ = +d.invertZ === 0 ? 0 : 1;
+    // (a pasted header answers the question about the z setting)
+    d.head = d.header ? header(d.header) : null;
+    if (d.head && d.head.ok && d.head.invertZ !== null) d.invertZ = d.head.invertZ;
     return d;
+  }
+
+  // what stands against the pasted header, for every kind of file: { id, title, text } or null
+  function headTrouble(o, M) {
+    if (!o.head) return null;
+    if (!o.head.ok) return { id: "header", title: "The pasted header cannot be used", text: o.head.why };
+    if (M.oil && o.head.invertZ === 1) return { id: "header", title: "The pasted header is for dip-in", text: "It says InvertZAxis 1, and the lab is set to an objective for oil immersion, which needs 0. Choose the dip-in objective, or remove the pasted header." };
+    return null;
   }
 
   /* ------------------------------------------------------------------ X2: the print file --- */
@@ -477,24 +687,28 @@
      it (a stop has the words for the visitor). Kept for the last job, because check(), print() and series() ask in a row. */
   var last = null;
   function study(ctx, opts) {
-    var M = machineOf(ctx), o = options(M, opts, ctx.result), r = ctx.result, key = M.objective + "|" + o.invertZ + "|" + !!o.zBelowZero, a;
+    var M = machineOf(ctx), o = options(M, opts, ctx.result), r = ctx.result, key = M.objective + "|" + o.invertZ + "|" + (o.head ? o.head.text : ""), a;
     if (last && last.result === r && last.key === key) { last.o = o; return last; }
     a = { result: r, key: key, M: M, o: o, stops: [], list: null, steps: null };
     last = a;
     function stop(id, title, text, where, only) { var it = Object.assign({ id: id, level: "stop", title: title, text: text }, where || { line: null, file: null }); if (only) it.only = only; a.stops.push(it); }
     var err = r && r.problems ? r.problems.filter(function (p) { return p.level === "error"; })[0] : null, s, f, t, i, q, R, bad;
     if (!r || !r.events) { stop("error", "There is no job", "Run a job first."); return a; }
+    // (a job that is only too long for the simulator has no fault: nobody is told to repair it)
+    if (r.ok && !err && r.stoppedAt && !r.whole && /-limit$/.test(r.stoppedAt.code)) { stop("too-long", "The job is longer than the lab works out", "The lab knows only its first part, so a print file would be cut off. That is a limit of the lab, not a fault of the job. Save your script, or make the job shorter.", { line: r.stoppedAt.line, file: r.stoppedAt.file, mainLine: r.stoppedAt.mainLine }); return a; }
     if (!r.ok || (r.stoppedAt && !r.whole && r.stoppedAt.code !== "event-limit")) {
       stop("error", r.ok ? "The job stops before its end" : "The job has an error", (err ? err.message + " " : r.stoppedAt ? "The lab stopped the job (" + r.stoppedAt.code + "). " : "") + "Repair it first. Your script can be saved as it is.",
         err ? { line: err.line || null, file: err.file == null ? null : err.file, mainLine: err.mainLine || null } : r.stoppedAt ? { line: r.stoppedAt.line, file: r.stoppedAt.file, mainLine: r.stoppedAt.mainLine } : null);
       return a;
     }
-    if (r.whole || r.stoppedAt) { stop("too-long", "The job is longer than the lab keeps", "The lab knows only its first part, so a print file would be cut off. Save your script, or make the job shorter."); return a; }
+    if (r.whole || r.stoppedAt) { stop("too-long", "The job is longer than the lab works out", "The lab knows only its first part, so a print file would be cut off. That is a limit of the lab, not a fault of the job. Save your script, or make the job shorter."); return a; }
+    if ((t = headTrouble(o, M))) stop(t.id, t.title, t.text);
     s = stepsOf(r); a.bare = isBare(r);
     if (s.why) { stop("no-steps", /nothing/.test(s.why) ? "The job writes nothing" : "No print file of this job", s.why); return a; }
-    a.list = exposures(r.events, a.bare); a.steps = s.steps; a.jobTurned = s.turned; a.piezo = s.piezo; a.notes = s.notes; a.box = boxOf(a.list); a.main = mainOf(a.list);
+    a.list = exposures(r.events); a.steps = s.steps; a.jobTurned = s.turned; a.piezo = s.piezo; a.notes = s.notes; a.box = boxOf(a.list); a.main = mainOf(a.list);
     a.turned = o.invertZ !== M.native;
-    if (s.turned && LAB_TURNS_X === false && r.invertZAxis && r.invertZAxis.atFirstExposure === M.native) stop("frame", "The job was read for another machine", "Run it again.");
+    q = r.invertZAxis ? r.invertZAxis.atFirstExposure : null;
+    if ((q === 0 || q === 1) && s.turned !== (q !== M.native)) stop("frame", "The job was read for another machine", "Run it again.");
     // power
     q = a.list.filter(function (e) { var v = e.ms === undefined ? e.v : e.ms; return spoiled(v, r3(v)); })[0];
     if (q) stop("small-number", q.ms === undefined ? "The scan speed is too small to write" : "The exposure time is too short to write", (q.ms === undefined ? "ScanSpeed " + q.v : "ExposureTime " + q.ms) + ". A print file has three decimals, and the value would change by more than 5 per cent or become 0. Take a larger value.", lineOf(q));
@@ -503,23 +717,28 @@
     R = M.field + 5e-4; bad = null; q = 0;
     for (i = 0; i < a.steps.length; i++) if (isExposure(a.steps[i])) (a.steps[i].o === "dot" ? [a.steps[i].p] : a.steps[i].p).forEach(function (p) {
       var d = a.piezo ? Math.max(-p[0], p[0] - PIEZO, -p[1], p[1] - PIEZO) : Math.hypot(p[0], p[1]);
-      if (!bad && d > (a.piezo ? 5e-4 : R)) bad = a.steps[i];
+      if (!bad && d > (a.piezo ? HAIR : R)) bad = a.steps[i];
       if (!a.piezo && d > q) q = d;
     });
     a.reach = q;
-    if (bad) stop("field", a.piezo ? "Outside the piezo" : "Outside the field of the objective", a.piezo ? "In PiezoScanMode x and y must lie between 0 and 300 um." .replace("um", "µm") :
-      "A point lies " + Math.round(q) + " µm from the axis. The mirrors of this objective reach about " + M.field + " µm. Make the part smaller, or split it and move the stage in between.", lineOf(bad));
+    // (the field is a limit of quality: "The Galvo mode does not have a hard limit", EPFL. So the lab asks, and stops only at FAR_OUT times the field)
+    if (bad && a.piezo) stop("field", "Outside the piezo", "In PiezoScanMode x and y must lie between 0 and 300 µm.", lineOf(bad));
+    else if (bad && q > FAR_OUT * M.field) stop("field", "Far outside the field of the objective", "A point lies " + Math.round(q) + " µm from the axis. This objective writes well up to about " + M.field + " µm, and above " + FAR_OUT * M.field + " µm the lab makes no file: our own rule. Make the part smaller, or split it and move the stage in between.", lineOf(bad));
+    a.outside = bad && !a.piezo ? bad : null;
     // the height
-    f = findValues(a.steps, a.turned, s.turned === a.turned, o, a.piezo); a.finds = f;
+    f = findValues(a.steps, a.turned, s.turned === a.turned); a.finds = f; a.ownZ = ownZ(a.steps, s.turned);
     if (f.out) { q = a.steps.filter(function (x) { return isExposure(x) && lowHigh(x)[1] > PIEZO - Math.max(0, -f.lo); })[0]; stop("tall", "Too tall for the piezo", "The points reach from " + num(f.lo) + " to " + num(f.hi) + " µm. The piezo moves 300 µm. This cannot be saved as a print file: write the upper part with AddZDrivePosition steps, or save your script.", lineOf(q)); }
     if (M.oil && a.box.hi[2] > M.lens.workingDistance) stop("distance", "Too tall for oil immersion", "The part is " + num(a.box.hi[2]) + " µm high. Through the glass the objective reaches about " + M.lens.workingDistance + " µm.");
     // the lens
     t = lensTrouble(a.steps, M);
     if (t.deep && t.deep.drive) stop("drive", "A z-drive step leads into the glass", "The steps of AddZDrivePosition add up to " + num(t.deep.by) + " µm towards the glass. That brings the lens closer to it. Check the sign of the steps.", lineOf(t.deep.next));
     else if (t.deep && !M.oil) stop("deep", "The job goes deep into the glass", "A line is centred " + num(t.deep.by) + " µm inside the glass. The lens comes closer to the glass by as much, and nothing hardens there. Check the sign of z, the offsets and FindInterfaceAt: " + (a.jobTurned ? "with InvertZAxis " + (1 - M.native) + " this part has to grow towards smaller z." : "with InvertZAxis " + M.native + " the part has to grow towards larger z.") + " More than " + INTO_GLASS + " µm is a stop by our own rule.", lineOf(t.deep.next));
-    // with the other z setting a FindInterfaceAt value takes the lens towards the glass before the glass is looked for
+    // with the other z setting the FindInterfaceAt value takes the sample towards a dip-in lens before the glass is looked for
     a.find = Math.max.apply(null, f.values.concat(0));
-    if (a.turned && !M.oil && !f.out && a.find > HIGH_FIND) stop("find-lens", "FindInterfaceAt " + num(a.find) + " could bring the lens to the glass", "With InvertZAxis " + o.invertZ + " a larger z lies nearer to the glass. By public descriptions the machine goes to that z before it looks for the glass, so the lens would come about " + num(a.find) + " µm closer (our reading, from the geometry). Write the job with FindInterfaceAt 0 and let z go below 0, or save your script.");
+    if (a.turned && !M.oil && !f.out && a.find > HIGH_FIND) {
+      if (f.kept && up(f.hi, 0.5) <= HIGH_FIND) stop("find-lens", "FindInterfaceAt " + num(a.find) + " is too much for InvertZAxis 0", "Your job says so itself. " + nearer(a.find, M) + " Above " + HIGH_FIND + " the lab makes no file: our own rule" + SEEN + ". " + num(up(f.hi, 0.5)) + " is enough for this part: write FindInterfaceAt " + num(up(f.hi, 0.5)) + " and make every z " + num(a.find - up(f.hi, 0.5)) + " smaller, or save your script.");
+      else { q = a.steps.filter(function (x) { return isExposure(x) && lowHigh(x)[1] > HIGH_FIND; })[0]; stop("find-lens", "Too tall for InvertZAxis 0", "With this setting z counts down from the glass and must not go below 0. So the glass would need the z " + num(up(f.hi, 0.5)) + " (FindInterfaceAt). " + nearer(up(f.hi, 0.5), M) + " Above " + HIGH_FIND + " the lab makes no file: our own rule" + SEEN + ". Write the upper part with AddZDrivePosition steps, or save your script" + (s.turned === a.turned ? "." : ": it stays written for InvertZAxis " + (s.turned ? 1 - M.native : M.native) + "."), lineOf(q)); }
+    }
     // the stage
     q = stageReach(a.steps); a.far = q.far;
     if (q.span > STAGE_RANGE) stop("stage-range", "Further than the stage goes", "The job moves the stage over " + num(Math.round(q.span / 100) / 10) + " mm. The stage of the machine moves 100 mm by 100 mm.", lineOf(nextLine(a.steps, q.at)));
@@ -535,6 +754,8 @@
     }
     return { far: far, span: Math.max(hi[0] - lo[0], hi[1] - lo[1]), at: where };
   }
+  var SEEN = " (the largest value that we can quote from a public job is " + SEEN_FIND + ")";
+  function nearer(k, M) { return "When the search for the glass starts, the sample stands " + num(k) + " µm nearer to the lens (our reading of public descriptions), and the working distance of this lens is only " + M.lens.workingDistance + " µm."; }
   function whyOf(stops, kind) { var s = stops.filter(function (q) { return !q.only || q.only === kind; })[0]; return s ? s.title + ". " + s.text : ""; }
   function lostOnTheGlass(report) { var v = report && report[0]; return v && v.facts ? v.facts.verdict : null; }
 
@@ -545,20 +766,21 @@
     if (n.copies) out.push("LineNumber: the lines beside a line are written out here, side by side in x and y. That is how the lab reads the command; no public source says where a machine puts them.");
     if (n.back) out.push("Before the glass is looked for again, the z-drive goes back by what it was stepped.");
     if (a.bare) out.push("The job has no InvertZAxis line. This file gives the part that the picture of the lab shows." + (a.M.oil ? "" : " The lab reads such a job as InvertZAxis 0: in the job a larger z leads into the glass. When it was meant to go up from the glass, this file is wrong: write InvertZAxis 1 at the top of the job and make the file again."));
-    else if (a.jobTurned && !LAB_TURNS_X) out.push("The job was written for InvertZAxis " + (1 - a.M.native) + ". The lab turns only z for it; the machine turns x too. This file follows the job, so the part is the mirror image (left and right) of the picture in the lab.");
+    if (belowZero(a)) out.push("The z of the job itself go from " + num(a.ownZ[0]) + " to " + num(a.ownZ[1]) + ", and the piezo from 0 to 300. This file moves z and FindInterfaceAt by the same amount" + (a.jobTurned !== a.turned ? " (and turns them for the other InvertZAxis)" : "") + ": the part stays the same.");
     if (four) out.push("Four columns: the last number is the laser power at that point. That the power changes evenly between two points is said by one public source only: check on your machine.");
     if (a.steps.some(function (s) { return s.o === "stage" && (s.to[0] || s.to[1]); })) out.push("The job moves the stage. One public manual gives the stage a repeatability of less than 1.5 µm, so parts that meet across a stage move need an overlap.");
     if (n.text) out.push("The letters of WriteText are written as the simple strokes of the lab. The letters of the machine look different.");
     if (dots) out.push("ExposureTime is in milliseconds (one public source says what it does).");
-    if (a.piezo) out.push("PiezoScanMode: the piezo moves x, y and z. That is slow.");
+    if (a.piezo) out.push("PiezoScanMode: the piezo moves x, y and z. That is slow." + (o.head && said(o.head, "ConnectPointsOn") ? "" : " A line stands here as its two ends, and the machine fills in the points between only when ConnectPointsOn holds. This file does not say it, and no public source names the value at the start: check on your machine."));
     if (o.lesson && (o.lesson.sizes || /waveguides|base/.test(o.lesson.track || ""))) out.push("This is the small teaching model of a lesson, not the real part.");
     return out;
   }
+  function belowZero(a) { return a.ownZ[0] < 0 || a.ownZ[1] > PIEZO; }
   function baseName(ctx, o) { return safeName(o && o.name && o.name !== "print_lab" ? o.name : ctx && ctx.name || (o && o.name)); }
   // what the checks ask about, by name: somebody who opens the file at the machine sees it there too
   function openRemark(ctx, a, opts, kind) {
-    var t = check(ctx, opts).filter(function (q) { return q.level !== "fine" && (!q.only || q.only === kind) && q.id !== "calibration" && q.id !== "glass"; }).map(function (q) { return q.title.replace(/\.$/, ""); });
-    return t.length ? ["The checks of the lab still ask about: " + t.join("; ") + "."] : [];
+    var t = check(ctx, opts).filter(function (q) { return q.level !== "fine" && (!q.only || q.only === kind) && q.id !== "calibration" && q.id !== "glass" && q.id !== "header"; }).map(function (q) { return q.title.replace(/\.$/, ""); });
+    return t.length ? ["The checks of the lab still ask about: " + (t.join("; ") + ".").replace(/\?\.$/, "?")] : [];
   }
   function print(ctx, opts) {
     ctx = ctx || {};
@@ -566,12 +788,12 @@
     if (why) return refuse(name, why);
     if (lostOnTheGlass(ctx.report) === "nothing" && nothing(ctx, a).level === "stop") return refuse(name, nothing(ctx, a).title + ". " + nothing(ctx, a).text);
     a.o.lesson = ctx.lesson;
-    cfg = { turned: a.turned, invertZ: o.invertZ, piezo: a.piezo, finds: a.finds.values };
+    cfg = { turned: a.turned, invertZ: o.invertZ, piezo: a.piezo, finds: a.finds.values, head: o.head, job: a.steps };
     return make("print", a.steps, a.list, cfg, M, o, name, function (size, box, body) {
-      return ["Print file: " + baseName(ctx, o) + ". Made by " + FROM + " (export " + VERSION + ", interpreter " + GWL.version + ")."].concat(NOT_TRIED, machineRemarks(M, o.invertZ, cfg, ctx.calibration, ctx.lesson, a.finds),
+      return ["Print file: " + baseName(ctx, o) + ". Made by " + FROM + " (export " + VERSION + ", interpreter " + GWL.version + ")."].concat(NOT_TRIED, machineRemarks(M, o.invertZ, cfg, ctx.calibration, ctx.lesson),
         ["Powers in this file: " + powersText(a.list) + ".",
           "Size: " + size.map(num).join(" x ") + " um. The lowest line is centred " + depth(box.lo[2], "the glass") + ", the highest " + depth(box.hi[2], "it") + ".",
-          "@LINES@ lines, " + plural(body.points, "point") + ". Time by the model of the lab: about @TIME@."], jobRemarks(ctx, a), openRemark(ctx, a, opts, "print"), before(o.invertZ));
+          "@LINES@ lines, " + plural(body.points, "point") + ". Time by the model of the lab: about @TIME@."], jobRemarks(ctx, a), openRemark(ctx, a, opts, "print"), before(cfg));
     }, { copies: 1, marks: [] });
   }
   function powersText(list) {
@@ -683,15 +905,15 @@
     }
     // (settings that the job changes on its way start again with every copy)
     steps = tidy(withSettings(steps, a.steps, n));
-    values = findValues(steps, a.turned, a.jobTurned === a.turned, o);
+    values = findValues(steps, a.turned, a.jobTurned === a.turned);
     if (values.out) return refuse(name, "The part does not fit into the 300 µm of the piezo.");
-    cfg = { turned: a.turned, invertZ: o.invertZ, piezo: false, finds: values.values };
+    cfg = { turned: a.turned, invertZ: o.invertZ, piezo: false, finds: values.values, head: o.head, job: a.steps };
     o = Object.assign({}, o, { lesson: ctx.lesson }); a.o.lesson = ctx.lesson;
     window7 = ctx.lesson ? null : ownWindow(ctx.calibration, M, a.main.speed); off7 = outside(powers, window7);
     var out = make("series", steps, expected, cfg, M, o, name, function (size, box, bodyText) {
-      return ["Dose test: " + baseName(ctx, o) + ", " + plural(n, "copy").replace("copys", "copies") + ". Made by " + FROM + " (export " + VERSION + ", interpreter " + GWL.version + ")."].concat(NOT_TRIED, machineRemarks(M, o.invertZ, cfg, ctx.calibration, ctx.lesson, a.finds),
+      return ["Dose test: " + baseName(ctx, o) + ", " + plural(n, "copy").replace("copys", "copies") + ". Made by " + FROM + " (export " + VERSION + ", interpreter " + GWL.version + ")."].concat(NOT_TRIED, machineRemarks(M, o.invertZ, cfg, ctx.calibration, ctx.lesson),
         ["COUNT THE BARS beside a copy: they say which one it is. Do not go by the place: the camera view may be turned.", "Bars and LaserPower" + (a.main.speed ? " (ScanSpeed " + num(a.main.speed) + ")" : "") + ": " + marks.map(function (m) { return m.n + " = " + num(m.power); }).join(", ") + ".",
-          severalPowers(a.list, a.main) ? "The job has several powers. The number is that of its main power (" + num(a.main.power) + " in the job); all others go up and down by the same factor, so multiply every power of the job by it when you have chosen a copy." : "Everything else is the same in every copy.",
+          severalPowers(a.list, a.main) ? "The job has several powers. The number is that of its main power (" + num(a.main.power) + " in the job); all others go up and down by the same factor. When you have chosen a copy, divide its number by " + num(a.main.power) + " and multiply every power of the job by the result." : "Everything else is the same in every copy.",
           off7.weak.length ? which(off7.weak) + (off7.weak.length > 1 ? " lie" : " lies") + " below the power from which a single line hardens by the numbers of the writer (" + num(Math.round(window7.threshold * 10) / 10) + " at this speed)." : "",
           off7.strong.length ? which(off7.strong) + (off7.strong.length > 1 ? " lie" : " lies") + " above the power at which the writer's machine burns the resist (" + num(window7.damage) + ")." : "",
           cut.length ? "Left out, because a power would go above 100: " + cut.map(num).join(", ") + "." : "", "The bars are written with LaserPower " + num(dose.power) + " and ScanSpeed " + num(dose.speed) + ".",
@@ -699,7 +921,7 @@
           "If the copies lie on one another in the preview, read the MoveStage lines instead.",
           "@LINES@ lines, " + plural(bodyText.points, "point") + ". Time by the model of the lab: about @TIME@.",
           lineCount(a.steps) * n > LONG_LINES ? "This is a very long file: the longest public text job that we could open has about 270000 lines." : "",
-          "Take the same substrate, resist and objective as for the print. Take a power between the first copy that stands and the first one with bubbles."].filter(Boolean), jobRemarks(ctx, a), openRemark(ctx, a, opts, "series"), before(o.invertZ));
+          "Take the same substrate, resist and objective as for the print. Take a power between the first copy that stands and the first one with bubbles."].filter(Boolean), jobRemarks(ctx, a), openRemark(ctx, a, opts, "series"), before(cfg));
     }, { copies: n, marks: marks });
     if (out.ok) { out.powers = powers; out.left = cut; out.pitch = [px, py]; out.part = [0, 1, 2].map(function (q) { return Math.round((hi[q] - lo[q]) * 1000) / 1000; }); }
     return out;
@@ -722,6 +944,7 @@
     var from = +o.from, to = +o.to, step = +o.step, speeds = (Array.isArray(o.speeds) ? o.speeds : [o.speeds]).map(Number).filter(function (v, i, all) { return v > 0 && isFinite(v) && all.indexOf(v) === i; }), B = barSize(M), s = B.s, powers = [], p, k, r, steps = [], marks = [], dose, values, cfg, pitch = 8 * s, len = 30 * s, x, y0, rows, rowPitch, ref = M.stuff.referenceSpeed;
     // a finer second ladder gets a name of its own
     if (from !== 10 || to !== 100 || step !== 5) name = fileName(M, o, "power_ladder_" + M.objective.replace("63x-dill", "63x") + "_" + M.resist, "_" + [from, to].map(function (v) { return num(v).replace(".", "p"); }).join("-"));
+    if ((k = headTrouble(o, M))) return refuse(name, k.title + ". " + k.text);
     if (!(from > 0) || !(to <= 100) || !(step > 0) || !(to >= from)) return refuse(name, "The powers go from a number above 0 up to at most 100, in steps above 0.");
     for (k = 0; k < 1000 && (p = Math.round((from + k * step) * 1000) / 1000) <= to + 1e-9; k++) powers.push(p);
     if (powers.length > 20) return refuse(name, "That makes " + powers.length + " steps. At most 20 fit into the field of the objective: take a larger step.");
@@ -743,12 +966,12 @@
     });
     steps = tidy(steps);
     if (steps.some(function (q) { return q.o === "line" && q.p.some(function (g) { return Math.hypot(g[0], g[1]) > M.field; }); })) return refuse(name, "The ladder does not fit into the field of the objective: take fewer steps.");
-    values = findValues(steps, o.invertZ !== M.native, false, o);
-    cfg = { turned: o.invertZ !== M.native, invertZ: o.invertZ, piezo: false, finds: values.values };
+    values = findValues(steps, o.invertZ !== M.native, false);
+    cfg = { turned: o.invertZ !== M.native, invertZ: o.invertZ, piezo: false, finds: values.values, head: o.head, job: [] };
     return make("ladder", steps, asExposures(steps), cfg, M, o, name, function (size, box, body) {
       var R = speeds.indexOf(ref) + 1;
       return ["Power ladder: single lines on the glass at rising power. Made by " + FROM + " (export " + VERSION + ", interpreter " + GWL.version + ")."].concat(NOT_TRIED, ["This test is our own; no public manual describes it."],
-        machineRemarks(M, o.invertZ, cfg, null, null, values).filter(function (t) { return !/^Laser powers/.test(t); }),
+        machineRemarks(M, o.invertZ, cfg, null, null).filter(function (t) { return !/^Laser powers/.test(t); }),
         ["What it writes: " + plural(speeds.length, "row") + ", one for each ScanSpeed. The long bars beside step 1 count the row: " + speeds.map(function (v, i) { return (i + 1) + " = " + num(v) + " um/s"; }).join(", ") + ".",
           "A row has " + plural(powers.length, "step") + ". A step is three single lines side by side, " + num(len) + " um long, focused " + num(B.layer) + " um inside the glass, on it, and " + num(B.layer) + " um above it. The short bars below a step count it, five in a row.",
           "Steps and LaserPower: " + powers.map(function (w, i) { return (i + 1) + " = " + num(w); }).join(", ") + ".",
@@ -761,7 +984,7 @@
           "A row takes only a few seconds, so you cannot stop inside it. Look at the resist after each row, and press Abort when bubbles stay.",
           "The bars are written with LaserPower " + num(dose.power) + " and ScanSpeed " + num(dose.speed) + ".",
           "Size: " + size.map(num).join(" x ") + " um. @LINES@ lines, " + plural(body.points, "point") + ". Time by the model of the lab: about @TIME@.",
-          "Take the same substrate, resist and objective as for the print: near silicon or metal less power is needed."], before(o.invertZ));
+          "Take the same substrate, resist and objective as for the print: near silicon or metal less power is needed."], before(cfg));
     }, { copies: speeds.length, marks: marks });
   }
   // like bars(), a little closer: the bars of one step have to stay below it
@@ -868,6 +1091,9 @@
     else if (v === "part") say("look", "part", "Only a part of the print stays", "In the lab some of it washes away. The print report says which lines, and why.");
     q = code("unknown-command-skipped").concat(code("not-simulated")); names = [];
     q.forEach(function (p) { var n = p.command || "line " + p.line; if (names.indexOf(n) < 0) names.push(n); });
+    // (what the pasted header sets as well stands in the files, with the value of that header)
+    t = o.head ? names.filter(function (n) { return o.head.settings.some(function (g) { return g.name.toLowerCase() === String(n).toLowerCase(); }); }) : [];
+    if (t.length) { names = names.filter(function (n) { return t.indexOf(n) < 0; }); q = q.filter(function (p) { return t.indexOf(p.command || "line " + p.line) < 0; }); }
     if (names.length) say("look", "skipped", "Lines that the lab does not use", "They are not in the print file: " + names.slice(0, 8).join(", ") + (names.length > 8 ? " and " + (names.length - 8) + " more" : "") + ". When your machine needs one of them, save your script.", spot(q[0]));
     q = code("points-without-write").concat(code("single-point"));
     if (q.length) say("look", "no-line", "Points that write nothing", q[0].message + " They are not in the print file.", spot(q[0]));
@@ -883,10 +1109,11 @@
     if (a.bare) say("look", "no-invert", M.oil ? "Dip-in or oil?" : "The job does not say InvertZAxis", M.oil ? "Your job has no InvertZAxis line. The lab reads it as a job for oil immersion, and the files are made for that (InvertZAxis 0). For a dip-in machine they are wrong: write InvertZAxis 1 at the top of the job, run it, and look at the picture again." :
       "Without that line a machine takes what its own button says. The lab reads the job as InvertZAxis 0: a larger z leads into the glass. The files say InvertZAxis " + o.invertZ + " and give the part that the picture here shows. When your z is meant to go up from the glass, write InvertZAxis 1 at the top of the job and run it again.");
     // place and height
-    if (!has("field")) say("fine", "field", a.piezo ? "Inside the piezo" : "Inside the field of the objective", a.piezo ? "x and y stay between 0 and 300 µm." : "The farthest point is " + num(Math.round(a.reach * 10) / 10) + " µm from the axis; the mirrors reach about " + M.field + " µm.");
+    if (!has("field") && a.outside) say("look", "field", "Outside the good field of the objective", "A point lies " + Math.round(a.reach) + " µm from the axis. This objective writes well up to about " + M.field + " µm. The mirrors go farther, but the light gets weaker and the focus less sharp. Make the part smaller, split it with stage moves, or look at its edge in the dose test.", lineOf(a.outside));
+    else if (!has("field")) say("fine", "field", a.piezo ? "Inside the piezo" : "Inside the field of the objective", a.piezo ? "x and y stay between 0 and 300 µm." : "The farthest point is " + num(Math.round(a.reach * 10) / 10) + " µm from the axis; this objective writes well up to about " + M.field + " µm.");
     if (!has("tall")) {
-      if (a.turned && !M.oil && a.find > INTO_GLASS && !has("find-lens")) say("look", "find-lens", "FindInterfaceAt " + num(a.find) + " with InvertZAxis " + o.invertZ, "With this setting a larger z lies nearer to the glass. By public descriptions the machine goes to that z before it looks for the glass: the lens may come about " + num(a.find) + " µm closer to it. The first time, watch it with the hand on Abort.");
-      else if (!has("find-lens") && !has("deep") && a.find > HIGH_FIND) say("look", "find-high", "A large FindInterfaceAt value", "The files have FindInterfaceAt " + num(a.find) + ". No public job was found with more than 50. Check it on your machine.");
+      if (a.turned && !M.oil && a.find > NEAR_FIND && !has("find-lens")) say("look", "find-lens", "FindInterfaceAt " + num(a.find) + " with InvertZAxis " + o.invertZ, "With this setting z counts down from the glass, and no z may lie below 0: so the glass gets the z " + num(a.find) + ". " + nearer(a.find, M) + " The first time, watch it with the hand on Abort.");
+      else if (!has("find-lens") && !has("deep") && a.find > HIGH_FIND) say("look", "find-high", "A large FindInterfaceAt value", "The files have FindInterfaceAt " + num(a.find) + ". The largest value that we can quote from a public job is " + SEEN_FIND + ". Check it on your machine.");
       if (a.box.hi[2] > CLEAR && !M.oil) say("look", "high-part", "A part higher than 300 µm", "It is " + num(a.box.hi[2]) + " µm high. Print nothing beside it afterwards: the lens could touch it. No dose test is made of it.");
       else if (!has("distance")) say("fine", "height", "The height fits", "The highest line is centred " + depth(a.box.hi[2], "the glass") + "; the piezo moves 300 µm.");
     }
@@ -905,9 +1132,13 @@
     // the machine
     if (pair && M.objective.indexOf(pair.lens) === 0) say("look", "glass", "The right glass", M.oil ? "Oil immersion writes through the glass: public guides use a cover glass 0.17 mm thick." : "With " + M.stuff.name + " and this objective the machine finds the surface on " + pair.glass + ". On other glass it may fail.");
     else if (pair) say("look", "pair", "Resist and objective do not belong together", M.stuff.name + " is made for the " + pair.lens + " objective. Ask whether your machine has this combination.");
-    if (a.turned) say("look", "z-setting", "InvertZAxis " + o.invertZ + (M.oil ? " with oil immersion" : " on a dip-in objective"), "The public guides say " + M.native + ". Take " + o.invertZ + " only when a job that printed well on your machine has it in its header." + (a.finds.below ? " The part grows towards smaller z in the files, below 0: its z should count the same way as in that job." : "") +
+    t = o.head && o.head.invertZ !== null;
+    if (a.turned) say("look", "z-setting", "InvertZAxis " + o.invertZ + (M.oil ? " with oil immersion" : " on a dip-in objective" + (t ? " (was that an oil job?)" : "")), (t ? "The header you pasted says " + o.invertZ + ". " : "") +
+      (M.oil ? "The public guides say " + M.native + "." : "The public guides use 0 for oil immersion and 1 for dip-in. " + (t ? "Did that job print with oil? Then choose the oil objective in the lab" : "Take 0 only when a dip-in job that printed well on your machine has it in its header. When that job printed with oil, choose the oil objective in the lab") + ": on an oil machine these files would print into the glass.") + (M.oil && !t ? " Take " + o.invertZ + " only when a job that printed well on your machine has it in its header." : "") + " With this value z counts down from the glass, and x turns with it." +
       (a.steps.some(function (s) { return s.o === "stage" && (s.to[0] || s.to[1]); }) ? " The job moves the stage: which way MoveStageX goes with this setting is our reading of one public program." : "") + (a.steps.some(function (s) { return s.o === "drive"; }) ? " The job steps the z-drive: with a wrong sign the lens goes towards the glass. Look at the first steps with the hand on Abort." : ""));
-    if (a.jobTurned && !LAB_TURNS_X && !a.bare) say("look", "mirror", "Left and right", "Your job says InvertZAxis " + (1 - M.native) + ". The machine then turns x and z, the lab only z. So the printed part is the mirror image of the picture here. The files follow your job.");
+    if (belowZero(a) && !has("tall")) say("look", "own-z", a.ownZ[0] < 0 ? "The job counts z below 0" : "The job counts z above 300", "Its z go from " + num(a.ownZ[0]) + " to " + num(a.ownZ[1]) + " µm. The piezo of the machine goes from 0 to 300, and public tools refuse what lies outside. The print file moves z and FindInterfaceAt together, so the part stays the same. Your script does not: it is saved as it stands.");
+    if (o.head) { t = headerSays(o.head, a.piezo); say(t.changed.length || t.missed.length ? "look" : "fine", "header", "The header of your own job", "The files begin with its settings: " + t.taken.join(", ") + "." + (t.changed.length ? " Changed: " + t.changed.join(", ") + "." : "") + (t.missed.length ? " Not taken over: " + t.missed.join(", ") + "." : ""));
+      if ((q = paceOf(o.head, a.piezo)).length) say("look", "header-piezo", "Settings of the piezo that the lab does not work out", q.join(", ") + " stand" + (q.length > 1 ? "" : "s") + " in the pasted header and in the files. In PiezoScanMode " + (q.length > 1 ? "they set" : "that sets") + " how the piezo goes along a line, or how much light its ends get. The lab does not show it: compare with the job the header comes from."); }
     // the stage: far moves, and the dose test, which repeats them
     if (!has("stage-range")) {
       if (a.far > STAGE_FAR) say("look", "stage-far", "The stage moves far", "Up to " + num(Math.round(a.far / 100) / 10) + " mm from where the job starts. Is there still your sample under the lens? It stands only about " + M.lens.workingDistance + " µm from the focus, and the edge of a sample or of its holder is higher (our own rule).", lineOf(nextLine(a.steps, stageReach(a.steps).at)));
@@ -915,8 +1146,8 @@
       if (t > 1 && t <= 20 && (q = layout(a, t).span) > STAGE_FAR) say(q > STAGE_RANGE ? "stop" : "look", "series-far", "The dose test reaches far", "Its " + t + " copies spread over " + num(Math.round(q / 100) / 10) + " mm, because the job itself " + (a.far > 0 ? "moves the stage" : "is large") + ". " + (q > STAGE_RANGE ? "The stage of the machine moves 100 mm by 100 mm." : "Is your sample that large?")).only = "series";
     }
     // settings that are copied from the job
-    q = a.steps.filter(function (s) { return s.o === "set" && (s.name === "GalvoAcceleration" ? s.value < 0.1 || s.value > (M.wide ? 10 : 2) : s.name === "StageVelocity" ? s.value > 20000 || s.value <= 0 : s.value < 5 || a.piezo && s.value < 100); });
-    if (q.length) say("look", "settings", "Unusual settings of the machine", "The job sets " + q.map(function (s) { return s.name + " " + num(s.value); }).filter(function (t, i, all) { return all.indexOf(t) === i; }).slice(0, 5).join(", ") + ", and the files keep it. Public guides and jobs: GalvoAcceleration " + (M.wide ? "1 to 10 (25x)" : "0.5 to 2 (63x)") + ", StageVelocity 20 to 20000, PiezoSettlingTime " + (a.piezo ? "100 to 500 for the piezo." : "5 to 20 in GalvoScanMode."));
+    q = (o.head ? o.head.settings.filter(function (s) { return KEEP[s.name]; }) : a.steps.filter(function (s) { return s.o === "set"; })).filter(function (s) { return (s.name === "GalvoAcceleration" ? s.value < 0.1 || s.value > (M.wide ? 10 : 2) : s.name === "StageVelocity" ? s.value > 20000 || s.value <= 0 : s.value < 5 || a.piezo && s.value < 100); });
+    if (q.length) say("look", "settings", "Unusual settings of the machine", (o.head ? "The pasted header sets " : "The job sets ") + q.map(function (s) { return s.name + " " + num(s.value); }).filter(function (t, i, all) { return all.indexOf(t) === i; }).slice(0, 5).join(", ") + ", and the files keep it. Public guides and jobs: GalvoAcceleration " + (M.wide ? "1 to 10 (25x)" : "0.5 to 2 (63x)") + ", StageVelocity 20 to 20000, PiezoSettlingTime " + (a.piezo ? "100 to 500 for the piezo." : "5 to 20 in GalvoScanMode."));
     if (code("stagegoto-origin").length) say("look", "stage-goto", "A move to a fixed place of the stage", "The print file moves from where you start the job, not to a fixed place of the sample.", spot(code("stagegoto-origin")[0]));
     // length
     t = lineCount(a.steps);
@@ -952,5 +1183,5 @@
     return null;
   }
 
-  return { version: VERSION, defaults: defaults, check: check, script: script, print: print, series: series, ladder: ladder, prove: prove, exposures: exposures, ascii: ascii, safeName: safeName, labTurnsX: LAB_TURNS_X };
+  return { version: VERSION, defaults: defaults, check: check, script: script, print: print, series: series, ladder: ladder, prove: prove, exposures: exposures, ascii: ascii, safeName: safeName, header: header, headerSays: headerSays };
 });

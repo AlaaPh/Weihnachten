@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* Tests of the print lab page (lab/index.html with assets/lab/lab.js, lab.css, lessons.js).
  * Run:  node tools/lab/test-lab.js            (add --quick to skip the two repository-wide checks)
+ *       node tools/lab/test-lab.js --only "print it for real"      only the page checks whose name fits (a regular expression)
  * Needs playwright (in the cloud sessions it is pre-installed). The page is opened from file://.
  * Pictures, when asked for with --shots, go into the system's temporary folder only.
  * One line per check, then "N passed, 0 failed"; exits non-zero on failure.
@@ -14,12 +15,14 @@ const ROOT = path.join(__dirname, "..", "..");
 const STORE_FROM = "file://" + path.join(ROOT, "assets", "lab", "lab.css");      // (a small file of the site, only to write into the store of file://: see open)
 const PAGE = "file://" + path.join(ROOT, "lab", "index.html");
 const QUICK = process.argv.includes("--quick");
+const ONLY = process.argv.includes("--only") ? new RegExp(process.argv[process.argv.indexOf("--only") + 1] || "") : null;
 const SHOTS = process.argv.includes("--shots") ? fs.mkdtempSync(path.join(os.tmpdir(), "dlw-lab-")) : null;
 
 let passed = 0, failed = 0;
 function ok(name, info) { passed++; console.log("ok    " + name + (info ? "   [" + info + "]" : "")); }
 function bad(name, why) { failed++; console.log("FAIL  " + name + "\n      " + String(why).split("\n").join("\n      ")); }
 async function check(name, fn) {
+  if (ONLY !== null && !ONLY.test(name)) return;
   try { const info = await fn(); ok(name, info); } catch (e) { bad(name, (e && e.message) || e); }
 }
 function assert(cond, what) { if (!cond) throw new Error(what); }
@@ -521,7 +524,7 @@ function basicsChecks() {
     assert(!/\b(higher|lower|moves up|lift it|high up)\b/i.test(text), "lesson 12 still says higher, lower or up where it means away from the glass: " + (/[^.]*\b(higher|lower|moves up|lift it|high up)\b[^.]*/i.exec(text) || [""])[0]);
     assert(/a positive step leads away from it/.test(l.physics) && /On the machine the part hangs under the glass, and that way is down, towards the objective/.test(l.physics) && /glass-down/.test(l.physics), "the text on the direction: " + l.physics);
     assert(/stands in the header, before the loop, never in it/.test(l.physics) && (l.starter.match(/^\s*FindInterfaceAt/gm) || []).length === 1, "the finder is not the one of the header");
-    assert(/InvertZAxis 0; then the whole z axis counts the other way/.test(l.next) && /test the sign on your machine/.test(l.next), "the next step: " + l.next);
+    assert(/InvertZAxis 0; then x and z count the other way/.test(l.next) && /test the sign on your machine/.test(l.next), "the next step: " + l.next);
     const q = items("zdrive", l.starter).q;
     assert(!q[0].ok && !q[1].ok && q[2].ok && q[3].pending && !q[3].ok, "the starter: the drive never moved, so it is where it started, and a plate is no block to be judged: " + q.map((k) => (k.ok ? "[x] " : k.pending ? "[.] " : "[ ] ") + k.text).join(" | "));
   });
@@ -2188,7 +2191,7 @@ async function pageChecks() {
     });
 
     await check("messages under the editor: the long part of a message waits behind 'More about this' and stays open; the same message for many lines is one entry; on a phone a long list is cut and opens on demand", async () => {
-      // (a dip-in job that states InvertZAxis 0: free play keeps it on the dip-in objective and says that its z axis is turned)
+      // (a dip-in job that states InvertZAxis 0: free play keeps it on the dip-in objective and says that its x and z are turned)
       const support = L.lessons.find((q) => q.id === "support"), bare = support.solution.replace(/^InvertZAxis.*$/m, "InvertZAxis 0");
       assert(bare !== support.solution, "the solution of the lesson has no InvertZAxis line to change");
       const { ctx, page, errs } = await open(browser, { hash: "#lesson=free" });
@@ -2196,7 +2199,7 @@ async function pageChecks() {
         return { items: [...ul.querySelectorAll(":scope > li")].map((li) => { const d = li.querySelector("details"), b = li.querySelector("button");
             return { level: li.dataset.level, code: li.dataset.code || "", times: li.dataset.times || "", more: !!d, open: d ? d.open : null, words: b ? b.textContent.trim().split(/\s+/).length : 0, moreWords: d ? d.querySelector("p").textContent.trim().split(/\s+/).length : 0, text: b ? b.textContent : "", height: Math.round(li.getBoundingClientRect().height) }; }),
           height: Math.round(ul.getBoundingClientRect().height), capped: ul.classList.contains("capped"), all: all.hidden ? "" : all.textContent, gap: Math.round(pic.top - ed.bottom), caret: window.PrintLabPage.editor.caret().line }; });
-      // (1) the note about the turned z axis: two sentences in view, the rest on demand
+      // (1) the note about the turned axes: two sentences in view, the rest on demand
       await runIn(page, null, bare);
       let m = await list(), a = m.items[0];
       assert(a && a.code === "axis-turned" && a.more && a.open === false && a.words <= 45 && a.moreWords > 60 && a.height < 110, "the axis note is not short with its long part folded: " + JSON.stringify(a));
@@ -2962,7 +2965,7 @@ async function pageChecks() {
       await page.evaluate(() => window.PrintLabPage.run({ play: false })); m = await listNow(page);
       assert(m.fold.open === "true" && m.fold.inner === routine, "the opened line closes at the next run of the same job");
       await ctx.close();
-      // six warnings, a routine note, and two notes about geometry (the z axis is turned; z leaves the range of the piezo): geometry first, every warning shown
+      // six warnings, a routine note, and two notes about geometry (the axes are turned; z leaves the range of the piezo): geometry first, every warning shown
       const job = "InvertZAxis 1\nFindInterfaceAt 0\nLaserPower 50\nScanSpeed 10000\nFooOne 1\nFooTwo 2\nFooThree 3\nFooFour 4\nFooFive 5\nFooSix 6\nUpdateRate 1000\n-3 0 -0.2\n3 0 -0.2\nWrite\n";
       const b = await open(browser, { hash: "#script=" + b64(job) + "&objective=63x&resist=ip-dip" }), mb = await listNow(b.page);
       await b.ctx.close();
@@ -3180,7 +3183,7 @@ async function pageChecks() {
       const b = await open(browser, { hash: "#script=" + b64(TWO) + "&objective=63x&resist=ip-dip" });
       const turned = await b.page.evaluate(() => document.querySelector('#settings tr[data-key="InvertZAxis"]').textContent);
       await b.ctx.close();
-      assert(/expects 0: z counts the other way round in this job/.test(turned), "the turned z axis is not in the table: " + turned);
+      assert(/expects 0: x and z count the other way round in this job/.test(turned), "the turned axes are not in the table: " + turned);
       assert(!errs.length && !b.errs.length, errs.concat(b.errs).join("\n"));
     });
 
@@ -3385,6 +3388,8 @@ async function pageChecks() {
       const z = r.events.filter((e) => e.type === "setting" && e.name === "InvertZAxis");
       assert(z.length >= 1 && z.every((e) => e.value === inv), what + ": InvertZAxis is not " + inv + " in the file");
       assert(!/^[ \t]*(for|while|include|set|var|local|if)\b/im.test(f.text), what + ": the file is not made of plain points");
+      const heights = f.text.split("\r\n").filter((l) => /^-?\d/.test(l)).map((l) => Number(l.split(" ")[2]));
+      assert(heights.length > 1 && heights.every((v) => v >= 0 && v <= 300), what + ": a z lies outside 0 to 300");
       return r;
     };
     const said = (page, id) => page.evaluate((id) => document.querySelector("#" + id + " .lab-real-said").textContent, id);
@@ -3649,6 +3654,138 @@ async function pageChecks() {
       await ctx.close();
       assert(!errs.length, errs.join("\n"));
     });
+    /* the cuts and the table of a job whose InvertZAxis does not fit the objective: turned by half a turn about y */
+    await check("a turned job: the cuts name their arms −x and −z, the upright cut across x is named by the x of the job, and the table says where a stage move goes in the picture", async () => {
+      const job = "InvertZAxis 0\nGalvoScanMode\nContinuousMode\nLaserPower 45\nScanSpeed 10000\nFindInterfaceAt 5\nMoveStageX 3\n0 0 5\n6 0 5\nWrite\n0 0.4 5\n6 0.4 5\nWrite\n6 0 4.6\n6 0.4 4.6\nWrite\n";
+      const look = async (text) => {
+        const { ctx, page, errs } = await open(browser, { hash: "#script=" + b64(text) + "&objective=63x-dill&resist=ip-dip" });
+        await page.evaluate(() => window.PrintLabPage.run({ play: false })); await page.selectOption("#sec-axis", "x"); await page.waitForTimeout(300);
+        const m = await page.evaluate(() => { const c = [...document.querySelectorAll("canvas[data-axes]")], P = window.PrintLabPage, e = document.getElementById("sec-at"); e.value = 0; e.dispatchEvent(new Event("input"));
+          return { turned: c.map((q) => q.dataset.turned), says: c.map((q) => q.getAttribute("aria-label")), at: parseFloat(document.getElementById("sec-at-value").textContent.replace("−", "-")), low: P.study.field.box[0][0], stage: document.querySelector("#settings tr[data-key=StageX]").innerText.replace(/\s+/g, " "),
+            axis: [...document.querySelectorAll("#stage *")].filter((n) => !n.children.length && /^−?[xz]$/.test(n.textContent.trim())).map((n) => n.textContent.trim()).sort().join() }; });
+        await ctx.close(); assert(!errs.length, errs.join("\n")); return m;
+      };
+      const a = await look(job), b = await look(job.replace("InvertZAxis 0", "InvertZAxis 1"));
+      assert(a.turned.every((t) => t === "x and z") && /x runs to the left/.test(a.says[0]) && /z downward/.test(a.says[1]) && Math.abs(a.at + a.low) < 0.01 && a.at > 5 && /in the picture this is −3 µm/.test(a.stage) && a.axis === "−x,−z", "the turned job: " + JSON.stringify(a));
+      assert(b.turned.every((t) => !t) && /x runs to the right/.test(b.says[0]) && /z upward/.test(b.says[1]) && Math.abs(b.at - b.low) < 0.01 && !/in the picture/.test(b.stage) && b.axis === "x,z", "the job that fits: " + JSON.stringify(b));
+    });
+    await check("a turned job: the chart of the dose along a cut counts x as the job does, like the upright cut beside it", async () => {
+      // two lines beside each other along x, from 0 to 6, and one across at x = 5: nothing of it is at a negative x
+      const job = "InvertZAxis 0\nGalvoScanMode\nContinuousMode\nLaserPower 60\nScanSpeed 20000\nFindInterfaceAt 0\n0 0 0\n6 0 0\nWrite\n5 -2 0\n5 2 0\nWrite\n", N = (t) => parseFloat(t.replace("−", "-"));
+      const look = async (text) => {
+        const { ctx, page, errs } = await open(browser, { hash: "#script=" + b64(text) + "&objective=63x-dill&resist=ip-dip" });
+        await page.evaluate(() => window.PrintLabPage.run({ play: false }));
+        const slide = (id, v) => page.evaluate(([id, v]) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event("input")); }, [id, v]);
+        await page.selectOption("#cut-axis", "x"); await page.waitForTimeout(300);
+        const along = await page.evaluate(() => ({ label: document.getElementById("chart").getAttribute("aria-label"), note: document.getElementById("chart-note").textContent, range: window.PrintLabPage.cut.range, hard: window.PrintLabPage.cut.hard }));
+        await page.selectOption("#cut-axis", "y"); await page.selectOption("#sec-axis", "x"); await slide("cut-a", 0); await slide("sec-at", 0); await page.waitForTimeout(200);
+        const at = await page.evaluate(() => [document.getElementById("cut-a-value").textContent, document.getElementById("sec-at-value").textContent, document.getElementById("cut-a").getAttribute("aria-valuetext"), document.getElementById("chart-note").textContent]);
+        await ctx.close(); assert(!errs.length, errs.join("\n"));
+        return { along, a: N(at[0]), sec: N(at[1]), says: at[2], from0to6: along.hard.length === 1 && Math.abs(along.hard[0][0]) < 0.3 && Math.abs(along.hard[0][1] - 6) < 0.3 && along.range[0] < along.range[1] && along.range[0] > -2, noteY: at[3] };
+      };
+      const a = await look(job), b = await look(job.replace("InvertZAxis 0", "InvertZAxis 1"));
+      assert(a.a === a.sec && a.a > 5 && a.says.indexOf(String(a.a)) > 0, "the slider at x and the upright cut across x name one place in two ways: " + JSON.stringify(a));
+      assert(a.from0to6 && /x of this chart is the one of your job/.test(a.along.note) && !/x of this chart/.test(a.noteY), "the chart along x does not run over the x of the job: " + JSON.stringify(a));
+      assert(b.a === b.sec && b.a < 0 && b.from0to6 && !/x of this chart/.test(b.along.note), "the job that fits: " + JSON.stringify(b));
+    });
+
+    /* the header of the visitor's own job (written for this test, it is nobody's file) */
+    const OWN = "% written by Jane Example, 3. März\r\nInvertZAxis 0\r\nGalvoScanMode\r\nContinuousMode\r\nPiezoSettlingTime 15 % ms\r\nvar $acc = 0.5 * 2.5\r\nGalvoAcceleration $acc\r\nPowerValuesOn\r\nPowerScaling 1.2\r\nLaserTurboMode 3\r\nLaserPower 33\r\nScanSpeed 9000\r\nFindInterfaceAt 0.5\r\n0 0 0.5 33\r\n10 0 0.5 33\r\nWrite\r\n";
+    const pasteHeader = async (page, text) => { await openCard(page); if (!await page.evaluate(() => document.getElementById("real-paste").open)) await page.click("#real-paste summary"); await page.fill("#real-header", text); await page.click("#real-header-use"); await page.waitForTimeout(200); };
+    const headBox = (page) => page.evaluate(() => ({ shown: !document.getElementById("real-head").hidden, text: document.getElementById("real-head").innerText.replace(/\s+/g, " "), asks: !document.getElementById("real-z").hidden, note: document.getElementById("real-z-note").textContent, open: document.getElementById("real-paste").open, field: document.getElementById("real-header").value, said: document.getElementById("real-header-said").textContent, kept: localStorage.getItem("dlw-print-lab") || "" }));
+    await check("print it for real with the header of an own job: what was taken and left out is shown, every file begins with it, a reload keeps it, no link holds it, and one click removes it", async () => {
+      const { ctx, page, errs } = await open(browser, { hash: "#lesson=curves" });
+      await openCard(page);
+      let m = await headBox(page);
+      assert(!m.shown && !m.open && m.asks && !(await page.evaluate(() => document.getElementById("real-header").checkVisibility({ contentVisibilityAuto: true }))), "the field for the paste is not closed at first: " + JSON.stringify(m));
+      const before = await download(page, "#real-print [data-do=save]"); fits(before, "the print file", 1);
+      await pasteHeader(page, OWN); m = await headBox(page);
+      assert(m.shown && !m.asks && !m.open && !m.field && /InvertZAxis 0 stands in your header/.test(m.note), "the header does not answer the question: " + JSON.stringify(m));
+      assert(/stay in this browser and are in no link/.test(m.text) && /Taken: InvertZAxis 0, GalvoScanMode, ContinuousMode, PiezoSettlingTime 15, GalvoAcceleration 1\.25, PowerValuesOn\./.test(m.text) && /PowerScaling 1\.0 in place of 1\.2/.test(m.text) && /Left out: .*LaserPower, ScanSpeed .*FindInterfaceAt.*LaserTurboMode \(not known/.test(m.text), "what was taken and left out: " + m.text);
+      assert(!/Jane|März|\$acc/.test(m.kept) && /GalvoAcceleration 1\.25/.test(m.kept), "the store holds more than the settings: " + m.kept);
+      assert(/was made for InvertZAxis 1/.test(await said(page, "real-print")), "the file saved before still stands as good: " + await said(page, "real-print"));
+      const all = async (what) => { for (const kind of ["ladder", "series", "print"]) {
+        const f = await download(page, "#real-" + kind + " [data-do=save]"), lines = f.text.split("\r\n"); fits(f, kind + what, 0);
+        for (const l of ["InvertZAxis 0", "PiezoSettlingTime 15", "GalvoAcceleration 1.25", "PowerValuesOn", "PowerScaling 1.0"]) assert(lines.includes(l), kind + what + ": the line " + l + " is missing");
+        assert(/Not taken over from it: 1 word that the lab does not know\./.test(f.text.replace(/\r\n% +/g, " ")) && !/LaserTurboMode/.test(f.text) && /_own/.test(f.name), kind + what + ": the file does not say that a word was left out, or repeats it, or has the name of a file without the header");
+        assert(!lines.some((l) => /^(StageVelocity|LineNumber|PowerValuesOff|LaserTurboMode)\b/.test(l)) && lines.filter((l) => /^-?\d/.test(l)).every((l) => l.split(" ").length === 4) && !/Jane|M.rz/.test(f.text), kind + what + ": the file holds what the paste has not, or a remark of it");
+      } };
+      await all("");
+      await page.reload(); await page.waitForFunction(() => window.PrintLabPage); await page.evaluate(() => window.PrintLabPage.ready); await openCard(page);
+      const again = await headBox(page); assert(again.shown && again.text === m.text && !again.asks, "after a reload the header is not the same: " + again.text);
+      await all(" after a reload");
+      // no link holds it: neither that of the job nor that of a made file that is looked at
+      const copy = async () => { await page.click("#copy-link"); await page.waitForTimeout(200); return page.evaluate(() => ({ url: document.getElementById("link").hidden ? "" : document.getElementById("link").value, here: location.href, says: document.getElementById("copy-state").textContent })); };
+      const bare = (u) => Buffer.from((/script=([^&]*)/.exec(u) || ["", ""])[1].replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8") + decodeURIComponent(u);
+      let c = await copy(); assert(c.url && !/PiezoSettlingTime 15|GalvoAcceleration 1\.25|header|real/.test(bare(c.url)), "the link of the job holds the header: " + c.url);
+      await page.click("#real-print [data-do=look]"); await page.waitForFunction(() => window.PrintLabPage.state.look); await page.evaluate(() => window.PrintLabPage.real.settle());
+      c = await copy(); assert(!c.url && !/GalvoAcceleration 1\.25/.test(bare(c.here)) && /No link of this one/.test(c.says), "a link with the header can be copied: " + JSON.stringify(c));
+      await page.click("#look-back"); await page.waitForFunction(() => document.getElementById("look-box").hidden); await page.evaluate(() => window.PrintLabPage.real.settle());
+      await openCard(page); await page.click("#real-head-off"); await page.waitForTimeout(200); m = await headBox(page);
+      assert(!m.shown && m.asks && !/"real"/.test(m.kept) && !/GalvoAcceleration/.test(m.kept) && await page.evaluate(() => document.activeElement.id === "real-paste-word"), "one click does not remove the header, or the focus is lost: " + JSON.stringify(m));
+      const f = await download(page, "#real-print [data-do=save]"); assert(f.text === before.text && f.name === before.name, "without the header the file is not the one of before");
+      await ctx.close(); assert(!errs.length, errs.join("\n"));
+    });
+    await check("print it for real with the header of an own job: 0 asks whether that job was for oil; only the scan mode of the file is called taken; what the header sets is not said to be missing in the file", async () => {
+      const { ctx, page, errs } = await open(browser, { hash: "#script=" + b64("InvertZAxis 1\nGalvoScanMode\nContinuousMode\nPointDistance 50\nUpdateRate 900\nLaserPower 50\nScanSpeed 10000\nFindInterfaceAt 0.5\n0 0 0.2\n6 0 0.2\nWrite\n0 0 0.5\n6 0 0.5\nWrite\n") + "&objective=63x-dill&resist=ip-dip" });
+      await page.evaluate(() => window.PrintLabPage.run({ play: false })); await openCard(page);
+      const checks = () => page.evaluate(() => document.getElementById("real-checks").textContent);
+      assert(/PointDistance, UpdateRate/.test(await checks()), "the job is expected to have lines that the lab does not use");
+      await pasteHeader(page, "InvertZAxis 0\nPiezoScanMode\nPulsedMode\nPointDistance 100\nUpdateRate 1000\n"); await page.evaluate(() => window.PrintLabPage.real.settle());
+      const m = await headBox(page), c = await checks(), f = await download(page, "#real-print [data-do=save]"); fits(f, "the print file", 0);
+      assert(/Did that job print with oil\? Then choose the oil objective/.test(m.note) && /\(was that an oil job\?\)\. /.test(c) && !/\?\./.test(c + await page.evaluate(() => document.getElementById("real-print").textContent)) && /OIL IMMERSION/.test(f.text), "nobody asks whether the header is from an oil job: " + m.note);
+      assert(/Taken: InvertZAxis 0, PointDistance 100, UpdateRate 1000\. Changed, .*PiezoScanMode \(the mode is that of the job\), PulsedMode \(the mode is that of the job\)/.test(m.text) && /^GalvoScanMode\r$/m.test(f.text) && !/^P(iezoScan|ulsed)Mode/m.test(f.text), "the card names a mode that the file does not have: " + m.text);
+      assert(!/not in the print file/.test(c) && /^PointDistance 100\r$/m.test(f.text), "the checks say that PointDistance is not in the file: " + c);
+      await ctx.close(); assert(!errs.length, errs.join("\n"));
+    });
+    await check("print it for real: where the script is offered in place of a file, and after it was saved, the page says that the answer for the machine and the pasted header are not in it", async () => {
+      const { ctx, page, errs } = await open(browser, { hash: "#script=" + b64("InvertZAxis 1\nGalvoScanMode\nContinuousMode\nLaserPower 50\nScanSpeed 10000\nFindInterfaceAt 0.5\nvar $z = 0\nfor $z = 0 to 60 step 0.5\n0 0 $z\n6 0 $z\nWrite\nend\n") + "&objective=63x-dill&resist=ip-dip" });
+      await page.evaluate(() => window.PrintLabPage.run({ play: false })); await openCard(page);
+      const off = () => page.evaluate(() => document.querySelector("#real-print .lab-real-off").textContent), saved = async (sel) => { const f = await download(page, sel); return { f, says: await page.evaluate(() => document.getElementById("save-state").textContent) }; };
+      let s = await saved("#save-script"); assert(!/saved as it stands/.test(s.says), "a script that fits is spoken of: " + s.says);
+      await page.check("input[name=real-z][value='0']"); await page.waitForTimeout(300);
+      const o = await off(); assert(/Too tall for InvertZAxis 0/.test(o) && /still works\. The script is saved as it stands: it says InvertZAxis 1, and your answer for the machine is 0\. Do not print it as it is on that machine\./.test(o), "the way out does not say what it leads to: " + o);
+      s = await saved("#real-print .lab-real-off button"); assert(/^InvertZAxis 1\r$/m.test(s.f.text) && /it says InvertZAxis 1, and your answer for the machine is 0\./.test(s.says), "after the save: " + s.says);
+      await page.check("input[name=real-z][value='1']"); await pasteHeader(page, "InvertZAxis 1\nGalvoScanMode\n"); s = await saved("#save-script");
+      assert(/it says InvertZAxis 1; your pasted header is not in it\.$/.test(s.says), "with a pasted header: " + s.says);
+      await ctx.close(); assert(!errs.length, errs.join("\n"));
+    });
+    await check("print it for real with the header of an own job: without InvertZAxis the question stays; rubbish is refused; a dip-in header with an oil objective gives no file and says why", async () => {
+      const { ctx, page, errs } = await open(browser, { hash: "#lesson=line" });
+      await runIn(page, "line", L.lessons.find((l) => l.id === "line").solution);
+      for (const t of ["", "Dear all,\nthe report is attached.\n", "0 0 0\n1 0 0\nWrite\n"]) { await pasteHeader(page, t); const m = await headBox(page); assert(!m.shown && m.open && m.said && m.field === t && await page.evaluate(() => document.activeElement.id === "real-header" && document.activeElement.getAttribute("aria-invalid") === "true"), "a text without a setting is not refused in words: " + JSON.stringify(m)); }
+      await page.check("input[name=real-z][value='0']");
+      await pasteHeader(page, "GalvoScanMode\nContinuousMode\nGalvoAcceleration 1\n"); let m = await headBox(page);
+      assert(m.shown && m.asks && !m.said && await page.evaluate(() => document.querySelector("input[name=real-z]:checked").value) === "0", "a header without InvertZAxis takes the question away: " + JSON.stringify(m));
+      let f = await download(page, "#real-print [data-do=save]"); fits(f, "the print file", 0); assert(/^GalvoAcceleration 1\r$/m.test(f.text) && !/^PiezoSettlingTime/m.test(f.text), "the header is not in the file");
+      await page.click("#real-paste summary"); await page.fill("#real-header", "InvertZAxis 1\nGalvoScanMode\nContinuousMode\nGalvoAcceleration 2\n"); await page.click("#real-header-use"); await page.waitForTimeout(200);
+      assert(/was made for InvertZAxis 0/.test(await said(page, "real-print")), "another header leaves the saved file as good");
+      fits(await download(page, "#real-print [data-do=save]"), "the print file with the second header", 1);
+      await pasteHeader(page, "InvertZAxis 1\nGalvoAcceleration 3\n"); assert(/was made with another header/.test(await said(page, "real-print")), "a header with other values leaves the saved file as good: " + await said(page, "real-print"));
+      await page.evaluate(() => window.PrintLabPage.openFree("InvertZAxis 0\nLaserPower 50\nScanSpeed 10000\nFindInterfaceAt 0.2\n-3 0 0.3\n3 0 0.3\nWrite\n", { objective: "63x", resist: "ip-dip" })); await page.evaluate(() => window.PrintLabPage.real.settle());
+      const oil = await page.evaluate(() => ({ off: ["series", "print"].map((k) => document.querySelector("#real-" + k + " [data-make]").disabled), stop: (document.querySelector("#real-checks li[data-level=error]") || {}).textContent || "", note: document.getElementById("real-z-note").textContent }));
+      assert(oil.off.every(Boolean) && /header/.test(oil.stop) && /no file is made/.test(oil.note), "a dip-in header with oil immersion: " + JSON.stringify(oil));
+      let saved = false; page.on("download", () => { saved = true; });
+      if (!await page.evaluate(() => document.querySelector("#real-ladder [data-do=save]").disabled)) { await page.click("#real-ladder [data-do=save]"); await page.waitForTimeout(500); assert(!saved && /header/.test(await said(page, "real-ladder")), "the ladder: " + await said(page, "real-ladder")); }
+      await page.click("#real-head-off"); await page.waitForTimeout(300); f = await download(page, "#real-print [data-do=save]"); fits(f, "the print file for oil immersion", 0);
+      await ctx.close(); assert(!errs.length, errs.join("\n"));
+    });
+    for (const [width, scheme] of [[390, "light"], [1280, "dark"]]) await check("print it for real with the header of an own job at " + width + " px, " + scheme + ": paste, use and remove with the keyboard alone, in sight, nothing scrolls sideways", async () => {
+      const { ctx, page, errs } = await open(browser, { width, scheme, height: 844, hash: "#lesson=curves" });
+      await openCard(page); await page.focus("#real-paste-word"); await page.keyboard.press("Enter"); await page.keyboard.press("Tab");
+      const at = () => page.evaluate(() => { const a = document.activeElement, r = a.getBoundingClientRect(); return { id: a.id, seen: r.bottom > 0 && r.top < innerHeight, h: r.height, over: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
+      assert((await at()).id === "real-header", "Tab does not lead from the line into the field: " + JSON.stringify(await at()));
+      await page.keyboard.insertText(OWN.replace(/\r/g, "") + "GalvoSettlingTime 2\n".repeat(3)); await page.keyboard.press("Tab");
+      let a = await at(); assert(a.id === "real-header-use" && a.h >= (width < 500 ? 40 : 32) && a.over <= 0, "the button: " + JSON.stringify(a));
+      if (SHOTS) await page.locator(".lab-real-machine").screenshot({ path: path.join(SHOTS, "lab-header-paste-" + width + "-" + scheme + ".png") });
+      await page.keyboard.press("Enter"); await page.waitForTimeout(300); a = await at();
+      assert(a.id === "real-head" && a.seen && a.over <= 0, "after the click the focus is not on what was taken: " + JSON.stringify(a));
+      if (SHOTS) await page.locator(".lab-real-machine").screenshot({ path: path.join(SHOTS, "lab-header-used-" + width + "-" + scheme + ".png") });
+      await page.keyboard.press("Tab"); a = await at(); assert(a.id === "real-head-off" && a.seen && a.h >= (width < 500 ? 36 : 28), "the button that removes it: " + JSON.stringify(a));
+      await page.keyboard.press("Enter"); await page.waitForTimeout(200); a = await at();
+      assert(a.id === "real-paste-word" && a.seen && await page.evaluate(() => document.getElementById("real-head").hidden && !window.PrintLabPage.state.real.header), "the header is not removed: " + JSON.stringify(a));
+      await ctx.close(); assert(!errs.length, errs.join("\n"));
+    });
     for (const [width, scheme] of [[1280, "light"], [390, "dark"]]) {
       await check("print it for real at " + width + " px, " + scheme + ": with the keyboard alone, nothing scrolls sideways, and no request leaves the page", async () => {
         const { ctx, page, errs } = await open(browser, { width, scheme, height: 844, hash: "#lesson=curves" });
@@ -3709,11 +3846,9 @@ function repoChecks() {
 }
 
 (async () => {
-  nodeChecks();
-  waveguideChecks();
-  baseChecks();
+  if (ONLY === null) { nodeChecks(); waveguideChecks(); baseChecks(); }
   try { await pageChecks(); } catch (e) { bad("the page tests could not run", (e && e.stack) || e); }
-  repoChecks();
+  if (ONLY === null) repoChecks();
   if (SHOTS) console.log("pictures: " + SHOTS);
   console.log(passed + " passed, " + failed + " failed");
   process.exit(failed ? 1 : 0);

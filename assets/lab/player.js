@@ -1100,8 +1100,8 @@
       if (typeof script === "string") {
         text = script;
         // The machine of the picture is that of its objective, as on the Print lab page (LabLessons.begin):
-        // the objective says which way z counts (a script whose InvertZAxis does not fit it has its whole
-        // z axis turned, see GWL.run) and how wide the scan field is. So a script reads the same in a
+        // the objective says which way z counts (a script whose InvertZAxis does not fit it is turned by
+        // half a turn about y, x and z together, see GWL.run) and how wide the scan field is. So a script reads the same in a
         // picture on a course page and after "Open in the print lab".
         const machine = { configuration: Sim.objectives[objective].immersion === "dip-in" ? "dip-in" : "oil" };
         if (Sim.objectives[objective].field > 0) machine.fieldDiameter = Sim.objectives[objective].field;
@@ -1404,8 +1404,10 @@
 
     // After every picture: the word "glass" keeps to the edge of the slab that faces the visitor (a
     // little to the left, however the scene is turned and wherever the stage has moved it), and the
-    // small mark at the bottom right shows how x, y and z of the script lie in the picture. The mark
-    // is the script's own right-handed frame for every objective: nothing is mirrored.
+    // small mark at the bottom right shows how x, y and z of the script lie in the picture: z is the
+    // height above the glass. For a script whose axes are turned (InvertZAxis does not fit the objective)
+    // two of the three arms are named "−x" and "−z", because its x and z count the other way: a right-handed
+    // frame too, nothing is mirrored (see _caption, which names them).
     _marks() {
       const st = this.stage, slab = this.slab;
       if (!st || !st.webgl || !slab || !this.substrate) return;
@@ -1802,8 +1804,9 @@
         // a script whose InvertZAxis does not fit the objective: the picture follows the interpreter, and says so
         // (where the player ran the script itself: a page that ran it shows the interpreter's own note)
         const run = this.result, inv = run && run.invertZAxis;
+        ["x", "z"].forEach((name) => { this.axis[name === "x" ? 0 : 2].text.textContent = (run && run.axisTurned ? "−" : "") + name; });
         if (this.script != null && run && run.axisTurned && obj) notes.push("InvertZAxis is " + (inv && inv.set ? inv.value : "not set (0)") + " and the objective is " + (obj.immersion === "dip-in" ? "dip-in, which expects 1" : "oil immersion, which expects 0") +
-          ": the z axis of this script counts the other way round, so positive z leads into the glass (an inference from the geometry of the machine).");
+          ": x and z of this script count the other way round together, so positive z leads into the glass (an inference from the geometry of the machine).");
         notes.push((obj ? obj.name : "") + (res ? ", " + res.name + "." : ".") + " A teaching simulation with a threshold model, not Nanoscribe's software. To scale, except the brightness of the light cone; glass and drop of resist are far wider and thicker than drawn.");
       }
       this._notes = el("small", "", c, notes.join(" "));
