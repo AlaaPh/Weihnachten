@@ -21,9 +21,9 @@ older branches. Before going live all suites in `tools/qa/` and `tools/lab/` and
   read from a figure, or chosen by us. **Public are only the method, sizes and success rates of the
   bachelor thesis, in our own words and drawings.** No photo, no copied figure, no original print
   file, no unpublished work.
-* **Branch `lab-fix` (2026-12-25), tested, not live: the print lab repaired** (Alaa: "The printing structures ...
-  Somtimes it dos not make sense. Fix the problem in the playground for gwl"). It goes live only with Alaa's
-  word. What changed: a dip-in print is drawn standing on the glass and no longer hanging from above; the
+* **Live since 2026-12-25: the print lab repaired** (Alaa: "The printing structures ... Somtimes it dos not
+  make sense. Fix the problem in the playground for gwl"; published after Alaa had seen the pictures).
+  What changed: a dip-in print is drawn standing on the glass and no longer hanging from above; the
   numbers are those of the whole job and no longer of a small box; a real job runs (commands the simulator
   does not know are skipped with a warning in free play, jobs may include files, a z-drive and offsets work);
   a job with an error is shown up to that line; free play chooses oil or dip-in from the job and says why;
