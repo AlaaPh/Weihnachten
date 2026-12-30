@@ -302,8 +302,11 @@ const TESTS = {
     if (QUICK) return;
     const r = runs(x, { cols: 29, rows: 15, edge: 5, height: 0.5 }, "one layer of the whole block runs");
     ok(holesIn(r, value(x.script, "gridh")) === 435, x.id + ": with 435 channels");
-    const q = study(x, change(x.script, { miss: 1 })), gone = at[17](z0 + 4.5);
-    ok(stands(q) && q.fine && holesIn(q.result, z0 + 4.5) === 19 && q.field.sample(gone[0], gone[1], z0 + 4.5) > 1.2 && near(hole(q.field, at[16](z0 + 4.5)[0], at[16](z0 + 4.5)[1], z0 + 4.5).r, 0.49, 0.02), x.id + ": $miss 1 leaves out one channel at the edge and no other");
+    // $miss 1: the paper changes "an outer waveguide at the zigzag edge" (figure 1): of the zigzag of the last row one that stands out
+    // and has two neighbours, not one between them that has three
+    const q = study(x, change(x.script, { miss: 1 })), gone = at[18](z0 + 4.5);
+    ok(near3[18] === 2 && near3[17] === 3 && where[18][1] === Math.max.apply(null, where.map((p) => p[1])) && where[18][1] - where[17][1] > 0.69, x.id + ": the channel that $miss 1 leaves out is an outer one: two neighbours, and none lies further out");
+    ok(stands(q) && q.fine && holesIn(q.result, z0 + 4.5) === 19 && q.field.sample(gone[0], gone[1], z0 + 4.5) > 1.2 && [16, 17].every((i) => near(hole(q.field, at[i](z0 + 4.5)[0], at[i](z0 + 4.5)[1], z0 + 4.5).r, 0.49, 0.02)), x.id + ": $miss 1 leaves out one channel at the edge and no other");
     runs(x, { cols: 2, rows: 2, height: 90 }, "a whole turn runs");
   },
   "ssh-chain": function (x) {

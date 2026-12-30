@@ -627,10 +627,14 @@ const WRONG = [
   ["wg-helix", "the angle in degrees", "solution", [["2 * $pi * $z", "360 * $z"]], /now a channel ends or runs into another one/],
   ["wg-helix", "a straight lean, no part of a circle", "solution", [["$turn * cos($f) - $turn", "0"]], /^They follow the helix: the direction turns by about 4 degrees per µm \(now they lean along a straight line\)$/],
   // the channels then stand 0.89 µm too far along x, and the outer ones are closed by their ring line only
-  ["wg-helix", "the cosine without minus $turn", "solution", [["$turn * cos($f) - $turn", "$turn * cos($f)"]], /^The block is one solid piece, with a wall of at least 0\.3 µm outside every channel \(now only 0\.2 µm: all channels stand too far to one side\. A cosine begins at 1, not at 0: take \$turn away from \$ox\)$/, (q) => q.filter((k) => !k.ok).length === 1],
+  ["wg-helix", "the cosine without minus $turn", "solution", [["$turn * cos($f) - $turn", "$turn * cos($f)"]], /^The block is one solid piece, with a wall of at least 0\.3 µm outside every channel \(now only 0\.2\d µm: all channels stand too far to one side\. A cosine begins at 1, not at 0: take \$turn away from \$ox\)$/, (q) => q.filter((k) => !k.ok).length === 1],
+  // a right helix in a block with a thin edge: the number says that it is too thin, and nothing is said of one side
+  ["wg-helix", "the edge of the block too thin", "solution", [["$edge = 0.8\n", "$edge = 0.5\n"]], /^The block is one solid piece, with a wall of at least 0\.3 µm outside every channel \(now only 0\.2\d µm: the edge of the block is thin, make \$edge larger\)$/, (q) => q.filter((k) => !k.ok).length === 1],
   ["wg-helix", "every second row leans the other way", "solution", [["($m - $mc) * $dy + $oy", "($m - $mc) * $dy + (1 - 2 * $m) * $oy"]], /All channels lean together, so the walls between them keep their thickness \(now one leaves the way of the others by 0\.1\d µm\)/],
   // the order of writing: a block begun before its grid would be written into liquid
   ["wg-block", "lifted, but nothing below", "solution", s=>{const p=parts(s,[GRID,BLOCK]);return p[0]+p[2];}, /Everything stays on the glass, and nothing is over-exposed \(now the print report says “Nothing stays”: /],
+  // the first hint asks for just this, and then no posts stand there
+  ["wg-block", "the first hint alone: lifted, and nothing below", "starter", [["$grid = 0 ", "$grid = 1.6 "]], /^Under the block lie bars in both directions, and a liquid can leave to all four sides \(now nothing stands under the block\) \|/],
   ["wg-block", "only the bars along x, in the air", "solution", [[BAR_ALONG_Y,"  for $k = 9 to $cols step 2\n"]], /“Nothing stays”/],
   ["wg-block", "bars under the channels", "solution", [["set $cy = ($m - $rows / 2) * $dy\n    set $cy = min", "set $cy = ($m - $rows / 2) * $dy + 0.6\n    set $cy = min"]], /^The channels keep their radius of about 0\.37 µm over at least 2 µm of height \(now 0\.\d+ to 0\.\d+ µm over 2\.\d µm: a bar lies under channels 2, 3 and covers a part of the lower end, even where a way out is left beside it\. Put the bars between the channels\)$/],
   ["wg-block", "the grid written after the block", "solution", s=>{const p=parts(s,[GRID,BLOCK]);return p[0]+p[2]+"\n"+p[1];}, /^The grid is written before the block \(now the block is begun before its grid is finished\. On the machine it would be written into liquid and drift away; the simulator does not show that\)$/],
@@ -2209,8 +2213,10 @@ async function pageChecks() {
       const before = { v: 1, lesson: "woodpile", scripts: { woodpile: mine, line: mine, "wg-line": wg, zdrive: byId("zdrive").solution, "wg-cross": oldCross, speed: byId("speed").starter, free: mine }, done: { woodpile: true, line: true, "wg-cross": true } };
       const { ctx, page, errs } = await open(browser, { store: before });
       await isDone(page, () => window.PrintLabPage.study && window.PrintLabPage.study.done);
-      const read = (p) => (p || page).evaluate(() => { const P = window.PrintLabPage, n = document.getElementById("store-note");
-        return { lesson: P.state.lesson, job: P.getScript(), note: n.hidden ? "" : n.textContent.replace(/\s+/g, " ").trim(), done: Object.keys(P.state.done).sort().join(), ticks: document.querySelectorAll(".lab-steps button.done").length,
+      const read = (p) => (p || page).evaluate(() => { const P = window.PrintLabPage, n = document.getElementById("store-note"), jobs = document.getElementById("store-note-old");
+        // (note: the sentence and the button that closes it; jobs: the line between them about the jobs that went, with its own button)
+        return { lesson: P.state.lesson, job: P.getScript(), note: n.hidden ? "" : Array.from(n.childNodes).filter((q) => q !== jobs).map((q) => q.textContent).join("").replace(/\s+/g, " ").trim(),
+          jobs: n.hidden || jobs.hidden ? "" : jobs.textContent.replace(/\s+/g, " ").trim(), done: Object.keys(P.state.done).sort().join(), ticks: document.querySelectorAll(".lab-steps button.done").length,
           given: Object.keys(P.state.given).join(), objective: P.study.objective, turned: P.study.result.problems.some((q) => q.code === "axis-turned"), stored: JSON.parse(localStorage.getItem("dlw-print-lab")),
           verdict: document.getElementById("lesson-verdict").textContent }; });
       // (a reload; the page writes its store as it starts, so what it finds is asked of another file of the site first)
@@ -2228,6 +2234,8 @@ async function pageChecks() {
         (m.note.replace(/ Close this note$/, "").match(/[.!?](\s|$)/g) || []).length === 1, "the sentence about the jobs of before: " + m.note);
       assert(m.stored.v === 4 && m.stored.notice && m.stored.notice.moved === 5 && m.stored.scripts.free === mine && !("wg-line" in m.stored.scripts) && !("wg-cross" in m.stored.scripts) && !("zdrive" in m.stored.scripts) && !("line" in m.stored.scripts) && m.given === "",
         "the store after the move: " + JSON.stringify(m.stored).slice(0, 500) + " | given: " + m.given);
+      assert(m.jobs === "Your old jobs are here until you close this note. Save them as a text file" && m.stored.old.map((q) => q.id).sort().join() === "line,wg-cross,wg-line,woodpile,zdrive" && m.stored.old.every((q) => q.text === before.scripts[q.id]),
+        "the jobs that went are not offered: " + JSON.stringify([m.jobs, (m.stored.old || []).map((q) => q.id)]));
       // the lesson of another track: its kept job is gone too, so the stop cross opens with its starter and is not
       // told "nearly" for a job that passed before the lesson changed; the mark of the passed lesson is still there
       await page.evaluate(() => window.PrintLabPage.openLesson("wg-cross")); m = await read();
@@ -2237,7 +2245,7 @@ async function pageChecks() {
       await again(); m = await read();
       assert(m.lesson === "line" && /kept for 5 lessons/.test(m.note) && m.job === byId("line").starter, "after a reload the note is gone, or the page forgot where the learner was: " + JSON.stringify(m).slice(0, 300));
       await page.click("#store-note-close"); m = await read();
-      assert(!m.note && !m.stored.notice, "Close did not take the note away");
+      assert(!m.note && !m.jobs && !m.stored.notice && !m.stored.old, "Close did not take the note away");
       await again(); m = await read();
       assert(!m.note && m.done === "line,wg-cross", "the note came back, or the marks went, after it was closed");
       const free = await page.evaluate(async () => { const P = window.PrintLabPage; await P.openFree(); return P.getScript(); });

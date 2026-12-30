@@ -145,8 +145,10 @@
      the structure that a first visit shows.
      One sentence says what happened, until the visitor closes it (`notice`: { moved: for how many lessons a job was
      set back, marks: how many marks were taken away, all: the store was older than version 3, free: free play held an
-     old example }, kept in the store). A
-     kept job that is the present starter of its lesson is no loss and is not counted. */
+     old example }, kept in the store). Until then the jobs that went are kept too (`old`: [ { id, text } ]), and a button
+     in the note saves them as one text file. A kept job that is a starter of its lesson, the present one or one of before
+     (OLD_STARTERS), or the solution that "Show a solution" loaded, is no work of the visitor: it is not counted and not
+     offered. An old starter of a lesson that stays gives way to the present one. */
   /* What is looked at in free play in place of the visitor's job (see lookAt), as it was stored: { name, kind, from,
      edited, machine, back }, or null. What a link or an example named for a visit (back.visit) ends with that visit. */
   function lookFrom(v) {
@@ -170,6 +172,12 @@
     "261:19f1d4s 172:1ufz8md 705:ftbv4n 327:1bjhzhv 496:yq4zub 646:bxepa6 330:1htkec0 293:1imdogs 833:e6d655 754:1v8jzgb 1132:99vadj 1109:alk2d0 3571:1umnn4s").split(" ");
   function textKey(text) { const t = String(text).trim(); let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619) >>> 0; return t.length + ":" + h.toString(36); }
   const isOldExample = function (t) { return typeof t === "string" && t.length < 5000 && OLD_EXAMPLES.indexOf(textKey(t)) >= 0; };
+  // the starters that the lessons had up to store version 3: a browser stores the job of every lesson that was opened, also when nobody touched it
+  const OLD_STARTERS = ("357:1v9eiru 414:1221bel 266:1uoj0js 250:1vzo11z 156:1tgzlnc 184:b6r6kj 672:1jrjj9z 381:b02pko 421:ivibdu 130:ma57kl 726:1shesyh 707:18ap7jt " +
+    "584:1p0yv9v 938:15d5dba 1057:1s6vip5 873:1feeabg 2532:1l9y78b 3172:1m6olsp 778:opcf2x 439:1ozk61u 829:18tvsfs 968:1x2vxbw 928:19svel8 1275:16ghir0 2206:1mu2o07 687:koz7di " +
+    "435:mt4p0h 701:32fazq 594:1xu4jw7 971:1ylev74 1128:1fdip70 805:j2goav 2655:1wrga7i 3364:572z6e 1325:1bf61bb 2105:18hd575").split(" ");
+  const isOldStarter = function (t) { return typeof t === "string" && t.length < 5000 && OLD_STARTERS.indexOf(textKey(t)) >= 0; };
+  const oldFrom = function (v) { return (Array.isArray(v) ? v : []).filter(function (q) { return plain(q) && typeof q.id === "string" && typeof q.text === "string" && q.text.trim(); }).map(function (q) { return { id: q.id, text: q.text }; }); };
   const version = Object.keys(kept).length > 0 ? +kept.v || 0 : STORE_VERSION;
   const older = version < 3;               // (older than the revision of all lessons: everything it kept of them goes)
   let notice = plain(kept.notice) && (kept.notice.moved > 0 || kept.notice.marks > 0) ?
@@ -177,11 +185,16 @@
   if (version < 4) {
     const jobs = plain(kept.scripts) || {}, mine = plain(kept.own) || {}, marks = plain(kept.done) || {}, given = plain(kept.given) || {};
     const gone = L.lessons.filter(function (l) { return older || RENEWED.indexOf(l.id) >= 0; });
+    const old = [];
     const dropped = gone.filter(function (l) {
-      const had = (typeof jobs[l.id] === "string" && jobs[l.id].trim() !== l.starter.trim()) || typeof mine[l.id] === "string";
+      const n = old.length, job = jobs[l.id];
+      if (typeof mine[l.id] === "string" && mine[l.id].trim()) old.push({ id: l.id, text: mine[l.id] });
+      if (typeof job === "string" && job.trim() && job !== mine[l.id] && job.trim() !== l.starter.trim() && !given[l.id] && !isOldStarter(job)) old.push({ id: l.id, text: job });
       delete jobs[l.id]; delete mine[l.id]; delete given[l.id];
-      return had;
+      return old.length > n;
     }).length;
+    Object.keys(jobs).forEach(function (id) { if (id !== "free" && isOldStarter(jobs[id])) delete jobs[id]; });
+    kept.old = old;
     const taken = RENEWED.filter(function (id) { const had = !!marks[id]; delete marks[id]; return had; }).length;
     const example = isOldExample(jobs.free);
     if (example) delete jobs.free;
@@ -207,6 +220,8 @@
     cal: calsFrom(kept, older),      // the visitor's calibrations, per resist and objective (see calibration)
     free: freeFrom(kept.free, +kept.v || 0),
     mine: mineFrom(kept.mine),       // free play: the visitor's own jobs that made room for another one (see keepMine)
+    mineStored: Infinity,            // how many of them the browser took at the last save (the newest first)
+    old: notice ? oldFrom(kept.old) : [],      // the jobs of lessons that were renewed, until the note about them is closed
     linked: typeof kept.linked === "string" ? kept.linked.slice(0, 40) : "",      // the key of the job in free play when a link brought it (textKey)
     real: realFrom(kept.real),       // the z setting and the header of the visitor's machine (see "print it for real")
     look: typeof (plain(kept.scripts) || {}).free === "string" ? lookFrom(kept.look) : null,
@@ -220,10 +235,14 @@
     if (state.real.invertZ !== null || state.real.header) all.real = state.real;
     if (state.look) all.look = state.look;
     if (state.mine.length) all.mine = state.mine;
+    if (state.old.length) all.old = state.old;
     if (state.linked) all.linked = state.linked;
     state.filesKept = store.write(all);
+    if (!state.filesKept && all.old) { delete all.old; state.filesKept = store.write(all); }
     // (the jobs that wait give way first when it is more than the browser keeps for a page: the oldest, then all of them)
     while (!state.filesKept && all.mine) { if (all.mine.length > 1) all.mine = all.mine.slice(1); else delete all.mine; state.filesKept = store.write(all); }
+    state.mineStored = all.mine ? all.mine.length : 0;
+    sayKept();
     // a made file that is too large to be kept: the job that waits for it is kept in its place
     if (!state.filesKept && state.look && state.look.kind === "file") {
       const b = state.look.back;
@@ -251,16 +270,29 @@
     return "The lessons were revised, and all of them are jobs for the dip-in machine now (63× dip-in objective, IP-Dip, InvertZAxis 1 in the header), so " + (n.moved ? jobs + "; " : "") +
       (n.marks ? lessons(n.marks) + " that you had passed " + (n.marks === 1 ? "asks for something else now and waits" : "ask for something else now and wait") + " to be passed again, the other marks stay" : "the lessons you passed stay passed") + (n.free ? ", and free play opens with a structure of the group." : ", and the job of free play is kept.");
   }
+  // the jobs that went, in one text: each under the name of its lesson
+  function oldText() {
+    return state.old.map(function (q) {
+      const l = L.lessons.filter(function (x) { return x.id === q.id; })[0], t = l && trackOf(l);
+      return "% ======== Your old job for " + (l ? (t ? t.title + ", " : "") + "lesson " + l.number + ": " + l.title : "the lesson " + q.id) + " ========\n\n" + q.text.replace(/\s+$/, "") + "\n";
+    }).join("\n\n");
+  }
   (function () {
-    const box = $("store-note"), close = $("store-note-close");
+    const box = $("store-note"), close = $("store-note-close"), jobs = $("store-note-old"), file = $("store-note-save");
     if (!box || !close) return;
     const show = function () {
       box.hidden = !notice;
       if (!notice) return;
       $("store-note-text").textContent = noticeText(notice);
       box.dataset.moved = String(notice.moved);
+      if (jobs) jobs.hidden = !state.old.length;
     };
-    close.addEventListener("click", function () { notice = null; save(); show(); });
+    close.addEventListener("click", function () { notice = null; state.old = []; save(); show(); });
+    if (file) file.addEventListener("click", function () {
+      const f = { name: "my-old-lesson-jobs.txt", type: "text/plain", text: oldText() };
+      saveFile(f);
+      $("store-note-said").textContent = "Given to your browser to save: " + f.name + ".";
+    });
     show();
   })();
 
@@ -1000,7 +1032,7 @@
       if (!PAIR[left] && ownResist(left) === f.resist && ownResist(FREE.objective)) f.resist = ownResist(FREE.objective);
     }
     moved = null; choice = null;
-    save(); run({ play: false });
+    save(); followAddress(); run({ play: false });
   }
   // the numbers of "The model in short", from the simulator itself
   (function aboutNumbers() {
@@ -1026,14 +1058,14 @@
       visit = null;
       f.objective = k; f.resist = state.resist; f.hand = { invert: invertKey(ed.value), by: "hand" };
       moved = state.resist !== was ? { resist: state.resist, text: ed.value } : null; choice = null;
-      save();
+      save(); followAddress();
     }
     machineNote(); run({ play: false });
   }
   objSel.addEventListener("change", function () { chooseObjective(objSel.value); });
   resSel.addEventListener("change", function () {
     state.resist = resSel.value;
-    if (isFree()) { state.free.resist = state.resist; if (visit) visit.resist = state.resist; moved = null; save(); }
+    if (isFree()) { state.free.resist = state.resist; if (visit) visit.resist = state.resist; moved = null; save(); followAddress(); }
     machineNote(); run({ play: false });
   });
 
@@ -1144,7 +1176,7 @@
     playerMade = PL.player($("stage"), {
       job: job, objective: state.objective, resist: state.resist, view: takeLook(), maxCells: (study && study.cells) || 1200000, caption: study ? captionOf(study) : "",
       height: Math.round(Math.min(700, Math.max(440, window.innerHeight - 330))),   // as large as leaves its controls on the first screen
-      controls: ["play", "time", "views", "speed", "cut"], cut: takeCut() || null, tags: tagsOf(), autoplay: play === true, phase: play === "developed" ? "developed" : "write",
+      controls: ["play", "time", "views", "speed", "cut"], cut: takeCut() || null, tags: tagsOf(), ground: groundOf(), autoplay: play === true, phase: play === "developed" ? "developed" : "write",
       field: (play === "developed" && study && study.field) || null,
     }).then(function (p) {
       player = p;
@@ -1164,6 +1196,8 @@
   function takeCut() { const v = cutNext; cutNext = undefined; return v; }
   // the words that a structure of the group puts to places of its picture (group.js: labels), as long as its job is as it was
   function tagsOf() { return isFree() && about && about.labels && ed.value.trim() === about.script.trim() ? about.labels : null; }
+  // what the structure stands on, when it is not glass
+  function groundOf() { return isFree() && about && about.ground || null; }
   // The picture of a study. A job that stopped before its end is drawn up to there (the player says where it stops);
   // only a script that wrote nothing before its error has no picture of its own. The picture's own dose field gets
   // no more samples than the study's, and when only the first exposures of a job are studied the caption says so.
@@ -1198,7 +1232,7 @@
       if (id !== runId) return p;
       const mode = p.mode, finished = play === "developed";
       if (finished) play = false;
-      const loaded = p.load(job, { objective: s.objective, resist: s.resist, autoplay: !!play, view: takeLook(), cut: takeCut(), tags: tagsOf(), maxCells: s.cells || 1200000, caption: captionOf(s),
+      const loaded = p.load(job, { objective: s.objective, resist: s.resist, autoplay: !!play, view: takeLook(), cut: takeCut(), tags: tagsOf(), ground: groundOf(), maxCells: s.cells || 1200000, caption: captionOf(s),
         field: (finished && s.field) || null,                // (the dose field of the study: worked out once for both)
         phase: play ? "write" : finished ? "developed" : mode === "developed" ? "developed" : mode === "dose" ? "dose" : "write" });
       if (outcomeNow) p.setOutcome(outcomeNow);            // load() forgot the result of the job before; this one is for the new job
@@ -2787,6 +2821,7 @@
     // (a text that is handed in, by a link or by a program, is not the learner's own when it is the stored solution)
     if (typeof script === "string") { if (script.trim() === l.solution.trim()) state.given[l.id] = true; else delete state.given[l.id]; }
     ed.set(typeof script === "string" ? script : typeof state.scripts[l.id] === "string" ? state.scripts[l.id] : l.starter);
+    followAddress();
     return run({ play: "auto" });
   }
   /** Open free play. script: load this text instead of the kept one.
@@ -2800,8 +2835,10 @@
       own that comes back (backToMine), so nothing has to be kept }. */
   function openFree(script, machine, looking, more) {
     // (what the visitor wrote stays: a job of their own that makes room for this one can be brought back)
-    keptNow = typeof script === "string" && !looking && !(more && more.back) && keepMine(script);
-    if (typeof script === "string" && !looking && !(more && more.back)) state.linked = machine && machine.by !== "structure" && machine.by !== "example" ? textKey(script) : "";
+    const other = typeof script === "string" && !looking && !(more && more.back), own = other && isKnown(script);
+    keptNow = other && keepMine(script);
+    // (a link to a job that this browser has as the visitor's own, as after Copy link and a reload, brings nothing of somebody else)
+    if (other) state.linked = machine && machine.by !== "structure" && machine.by !== "example" && !own ? textKey(script) : "";
     opened = true;
     state.lesson = "free";
     shown = null; setStale(null);
@@ -2829,10 +2866,11 @@
     machineNote();
     about = structureOf(text);
     look = about && about.view || null; cutNext = more && more.cut || about && about.cut || null;
-    placePicture(!!about);
+    placePicture(!!about || !!(more && more.cut));       // (a link that names a cut is about the picture, as a structure is)
     renderSteps(); renderBrief();
     ed.set(text);
     showEdited();
+    followAddress();
     showStill(about && !(more && more.cut) && text.trim() === about.script.trim() ? about : null);
     return run({ play: about || cutNext ? "developed" : "auto" });      // (a structure stands there finished and cut open; Play shows how it is written)
   }
@@ -2847,6 +2885,11 @@
     const t = typeof text === "string" ? text.trim() : "";
     return !!t && textKey(t) !== state.linked && !L.examples.concat(structures()).some(function (x) { return x.script.trim() === t; }) &&
       !L.lessons.some(function (l) { return l.starter.trim() === t || l.solution.trim() === t; });
+  }
+  // does this browser hold the text as the visitor's own already: in free play, in a lesson, or among the jobs that wait?
+  function isKnown(text) {
+    const key = textKey(text), same = function (t) { return typeof t === "string" && textKey(t) === key; };
+    return key !== state.linked && (opened && same(ed.value) || Object.keys(state.scripts).some(function (id) { return same(state.scripts[id]); }) || state.mine.some(function (m) { return same(m.text); }));
   }
   function hold(text, at, first) {
     if (!isMine(text)) return false;
@@ -2890,7 +2933,7 @@
      structure as it stands in the menu. Without the pictures nothing is missing but them. */
   const PICTURES = plain(window.LabPictures) || {};
   function pictureOf(x) { return "../assets/lab/pictures/" + x.id + ".webp"; }
-  function pictureKey(x) { return textKey(JSON.stringify([x.script, x.objective || null, x.resist || null, x.cut || null, x.view || null])); }
+  function pictureKey(x) { return textKey(JSON.stringify([x.script, x.objective || null, x.resist || null, x.cut || null, x.view || null].concat(x.ground || []))); }
   let still = null;
   function endStill(at) {
     if (!still || (at && still !== at)) return;
@@ -2951,12 +2994,25 @@
   }
   // (a number of a source with all the digits it was given with: 467.5 stays 467.5)
   const amount = function (v) { return typeof v === "number" ? num(v, Math.min(6, (String(v).split(".")[1] || "").length)) : String(v); };
+  /* "Back to my job", and the sentence that says that the visitor's own job was kept, for as long as that is new. In one column
+     both stand right under the title then, over the picture: under the picture nobody would see them. The sentence says
+     only what holds: a browser that stores nothing, or not that much, keeps the job until the page is closed. */
+  function sayKept() {
+    const back = $("structure-back"), said = $("structure-said"), line = $("structure-kept"), mine = isFree() && !state.look && state.mine.length > 0, news = mine && keptNow;
+    const text = !news ? "" : state.mineStored < 1 ? "Your own job is kept only until you close or reload this page: this browser did not store it. To keep it, press Back to my job, then Copy link or Save my script." :
+      "Your own job is kept: Back to my job brings it back." + (state.mine.length >= MINE_MAX ? " The page keeps your last " + MINE_MAX + " jobs." : "");
+    back.hidden = !mine; said.hidden = !news;
+    if (said.textContent !== text) said.textContent = text;
+    const near = !!line && news && !!oneColumn && oneColumn.matches, to = near ? line : $("structure-tools");
+    if (line) line.hidden = !near;
+    if (back.parentNode !== to) to.append.apply(to, near ? [said, back] : [back, said]);
+    return mine;
+  }
+  if (oneColumn) { if (oneColumn.addEventListener) oneColumn.addEventListener("change", sayKept); else if (oneColumn.addListener) oneColumn.addListener(sayKept); }
   function renderAbout() {
     const box = $("about-structure"), x = isFree() ? about : null;
     markMenu();
-    const mine = isFree() && !state.look && state.mine.length > 0, back = $("structure-back"), said = $("structure-said");
-    back.hidden = !mine; said.hidden = !(mine && keptNow);
-    said.textContent = mine && keptNow ? "Your own job is kept: Back to my job brings it back." : "";
+    const mine = sayKept();
     if (!box) return;
     box.hidden = !x; $("structure-tools").hidden = !isFree() || !(structures().length || mine);
     $("structure-menu").hidden = !structures().length;
@@ -2991,17 +3047,20 @@
     if (!isFree()) return;
     const x = structureOf(ed.value);
     if (x !== about) { about = x; renderBrief(); }
-    const changed = !!x && ed.value.trim() !== x.script.trim();
-    $("structure-again").hidden = !changed;
+    // (sent: the job is, word for word, the one that a link brought: somebody changed it, but not this visitor)
+    const changed = !!x && ed.value.trim() !== x.script.trim(), sent = changed && textKey(ed.value) === state.linked, again = $("structure-again");
+    again.hidden = !changed;
+    again.title = "Loads the structure as it was. " + (sent ? "The changed job is still in the link that brought it." : "Your changed job is kept: Back to my job brings it back.");
     if (!x) return;
     $("about-changed").hidden = !changed;
-    $("lesson-kicker").textContent = KICKER + (changed ? ", changed by you" : "");
+    $("about-changed").textContent = (sent ? "The link brought a changed job." : "You changed this job.") + " The text below describes the job as it was.";
+    $("lesson-kicker").textContent = KICKER + (sent ? ", changed" : changed ? ", changed by you" : "");
   }
   function markMenu() {
     document.querySelectorAll("#structures button").forEach(function (b) { if (isFree() && about && b.dataset.structure === about.id) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
   }
-  // after a click in the menu, which stands far below, or on "Free play": the picture comes into view, and the title of what is
-  // open has the focus. (quiet: a page that has just been loaded by a link leaves the focus at its start)
+  // after a click in the menu (a structure or a practice piece), which stands far below, or on "Free play": the picture comes
+  // into view, and the title of what is open has the focus. In one column the title leads, and what belongs to it follows. (quiet: a page that has just been loaded by a link leaves the focus at its start)
   function toBench(quiet) {
     const left = document.querySelector(".lab-left"), title = $("lesson-title");
     if (oneColumn && oneColumn.matches) $("lessons").scrollIntoView({ block: "start" });
@@ -3033,6 +3092,7 @@
     $("structure-back").addEventListener("click", function () { backToMine(); });
     $("structures-up").addEventListener("click", function () { toBench(); });
     ed.on("input", showEdited);
+    ed.on("input", function () { if (!stillNamed()) followAddress(); });
   })();
   // the practice pieces of free play
   (function () {
@@ -3040,7 +3100,7 @@
     L.examples.forEach(function (x) {
       const b = el("button", "", el("li", "", ul)); b.type = "button"; b.dataset.example = x.id;
       el("b", "", b, x.title); el("span", "", b, x.note);
-      b.addEventListener("click", function () { openPiece(x); $("editor").scrollIntoView({ block: "nearest" }); });
+      b.addEventListener("click", function () { openPiece(x); toBench(); });
     });
   })();
 
@@ -3048,6 +3108,7 @@
   // #lesson=4 (a basic lesson)   #lesson=wg-block (any lesson by its id)   #lesson=free (free play)   #example=dose-series (a structure of the group or a practice piece by its id; the old names that DLWGroup.aliases knows; any other name opens what a first visit shows)   #script=<base64url of the UTF-8 text>   (and the player's #gwl=<url-encoded text>)
   // A job link may add: &objective=  &resist=  &threshold=  &damage= (a calibration, percent)  &files=<base64url of the JSON { name: text }>.
   // A link that names an objective keeps it; one that names none lets the job choose.
+  // #lesson=free takes the same names for the machine (the page writes them itself: see addressNow).
   // #script=, #gwl= and #example= may also say &cut=y,0.55 (the axis, and the place in µm, which may be left out): the
   // picture opens finished and cut open there.
   function toBase64Url(textValue) {
@@ -3072,7 +3133,7 @@
     const machine = { objective: q.objective ? dec(q.objective) : null, resist: q.resist ? dec(q.resist) : null, threshold: q.threshold ? dec(q.threshold) : null, damage: q.damage ? dec(q.damage) : null, files: null };
     if (q.files) { try { machine.files = plain(JSON.parse(fromBase64Url(q.files))); } catch (e) { machine.files = null; } }
     const c = /^([xyz])(?:,(-?\d{1,4}(?:\.\d{1,4})?))?$/.exec(q.cut ? dec(q.cut) : ""), cut = c ? { axis: c[1], at: c[2] === undefined ? null : +c[2] } : null;
-    if (q.lesson) return { lesson: dec(q.lesson) };
+    if (q.lesson) return { lesson: dec(q.lesson), machine: q.lesson === "free" && (machine.objective || machine.resist) ? machine : null };
     if (q.example) {
       const id = dec(q.example), byId = function (e) { return e.id === id; };
       // (an old link to a practice piece that is gone and that no structure took the place of: what a first visit shows)
@@ -3085,15 +3146,46 @@
     if (q.gwl != null) return { script: dec(q.gwl), cut: cut, machine: machine };
     return null;
   }
-  function openFromHash() {
-    const h = readHash();
+  let byAddress = false;                    // the address itself opens the job: it stays as it is
+  function openFromHash() { byAddress = true; try { return openFrom(readHash()); } finally { byAddress = false; } }
+  function openFrom(h) {
     if (!h) return null;
-    if (h.lesson === "free") return openFree();            // free play as it was left
+    if (h.lesson === "free") return openFree(undefined, h.machine || undefined);            // free play as it was left
     if (h.lesson) { const l = L.lessons.filter(function (x) { return x.id === h.lesson || String(x.number) === String(h.lesson); })[0]; return l ? openLesson(l.id) : null; }
     // A page that is loaded again (Reload, or the way back from another page) shows the job as the visitor left it, not the
     // structure or practice piece of the address once more: it is the same one when both begin with the same title line.
     const mine = state.scripts.free, same = h.whole && !opened && again() && state.lesson === "free" && !state.look && typeof mine === "string" && titleLine(mine).length > 3 && titleLine(mine) === titleLine(h.whole);
     return openFree(same ? mine : h.script, h.machine, false, { cut: h.cut });
+  }
+  /* The address names what stands on the page, so that a reload, a bookmark or a copied address shows the same: a lesson
+     (#lesson=<id>), a structure or a practice piece (#example=<id>, also when the visitor changed it: a reload brings the changed
+     job, see openFrom), or free play with the visitor's own job (#lesson=free, with the machine and the calibration that a link
+     named for this visit). It follows when something is opened, when the machine is chosen, and when typing makes another
+     job of the one it names. An address that opened the page stays as it is until then, and so does an address without
+     a name: the page then shows what it showed last. */
+  function pieceOf(text) { const t = titleLine(text); return t.length > 3 ? L.examples.filter(function (x) { return titleLine(x.script) === t; })[0] || null : null; }
+  function addressNow() {
+    if (!isFree()) return "#lesson=" + state.lesson;
+    const x = state.look ? null : about || pieceOf(ed.value), v = state.look ? null : visit;
+    if (x && v && v.objective === (x.objective || FREE.objective) && v.resist === (x.resist || FREE.resist)) return "#example=" + x.id;
+    if (!v) return "#lesson=free";
+    const plainOne = !state.free.hand && v.objective === FREE.objective && v.resist === state.free.resist, c = linkCal;
+    return "#lesson=free" + (plainOne && !c ? "" : "&objective=" + v.objective + "&resist=" + v.resist) + (c && c.threshold ? "&threshold=" + c.threshold : "") + (c && c.damage ? "&damage=" + c.damage : "");
+  }
+  function followAddress() {
+    if (byAddress || !opened) return;
+    const to = addressNow();
+    if (location.hash === to) return;
+    try { history.replaceState(null, "", to); } catch (e) { /* (some browsers do not, from a file) */ }
+  }
+  // is the job in the editor still the one that the address names? (An address that names no job is left alone.)
+  function stillNamed() {
+    const h = location.hash;
+    if (/^#(script|gwl)=/.test(h)) return false;
+    if (/^#lesson=/.test(h)) { const l = lessonNow(), id = /^#lesson=([^&]*)/.exec(h)[1]; return l ? id === l.id || id === String(l.number) : id === "free"; }
+    if (!/^#example=/.test(h)) return true;
+    const q = readHash(), t = titleLine(ed.value);
+    return isFree() && !state.look && !!visit && !!q && t.length > 3 && titleLine(q.script) === t;
   }
   function again() {
     try { const n = performance.getEntriesByType("navigation")[0]; return !!n && (n.type === "reload" || n.type === "back_forward"); } catch (e) { return false; }
@@ -3137,8 +3229,14 @@
     } catch (e) { manual(); }
   });
   // (a link to a structure, or one that names a cut, leads to the picture)
-  const leadsToPicture = function () { const h = readHash(); return !!(h && about && (h.whole || h.cut)); };
-  window.addEventListener("hashchange", function () { openFromHash(); if (leadsToPicture()) toBench(); });
+  const leadsToPicture = function () { const h = readHash(); return !!(h && (h.cut || h.whole && about)); };
+  const NAMES = /#(lesson|example|script|gwl)=/;
+  window.addEventListener("hashchange", function (e) {
+    // (the way back from a place on this page, #about for example, to the job that still stands here opens nothing)
+    if (e.oldURL && !NAMES.test(e.oldURL) && NAMES.test(location.hash) && stillNamed()) return;
+    if (NAMES.test(location.hash)) leave();
+    openFromHash(); if (leadsToPicture()) toBench();
+  });
   (function () {
     const a = $("lead-structures"), x = GROUP && GROUP.get(FIRST);
     if (!a) return;
@@ -3162,10 +3260,18 @@
   const realBox = $("real"), realOpen = $("real-box");
   const REAL_OFF = { stop: "Switched off: ", file: "This is a made file already. Go back to your job to make files of it." };
   // the study as export.js wants it
+  // what a structure or a lesson says about finished sizes holds for its own job. One that was changed may have larger numbers by now
+  function finishedOf(s, l) {
+    const x = l || (isFree() ? about : null);
+    if (!x || !x.finished) return "";
+    if (s.script.trim() === (l ? l.solution : x.script).trim()) return x.finished;
+    return (l ? "The sizes that the lesson asks for are finished sizes." : "The job that this one began from has finished sizes, and it was changed since.") +
+      " A block shrinks when it is developed. Check whether the numbers of this job are finished sizes or already larger ones.";
+  }
   function realJob(s) {
     const l = isFree() ? null : lessonNow();
     return { result: s.result, job: s.job, report: s.done ? reportOf(s) : [], objective: s.objective, resist: s.resist, calibration: calNow(), lesson: l,
-      script: s.script, files: isFree() ? state.free.files : {}, name: jobName(), finished: (isFree() ? about : l) && (isFree() ? about : l).finished || "" };
+      script: s.script, files: isFree() ? state.free.files : {}, name: jobName(), finished: finishedOf(s, l) };
   }
   // a name for the files: that of the lesson or the example the job came from, or that of the made file
   function jobName() {
@@ -3563,7 +3669,7 @@
   machineNote(); showChoice(); showFiles(null);
   let first = null;
   try { first = openFromHash(); } catch (e) { first = null; }
-  if (!first) first = state.lesson === "free" ? openFree() : openLesson(state.lesson);
+  if (!first) { byAddress = true; first = state.lesson === "free" ? openFree() : openLesson(state.lesson); byAddress = false; }      // (an address without a name stays without one)
   else if (leadsToPicture() && !again()) toBench(true);
 
   window.PrintLabPage = {

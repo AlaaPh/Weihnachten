@@ -20,7 +20,7 @@ window.DLW_RENDERS = {
     "large": "assets/renders/silver-helices-1600.webp",
     "small": "assets/renders/silver-helices-640.webp",
     "alt": "Computed picture: four polished silver wires wind upward on black glass, two turns each, at the corners of a square. The wires are round, and every one starts a quarter turn after its neighbour.",
-    "note": "It is drawn from the sizes on this card, not from the simulator, so it shows no traces of the lines. The wire is round, with the stated thickness. Real silver is rougher and duller."
+    "note": "It is drawn from the sizes on this card, not from the simulator, so it shows no traces of the lines. The wire is round, with the thickness that the paper measured on another helix. Real silver is rougher and duller."
   },
   "waveguide-couplers": {
     "large": "assets/renders/waveguide-couplers-1600.webp",

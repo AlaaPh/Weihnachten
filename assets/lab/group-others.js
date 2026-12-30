@@ -354,7 +354,7 @@ end
       row("power, normal rods", "62 % = 34 mW at the lens", "", "stated", "paper, methods; the simulator's power is its own"),
       row("size of the whole crystal", "1 x 1", "mm", "stated", "paper, methods"),
     ],
-    section: "4 x 4 cells and three turns (12 layers) at true size. The real crystal has 20 layers and is 1 mm wide, written in many fields side by side. The showcase of this site has an older crystal of the group, of 2020: its rods are 4 µm apart and all alike.",
+    section: "4 x 4 cells and three turns (12 layers) at true size. The real crystal has 20 layers and is 1 mm wide, written in many fields side by side. The showcase of this site has an older crystal of the group, of 2020: its cell is 4 µm wide, and all its rods are equally thick.",
     full: [{ name: "$layers", value: 20, note: "all layers of the sample" }, { name: "$cells", value: 476, note: "1 mm; the group wrote it in parts, side by side, because it is far larger than the field of the lens" }],
     script: CHIRAL,
     labels: [{ at: [-4.2, -4.2, 2.35], text: "thick rod", side: "left" }],
@@ -682,7 +682,7 @@ end
   add({
     id: "photon-paraboloid", title: "Paraboloid for light, stepped and smooth", family: "potentials",
     note: "The same round hill twice: with the steps of 230 nm that dip-in makes on a mirror, and smooth.",
-    what: "A round hill of polymer on a mirror holds a gas of light, as a bowl holds water. Written dip-in, the hill gets steps of 230 nm: the mirror sends laser light back into the focus, and there the polymer can end at some heights only. For the smooth hill the group wrote from the other side, through a mirror that was first made thin. For flat potentials the steps are welcome: they keep the height the same everywhere.",
+    what: "Light between two mirrors gathers where the polymer is highest. So for light this round hill works like a bowl: the light stays in the middle. Written dip-in, the hill gets steps of 230 nm: the mirror sends laser light back into the focus, and there the polymer can end at some heights only. For the smooth hill the group wrote from the other side, through a mirror that was first made thin. For flat potentials the steps are welcome: they keep the height the same everywhere.",
     paper: cite(SCHULZ_2025, [KARKIHALLI_2024]),
     real: [
       row("height of a step", 0.23, "µm", "stated", "paper, section 2.4: about 230 nm"),
@@ -695,9 +695,10 @@ end
       row("power against the threshold", 1.5, "times", "stated", "paper, methods; the threshold is 20 % dip-in and 35 % through the mirror, 100 % = 68 mW"),
       row("place of the steps", "counted from the top", "", "chosen", "in the sample the mirror sets them"),
     ],
-    section: "Both hills have their true height, but only a seventh of their width. In the sample they are about 50 times as wide as high and look flat. The simulator knows no mirror, so the steps do not come by themselves: the job writes them ($step). It writes both hills dip-in; the paper wrote the smooth one in the other way, through the mirror. The simulator shows the polymer only, not the light.",
+    section: "Both hills have their true height, but only a seventh of their width. In the sample they are about 50 times as wide as high and look flat. The simulator treats the mirror as glass, so the steps do not come by themselves: the job writes them ($step). It writes both hills dip-in; the paper wrote the smooth one in the other way, through the mirror. The simulator shows the polymer only, not the light.",
     full: [{ name: "$narrow", value: 1, note: "the true width" }],
     script: HILLS,
+    ground: "mirror",
     labels: [{ at: [-10, 0, 0.4], text: "steps of 230 nm", side: "left" }, { at: [8.5, 0, 0.4], text: "smooth", side: "right" }],
     view: { azimuth: 10, elevation: 28, zoom: 1.15 },
   });
@@ -789,9 +790,10 @@ end
       row("power against the threshold", 1.5, "times", "stated", "paper, methods; there 1.5 x 20 % = 30 %"),
       row("distance of the rows", 3, "µm", "chosen", "so that all three fit into one picture"),
     ],
-    section: "All parts are whole and at true size. The simulator has glass in place of the mirror, and it shows the polymer only, not the light.",
+    section: "All parts are whole and at true size. The simulator treats the mirror as glass, and it shows the polymer only, not the light.",
     full: [],
     script: WELLS,
+    ground: "mirror",
     view: { azimuth: 28, elevation: 30, zoom: 1.15 },
   });
 
@@ -889,9 +891,10 @@ end
       row("power against the threshold", 1.5, "times", "stated", "paper, methods; there 1.5 x 20 % = 30 %"),
       row("distance of the two chains", 5, "µm", "chosen", "so that both fit into one picture"),
     ],
-    section: "Both chains are whole and at true size. The simulator has glass in place of the mirror, and it shows the polymer only, not the light.",
+    section: "Both chains are whole and at true size. The simulator treats the mirror as glass, and it shows the polymer only, not the light.",
     full: [],
     script: CHAINS,
+    ground: "mirror",
     view: { azimuth: 28, elevation: 36, zoom: 1.05 },
   });
 
@@ -985,7 +988,7 @@ end
     id: "cross-grating", title: "Cross grating", family: "surfaces",
     note: "A block with a regular field of square pits, to test the x and y of a microscope.",
     what: "The distance of the pits is known. So the block shows whether a microscope measures x and y correctly, and whether its two axes are square to each other.",
-    paper: cite(EIFLER_2018, [HERING_2020]),
+    paper: cite(HERING_2020, [EIFLER_2018]),
     real: [
       row("pit, width", 6, "µm", "stated", "thesis, page 96"),
       row("pit, depth", 3, "µm", "stated", "thesis, page 96"),
@@ -1108,7 +1111,7 @@ end
     id: "radial-sine", title: "Radial sine wave", family: "surfaces",
     note: "Round waves in polymer. Their roughness is known, so they test a microscope.",
     what: "The height follows a sine with the distance from the middle, like waves round a stone in water. The roughness of such a surface can be worked out exactly. So one measured number shows whether a microscope sees heights correctly.",
-    paper: cite(EIFLER_2018, [HERING_2020]),
+    paper: cite(HERING_2020, [EIFLER_2018]),
     real: [
       row("wave length", 10, "µm", "stated", "thesis, page 97"),
       row("height from valley to top", 3, "µm", "stated", "thesis, page 97"),
@@ -1223,7 +1226,7 @@ end
     id: "siemens-star", title: "Siemens star", family: "surfaces",
     note: "16 raised wedges that meet in one point, to test the resolution.",
     what: "The wedges and the gaps between them get narrower towards the middle. Close to the middle they flow together. The place where that happens tells how fine a microscope can see, and also how fine the printer can write.",
-    paper: cite(EIFLER_2018, [HERING_2020]),
+    paper: cite(HERING_2020, [EIFLER_2018]),
     real: [
       row("raised wedges", 16, "", "stated", "thesis, pages 96 and 107"),
       row("height of a wedge", 1, "µm", "stated", "thesis, page 96"),

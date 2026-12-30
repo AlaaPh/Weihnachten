@@ -627,11 +627,13 @@
   // a block on feet: is everything under the block written before the block is begun? h: what hollow() found.
   // -> null (nothing lies under the block) or { ok, late: lines under the block that are written after its first line }
   // the grid under a lifted block: is there a bar that runs through along x, and one along y? (one piece of polymer in a
-  // level cut that is nearly as long as the block; posts that stand alone are not) -> { x, y } or null
+  // level cut that is nearly as long as the block; posts that stand alone are not) -> { x, y, any } or null. any: something
+  // hardened lies there at all (the lower skin of the block itself does not count)
   function barsUnder(s, h) {
     if (!h || !(h.bottom > 0.3)) return null;
-    var b = h.body, out = { x: false, y: false };
+    var b = h.body, out = { x: false, y: false, any: false };
     for (var z = 0.1; z < h.bottom - 0.05; z += 0.1) section(s.field, [0, 0, z], [1, 0, 0], [0, 1, 0], [b.u0 - 0.3, b.u1 + 0.3], [b.v0 - 0.3, b.v1 + 0.3], 0.05).hard.forEach(function (p) {
+      if (z < h.bottom - 0.25) out.any = true;
       if (p.wide > 0.8 * b.wide) out.x = true;
       if (p.high > 0.8 * b.high) out.y = true;
     });
@@ -1322,14 +1324,15 @@
     return { ok: !!h && h.pieces === 1 && !(h.bubbles > 0.004), text: "The block is one solid piece" + (h && h.bubbles > 0.004 ? " (now it holds enclosed bubbles of liquid)" : h && h.pieces > 1 ? " (now it falls into " + h.pieces + " pieces)" : "") };
   }
   // how much polymer is left between the channels and the outside of the block, at the thinnest place of all heights, and
-  // whether that is along x or along y
+  // whether that is along x or along y. other: the same for the opposite side of the block; when much more is left there,
+  // the channels stand too far to one side, else the whole edge is thin
   function outerWall(h) {
-    var out = { wall: Infinity, along: "x" }, b = h.body;
+    var b = h.body, side = [Infinity, Infinity, Infinity, Infinity], thin = 0;                    // left, right, front, back
     h.channels.forEach(function (c) { c.way.forEach(function (p) {
-      var x = Math.min(p[1] - b.u0, b.u1 - p[1]) - c.radius.mean, y = Math.min(p[2] - b.v0, b.v1 - p[2]) - c.radius.mean;
-      if (Math.min(x, y) < out.wall) out = { wall: Math.min(x, y), along: x <= y ? "x" : "y" };
+      [p[1] - b.u0, b.u1 - p[1], p[2] - b.v0, b.v1 - p[2]].forEach(function (d, i) { side[i] = Math.min(side[i], d - c.radius.mean); });
     }); });
-    return out;
+    side.forEach(function (w, i) { if (w < side[thin]) thin = i; });
+    return { wall: side[thin], along: thin < 2 ? "x" : "y", other: side[thin ^ 1] };
   }
   // channels that are missing altogether: is that because the cores were written instead of the block?
   function noChannels(s, h) {
@@ -1491,7 +1494,8 @@
         { ok: together && right && bends, pending: !q || !right, text: "They follow the helix: the direction turns by about 4 degrees per µm" + (!right ? "" : turn < 1.5 ? " (now they lean along a straight line)" : " (now " + fmt(turn, 1) + " degrees, one full turn in " + fmt(q.pitch, 0) + " µm)") },
         // a helix that does not begin at the place of its channel carries all channels to one side of the block: their
         // rings may still close them there, but outside them only the thickness of one line is left
-        { ok: whole.ok && !!rim && rim.wall >= 0.3, text: whole.text + (rim ? ", with a wall of at least 0.3 µm outside every channel" + (whole.ok && rim.wall < 0.3 ? " (now only " + fmt(rim.wall, 1) + " µm: all channels stand too far to one side" + (rim.along === "x" ? ". A cosine begins at 1, not at 0: take $turn away from $ox" : "") + ")" : "") : "") },
+        // (a right helix leans by 0.3 µm from bottom to top: a difference of 0.6 between two opposite edges is more than that)
+        { ok: whole.ok && !!rim && rim.wall >= 0.3, text: whole.text + (rim ? ", with a wall of at least 0.3 µm outside every channel" + (whole.ok && rim.wall < 0.3 ? " (now only " + fmt(Math.floor(100 * Math.max(0, rim.wall)) / 100, 2) + " µm: " + (rim.other - rim.wall < 0.6 ? "the edge of the block is thin, make $edge larger" : "all channels stand too far to one side" + (rim.along === "x" ? ". A cosine begins at 1, not at 0: take $turn away from $ox" : "")) + ")" : "") : "") },
         stands(s, "The block"),
       ];
     },
@@ -1522,7 +1526,7 @@
       return [
         { ok: n >= 4, text: "A block with at least four channels" + (h ? n ? " (now " + n + ")" : " (" + noChannels(s, h) + ")" : tooLarge(s)) },
         { ok: n >= 4 && !low && !high, text: "Every channel is open below and above, with a way out at least " + fmt(ROOM, 1) + " µm wide and high" + (n && low ? " (now " + low + ")" : n && high ? " (now " + high + ")" : "") },
-        { ok: !!ways && ways.all && crossed, pending: !ways, text: "Under the block lie bars in both directions, and a liquid can leave to all four sides" + (ways && ways.all && !crossed ? " (now " + (bars.x || bars.y ? "the bars run through only along " + (bars.x ? "x" : "y") : "separate posts stand there: a grid is made of bars that run through from side to side") + ")" : ways && !ways.all ? ways.sides.length === 4 ? " (now not from every channel)" : " (now only to " + ways.sides.join(" and ") + ": bars in two directions, one kind on top of the other, leave all sides open)" : "") },
+        { ok: !!ways && ways.all && crossed, pending: !ways, text: "Under the block lie bars in both directions, and a liquid can leave to all four sides" + (ways && ways.all && !crossed ? " (now " + (!bars || !bars.any ? "nothing stands under the block" : bars.x || bars.y ? "the bars run through only along " + (bars.x ? "x" : "y") : "separate posts stand there: a grid is made of bars that run through from side to side") + ")" : ways && !ways.all ? ways.sides.length === 4 ? " (now not from every channel)" : " (now only to " + ways.sides.join(" and ") + ": bars in two directions, one kind on top of the other, leave all sides open)" : "") },
         { ok: n >= 4 && rad.lo >= 0.29 && rad.hi <= 0.45 && h.top - h.bottom >= 2, text: "The channels keep their radius of about 0.37 µm over at least 2 µm of height" + (n ? " (now " + rad.text() + " µm over " + fmt(h.top - h.bottom, 1) + " µm" + (under.length ? ": a bar lies under " + names(under) + " and covers a part of the lower end, even where a way out is left beside it. Put the bars between the channels" : "") + ")" : "") },
         wholeBlock(h),
         // the order of writing: there is nothing to judge as long as nothing lies under the block

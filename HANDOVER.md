@@ -56,10 +56,15 @@ older branches. Before going live all suites in `tools/qa/` and `tools/lab/` and
     potentials for light, calibration surfaces). A first visit opens `honeycomb-block`. Old links `#example=...` still open
     something (`DLWGroup.aliases`, else `honeycomb-block`). The page knows a structure by the **first comment line** of its job:
     that line must stay its own. Optional fields of a structure: `finished` (says that the numbers are finished sizes and the group
-    wrote larger ones), `labels` (words in the picture), `view.target` and `view.size`.
+    wrote larger ones), `labels` (words in the picture), `ground` ("mirror"), `view.target` and `view.size`.
+  * **The address of the lab follows what is open** (`followAddress` in `lab.js`): `#example=<id>`, `#lesson=<id>`, or `#lesson=free` for an
+    own job (with `&objective=...` and the like when a link or a structure brought another machine). So a reload shows what was on the
+    screen. A changed structure keeps the name of its structure there. The changes and the text of an own job are never in the
+    address, only in what "Copy link" makes.
   * **Store of the lab: version 4.** Nine lessons ask for something else now (`woodpile`, `curves`, `wg-bend`, `wg-row`,
     `wg-honeycomb`, `wg-helix`, `wg-block`, `wg-select`, `feet`): their kept jobs and marks from older stores are dropped. `mine` holds up
-    to five own jobs of free play that made room for a structure ("Back to my job").
+    to five own jobs of free play that made room for a structure ("Back to my job"). `old` holds the jobs that the visitor had really
+    changed in those lessons, until the note about them is closed: its button saves them as a text file.
   * **Small pictures of the structures:** `assets/lab/pictures/` with `list.js`, made by `node tools/lab/make-pictures.js`. Run it
     again after a change of a job, a cut or a view; `test-group-view.js` fails otherwise.
   * **"Cut open" in the player** (`assets/lab/PLAYER.md`): a plane across x, y or z; the cut face is coloured by the net dose.
@@ -78,7 +83,8 @@ older branches. Before going live all suites in `tools/qa/` and `tools/lab/` and
     papers read: the four new sources (Fedorova 2019, Schulz 2022, Jörg 2020, Hering's thesis 2020) were read by an AI from the full
     text, looked up by a script and read a second time. The pipeline (`tools/lit/merge.py`, `verify_facts.py`) does not know these four,
     and five sizes (couplers, silver helices, antenna) were added to `data/facts.json` by hand, each with its quote: running the
-    pipeline again would drop them.
+    pipeline again would drop them. A second AI reader compared these five with their sources too: four were right, and the wire of the
+    silver helices now says that the paper measured it on another helix.
   * **Links to theses in Kaiserslautern** go to the German National Library (d-nb.info): the server of the university library
     (kluedo.ub.uni-kl.de) does not hand out its files any more. One entry of the library (Hering 2015) still points there.
   * **Rules that hold here:** the jobs are written for this site, never "files of the group"; sources are published papers and

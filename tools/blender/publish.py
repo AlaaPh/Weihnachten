@@ -49,7 +49,7 @@ NOTE = {                            # what must stand next to the picture
     "chiral-woodpile": DRAWN + "It shows 4 × 4 unit cells and 12 of the 80 layers.",
     "radial-sine": DRAWN + "The surface is calculated from the formula of the wave. It shows the whole field, 100 µm wide.",
     "siemens-star": DRAWN + "It shows the whole fine star, 40 µm wide, on its base of 4 µm. Drawn wedges meet in one point; printed ones melt together there.",
-    "silver-helices": DRAWN + "The wire is round, with the stated thickness. Real silver is rougher and duller.",
+    "silver-helices": DRAWN + "The wire is round, with the thickness that the paper measured on another helix. Real silver is rougher and duller.",
     "nickel-dot": DRAWN + "It shows nine dots, 16 µm apart (chosen: the paper does not state the distance). Real nickel is grainier.",
     "omega-antenna": DRAWN + "Real silver is grainier. The colours of the fibre are chosen.",
     "infiltration-base": BASE % ", the drops and the curved liquid surfaces are drawn, and the colours only mark the two liquids",

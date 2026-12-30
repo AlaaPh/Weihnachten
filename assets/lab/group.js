@@ -29,6 +29,8 @@
  *   labels    (optional) at most three words at places of the picture: [{ at: [x, y, z] in µm, z from the glass, text: up to 24
  *             letters, side: "left" | "right" }]
  *   view      options of the picture (azimuth, elevation, zoom, target), or null
+ *   ground    (optional) "mirror": what the sample stands on, when it is not glass. The picture then calls it so, and the
+ *             parts of lines that run below its surface are drawn in the Writing view only
  */
 (function (root, factory) {
   "use strict";

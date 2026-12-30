@@ -1671,6 +1671,11 @@ const HELIX = ["LaserPower 46", "ScanSpeed 10000", "var $phi = 0", "var $x = 0",
       }
       // a line whose end misses the surface by a rounding remainder does not run inside the glass; one that ends 50 nm below it does
       out.deep = []; for (const z of ["-0.00004", "-0.05"]) { await f.load("LaserPower 50\nScanSpeed 10000\n-3 0 0.2\n3 0 " + z + "\nWrite\n"); await f.setPhase("developed"); await settled(f); out.deep.push([f.P.deep > 0, /inside the glass/.test(keyOf(f))]); }
+      // a structure that names its ground (a mirror): the word on the slab and in the key; the part of a line below the surface is drawn while it is written, not in the finished print
+      const ground = async (z0, z1, word) => { await f.load("LaserPower 50\nScanSpeed 10000\n-3 0 " + z0 + "\n3 0 " + z1 + "\nWrite\n", { ground: word }); const at = {};
+        for (const p of ["write", "dose", "developed"]) { await f.setPhase(p); await settled(f); at[p] = [!!f.paths.below && f.paths.below.visible, /inside the mirror: nothing hardens/.test(keyOf(f)), /inside the glass/.test(keyOf(f))].map(Number).join(""); }
+        return [f.glassLabel.node.textContent, at.write, at.dose, at.developed].join(" "); };
+      out.ground = { mirror: await ground("0.2", "-0.05", "mirror"), within: await ground("-1", "-1.5", "mirror"), glass: await ground("0.2", "-0.05", null) };
       // three points in PulsedMode: two on the glass, one 3 µm above it
       const DOTS = "LaserPower 60\nPulsedMode\nExposureTime 2\n0 0 0.2\nWrite\n2 0 0.2\nWrite\n1 1 3\nWrite\n";
       await f.load(DOTS); await f.setPhase("developed");
@@ -1714,6 +1719,8 @@ const HELIX = ["LaserPower 46", "ScanSpeed 10000", "var $phi = 0", "var $x = 0",
       wk.states === "ok,ok,under,under,under,under" && wk.fates === "001111" && wk.said === "developed: the print stands in part, about 1.4 µm³ of polymer (read from the size of each line)" && !/not known/.test(wk.key) && wk.pixels > 100 && wk.open > 1.2 * wk.pixels, wk);
     check("verdict \"nothing\": an empty glass and no loose part, whatever the numbers beside it say", wk.nothing.said === "developed: nothing stays on the glass (read from the size of each line)" && wk.nothing.pixels === 0, wk.nothing);
     check("a height that misses 0 by less than half a nanometre is a rounding remainder: the key does not speak of a path inside the glass", r.deep.join("|") === "false,false|true,true", r.deep);
+    check("a print on a mirror: the ground is called so, and a line that dips into it leaves no trace under the finished print; a line wholly inside it, and a print on glass, stay as they were",
+      r.ground.mirror === "mirror 110 110 000" && r.ground.within === "mirror 110 110 110" && r.ground.glass === "glass 101 101 101", r.ground);
     const fg = r.flat;
     check("a line just above the threshold that ends below the surface lies in the glass, as the report counts it: it hardened nothing and is not counted as washed away",
       fg.glass[1][0] === "ok" && fg.glass[1][1] === true && fg.glass[1][2] / 2 < 0.08 && fg.tube / 2 > 0.08 && fg.sunk === "01" && fg.fates === "10" && /^developed: the print stands in part, /.test(fg.said) && !/washed away/.test(fg.said), fg);

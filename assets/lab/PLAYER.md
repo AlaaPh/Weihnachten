@@ -116,6 +116,7 @@ or a selector. If it is a `.animation` box the player fills it; any other elemen
 | `halo` | `false`: the Dose view without the clear shell at half the net dose that hardens | `true` |
 | `labels` | the labels with leaders during the first seconds | `true` |
 | `tags` | words at places of the finished print, at most four: `[{ at: [x, y, z], text: "light goes in here", side: "left" }]`, `at` in µm on the sample. They stand in the Developed picture with a thin leader until the visitor takes hold of the picture or moves the cut, and not in a picture narrower than 420 px. Left out of `load`: the tags of the call before are kept; a page passes `null` for a job without | `null` |
+| `ground` | the word for what the print stands on, when it is not glass, e.g. `"mirror"`. It stands on the slab and in the key. The parts of lines that run below the surface, where nothing hardens, are then drawn in the Writing and Dose views, not in the Developed view (unless a line lies wholly in the ground). Only words and that trace: the simulation is the same. Left out of `load`: kept; a page passes `null` for glass | `null` |
 | `caption` | a line of text below the controls; the note on the simulation follows it | `""` |
 | `openHref` | where the "Open in the print lab" link of the `"open"` control leads | `lab/index.html` of the site, found from the address of `player.js` |
 | `still` | what a visitor who asked for reduced motion sees: `"developed"`, `"write"` or `"dose"`, each at the end of the job | `"developed"` |

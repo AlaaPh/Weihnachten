@@ -278,7 +278,9 @@ for (const e of E) {
     const mid = JOBS.get('slab-in-woodpile').segments.filter(g => { const z = (g.a[2] + g.b[2]) / 2; return z > 4.05 && z < 4.55 && Math.abs(g.a[0] - g.b[0]) < 1e-6; }).map(g => Math.round(g.a[0])), rods = new Set(mid).size;
     ok(rods > 5 && ch('slab-in-woodpile').includes('Size of the model | ' + rods + ' rods wide (') && entry('slab-in-woodpile').section.includes('only ' + rods + ' rods'), 'slab-in-woodpile: the card counts the rods that are there', rods);
   }
-  { // silver-helices: the wire is round and as thick as stated
+  { // silver-helices: the wire is round and as thick as the line that the paper measured on another helix (figure 2d), and the page says so
+    const helix = entry('silver-helices'), size = F.get(helix.paper).structures.find(s => s.name === helix.structure).dimensions[3];
+    ok(/another helix/.test(size.what) && /^From the close-up of the helix \(Fig\. 2d\) that toppled/.test(size.quote) && /another helix/.test(helix.uses.find(u => u.dim === 3).as), 'silver-helices: the thickness is marked as measured on another helix', size);
     const [thick] = stated('silver-helices', 3), slope = Math.atan(3 / (3 * Math.PI)), c = [20 - 1.5, 20, 1.6];                    // half a turn up the first helix
     const f = fieldOf('silver-helices', [[c[0] - 0.8, c[1] - 0.6, c[2] - 0.8], [c[0] + 0.8, c[1] + 0.6, c[2] + 0.8]], [64, 48, 64]), rr = [];
     for (let k = 0; k < 24; k++) { const u = Math.cos(k * 15 * D), v = Math.sin(k * 15 * D); let q = 0; while (q < 0.7 && f.sample(c[0] + q * u, c[1] + q * v * Math.sin(slope), c[2] + q * v * Math.cos(slope)) >= 1) q += 0.005; rr.push(q); }
@@ -375,7 +377,7 @@ for (const e of E) {
   const shown = new Set(E.map(e => e.paper + '|' + e.structure)), listed = new Map();
   let dupes = 0, unknown = 0;
   for (const o of SHOW.omitted) for (const it of o.items || []) {
-    const k = it.join('|');
+    const k = it.slice(0, 2).join('|');
     if (listed.has(k) || shown.has(k)) dupes++;
     listed.set(k, o.reason);
     if (!F.has(it[0]) || !F.get(it[0]).structures.some(s => s.name === it[1])) unknown++;
@@ -485,6 +487,8 @@ const expectIds = (kind, q) => ALL.filter(e => {
     }
     eq(await page.textContent('h1'), 'Structures of the group', 'the title of the page');
     eq(await page.evaluate(() => +document.getElementById('missing-list').dataset.total), ALL_STRUCTURES - E.length, 'every structure without a model stands under a reason');
+    eq(await page.evaluate(() => [...document.querySelectorAll('#missing-list a[href*="lab/index.html#example="]')].map(a => [a.closest('details').querySelector('summary b').textContent, a.closest('li').dataset.paper, a.getAttribute('href').split('=')[1], !!window.DLWGroup.get(a.getAttribute('href').split('=')[1])])),
+      [['Shown in the print lab', 'W4417326929', 'photon-paraboloid', true]], 'a structure that is drawn in the print lab only leads there');
     eq((await page.evaluate(() => window.__gl())).made, 0, 'the list alone makes no WebGL context');
     const cards = await page.evaluate(() => Array.from(document.querySelectorAll('.show-card')).map(c => {
       const cv = c.querySelector('canvas'), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;

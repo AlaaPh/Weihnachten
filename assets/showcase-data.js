@@ -876,7 +876,7 @@
       { dim: 0, has: "3 µm each", as: "the diameter and the pitch of a helix" },
       { dim: 1, has: "pi/2", as: "the phase step from one helix to the next around the cell" },
       { dim: 2, has: "150 x 150 µm2", as: "the real array, of which the model shows one cell" },
-      { dim: 3, has: "0.76 µm", as: "the thickness of the round wire: a bundle of thin lines side by side" },
+      { dim: 3, has: "0.76 µm", as: "the thickness of the wire here. The paper measured it on another helix, one that had fallen over. The wire is a bundle of thin lines side by side" },
     ],
     described: ["A square unit cell holds four helices.", "Left-handed and right-handed sets were made."],
     chosen: [
@@ -932,7 +932,7 @@
       "    set $cy = 20 + $gap",
       "  end",
       "  set $phase = $h * $step",
-      "  % the wire is round and about 0.76 µm thick (STATED): 3, 5 and 3 lines, one layer on the other",
+      "  % the wire is round and about 0.76 µm thick (STATED for another helix of the paper): 3, 5 and 3 lines, one layer on the other",
       "  for $layer = -1 to 1",
       "    set $m = 2 - abs($layer)",
       "    for $line = -$m to $m",
@@ -1059,7 +1059,7 @@
    * Why the other structures of data/facts.js have no model. Each reason names the structures
    * it covers by paper id and by the name of the structure in data/facts.js; the page counts
    * them and tools/qa/test-showcase.js checks that every one of the structures is either an
-   * entry above or listed here exactly once.
+   * entry above or listed here exactly once. A third word is the structure of the print lab that shows it.
    * ---------------------------------------------------------------------------------------- */
   var omitted = [
     { reason: "Made by another group", note: "This page shows structures of the von Freymann group only. These come from papers of other groups. Their sizes are on the Data page.", items: [
@@ -1102,7 +1102,6 @@
       ["W3002966041", "Diffractive optical element for 3 x 3 beam splitting"],
     ] },
     { reason: "The stated numbers do not fix the shape", note: "One or two lengths are stated, but a length that the shape depends on is missing: a bend radius without the path, a beam without its support, an arc without its position.", items: [
-      ["W4417326929", "Isotropic paraboloid"],
       ["W2968882160", "Waveguide with embedded nanodiamond and 3D couplers"],
       ["W2756762276", "Stadium waveguide"],
       ["W2495124490", "Crossed-arc waveguide with embedded single-photon emitter"],
@@ -1115,6 +1114,9 @@
       ["W3088184302", "Host-guest hydrogel block"],
       ["W3217729868", "Woodpile structure"],
       ["W2887995507", "Cellulose-based 2D and 3D hierarchical structures"],
+    ] },
+    { reason: "Shown in the print lab", note: "The paper gives the height and the width of this hill only as curves in a figure. In the print lab it is drawn with the values read from that figure, and there each number says so.", items: [
+      ["W4417326929", "Isotropic paraboloid", "photon-paraboloid"],
     ] },
     { reason: "The simulator cannot do what makes the structure special", note: "A second, depleting beam (STED-inspired writing), erasing with a second wavelength, two foci at once, or a structure far larger than one writing field.", items: [
       ["W2157402283", "Woodpile photonic crystal (regular and STED-DLW)"],

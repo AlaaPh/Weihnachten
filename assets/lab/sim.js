@@ -1655,10 +1655,10 @@
       var h = (Math.imul(hashI[0] ^ hashI[1], 0x9E3779B1) ^ Math.imul(hashI[2] ^ hashI[3], 0x85EBCA6B) ^ Math.imul(kind + 1, 0x27D4EB2D)) >>> 0;
       h = (h ^ (h >>> 15)) & (ROW_SLOTS - 1);
       var set = rowSlots[h];
-      if (!set) set = rowSlots[h] = { L: new Float64Array(TN + 8), P: new Float64Array(TN + 8), E: null, W: null, zh: NaN, level: NaN, kind: -1, last: -1, wTop: -1 };
+      if (!set) set = rowSlots[h] = { L: new Float64Array(TN + 8), P: new Float64Array(TN + 8), E: null, W: null, zh: NaN, level: NaN, kind: -1, last: -1, wTop: -1, dark: -1, darkAt: 0 };
       if (set.zh !== zh || set.level !== level || set.kind !== kind) {
         if (kind === ROW_LINE && !set.E) { set.E = new Float64Array(TN + 8); set.W = new Float64Array(TN + 8); }
-        set.zh = zh; set.level = level; set.kind = kind; set.wTop = -1;
+        set.zh = zh; set.level = level; set.kind = kind; set.wTop = -1; set.dark = -1;
         rowL = set.L; rowP = set.P; rowE = set.E; rowW = set.W;
         set.last = fillRows(zh, level, kind);
       }
@@ -1794,39 +1794,77 @@
       if (!(ref > cut) || !(dur > 0) || !(opAc > 0)) return;
       var level = cut / ref, zreach = op.axisReach(level, !asLine), toIdx = ks / th;
       var kA = Math.max(kMin, Math.ceil((zs - zreach - gz0) / dz)), kB = Math.min(nz - 1, Math.floor((zs + zreach - gz0) / dz));
+      // (what the loop over the samples reads at every one of them, as constants of this stamp: it is the busiest loop of
+      // steep and curved lines)
+      var Ac = opAc, id = opId, Ax = opAx, Ay = opAy, Az = opAz, Ex = opEx, Ey = opEy, Ez = opEz, IA2 = opIA2, IN = opIN, V = opV, tauE = opTauE, first = opT0, half = opTauE / 2;
+      var mark = rowMark, rate = rowRate, xs = X, ds = data, tls = tLast, los = lastOp, run = opRun, all = keep, fades = fade, floor = fb, inv = invMem, faint = 0.999999 * fb / opAc;
       for (var k = kA; k <= kB; k++) {
-        var zh = Math.abs(gz0 + k * dz - zs) * kz, iR = rowsAt(zh, level, asLine ? ROW_STEP : ROW_POINT);
+        var zh = Math.abs(gz0 + k * dz - zs) * kz, iR = rowsAt(zh, level, asLine ? ROW_STEP : ROW_POINT), P = rowP;
         if (iR < 0) continue;
         var R = (iR + 1) * th / ks, R2 = R * R;
+        // Under "fade" light at or below the floor rate is darkness. Beyond the radius sqrt(dark2) the step itself is that
+        // dark at this height: every sample of its row is below 0.85 of the floor (Catmull-Rom can overshoot by 12.5 %).
+        // A sample out there whose highest rate along the whole line is dark as well gets nothing: no need to work out its v.
+        var dark2 = Infinity;
+        if (asLine && fades) {
+          var set = rowSet;
+          if (set.dark !== faint) {
+            var g = iR + 3;
+            while (g >= 0 && !(P[g + 1] > 0.85 * faint)) g--;
+            set.dark = faint; set.darkAt = g + 3;
+          }
+          dark2 = set.darkAt * th / ks; dark2 *= dark2;
+        }
         var jA = Math.max(0, Math.ceil((y - R - gy0) / dy)), jB = Math.min(ny - 1, Math.floor((y + R - gy0) / dy));
         for (var j = jA; j <= jB; j++) {
           var py = gy0 + j * dy - y, rem = R2 - py * py;
           if (rem < 0) continue;
           var hw = Math.sqrt(rem);
           var iA = Math.max(0, Math.ceil((x - hw - gx0) / dx)), iB = Math.min(nx - 1, Math.floor((x + hw - gx0) / dx));
-          var row = nx * (j + ny * k), cz = gz0 + k * dz - opAz, cy = gy0 + j * dy - opAy;
+          var row = nx * (j + ny * k), cz = gz0 + k * dz - Az, cy = gy0 + j * dy - Ay;
           for (var i = iA; i <= iB; i++) {
-            var px = gx0 + i * dx - x, xr = Math.sqrt(px * px + py * py) * toIdx, ii = xr | 0, fx = xr - ii;
-            var v = catmull(rowP[ii], rowP[ii + 1], rowP[ii + 2], rowP[ii + 3], fx);
+            var px = gx0 + i * dx - x, r2 = px * px + py * py;
+            if (r2 > dark2 && mark[row + i] === id && rate[row + i] <= faint) continue;
+            var xr = Math.sqrt(r2) * toIdx, ii = xr | 0, fx = xr - ii;
+            var v = catmull(P[ii], P[ii + 1], P[ii + 2], P[ii + 3], fx);
             if (!(v > 0)) continue;
             if (!asLine) {
               if (!(v >= level)) continue;                    // the cut-off of the whole exposure
-              hit(row + i, opAc * v * dur, opAc * v, dotStart, 0);
+              hit(row + i, Ac * v * dur, Ac * v, dotStart, 0);
               continue;
             }
             // the peak rate along the line: the larger of the envelope of P at the closest point and at the
             // point closest in a metric where the focus is round (z shrunk by its aspect, section 5.3)
-            var c = row + i, wx = gx0 + i * dx - opAx, sAn = (wx * opEx + cy * opEy + cz * opEz * opIA2) * opIN, pe;
-            if (rowMark[c] === opId) pe = rowRate[c];
+            var c = row + i, wx = gx0 + i * dx - Ax, sAn = (wx * Ex + cy * Ey + cz * Ez * IA2) * IN, pe;
+            if (mark[c] === id) pe = rate[c];
             else {
-              var sAl = wx * opEx + cy * opEy + cz * opEz, ox = wx - sAl * opEx, oy = cy - sAl * opEy, oz = cz - sAl * opEz;
+              var sAl = wx * Ex + cy * Ey + cz * Ez, ox = wx - sAl * Ex, oy = cy - sAl * Ey, oz = cz - sAl * Ez;
               pe = envAt(Math.sqrt(ox * ox + oy * oy) * ks, (oz < 0 ? -oz : oz) * kz);
-              ox = wx - sAn * opEx; oy = cy - sAn * opEy; oz = cz - sAn * opEz;
+              ox = wx - sAn * Ex; oy = cy - sAn * Ey; oz = cz - sAn * Ez;
               var pa = envAt(Math.sqrt(ox * ox + oy * oy) * ks, (oz < 0 ? -oz : oz) * kz);
-              rowRate[c] = pa > pe ? pa : pe; pe = rowRate[c];  // read back, so that every exposure uses the same value
-              rowMark[c] = opId;
+              rate[c] = pa > pe ? pa : pe; pe = rate[c];  // read back, so that every exposure uses the same value
+              mark[c] = id;
             }
-            hit(c, opAc * v * dur, opAc * (pe > v ? pe : v), opT0 + sAn / opV - opTauE / 2, opTauE);
+            // (the same as hit(c, dose, rate, start, tauE), written out here: the call is what takes the time)
+            var a = Ac * (pe > v ? pe : v), dD = Ac * v * dur, dt = dD / a, net;
+            if (all) { net = dD - floor * dt; if (net > 0) { xs[c] += net; ds[c] = xs[c]; } continue; }
+            if (fades && a <= floor) continue;
+            net = xs[c];
+            if (a <= floor && net === 0) continue;
+            var tl = tls[c], ta;
+            if (los[c] === id) ta = tl;
+            else {
+              ta = first + sAn / V - half;
+              if (!(ta > tl) || tl > run && ta - tl < tauE) ta = tl;
+            }
+            if (ta > tl && net > 0) {
+              if (fades) net *= Math.exp((tl - ta) * inv);
+              else { net -= floor * (ta - tl); if (net < 0) net = 0; }
+            }
+            net += dD - floor * dt;
+            if (net < 0) net = 0;
+            xs[c] = net; tls[c] = ta + dt; los[c] = id;
+            if (net > ds[c]) ds[c] = net;
           }
           if (iA <= iB) touched = true;
         }

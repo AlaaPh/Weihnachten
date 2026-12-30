@@ -1031,7 +1031,7 @@
         trace.customProgramCacheKey = function () { return "pl-paths-trace"; };
         const below = new T.Mesh(g, trace);
         below.frustumCulled = false; below.renderOrder = 30;      // after the clear bodies (10 and up, see the stage)
-        mesh.add(below);
+        mesh.add(below); this.below = below;
       }
       stage.scene.add(mesh);
       stage.invalidate();
@@ -1106,6 +1106,7 @@
     field: null,                   // a dose field of this very job that the page works out anyway (PrintSim.field, the whole job): shared, not worked out twice
     cut: null,                     // { axis: "x" | "y" | "z", at: µm }: the picture is cut open there (Player.cut)
     tags: null,                    // [{ at: [x, y, z] in µm, text, side: "left" | "right" }]: a few words at places of the finished print, until the visitor takes hold of the picture
+    ground: null,                  // the word for what the print stands on, when it is not glass ("mirror"); see _below
   };
   const AXES = ["x", "y", "z"];
   const CUT_REST = 220;          // so long after the last move of the cut (ms) its plane is worked out finely, ...
@@ -1675,7 +1676,7 @@
       stage.scene.add(this.ring);
 
       // ---- the word "glass" on the edge of the slab, in every view, and the x/y/z mark (see _marks)
-      this.glassLabel = stage.label([sc[0], sc[1] - slab.r, -0.3 * slab.thick], "glass", { leader: [-18, -10] });
+      this.glassLabel = stage.label([sc[0], sc[1] - slab.r, -0.3 * slab.thick], String(o.ground || "glass"), { leader: [-18, -10] });
       this._markAt = null; this._axesAt = ""; this._next = 0;
       stage.onDraw(() => { this._marks(); this._cutSide(); this._cutNearer(); });
       // ---- labels with leaders, for the first seconds
@@ -2158,6 +2159,10 @@
       this._notes = el("small", "", c, notes.join(" "));
       this._noteText = this._notes.textContent;       // (what _key2 puts its own sentences in front of)
     }
+    // Are the parts of the lines that run below the surface drawn? Nothing hardens there. In the Developed view of a
+    // structure that names its ground (options.ground) they are not, when every line reaches out of the ground: the print
+    // is all that is left, and faint lines under its rim would look like a part of it. The Writing view shows them always.
+    _below() { return this.P.deep > 0 && !(this.options.ground && !this.P.sunk && this.mode === "developed"); }
     // what the marks in the picture mean, and the note about the box
     _key2() {
       const P = this.P, key = this.hudKey;
@@ -2167,7 +2172,8 @@
       if (P.under && (P.merged || P.stays)) { for (let k = 0; k < P.n; k++) if (P.kind0[k] === 1 && !P.glass[k] && !(P.merged && P.merged[2 * k] > 0) && !P.stay[k]) dashed++; } else dashed = P.under;
       if (P.under) el("span", dashed ? "under" : "under alone", key, "below threshold");
       if (P.over) el("span", "over", key, "over-exposed");
-      if (P.deep > 0) el("span", "sunk", key, "inside the glass: nothing hardens");
+      this._sunkKey = P.deep > 0 ? el("span", "sunk", key, "inside the " + (this.options.ground || "glass") + ": nothing hardens") : null;
+      if (this._sunkKey && !this._below()) this._sunkKey.style.display = "none";
       if (this._unknown > 0) el("span", "maybe", key, "not known to be attached");
       if (this.field && this.options.halo !== false) el("span", "halo", key, "shell: half the net dose that hardens");
       if (this._cut) {
@@ -2962,6 +2968,8 @@
       // gone again at once, and thousands of them cost a computer without a graphics card seconds.)
       const soon = this._borrowed && developed && !this._devReady && this._isoShows !== "developed";
       this.paths.show(!soon && !(boxOn === 1 && this._whole && !P.tubes), this._unknown > 0 && wash > 0.5);
+      if (this.paths.below) this.paths.below.visible = this._below();
+      if (this._sunkKey) this._sunkKey.style.display = this._below() ? "" : "none";
       // A page that draws slowly gets no mirror image in the glass: it costs one more picture of the scene.
       if (PACE.slow && this.substrate.mirror) this.substrate.mirror = 0;
       if (this.iso) { this.iso.object.visible = isoOn; this.iso.object.castShadow = developed; }

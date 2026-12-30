@@ -18,6 +18,8 @@ function near(is, want, tol, what) { ok(Math.abs(is - want) <= tol, what + ": " 
 
 // ------------------------------------------------------------------ what the sources say
 // vars: a variable of the job and its value; real: a number that must stand in the list of real sizes, with its mark
+// (first: the source that gives the numbers stands first; for the four surfaces that is the thesis, and the paper follows, as in the showcase)
+const THESIS = "https://d-nb.info/1205735437/34";
 const SOURCES = {
   "coupler": { family: "chip", doi: "10.1063/1.4994806", vars: { r: 5, down: 20, size: 1 },
     real: [["1 x 1", "stated"], [5, "stated"], [20, "stated"], [6, "stated"], [25, "stated"], [4, "stated"], [50, "stated"], [3800, "stated"]] },
@@ -35,13 +37,13 @@ const SOURCES = {
     real: [[0.6, "stated"], [0.8, "stated"], ["1.5; 2.0", "read"], [0.1, "stated"], [100, "stated"], [1.5, "stated"]] },
   "photon-ssh": { family: "potentials", doi: "10.48550/arXiv.2510.21444", vars: { pairs: 10, r: 0.6, short: 1, long0: 1.6, long1: 1.45, line: 0.1 },
     real: [[20, "stated"], [0.6, "stated"], ["1.0 and 1.6", "read"], ["1.0 and 1.45", "read"], [0.1, "stated"], [100, "stated"]] },
-  "cross-grating": { family: "surfaces", doi: "10.1364/OE.26.016609", vars: { pit: 6, deep: 3, rib: 4, slice: 0.5 },
+  "cross-grating": { family: "surfaces", first: THESIS, also: "10.1364/OE.26.016609", vars: { pit: 6, deep: 3, rib: 4, slice: 0.5 },
     real: [[6, "stated"], [3, "stated"], [4, "stated"], [10, "stated"], [100, "stated"], ["0.2; 0.125", "stated"], ["0.5; 0.05", "stated"], [20000, "stated"], [1, "chosen"]] },
-  "radial-sine": { family: "surfaces", doi: "10.1364/OE.26.016609", vars: { wave: 10, high: 3 },
+  "radial-sine": { family: "surfaces", first: THESIS, also: "10.1364/OE.26.016609", vars: { wave: 10, high: 3 },
     real: [[10, "stated"], [3, "stated"], [43, "stated"], [2, "read"], [100, "stated"], ["0.95; 0.91", "stated"], [20000, "stated"]] },
-  "siemens-star": { family: "surfaces", doi: "10.1364/OE.26.016609", vars: { half: 20, steps: 16, high: 1 },
+  "siemens-star": { family: "surfaces", first: THESIS, also: "10.1364/OE.26.016609", vars: { half: 20, steps: 16, high: 1 },
     real: [[16, "stated"], [1, "stated"], [11.25, "computed"], [40, "stated"], [4, "stated"], [0.125, "stated"], [0.05, "stated"], ["1 to 2", "stated"]] },
-  "chirp": { family: "surfaces", doi: null, vars: { high: 1, first: 5.2, last: 0.4, waves: 20 },
+  "chirp": { family: "surfaces", first: THESIS, also: "10.1364/OE.26.016609", vars: { high: 1, first: 5.2, last: 0.4, waves: 20 },
     real: [["5.20; 0.40", "stated"], [1, "stated"], [4, "stated"], [40, "read"], ["about 20", "read"], ["each 0.874 times the one before", "chosen"], [0.125, "stated"], [0.1, "stated"], [20000, "stated"]] },
 };
 const ORDER = ["coupler", "y-splitter", "chiral-woodpile", "slab-in-woodpile", "woodpile-wall", "photon-paraboloid", "photon-double-well", "photon-ssh", "cross-grating", "radial-sine", "siemens-star", "chirp"];
@@ -265,6 +267,8 @@ for (const id of ORDER) {
   const papers = [x.paper].concat(x.paper.more || []);
   ok(papers.every((p) => p.names && p.title && p.venue && p.year > 2000 && /^https:\/\//.test(p.url) && /von Freymann|Hering/.test(p.names)), say("complete papers of the group"));
   if (src.doi) ok(x.paper.url === "https://doi.org/" + src.doi, say("address of the paper"));
+  if (src.first) ok(x.paper.url === src.first && x.paper.more.some((p) => p.url === "https://doi.org/" + src.also) && x.real.filter((r) => r.mark === "stated").every((r) => /^thesis, /.test(r.where)), say("the source of the numbers stands first, the paper after it"));
+  ok((x.ground === "mirror") === (x.family === "potentials"), say("the picture calls the ground what it is: " + (x.ground || "glass")));
   ok(x.real.every((r) => r.what && r.value !== undefined && r.value !== null && typeof r.unit === "string" && ["stated", "computed", "read", "chosen"].includes(r.mark) && r.where), say("every real size has a mark and a place"));
   ok(x.real.filter((r) => r.mark === "stated").every((r) => /(section|page|figure|methods|results|table)/i.test(r.where)), say("every stated size names its place in the source"));
   for (const [value, mark] of src.real) ok(x.real.some((r) => r.value === value && r.mark === mark), say("real size " + value + " (" + mark + ")"));

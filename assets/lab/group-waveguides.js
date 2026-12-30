@@ -79,8 +79,8 @@ var $turn = 85     % one turn in z: paper
 var $cols = 5      % read, thesis: 29
 var $rows = 4      % read, thesis: 15
 var $height = 9    % paper: 5.5 turns, 468
-% 1: one channel at the edge is missing,
-% as in one of the real blocks
+% 1: an outer channel of the edge is
+% missing, as in a block of the paper
 var $miss = 0
 
 % ---- the block and its grid
@@ -194,7 +194,10 @@ for $k = 0 to $layers
         set $c = $c + $sy
         set $v = $y - $c
         if $miss == 1 and $m == $rows - 1
-          if $i == floor($cols / 2)
+          % the middle one of those that
+          % stand out in the last row
+          set $n = 2 * floor($cols / 4)
+          if $i == $n + mod($m, 2)
             set $v = $hole % no channel here
           end
         end
@@ -1294,7 +1297,7 @@ end
       row("sense of the screw", "right-handed", "", "chosen", "not given in the sources"),
     ]),
     finished: FINISHED,
-    section: "Twenty of the 435 channels and 9 µm of the height, a tenth of one turn: on this way a channel leans by 0.6 µm to the side. The sizes across, the lines and the layers are real. The solid edge is thinner than in the sample, the grid is much lower, and the open frame that stood round the block is left out. All channels are alike here; with $miss 1 one of them is missing at the edge, as in one of the real blocks.",
+    section: "Twenty of the 435 channels and 9 µm of the height, a tenth of one turn: on this way a channel leans by 0.6 µm to the side. The sizes across, the lines and the layers are real. The solid edge is thinner than in the sample, the grid is much lower, and the open frame that stood round the block is left out. All channels are alike here; with $miss 1 an outer one is missing at the edge, as in one of the real blocks.",
     full: [
       { name: "$cols", value: 29, note: "channels in a row" },
       { name: "$rows", value: 15, note: "rows" },

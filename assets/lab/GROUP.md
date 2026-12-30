@@ -37,7 +37,8 @@ The fields are described at the top of `group.js`. What a check or the page reli
   A. Bayazeed's bachelor thesis. Nothing else.
 * All sizes are `$variables` at the top of the script. `full` names the values that lead to the real sample.
 * The hollow blocks are written with the finished sizes of the sample. The group wrote larger ones, because a block shrinks. The
-  field `finished` says so, on the card and in the head of the print file.
+  field `finished` says so, on the card and in the head of the print file. For a job that the visitor changed, the file says that the
+  job it began from had finished sizes, and asks to check.
 * `FindInterfaceAt 0` makes z count from the glass. The comment under it names the 0.5 that a print takes (not for the parts on a
   mirror: they are thinner than that).
 * The job runs without a problem, stands in one piece, burns nowhere, has its holes open, and makes a print file.
@@ -47,6 +48,8 @@ The fields are described at the top of `group.js`. What a check or the page reli
   through their middle, patterns level under the top.
 * `labels` puts at most three words into the picture, each at a point of the print. They name what a colour or a title cannot show: the
   slab, the thick rod, the channel that swings out of its row. Text that repeats the title stays out.
+* `ground: "mirror"` for a part that stands on a mirror (the potentials for light). The picture calls the ground so, and does not draw
+  the parts of lines that run below its surface in the Developed view. The simulator still treats the mirror as glass.
 * The dose field has at most about 1.2 million samples. The six waveguide blocks use nearly all of them; their samples are 0.08 to
   0.1 µm apart, and the first picture takes 3 to 6 s on a computer without a graphics card.
 

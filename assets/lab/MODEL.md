@@ -1653,6 +1653,13 @@ it remembers sizes by (ratio, q). With memory `"fade"` the field costs about the
 `"recover"` (within about 5 % on the jobs of the timing test; an exponential per window that
 follows a pause).
 
+Long steep lines were the slowest jobs of the page: their footprint is mostly dark. With memory
+`"fade"`, a sample where the step itself and the highest rate of the whole line both lie at or below
+the floor rate is now passed over before its light is worked out. The curve of lesson `wg-bend` with
+its angle in degrees (5 mm of zigzag) takes 2.6 s instead of 4.0 s. No number changes: the fields of
+all lessons, practice pieces and structures were compared bit by bit, whole and in slices, with all
+three memories.
+
 The net dose costs most where a job is made of short climbing pieces: each sample needs the
 highest rate of each piece (two look-ups in the tables, section 5.3) and keeps a time and the
 exposure that touched it last; the steep and vertical jobs still take about 2 to 3.6 times as

@@ -95,13 +95,14 @@
     into them, and every filled channel is a waveguide. The channels stand so close together that
     light passes from one to the next. In the real block they also wind slowly like a
     screw, and light at the edge of the block then runs in one direction only. The piece shown here is only
-    9 µm high, so its channels just lean a little. A <a href="../../showcase/index.html#model=helical-block">higher picture of
-    the block</a> shows how they wind.
+    9 µm high, so its channels just lean a little. One full turn takes 85 µm, and the real block, about
+    470 µm high, has five and a half turns. The <a href="../../showcase/index.html#model=helical-block">same
+    block in the showcase</a> has its sizes and its source.
     <a href="../19-waveguides/index.html">Module 16</a> builds this block step by step, and
     <a href="../20-infiltration/index.html">module 17</a> fills it.
   </p>
   <p>
-    <b>Potentials for light</b> are flat landscapes on a mirror, less than a micrometre high. A second
+    <b>Potentials for light</b> are flat landscapes on a mirror, about a micrometre high or less. A second
     mirror stands close above. Light between the two mirrors behaves like a gas of particles, and
     it gathers where the polymer is. So a printed pillar is a trap. Two pillars side by side share
     their light, and their distance sets how fast it hops. A row with short and long distances in
@@ -221,7 +222,7 @@
     $("lab-link").href = g === woodpile ? PrintLab.link(LAB, g) : LAB + "#example=" + g.id;
     $("about").dataset.figure = g.id;
   }
-  const options = (g) => ({ objective: g.objective, resist: g.resist, view: g.view || { azimuth: 30, elevation: 28 }, cut: g.cut || null, tags: g.labels || null });
+  const options = (g) => ({ objective: g.objective, resist: g.resist, view: g.view || { azimuth: 30, elevation: 28 }, cut: g.cut || null, tags: g.labels || null, ground: g.ground || null });
   function choose(i) {
     const g = list[i];
     if (!g) return making;

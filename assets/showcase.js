@@ -782,7 +782,7 @@
     PrintLab.player(stage, {
       script: e.raw.script, objective: e.raw.sim.objective, resist: e.raw.sim.resist,
       height: Math.min(460, Math.round(innerHeight * 0.62)), controls: ["play", "time", "views", "cut", "speed"],
-      phase: "developed", autoplay: false, view: view, labels: !calm, cut: e.raw.cut || null, tags: (twin(e) || {}).same ? LAB.get(e.raw.lab).labels || null : null,
+      phase: "developed", autoplay: false, view: view, labels: !calm, cut: e.raw.cut || null, tags: (twin(e) || {}).same ? LAB.get(e.raw.lab).labels || null : null, ground: e.raw.lab && LAB && LAB.get(e.raw.lab) && LAB.get(e.raw.lab).ground || null,
       caption: e.raw.title + ", redrawn from " + shortCite(e.paper) + ". Play shows how the script writes it.",
     }).then(function (p) {
       if (mine !== token) { try { p.dispose(); } catch (err) { /* gone */ } return; }
@@ -1026,7 +1026,7 @@
       const ul = el("ul");
       g.items.forEach(function (it) {
         const p = papersById.get(it[0]) || factsById.get(it[0]);
-        ul.append(el("li", { "data-paper": it[0] }, [it[1] + " · ", el("a", { href: "../dashboard/index.html#paper=" + it[0] }, [p ? shortCite(p) : it[0]])]));
+        ul.append(el("li", { "data-paper": it[0] }, [it[1] + " · ", el("a", { href: "../dashboard/index.html#paper=" + it[0] }, [p ? shortCite(p) : it[0]])].concat(it[2] ? [" · ", el("a", { href: "../lab/index.html#example=" + it[2] }, ["open it in the print lab"])] : [])));
       });
       holder.append(el("details", { class: "show-reason" }, [
         el("summary", {}, [el("b", {}, [g.o.reason]), el("span", { class: "n" }, [g.items.length + (g.items.length === 1 ? " structure" : " structures")])]),

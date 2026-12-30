@@ -33,7 +33,7 @@
 
   <noscript><p class="lab-note">The print lab is a program, so it needs JavaScript.</p></noscript>
   <p class="lab-note" id="lab-missing" hidden>A part of the print lab did not load (a script file is missing), so it cannot run. Open the page from a complete copy of the site.</p>
-  <p class="lab-note lab-moved" id="store-note" role="status" hidden><span id="store-note-text"></span> <button type="button" id="store-note-close">Close this note</button></p>
+  <p class="lab-note lab-moved" id="store-note" role="status" hidden><span id="store-note-text"></span> <span id="store-note-old" hidden>Your old jobs are here until you close this note. <button type="button" id="store-note-save" title="Saves the jobs that you wrote for those lessons in one text file on this computer.">Save them as a text file</button> <span id="store-note-said"></span></span> <button type="button" id="store-note-close">Close this note</button></p>
 
   <div class="lab-bench">
     <div class="lab-left">
@@ -42,6 +42,8 @@
         <p class="lab-kicker" id="lesson-kicker">Lesson 1 of 12</p>
         <h2 id="lesson-title">A point and a line</h2>
         <p id="lesson-goal" class="lab-goal"></p>
+        <!-- one column: that the visitor's own job was kept, and the way back to it, stand over the picture (lab.js moves them here) -->
+        <p class="lab-kept" id="structure-kept" hidden></p>
         <!-- one column: the picture of a structure of the group stands here, right under its title (lab.js moves it) -->
         <div class="lab-picture-slot" id="picture-first"></div>
         <div class="lab-actions lab-structure-tools" id="structure-tools" hidden>

@@ -439,6 +439,151 @@ const blue = (c) => c[2] > c[0] + 12;
     await a.context.close();
   }
 
+  /* ------------------------------------------- the address, own jobs that travel, and what the page promises about them --- */
+  const settled = (page) => page.evaluate(() => PrintLabPage.real.settle());
+  const arrive = async (page, hash) => { // the same browser opens the page once more: with this address, or (none given) by a reload
+    if (hash === undefined) await page.reload(); else { await page.goto(URL_OF("assets/lab/lab.css")); await page.goto(URL_OF("lab/index.html") + hash); }
+    await page.waitForFunction(() => window.PrintLabPage); await page.evaluate(() => PrintLabPage.ready); await settled(page);
+    return Object.assign(await now(page), await memory(page), { hash: await page.evaluate(() => location.hash) });
+  };
+  const at = (page) => page.evaluate(() => { const r = document.getElementById("picture").getBoundingClientRect(), t = document.getElementById("lesson-title").getBoundingClientRect(), h = document.querySelector("header.site").getBoundingClientRect(); return { top: r.top, bottom: r.bottom, title: t.top, head: h.bottom, y: scrollY, high: innerHeight, focus: document.activeElement.id }; });
+  {
+    // an own job whose link was copied, and then opened from that address: it is still the visitor's own
+    const a = await open("#lesson=free", { store: { v: 4, lesson: "free", scripts: { free: MINE }, done: {} } }), page = a.page; await settled(page);
+    await page.click("#copy-link"); const sent = await page.evaluate(() => location.hash);
+    let m = await arrive(page);
+    check("\"Copy link\" and a reload: the job of the address is the visitor's own", /^#script=/.test(sent) && m.hash === sent && m.script === MINE && !m.stored.linked, [sent.slice(0, 20), m.stored.linked]);
+    m = await arrive(page, "");
+    await page.click("#structures [data-structure=test-cores]"); await settled(page); m = await memory(page);
+    check("... so a structure that takes its place at a later visit keeps it", m.mine.join() === MINE && m.back && /^Your own job is kept/.test(m.said), [m.mine.length, m.back, m.said]);
+    m = await arrive(page, sent);
+    check("... also when the job waited behind \"Back to my job\" as its link was opened", m.script === MINE && !m.stored.linked, m.stored.linked);
+    // a job that somebody else sent is not
+    const theirs = await page.evaluate((t) => { const h = PrintLab.link("", { script: t }); return h.slice(h.indexOf("#")); }, MINE.replace("5 0 0.2\n", "7 0 0.2\n"));
+    m = await arrive(page, theirs); check("the job of somebody else's link is marked as such", /7 0 0\.2/.test(m.script) && !!m.stored.linked, m.stored.linked);
+    check("an own job that travels: no console errors", a.errors.length === 0, a.errors.slice(0, 4));
+    await a.context.close();
+  }
+  {
+    // the address follows what is open
+    const a = await open("#example=honeycomb-block"), page = a.page, hash = () => page.evaluate(() => location.hash); await settled(page);
+    check("the address that opened the page stays as it is", await hash() === "#example=honeycomb-block", await hash());
+    const long = await page.evaluate(() => history.length);
+    await page.click("#structures [data-structure=test-cores]"); await settled(page);
+    check("a structure from the menu: the address names it", await hash() === "#example=test-cores", await hash());
+    let m = await arrive(page); check("... and a reload shows it", m.structure === "test-cores" && m.script === CORES, m.structure);
+    await page.click("#steps button[data-lesson=line]"); await settled(page);
+    check("a lesson: the address names it", await hash() === "#lesson=line", await hash());
+    m = await arrive(page); check("... and a reload shows it", m.lesson === "line", m.lesson);
+    const piece = await page.evaluate(() => { const x = LabLessons.examples[1]; PrintLabPage.openFree(); document.querySelectorAll("#examples button")[1].click(); return x.id; }); await settled(page);
+    check("a practice piece: the address names it", await hash() === "#example=" + piece, [await hash(), piece]);
+    await page.evaluate(() => PrintLabPage.openStructure("honeycomb-block")); await settled(page);
+    await typed(page, MINE); const h1 = await hash();
+    await page.waitForFunction((t) => PrintLabPage.study && PrintLabPage.study.script === t && PrintLabPage.study.done, MINE);
+    m = await arrive(page);
+    check("an own job typed over a structure: the address stops naming the structure, and a reload shows the own job", /^#lesson=free/.test(h1) && m.script === MINE && m.structure === null, [h1, m.structure, m.script.slice(0, 40)]);
+    check("... none of these steps fills the way back of the browser", await page.evaluate(() => history.length) <= long + 1, long);
+    // the way back from a place inside the page leaves the job alone
+    await page.evaluate(() => { location.hash = "#structures-h"; }); await page.waitForTimeout(200); await page.goBack(); await page.waitForTimeout(400); m = Object.assign(await now(page), await memory(page));
+    check("the way back from a place inside the page leaves the job alone", m.script === MINE && m.lesson === "free", [m.lesson, m.script.slice(0, 40)]);
+    check("the address: no console errors", a.errors.length === 0, a.errors.slice(0, 4));
+    await a.context.close();
+    // a start without an address keeps it clean
+    const b = await open("", { store: { v: 4, lesson: "free", scripts: { free: MINE }, done: {} } }); await settled(b.page);
+    check("a start without an address: it stays without one until something is opened", await b.page.evaluate(() => location.hash) === "" && (await now(b.page)).script === MINE);
+    await b.context.close();
+    // the machine that a link named comes along when its job was changed
+    const oil = "% a job for another objective, for a test\nLaserPower 50\nScanSpeed 10000\n0 0 0.2\n5 0 0.2\nWrite\n";
+    const c = await open("#gwl=" + encodeURIComponent(oil) + "&objective=25x&resist=ip-s"); await settled(c.page);
+    const was = await now(c.page); await typed(c.page, oil.replace("5 0 0.2", "6 0 0.2")); await c.page.waitForFunction(() => PrintLabPage.study && PrintLabPage.study.done && /6 0 0\.2/.test(PrintLabPage.study.script));
+    const r = await arrive(c.page);
+    check("a changed job of a link keeps the machine of the link over a reload", was.objective === "25x" && r.hash === "#lesson=free&objective=25x&resist=ip-s" && r.objective === "25x" && /6 0 0\.2/.test(r.script), [was.objective, r.hash, r.objective]);
+    await c.context.close();
+  }
+  {
+    // a changed structure that somebody sent: the visitor changed nothing
+    const changed = CORES.replace("LaserPower 75", "LaserPower 70"), a = await open("#gwl=" + encodeURIComponent(changed)), page = a.page; await settled(page);
+    const words = () => page.evaluate(() => [document.getElementById("lesson-kicker").textContent, document.getElementById("about-changed").hidden, document.getElementById("about-changed").textContent]);
+    const w = await words(); await typed(page, changed.replace("LaserPower 70", "LaserPower 71")); const v = await words();
+    check("a changed structure that a link brought: \"changed\", not \"changed by you\" ...", w[0] === "Free play: a structure of the group, changed" && !w[1] && /^The link brought a changed job\. The text below describes the job as it was\.$/.test(w[2]), w);
+    check("... until the visitor types", v[0] === "Free play: a structure of the group, changed by you" && /^You changed this job\./.test(v[2]), v);
+    check("a sent structure: no console errors", a.errors.length === 0, a.errors.slice(0, 4));
+    await a.context.close();
+  }
+  {
+    // what the print file says about finished sizes
+    const a = await open("#example=honeycomb-block"), page = a.page; await settled(page);
+    const head = async () => { await settled(page); await page.evaluate(() => { window.madeBefore = PrintLabPage.real.made; document.querySelector("#real-print [data-make=print][data-do=save]").click(); });
+      await page.waitForFunction(() => PrintLabPage.real.made !== window.madeBefore);
+      return page.evaluate(() => { const f = PrintLabPage.real.made; return !f.ok ? "no file: " + f.why : f.text.split(/\r?\n/).filter((l) => /^%/.test(l)).map((l) => l.replace(/^%\s*/, "")).join(" "); }); };
+    const plain = await head();
+    await typed(page, BLOCK.replace("-1.2 to 1.2", "-1.4 to 1.4")); await page.waitForFunction(() => PrintLabPage.study && PrintLabPage.study.done && /-1\.4 to 1\.4/.test(PrintLabPage.study.script)); const own = await head();
+    check("the print file of an unchanged structure says that its sizes are finished sizes", /These are the finished sizes, for a test/.test(plain), plain.slice(0, 300));
+    check("... of a changed one it does not say so: it tells where the job began, and asks to check", !/These are the finished sizes/.test(own) && /The job that this one began from has finished sizes, and it was changed since\./.test(own) && /Check whether the numbers of this job are finished sizes or already larger ones\./.test(own), own.slice(0, 500));
+    const lesson = await page.evaluate(() => { const l = LabLessons.lessons.find((x) => x.id === "wg-channel"); PrintLabPage.openLesson(l.id); return { solution: l.solution, finished: l.finished }; });
+    const starter = await head(); await page.evaluate((t) => { PrintLabPage.setScript(t); return PrintLabPage.run({ play: false }); }, lesson.solution); const solved = await head();
+    check("the same holds in a lesson: its solution has finished sizes, another job is asked to check", solved.includes(lesson.finished.slice(0, 60)) && !starter.includes(lesson.finished.slice(0, 60)) && /The sizes that the lesson asks for are finished sizes\. .*Check whether/.test(starter), [starter.slice(0, 400), solved.slice(0, 400)]);
+    check("finished sizes: no console errors", a.errors.length === 0, a.errors.slice(0, 4));
+    await a.context.close();
+  }
+  for (const [width, height] of [[1280, 860], [390, 800]]) {
+    // a practice piece leads to its title, as a structure does (and to the picture where that stands beside it); the keyboard never stands under the bar of the site
+    const a = await open("#lesson=free", { width, height, context: { hasTouch: width < 500 } }), page = a.page; await settled(page);
+    await page.focus("#examples button"); await page.keyboard.press("Enter"); await page.waitForTimeout(300); const p = await at(page); await settled(page);
+    check(width + " px: a practice piece opened with the keyboard: the focus is on the title, clear of the bar" + (width > 500 ? ", and the picture beside it" : ", at the top of the screen"), p.focus === "lesson-title" && p.title >= p.head && p.title < p.high && (width > 500 ? p.top >= p.head && p.top < p.high / 3 : p.title < p.high / 2), p);
+    const under = [];
+    const covered = () => page.evaluate(() => { const e = document.activeElement, r = e.getBoundingClientRect(), h = document.querySelector("header.site"), b = getComputedStyle(h).position === "static" ? 0 : h.getBoundingClientRect().bottom; return e !== document.body && !h.contains(e) && r.height && r.top < b - 1 ? [e.id || e.dataset.structure || e.className || e.tagName, Math.round(r.top)] : null; });
+    await page.evaluate(() => { const l = document.querySelectorAll("#examples button"); l[l.length - 1].focus(); });
+    for (let i = 0; i < 14; i++) { await page.keyboard.press("Shift+Tab"); await page.waitForTimeout(30); const c = await covered(); if (c) under.push(c); }
+    check(width + " px: going back through the menu with Shift+Tab, no button stands under the bar of the site", under.length === 0, under);
+    // the own job that made room: the sentence and its button are seen at once
+    await typed(page, MINE); await page.click("#structures [data-structure=test-cores]"); await page.waitForTimeout(300);
+    const s = await page.evaluate(() => { const b = document.getElementById("structure-back").getBoundingClientRect(), t = document.getElementById("structure-said").getBoundingClientRect(), p = document.getElementById("picture").getBoundingClientRect(); return { back: [b.top, b.bottom], said: [t.top, t.bottom], picture: p.top, high: innerHeight, on: document.getElementById("structure-back").closest("#structure-kept") !== null }; });
+    if (width < 500) check("390 px: \"Your own job is kept\" and the way back stand between the title and the picture, on the screen", s.on && s.said[0] > 0 && s.back[1] < s.picture && s.back[1] < s.high, s);
+    else check("1280 px: the sentence stands with the other buttons of the structure", !s.on && s.back[1] > 0, s);
+    await settled(page); await page.click("#structures [data-structure=honeycomb-block]"); await settled(page);
+    const k = await page.evaluate(() => ({ line: document.getElementById("structure-kept").hidden, tools: document.getElementById("structure-back").closest("#structure-tools") !== null, back: document.getElementById("structure-back").hidden, said: document.getElementById("structure-said").hidden }));
+    check(width + " px: later the button stands with the others, and the line above the picture is gone", k.line && k.tools && !k.back && k.said, k);
+    check(width + " px: no console errors here", a.errors.length === 0, a.errors.slice(0, 4));
+    await a.context.close();
+  }
+  {
+    // a job in the link with a cut of its own: the visitor sees the cut
+    const h = "#gwl=" + encodeURIComponent(MINE), a = await open(h + "&cut=x,0.5", { width: 390, height: 800 }), page = a.page; await settled(page); const c = await at(page);
+    const m = await arrive(page, h), w = await at(page);
+    check("390 px: a job in a link that names a cut leads to its picture; without a cut the page opens at its top", c.y > 0 && c.top > 0 && c.top < c.high / 2 && w.y === 0 && m.structure === null, [c, w]);
+    check("a job with a cut: no console errors", a.errors.length === 0, a.errors.slice(0, 4));
+    await a.context.close();
+  }
+  const OLDCURVES = "% Lesson 8: a ring from a loop\nInvertZAxis 1       % dip-in\nGalvoScanMode\nContinuousMode\nPowerScaling 1.0\nFindInterfaceAt 0   % glass: z = 0\nLaserPower 50\nScanSpeed 10000\nvar $pi = 3.14159265\nvar $r = 1.5        % radius, µm\nvar $n = 8          % points per turn\nvar $a = 0\nvar $x = 0\nvar $y = 0\nvar $z = 0.1\nvar $i = 0\n\nfor $i = 0 to $n\n  set $a = 2 * $pi * $i / $n\n  set $x = $r * cos($a)\n  set $y = $r * sin($a)\n  $x $y $z\nend\nWrite\n";
+  for (const how of ["denied", "full"]) {
+    // a browser that keeps nothing, or not enough: the page does not promise what it cannot hold
+    const a = await open("#lesson=free", { store: { v: 4, lesson: "free", scripts: { free: MINE }, done: {} } }), page = a.page; await settled(page);
+    await page.evaluate((how) => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === "dlw-print-lab" && (how === "denied" || JSON.parse(v).mine)) throw new Error("no room"); return set.call(this, k, v); }; }, how);
+    await page.click("#structures [data-structure=test-cores]"); await settled(page); const m = await memory(page);
+    check("a store that is " + how + ": the page says that the own job is kept only until it is closed, and what to do", m.back && m.said === "Your own job is kept only until you close or reload this page: this browser did not store it. To keep it, press Back to my job, then Copy link or Save my script.", m.said);
+    await page.click("#structure-back"); await settled(page); check("... until then the way back works", (await now(page)).script === MINE);
+    check("a store that is " + how + ": no console errors", a.errors.length === 0, a.errors.slice(0, 4));
+    await a.context.close();
+  }
+  {
+    // the jobs of the lessons that were renewed: offered as a file, and only what the visitor wrote is counted
+    // (OLDCURVES: the starter that lesson "curves" had then, word for word: OLD_STARTERS in lab.js)
+    const starter = "% mine for the rods\n" + MINE, a = await open("#lesson=line", { store: { v: 3, lesson: "line", scripts: { woodpile: starter, curves: OLDCURVES, line: MINE }, own: { "wg-row": MINE }, given: { "wg-bend": true }, done: { line: true } } }), page = a.page;
+    const m = await memory(page), line = await page.evaluate(() => ({ hidden: document.getElementById("store-note-old").hidden, text: document.getElementById("store-note-old").textContent }));
+    check("the note counts only the jobs that the visitor wrote, not a starter of before that was only looked at", /your jobs in 2 of them were set back/.test(m.note) && m.stored.old.map((q) => q.id).join() === "woodpile,wg-row", [m.note, m.stored.old]);
+    check("... and offers them until it is closed", !line.hidden && /^Your old jobs are here until you close this note\./.test(line.text), line);
+    const [file] = await Promise.all([page.waitForEvent("download"), page.click("#store-note-save")]), text = fs.readFileSync(await file.path(), "utf8");
+    check("... as one text file, each job under the name of its lesson", file.suggestedFilename() === "my-old-lesson-jobs.txt" && text.includes(starter.trim()) && text.includes(MINE.trim()) && (text.match(/^% =+ Your old job for .*lesson \d+: /gm) || []).length === 2 && !text.includes(OLDCURVES.trim()), text.slice(0, 300));
+    const r = await arrive(page); check("... also after a reload", r.stored.old.length === 2 && r.note === m.note, r.stored.old);
+    await page.click("#store-note-close"); const c = await memory(page); check("... closed: the old jobs are gone from the store", !c.stored.old && c.note === "", c.stored.old);
+    check("the jobs of before: no console errors", a.errors.length === 0, a.errors.slice(0, 4));
+    await a.context.close();
+    const b = await open("#lesson=line", { store: { v: 3, lesson: "curves", scripts: { curves: OLDCURVES }, own: {}, given: {}, done: {} } }), n = await memory(b.page);
+    check("a store with nothing but an untouched starter of before: nothing is said", n.note === "" && !n.stored.old && !("curves" in n.scripts), [n.note, n.stored.old]);
+    await b.context.close();
+  }
+
   /* --------------------------------------------------------------------------- the small pictures --- */
   {
     const a = await open("#lesson=line", { real: true }), page = a.page, dir = path.join(ROOT, "assets", "lab", "pictures");

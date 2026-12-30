@@ -4023,9 +4023,9 @@
        "quote": "measurements had a footprint of 150 ×150 μm².The"
       },
       {
-       "what": "width and height of a written line",
+       "what": "width and height of a written line, measured on another helix of the paper (Fig. 2d)",
        "value": "about 0.76 µm, nearly equal",
-       "quote": "we found that the lateral and axial feature sizes were nearly equal (approximately 760 nm)."
+       "quote": "From the close-up of the helix (Fig. 2d) that toppled during washing, we found that the lateral and axial feature sizes were nearly equal (approximately 760 nm)."
       }
      ],
      "how_written": "Written voxel path in 3D with piezo stages, top-down.",
