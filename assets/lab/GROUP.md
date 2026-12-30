@@ -6,7 +6,7 @@ A structure is a GWL job **written for this site** from published numbers. It is
 
 | Family | Structures |
 | --- | --- |
-| Waveguide blocks | `honeycomb-block` (what a first visit shows), `ssh-chain`, `quadrupole`, `zigzag-cores`, `diamond-chain`, `test-block` |
+| Waveguide blocks | `honeycomb-block` (what a first visit to free play shows), `ssh-chain`, `quadrupole`, `zigzag-cores`, `diamond-chain`, `test-block` |
 | Infiltration base | `infiltration-base` |
 | Waveguides on glass | `coupler`, `y-splitter` |
 | Photonic crystals | `chiral-woodpile`, `slab-in-woodpile`, `woodpile-wall` |

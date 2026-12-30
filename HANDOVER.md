@@ -51,7 +51,7 @@ older branches. Before going live all suites in `tools/qa/` and `tools/lab/` and
     its paper, its real sizes (every number marked stated, computed, read from a picture, or chosen here), what the section
     leaves out, and the values that lead to the real sample. Read `assets/lab/GROUP.md`. The list: `assets/lab/group.js`; the jobs:
     `group-waveguides.js` (hollow blocks, two powers, test block, infiltration base) and `group-others.js` (couplers, crystals,
-    potentials for light, calibration surfaces). A first visit opens `honeycomb-block`. Old links `#example=...` still open
+    potentials for light, calibration surfaces). A first visit to free play opens `honeycomb-block` (the lab itself starts with lesson 1). Old links `#example=...` still open
     something (`DLWGroup.aliases`, else `honeycomb-block`). The page knows a structure by the **first comment line** of its job:
     that line must stay its own. Optional fields of a structure: `finished` (says that the numbers are finished sizes and the group
     wrote larger ones), `labels` (words in the picture), `ground` ("mirror"), `view.target` and `view.size`.
