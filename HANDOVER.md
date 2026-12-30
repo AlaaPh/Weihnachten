@@ -4,15 +4,15 @@ This file is for the agent (or person) who takes over. It says what the owner as
 exists, what is running, what comes next and how to do it. **Keep it true:** when you finish
 something, tick it off in [the work queue](#5-the-work-queue) and change the "state" line below.
 
-**State: 2026-12-30. Built on the branch `ag-structures` and not live: the structures of the group (see below). Live on
-`main` since 2026-12-25: the Blender look and the repaired print lab** (Alaa said yes on 2026-12-23). Everything
+**State: 2026-12-30. Live on `main`: the structures of the group and the GWL files for a real machine (both since
+2026-12-30, Alaa: "Publish"), the repaired print lab (since 2026-12-25) and the Blender look** (Alaa said yes on 2026-12-23). Everything
 that was on the branch `fancy-look` is in `main`; start new work from `main`, not from `next` or
 older branches. Before going live all suites in `tools/qa/` and `tools/lab/` and
 `tools/check.py` passed.
 
 * **Also live since 2026-12-23: waveguides and infiltration** (Alaa: "Put now, when we have the files
   we add new build"). Modules `19-waveguides` and `20-infiltration`; the generator of the hollow
-  block is `assets/lab/channels.js` (read `CHANNELS.md`); the lessons (eight then, nine on `ag-structures`) are in
+  block is `assets/lab/channels.js` (read `CHANNELS.md`); the lessons (eight then, nine now) are in
   `assets/lab/waveguide-lessons.js` (read `LESSONS.md`).
 * **Live since 2026-12-24** (Alaa agreed after seeing the pictures): the printed infiltration
   base of A. Bayazeed's bachelor thesis (TU Kaiserslautern, 2020). It is the centre of module 20 (3D
@@ -33,11 +33,10 @@ older branches. Before going live all suites in `tools/qa/` and `tools/lab/` and
   fates, dotFates, fills, keptVolume) is the only source. The page hands it on in `outcomeOf()` of `lab.js`,
   the player reads `outcome`, the lessons read the facts. Never decide again somewhere else what stays.
   `node tools/lab/test-agree.js` compares all of them on about 220 jobs: run it after every change to the lab.
-* **On the branch `lab-export`, built, reviewed and repaired, not live: GWL files for a real machine.** The card "Print it for
+* **Live since 2026-12-30: GWL files for a real machine.** The card "Print it for
   real" under the print report of the lab, and "Save my script" beside "Copy link". It makes a power ladder, a dose test of the job
   and a print file (`assets/lab/export.js`, read `EXPORT.md`: the form, the z setting, the checks, and what is not known). **No file
-  was tried on a machine or opened in DeScribe**, and no text may say more than that. Before it goes live, or at the latest before
-  the first print, somebody with the machine should: open the four kinds of file in DeScribe (F5); compare the header and the
+  was tried on a machine or opened in DeScribe**, and no text may say more than that. Before the first print, somebody with the machine should: open the four kinds of file in DeScribe (F5); compare the header and the
   direction of z with a job that printed well there, above all for InvertZAxis 0 on dip-in, where the files count z down from
   the glass (z = K - height, `FindInterfaceAt K`, never below 0); print the ladder first. Somebody whose NanoWrite does not know a line of
   our header can paste the top of an own job into the card; the files then begin with its settings (kept in the browser, in no link)
@@ -46,9 +45,8 @@ older branches. Before going live all suites in `tools/qa/` and `tools/lab/` and
   before the search. The lab asks above 10 µm and makes no file above 50 µm. Both are our own rule (largest public value that we can quote: 20.3): are these the right numbers? (b) The sign of `MoveStageX` with that value rests on one public hint. (c) The lessons
   start on the glass, public jobs about 0.5 µm inside: change the lessons or leave the check? (d) The limits marked "our own
   rule" in `EXPORT.md` section 6 want the eye of somebody who runs a machine.
-* **On the branch `ag-structures` (2026-12-30), built and tested, not live: the structures of the group everywhere** (Alaa:
-  "There is some structures you did thag make not a lot of sense. Make the structur we did in the ag"). It stands on the
-  branch `lab-export`, so going live with it brings the files for a machine too. What is new:
+* **Live since 2026-12-30: the structures of the group everywhere** (Alaa:
+  "There is some structures you did thag make not a lot of sense. Make the structur we did in the ag"). What is new:
   * **Print lab, free play:** a list of 19 structures of the group beside four practice pieces. Each is a job of its own with
     its paper, its real sizes (every number marked stated, computed, read from a picture, or chosen here), what the section
     leaves out, and the values that lead to the real sample. Read `assets/lab/GROUP.md`. The list: `assets/lab/group.js`; the jobs:
@@ -108,7 +106,7 @@ older branches. Before going live all suites in `tools/qa/` and `tools/lab/` and
   the estimated volume counts lines that overlap outside a fill twice.
 * **Open questions for Alaa:** which recipe is recommended (soak 5 minutes or 1 hour, bake 3 or 5
   minutes; the pages show both with sources); how many samples stand behind the success rates (the
-  pages say that the number is not given). (On `ag-structures` lesson 8 no longer closes channel 3: it leaves channel 2 out,
+  pages say that the number is not given). (Lesson 8 no longer closes channel 3: it leaves channel 2 out,
   as real samples of the group do.)
 * Pictures and film: `assets/renders/` (list in `index.js`), made with `tools/blender/` (read its
   `README.md`: commands, physics, what is idealised). Course previews: `tools/thumbs.js`.
@@ -169,8 +167,8 @@ How the names were resolved (confirmed in the OpenAlex database): AG von Freyman
 | Charts | `assets/plot.js`, reference `assets/PLOT.md`, demo `tools/demo/plot.html` |
 | GWL research | `data/gwl.json` (147 commands, fact-checked; use `teaching_subset` and `do_not_implement_yet`) |
 | Print lab (being built) | `assets/lab/` (gwl.js, sim.js, player.js, lab.js, lessons.js and their .md files), `lab/index.html`, tests in `tools/lab/` |
-| Structures of the group in the print lab (branch `ag-structures`) | `assets/lab/group.js`, `group-waveguides.js`, `group-others.js`, reference `assets/lab/GROUP.md`; tests `tools/lab/test-group-waveguides.js`, `test-group-others.js`, `test-group-view.js` |
-| GWL files for a machine (branch `lab-export`) | `assets/lab/export.js`, reference `assets/lab/EXPORT.md`, test `tools/lab/test-export.js`; the card is in `lab/index.html` and `lab.js` ("print it for real") |
+| Structures of the group in the print lab | `assets/lab/group.js`, `group-waveguides.js`, `group-others.js`, reference `assets/lab/GROUP.md`; tests `tools/lab/test-group-waveguides.js`, `test-group-others.js`, `test-group-view.js` |
+| GWL files for a machine | `assets/lab/export.js`, reference `assets/lab/EXPORT.md`, test `tools/lab/test-export.js`; the card is in `lab/index.html` and `lab.js` ("print it for real") |
 | Hollow waveguide block | `assets/lab/channels.js`, reference `assets/lab/CHANNELS.md`, test `tools/lab/test-hollow.js`; used by modules 19-waveguides and 20-infiltration and by the showcase |
 | Infiltration base | `assets/lab/base.js` (`window.DLWBase`), reference `assets/lab/BASE.md`, test `tools/lab/test-base.js`; used by `modules/20-infiltration/base-*.js`, the five base lessons, the showcase and `tools/blender/base.py` |
 | Literature pipeline | `tools/lit/` (authors.py, harvest.py, select.py, crossref.py), results in `data/lit/` |
