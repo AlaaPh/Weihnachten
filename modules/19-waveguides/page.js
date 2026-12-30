@@ -289,10 +289,11 @@
     });
     // a text with its $variables in the face of the code
     const sentence = (node, text) => { node.textContent = ""; text.split(/(\$[a-z]+\w*(?: = [\d.]+)?|LaserPower \d+)/i).forEach((t, i) => (i % 2 ? make("code", { textContent: t }, node) : node.append(t))); };
-    const INTO = { azimuth: 24, elevation: 32 }, ACROSS = { azimuth: 24, elevation: 52 };   // INTO: on the cut face and into the open ends of the channels. ACROSS: on a cut across them
+    const INTO = { azimuth: 24, elevation: 32 };   // on the cut face and into the open ends of the channels
     const BLOCK = window.DLWGroup && DLWGroup.get("honeycomb-block");                         // the finished block, written for the print lab (assets/lab/group-waveguides.js)
-    const viewOf = (s) => (s.id === "powers" ? ACROSS : BLOCK && s.id === "block" && BLOCK.view || INTO);
+    const viewOf = (s) => (BLOCK && s.id === "block" && BLOCK.view || INTO);
     const cutOf = (s) => (s.id === "block" && BLOCK && BLOCK.cut || s.cut);
+    const tagsOf = (s) => (s.id === "block" && BLOCK && BLOCK.labels || null);                // a word or two in the picture
     const scriptOf = (s) => s.script || (BLOCK ? BLOCK.script : DLWChannels.script());
     // the finished block opens as the structure of the lab, with its card; every other step as a script
     const labLink = (s, options) => (s.id === "block" && BLOCK ? LAB + "#example=" + BLOCK.id : PrintLab.link(LAB, options));
@@ -327,7 +328,7 @@
       making = making.then(function (p) {
         if (options.script !== page.script) return p;                      // another step was chosen meanwhile
         light(null); p.setCaption(caption(s));
-        return p.load(options.script, { phase: "write", view: viewOf(s), cut: cutOf(s) }).then(function () { if (!still) p.play(); page.loaded = options.script; return p; });
+        return p.load(options.script, { phase: "write", view: viewOf(s), cut: cutOf(s), tags: tagsOf(s) }).then(function () { if (!still) p.play(); page.loaded = options.script; return p; });
       });
       page.running = making;
     }
@@ -363,7 +364,7 @@
     function start() {
       if (making) return;
       const wanted = current(); page.script = wanted;
-      making = PrintLab.player("job", Object.assign({ script: wanted, height: 430, controls: ["play", "time", "views", "cut"], openHref: LAB, view: viewOf(steps[now]), cut: cutOf(steps[now]), caption: caption(steps[now]) }, MACHINE)).then(function (p) {
+      making = PrintLab.player("job", Object.assign({ script: wanted, height: 430, controls: ["play", "time", "views", "cut"], openHref: LAB, view: viewOf(steps[now]), cut: cutOf(steps[now]), tags: tagsOf(steps[now]), caption: caption(steps[now]) }, MACHINE)).then(function (p) {
         player = page.player = p; page.loaded = wanted; p.on("line", light); p.on("phase", () => light(null)); return p;
       });
       page.running = making;

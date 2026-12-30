@@ -11,6 +11,10 @@
 .animation .fineprint{margin:8px 6px 2px;font-size:13px;line-height:1.5;color:var(--mute);max-width:none}
 .animation .controls label{min-width:0}
 </style>
+<style>
+/* the words over the two cubes cross the dashed frame of the design: a dark plate keeps them readable */
+.animation .s3d-label:not(:empty){padding:2px 8px 3px;border-radius:7px;background:rgba(8,11,24,.8)}
+</style>
 </head>
 <body>
 <header class="site"><a class="home" href="../../index.html">Direct <span>Laser</span> Writing</a><a href="../../board.html">Task board</a></header>
@@ -53,7 +57,7 @@
   </p>
   <p>
     <b>In height, designs are often stretched by more than 10&nbsp;percent.</b> Three examples: 20&nbsp;% for shapes in IP-S and
-    32&nbsp;% for woodpiles in IP-L&nbsp;780 (<a href="https://kluedo.ub.rptu.de/files/5909/Dissertation.pdf">Hering, dissertation, TU Kaiserslautern</a>, p.&nbsp;94 and 88), 26 to 36.5&nbsp;% for woodpiles and a cloak
+    32&nbsp;% for woodpiles in IP-L&nbsp;780 (<a href="https://d-nb.info/1205735437/34">Hering, dissertation, TU Kaiserslautern</a>, p.&nbsp;94 and 88), 26 to 36.5&nbsp;% for woodpiles and a cloak
     (<a href="https://publikationen.bibliothek.kit.edu/1000028704">Fischer, dissertation, KIT, 2012</a>, p.&nbsp;98 to 111). Do not read these numbers as shrinkage. The second thesis says that
     its stretch also corrects the focus, which moves when the refractive index of the resist does not match (p.&nbsp;98).
     Sideways, channels are drawn a little larger too: about 10&nbsp;% in radius (A. Bayazeed, bachelor thesis, TU Kaiserslautern, 2020, p.&nbsp;46).
@@ -70,7 +74,7 @@
     bars bend, and the part above shrinks nearly the same way in every direction: the left cube
     becomes a smaller, similar copy. The group in Kaiserslautern writes such a grid, 20&nbsp;µm
     high, under every waveguide block
-    (<a href="https://kluedo.ub.rptu.de/files/5764/PhDthesis_CJoerg2019.pdf">Jörg, dissertation, TU Kaiserslautern, 2019</a>, p.&nbsp;40).
+    (<a href="https://d-nb.info/1198210699/34">Jörg, dissertation, TU Kaiserslautern, 2019</a>, p.&nbsp;40).
   </p>
   <p>
     At a fixed resist, dose and geometry, shrinkage can be measured and compensated. It is not
@@ -89,7 +93,7 @@
   <h2>Key points</h2>
   <ul class="keypoints">
     <li>Written polymer shrinks during development and drying. How much depends on resist, dose and shape: about 10 % in two papers, far more in one liquid-crystal ink.</li>
-    <li>In height, designs are often stretched by 20 to 37 %. Part of this corrects the focus, not the shrinkage.</li>
+    <li>In height, designs are often stretched by 20 to 37 %. The group in Kaiserslautern took 20 % and 32 % (Hering, p. 94 and 88). Part of this corrects the focus, not the shrinkage.</li>
     <li>Anchoring distorts: the base cannot shrink, so walls bow inward and profiles become
       trapezoids.</li>
     <li>A grid of thin bars under the part gives way, so the part shrinks almost freely.</li>
@@ -103,7 +107,7 @@
 <script>
 // Two cubes of the same design dry out. The left one stands on a grid of bars, as the waveguide blocks of
 // the group do (C. Jörg, dissertation, TU Kaiserslautern 2019, p. 40): the feet of the grid stay on the glass, its
-// bars lean, and the cube shrinks the same way in every direction. The right one is attached to the glass, so its
+// bars lean, and the cube shrinks the same way in every direction. The right one is anchored to the glass, so its
 // base cannot shrink.
 // A print job cannot show this (the simulator of the print lab does not model shrinkage), so the
 // scene is made by hand on the 3D stage. Lengths in micrometres, to scale.
@@ -147,7 +151,7 @@
     result.textContent = verdict(st); result.dataset.low = st.low.toFixed(4);
     if (stage) {
       stage.describe("Two cubes of the same " + SIDE + " µm design after drying with " + Math.round(st.s * 100) + " % shrinkage" + (st.pre ? ", written larger to make up for it" : "") +
-        ". The cube on a grid of bars is " + um(st.dry) + " on every side, and the bars lean inward. The cube attached to the glass keeps its base of " + um(st.written) + ", it is " + um(st.dry) + " high, and its walls lean inward to a top drawn " + um(st.dry) + " wide (that width is chosen for the picture). " + verdict(st));
+        ". The cube on a grid of bars is " + um(st.dry) + " on every side, and the bars lean inward. The cube anchored to the glass keeps its base of " + um(st.written) + ", it is " + um(st.dry) + " high, and its walls lean inward to a top drawn " + um(st.dry) + " wide (that width is chosen for the picture). " + verdict(st));
       // show the dry state at once, then let the drying play again
       if (jump === true && stage.time % CYCLE < DRY) stage.setTime(stage.time - (stage.time % CYCLE) + DRY);
       stage.invalidate();
@@ -172,7 +176,7 @@
     G.needsUpdate = true;
     kit.grid.geometry.computeVertexNormals();
     kit.grid.geometry.computeBoundingSphere();
-    // the attached cube: base w, height and top w (1 - s), the walls in between
+    // the anchored cube: base w, height and top w (1 - s), the walls in between
     const P = kit.anchored.geometry.attributes.position, h = w * (1 - s);
     let i = 0;
     const put = (x, y, z) => { P.setXYZ(i++, GAP + x, y, z); };
@@ -191,15 +195,15 @@
     kit.anchored.geometry.computeBoundingSphere();
     const pc = Math.round(s * 100);
     stage.status(st.s === 0 ? "no shrinkage" : k < 1 ? "drying: shrunk by " + pc + " %" : "dry: shrunk by " + pc + " %" + (st.pre ? ", written " + um(w) : ""), k < 1 ? "resist" : "accent");
-    kit.lowLabel.set(st.s === 0 ? "attached to the glass" : st.low > 0.005 ? "attached: top " + um(SIDE - h) + " low" : "attached: top on target, base too wide");
+    kit.lowLabel.set(st.s === 0 ? "anchored to the glass" : st.low > 0.005 ? "anchored: top " + um(SIDE - h) + " too low" : "anchored: top on target, base too wide");
     kit.lowLabel.moveTo([GAP, 0, h]);
     kit.freeLabel.set(st.s === 0 ? "on a grid" : "on a grid: " + um(side) + " on every side");
     kit.freeLabel.moveTo([-GAP, 0, lift + side]);
   }
 
   Stage3D.create("scene", {
-    size: [15, 6.6], target: [0, 0, 2.7], azimuth: 22, elevation: 16, still: DRY, projection: "orthographic",
-    label: "Two cubes of the same design dry out: one on a grid of bars, one attached to the glass.",
+    size: [15, 8.2], target: [0, 0, 3.35], azimuth: 22, elevation: 16, still: DRY, projection: "orthographic",
+    label: "Two cubes of the same design dry out: one on a grid of bars, one anchored to the glass.",
   }).then(function (made) {
     stage = made;
     if (stage.webgl) {
@@ -218,7 +222,7 @@
       bars.setAttribute("position", new T.Float32BufferAttribute(new Float32Array(at), 3));
       const grid = stage.mesh(bars, "polymer");
       grid.frustumCulled = false;
-      // the attached cube: four walls of LEVELS strips and a lid; frame() moves the corners
+      // the anchored cube: four walls of LEVELS strips and a lid; frame() moves the corners
       const count = 4 * (LEVELS + 1) * 2 + 4, index = [];
       for (let side = 0; side < 4; side++) for (let l = 0; l < LEVELS; l++) {
         const a = side * (LEVELS + 1) * 2 + l * 2;
@@ -248,8 +252,8 @@
       stage.scene.add(frameLines);
       stage.label([-GAP - h, -h, GRID + SIDE], "design: " + SIDE + " µm cube", { leader: [-24, -22], minWidth: 520 });
       kit = { free: free, anchored: anchored, grid: grid, gridAt: at,
-        freeLabel: stage.label([-GAP, 0, GRID + SIDE], "on a grid", { leader: [20, -34] }),
-        lowLabel: stage.label([GAP, 0, SIDE], "attached to the glass", { leader: [20, -34] }) };
+        freeLabel: stage.label([-GAP, 0, GRID + SIDE], "on a grid", { leader: [30, -76] }),
+        lowLabel: stage.label([GAP, 0, SIDE], "anchored to the glass", { leader: [30, -76] }) };
     }
     stage.onFrame(frame);
     // Play pressed while the dry cubes rest (always so under reduced motion, where the picture starts

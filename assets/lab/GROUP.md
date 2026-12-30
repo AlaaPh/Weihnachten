@@ -10,7 +10,7 @@ A structure is a GWL job **written for this site** from published numbers. It is
 | Infiltration base | `infiltration-base` |
 | Waveguides on glass | `coupler`, `y-splitter` |
 | Photonic crystals | `chiral-woodpile`, `slab-in-woodpile`, `woodpile-wall` |
-| Potentials for light | `photon-box`, `photon-double-well`, `photon-ssh` |
+| Potentials for light | `photon-paraboloid`, `photon-double-well`, `photon-ssh` |
 | Calibration surfaces | `cross-grating`, `radial-sine`, `siemens-star`, `chirp` |
 
 ## In a page or in node
@@ -36,8 +36,17 @@ The fields are described at the top of `group.js`. What a check or the page reli
 * Sources are published papers and published doctoral theses, and the method, the sizes and the success rates of
   A. Bayazeed's bachelor thesis. Nothing else.
 * All sizes are `$variables` at the top of the script. `full` names the values that lead to the real sample.
+* The hollow blocks are written with the finished sizes of the sample. The group wrote larger ones, because a block shrinks. The
+  field `finished` says so, on the card and in the head of the print file.
+* `FindInterfaceAt 0` makes z count from the glass. The comment under it names the 0.5 that a print takes (not for the parts on a
+  mirror: they are thinner than that).
 * The job runs without a problem, stands in one piece, burns nowhere, has its holes open, and makes a print file.
-* `cut` opens the picture where the structure can be understood. Without it, it must be clear from outside.
+* `cut` opens the picture where the structure can be understood. Without it, it must be clear from outside. `view` may hold a
+  `target` as well (the infiltration base looks at its middle). Five seconds must do: a member of the group sees the picture and
+  says what it is. What a block hides is not explained in the text, but shown: channels are cut along their row, cores upright
+  through their middle, patterns level under the top.
+* `labels` puts at most three words into the picture, each at a point of the print. They name what a colour or a title cannot show: the
+  slab, the thick rod, the channel that swings out of its row. Text that repeats the title stays out.
 * The dose field has at most about 1.2 million samples. The six waveguide blocks use nearly all of them; their samples are 0.08 to
   0.1 µm apart, and the first picture takes 3 to 6 s on a computer without a graphics card.
 
@@ -51,6 +60,9 @@ a browser. `test-agree.js --only structures`: the page says one thing of each. `
 A new structure needs: an entry, its measurements in one of the two node tests, and a look at its picture at 1280 and 390 px.
 
 ## Left out
+
+The box potential of 2025: a flat plate, 10 µm wide and 0.5 µm high, whose picture says nothing. In its place stands the paraboloid of
+the same paper, in steps (dip-in) and smooth. The ridge of 2024 was written through the mirror; dip-in it would be one step.
 
 The pair of lines that are written close together in time (Waller and von Freymann 2016): the simulator knows no diffusion, so both
 lines would come out alike.

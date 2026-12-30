@@ -17,11 +17,15 @@
  *     two powers clear, with its cores inside (`cores`);
  *   - filters by kind and search word, and keeps the state in the address:
  *     #model=<id>&kind=waveguide&q=word (an old id opens the model that took its place: SHOW.moved);
+ *   - draws an entry that has a `shape` in place of a script (the antenna on the fibre tip) from its outlines;
+ *   - links to the print lab: to the same job with its card where the entry takes the job of the lab (`lab`), else to the
+ *     script, and to the lab's structure beside it;
+ *   - says so when an address names a model that is not here (any more);
  *   - shows the models of SHOW.drawn between them (the infiltration base): no paper and no script, but a
  *     drawing made from window.DLWBase (assets/lab/base.js), with the source of every size.
  *
  * Classic script, no modules, nothing from the network. It needs common.js, data/papers.js,
- * data/facts.js, stage3d.js, lab/gwl.js, lab/sim.js, lab/player.js, lab/channels.js, lab/base.js and showcase-data.js before it.
+ * data/facts.js, stage3d.js, lab/gwl.js, lab/sim.js, lab/player.js, lab/channels.js, lab/base.js, lab/group*.js and showcase-data.js before it.
  * For tests it leaves window.DLW_SHOWCASE_PAGE = { entries, state, ready, stills, player() }.
  */
 (function () {
@@ -107,7 +111,18 @@
   /* ------------------------------------------------ run a script once: the job of an entry --- */
   function dipIn(objective) { const o = Sim.objectives[objective]; return !!o && /dip/i.test(String(o.immersion || "")); }
   function prepare(e) {
-    if (e.result) return e;
+    if (e.result || e.parts) return e;
+    if (e.raw.shape) { // drawn from its outlines; the size is that of the metal above the end face
+      e.parts = shapeParts(e.raw.shape);
+      const lo = [Infinity, Infinity, 0], hi = [-Infinity, -Infinity, 0];
+      e.raw.shape.parts.forEach(function (q) {
+        if (q.look !== "silver" && q.look !== "wire") return;
+        q.outline.forEach(function (o) { o.forEach(function (v) { for (let i = 0; i < 2; i++) { lo[i] = Math.min(lo[i], v[i]); hi[i] = Math.max(hi[i], v[i]); } }); });
+        hi[2] = Math.max(hi[2], q.z[1]);
+      });
+      e.size = { x: hi[0] - lo[0], y: hi[1] - lo[1], z: hi[2] };
+      return e;
+    }
     const sim = e.raw.sim;
     try {
       e.result = GWL.run(e.raw.script, { machine: { configuration: dipIn(sim.objective) ? "dip-in" : "oil" } });
@@ -132,6 +147,21 @@
     return e;
   }
 
+  // The parts of a `shape` as triangles: every convex outline becomes a flat piece with a top and walls.
+  const LOOK = { silver: "#dfe3ec", wire: "#a9afbd", resin: "#30384c", glass: "#2c5596", light: "#35d982" };
+  function shapeParts(shape) {
+    return shape.parts.map(function (q) {
+      const points = [], faces = [];
+      q.outline.forEach(function (o) {
+        const n = o.length, k = points.length;
+        q.z.forEach(function (z) { o.forEach(function (v) { points.push([v[0], v[1], z]); }); });
+        for (let i = 0; i < n; i++) { const j = (i + 1) % n; faces.push([k + i, k + j, k + n + j], [k + i, k + n + j, k + n + i]); }
+        for (let i = 1; i < n - 1; i++) faces.push([k + n, k + n + i, k + n + i + 1]);
+      });
+      return { look: q.look, name: q.name, color: LOOK[q.look], mesh: { points: points, faces: faces } };
+    });
+  }
+
   /* --------------------------------------------------- the still: a flat drawing of a job --- */
   // An orthographic view of the planned lines: each line is a rod with the width and the height the simulator
   // predicts for it alone, painted into a small depth buffer, so that near rods hide far ones. It is a drawing
@@ -139,7 +169,7 @@
   // for every objective: the glass at the bottom, z up, seen from above (a dip-in model too, as the sample is
   // looked at after development).
   function rgb(hex) { const n = parseInt(String(hex || "#ffffff").replace("#", ""), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
-  const C_LIGHT = rgb("#eceffa"), C_SHADE = rgb("#3f479f"), C_CORE = rgb("#ffcf85"), C_CORE_SHADE = rgb("#8a4315");
+  const C_LIGHT = rgb("#eceffa"), C_SHADE = rgb("#3f479f"), C_CORE = rgb("#7fb4ff"), C_CORE_SHADE = rgb("#173a8a");
   const dot3 = function (a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; };
 
   // rods: { a, b, w, h, open: [at a, at b] (true: this end lies in the plane of a cut) }, places relative to the middle of the picture.
@@ -295,6 +325,7 @@
 
   /* ------------------------------------------------------------------------------ state --- */
   const state = { model: "", kind: "", q: "" };
+  let gone = "";                              // the name in the address, when there is no model for it
   function readHash() {
     const s = { model: "", kind: "", q: "" };
     String(location.hash || "").replace(/^#/, "").split("&").forEach(function (part) {
@@ -304,7 +335,8 @@
       if (k in s) s[k] = v;
     });
     if (SHOW.moved && Object.prototype.hasOwnProperty.call(SHOW.moved, s.model)) s.model = SHOW.moved[s.model];
-    if (!byId.has(s.model)) s.model = "";
+    gone = s.model && !byId.has(s.model) ? s.model.slice(0, 40) : "";
+    if (gone) s.model = "";
     if (!KIND_LABEL.has(s.kind)) s.kind = "";
     return s;
   }
@@ -372,8 +404,8 @@
     if (!e.drawn) prepare(e); else baseShape(e);
     c.drawn = true;
     c.size.textContent = sizeLine(e);
-    if (!e.drawn && !e.job) { c.li.classList.add("bad"); return; }
-    const info = e.drawn ? drawBase(c.canvas, e, 540, 360) : drawStill(c.canvas, e, 360, 240);
+    if (!e.drawn && !e.job && !e.parts) { c.li.classList.add("bad"); return; }
+    const info = e.drawn ? drawBase(c.canvas, e, 540, 360) : e.parts ? drawMeshes(c.canvas, e.parts, e.raw.view, 540, 360) : drawStill(c.canvas, e, 360, 240);
     stills.set(e.id, info);
     c.bar.firstChild.style.width = (info.barShare * 100).toFixed(2) + "%";
     c.bar.lastChild.textContent = info.barUm + " µm";
@@ -416,7 +448,7 @@
   $("reset2").addEventListener("click", resetAll);
 
   function change(patch) {
-    Object.assign(state, patch);
+    Object.assign(state, patch); gone = "";
     writeHash();
     render();
   }
@@ -448,6 +480,8 @@
     $("reset").hidden = !filtered;
     $("empty").hidden = shown > 0;
     grid.hidden = shown === 0;
+    const lost = $("gone");
+    if (lost) { lost.hidden = !gone; $("gone-name").textContent = gone; }
     showDetail();
     const outside = document.getElementById("detail-outside");
     if (outside) outside.hidden = !state.model || !byId.get(state.model) || matches(byId.get(state.model), state);
@@ -503,8 +537,23 @@
     });
     return dl;
   }
+  const LAB = window.DLWGroup;
+  // The structure of the print lab that shows the same thing, and whether the entry shows the very same job.
+  function twin(e) { const g = e.raw.lab && LAB ? LAB.get(e.raw.lab) : null; return g ? { id: g.id, same: !!e.raw.script && e.raw.script.indexOf(g.script) >= 0 } : null; }
   function labHref(e) {
-    return "../lab/index.html#script=" + toBase64Url(e.raw.script) + "&objective=" + encodeURIComponent(e.raw.sim.objective) + "&resist=" + encodeURIComponent(e.raw.sim.resist);
+    const t = twin(e), cut = e.raw.cut;
+    if (t && t.same) return "../lab/index.html#example=" + encodeURIComponent(t.id);
+    return "../lab/index.html#script=" + toBase64Url(e.raw.script) + "&objective=" + encodeURIComponent(e.raw.sim.objective) + "&resist=" + encodeURIComponent(e.raw.sim.resist) +
+      (cut ? "&cut=" + cut.axis + "," + cut.at : "");
+  }
+  function labLinks(e) {
+    if (!e.raw.script) return [];
+    const t = twin(e);
+    return [el("p", { class: "show-actions" }, [
+      el("a", { class: "show-lab", href: labHref(e), id: "show-open-lab" }, ["Open in the print lab"]),
+      t && !t.same ? el("a", { class: "show-lab second", href: "../lab/index.html#example=" + encodeURIComponent(t.id), id: "show-open-twin" }, ["The structure in the print lab, with its card"]) : null,
+      el("span", {}, [t && t.same ? "The same job opens there, with its card. Change a number and print it again." : "The script opens there. Change a number and print it again."]),
+    ])];
   }
   function simLine(e) {
     const o = Sim.objectives[e.raw.sim.objective], r = Sim.resists[e.raw.sim.resist], job = e.job;
@@ -609,8 +658,10 @@
       el("button", { type: "button", id: "detail-reset" }, ["Clear the filters"])]);
     outside.querySelector("button").addEventListener("click", function () { change({ kind: "", q: "" }); });
     head.append(outside);
+    const pic = RENDERS[raw.id];
     const left = el("div", { class: "show-view" }, [
       stage,
+      raw.shape ? el("p", { class: "show-scale-note" }, [el("b", {}, ["Scale. "]), raw.section + " The antenna with the ends of the wires: " + nice(e.size.x) + " × " + nice(e.size.y) + " × " + nice(e.size.z) + " µm. The picture is to scale and carries a scale bar."]) :
       el("p", { class: "show-scale-note" }, [el("b", {}, ["Scale. "]), raw.section + " " + (e.size ? "Programmed paths plus one isolated line: " + nice(e.size.x) + " × " + nice(e.size.y) + " × " + nice(e.size.z) +
         " µm (the bounds of the paths, widened by the width and half the height of a line written alone). The picture is to scale and carries a scale bar. " : "") +
         "Not to scale, as in every picture of the simulator: the thickness of the glass, the drop of resist and the brightness of the light."]),
@@ -621,12 +672,10 @@
       raw.probe ? el("p", { class: "show-small", id: "detail-probe" }, [probeText(e)]) : null,
       raw.volume ? el("p", { class: "show-small", id: "detail-volume", hidden: "" }) : null,
       el("details", { class: "show-words" }, [el("summary", {}, ["The model in words"]), el("p", { id: "detail-alt" }, [raw.alt])]),
-      el("p", { class: "show-actions" }, [
-        el("a", { class: "show-lab", href: labHref(e), id: "show-open-lab" }, ["Open in the print lab"]),
-        el("span", {}, ["The script opens there; change a number and print it again."]),
-      ]),
+      pic && pic.note ? el("p", { class: "show-small", id: "detail-picture" }, [el("b", {}, ["The picture on the card. "]), pic.note]) : null,
+    ].concat(labLinks(e), !raw.script ? [] : [
       el("details", { class: "show-script" }, [el("summary", {}, ["The script (" + raw.script.split("\n").length + " lines of GWL)"]), el("pre", { tabindex: "0", "aria-label": "The GWL script of this model" }, [el("code", { id: "detail-script" }, [raw.script])])]),
-    ]);
+    ]));
     const right = el("div", { class: "show-facts" }, [
       el("h4", {}, ["What it is for"]),
       el("p", { class: "show-what" }, [raw.what]),
@@ -645,7 +694,7 @@
       el("h4", {}, ["How the paper wrote it"]),
       e.structure.how_written ? el("p", { class: "show-how" }, [e.structure.how_written, el("span", { class: "show-small" }, [" (a reader's summary, without quote)"])]) : null,
       setupList(e),
-      el("p", { class: "show-small", id: "detail-sim" }, [simLine(e) + (raw.simNote ? " " + raw.simNote : "") + " The powers and sizes in the model are those of a teaching simulation, not of the paper's print."]),
+      raw.shape ? null : el("p", { class: "show-small", id: "detail-sim" }, [simLine(e) + (raw.simNote ? " " + raw.simNote : "") + " The powers and sizes in the model are those of a teaching simulation, not of the paper's print."]),
       el("h4", {}, ["The paper"]),
       el("p", { class: "show-citation", "data-paper": e.facts.id }, [cite.names + ". ", el("cite", {}, [cite.title]), ". " + cite.where + "."]),
       el("p", { class: "show-links" }, [
@@ -673,7 +722,7 @@
         clear.onBeforeCompile = function (sh) {
           sh.fragmentShader = sh.fragmentShader.replace("#include <opaque_fragment>", "diffuseColor.a = 0.05 + 0.55 * pow( 1.0 - saturate( abs( dot( normal, normalize( vViewPosition ) ) ) ), 2.2 );\n#include <opaque_fragment>");
         };
-        core = new T.MeshStandardMaterial({ color: new T.Color("#ff8f1c"), roughness: 0.42, metalness: 0 });
+        core = new T.MeshStandardMaterial({ color: new T.Color("#2f7dff"), roughness: 0.42, metalness: 0 });
       }
       if (on) {
         const key = p.field.time + "|" + p.field.data.length;
@@ -685,7 +734,7 @@
         p.iso.object.castShadow = false;
       } else if (clear && p.iso.object.material === clear) { p.iso.object.material = p.solidLook; p.iso.object.renderOrder = 0; }
       if (inner) inner.object.visible = on;
-      const text = on ? "Drawn clear: all polymer that stays. In amber: where the net dose is more than " + level + " times the one that hardens, that is, the cores. “Cut open” shows the dose in colours instead." : "";
+      const text = on ? "Drawn clear: all polymer that stays. In blue: where the net dose is more than " + level + " times the one that hardens, that is, the cores. “Cut open” shows the dose in colours instead." : "";
       if (note && text !== said) { said = text; note.textContent = text; note.hidden = !text; }
     }
     function hook() {
@@ -704,8 +753,8 @@
     const bar = el("span", { class: "show-scale", "aria-hidden": "true" }, [el("i"), el("b")]);
     box.append(el("div", { class: "show-still" }, [canvas, bar]), el("p", { class: "show-flat-note" }, [why]));
     stage.append(box);
-    if (e.job) {
-      const info = drawStill(canvas, e, 720, 440);
+    if (e.job || e.parts) {
+      const info = e.parts ? drawMeshes(canvas, e.parts, e.raw.view, 720, 440) : drawStill(canvas, e, 720, 440);
       bar.firstChild.style.width = (info.barShare * 100).toFixed(2) + "%";
       bar.lastChild.textContent = info.barUm + " µm";
     }
@@ -722,6 +771,7 @@
     detail.hidden = false;
     detail.dataset.id = id;
     if (e.drawn) { openBase(stage, e, mine); return; }
+    if (e.parts) { openShape(stage, e, mine); return; }
     if (!e.job) { flatFallback(stage, e, "The script of this model has an error, so there is nothing to draw."); return; }
     if (!PrintLab || !Stage3D || !Stage3D.supported()) {
       flatFallback(stage, e, "This browser has no WebGL, so the model cannot be turned. This is a flat drawing of the lines the script writes, with the width the simulator predicts for each.");
@@ -732,7 +782,7 @@
     PrintLab.player(stage, {
       script: e.raw.script, objective: e.raw.sim.objective, resist: e.raw.sim.resist,
       height: Math.min(460, Math.round(innerHeight * 0.62)), controls: ["play", "time", "views", "cut", "speed"],
-      phase: "developed", autoplay: false, view: view, labels: !calm, cut: e.raw.cut || null,
+      phase: "developed", autoplay: false, view: view, labels: !calm, cut: e.raw.cut || null, tags: (twin(e) || {}).same ? LAB.get(e.raw.lab).labels || null : null,
       caption: e.raw.title + ", redrawn from " + shortCite(e.paper) + ". Play shows how the script writes it.",
     }).then(function (p) {
       if (mine !== token) { try { p.dispose(); } catch (err) { /* gone */ } return; }
@@ -779,17 +829,18 @@
   const columnsOf = function (p, cut) { return p.f.channels.filter(function (c) { return (c.liquid === "A" || c.liquid === "B" || c.liquid === "mixed") && (!cut || c.x <= 0.01); }); };
 
   // The flat drawing: every triangle is painted into a small depth buffer, so nothing has to be sorted.
-  function drawBase(canvas, e, cssW, cssH) {
+  // items: { mesh: { points, faces }, color, back (µm nearer to the eye than it is; negative: nearer) }
+  function drawMeshes(canvas, items, v, cssW, cssH) {
     const dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(cssW * dpr), H = Math.round(cssH * dpr), F = 2, w = W * F, h = H * F;
-    const d = baseShape(e), p = { d: d, f: Base.flood(Base.design(e.raw.version)) }, v = e.raw.view, az = v.azimuth * Math.PI / 180, elv = v.elevation * Math.PI / 180;
+    const az = v.azimuth * Math.PI / 180, elv = v.elevation * Math.PI / 180;
     const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(elv), se = Math.sin(elv);
     const P = function (q) { const xr = q[0] * ca + q[1] * sa, yr = -q[0] * sa + q[1] * ca; return [xr, q[2] * ce + yr * se, yr * ce - q[2] * se]; };
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    d.parts.forEach(function (part) { part.mesh.points.forEach(function (q) { const r = P(q); x0 = Math.min(x0, r[0]); x1 = Math.max(x1, r[0]); y0 = Math.min(y0, r[1]); y1 = Math.max(y1, r[1]); }); });
+    items.forEach(function (it) { if (it.back == null) it.mesh.points.forEach(function (q) { const r = P(q); x0 = Math.min(x0, r[0]); x1 = Math.max(x1, r[0]); y0 = Math.min(y0, r[1]); y1 = Math.max(y1, r[1]); }); });
     const s = Math.min(w * 0.92 / (x1 - x0), h * 0.86 / (y1 - y0)), ox = w / 2 - (x0 + x1) / 2 * s, oy = h * 0.49 + (y0 + y1) / 2 * s;
     const depth = new Float32Array(w * h).fill(1e9), px = new Uint8ClampedArray(w * h * 4), light = [0.42, -0.38, 0.82];
-    const paint = function (mesh, color, back) {
-      const c = rgb(color), Q = mesh.points.map(function (q) { const r = P(q); return [ox + r[0] * s, oy - r[1] * s, r[2] + (back || 0)]; });
+    items.forEach(function (it) {
+      const mesh = it.mesh, c = rgb(it.color), Q = mesh.points.map(function (q) { const r = P(q); return [ox + r[0] * s, oy - r[1] * s, r[2] + (it.back || 0)]; });
       mesh.faces.forEach(function (f) {
         const a = mesh.points[f[0]], b = mesh.points[f[1]], g = mesh.points[f[2]];
         const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = g[0] - a[0], vy = g[1] - a[1], vz = g[2] - a[2];
@@ -805,15 +856,41 @@
           depth[i] = z; px[4 * i] = c[0] * lit; px[4 * i + 1] = c[1] * lit; px[4 * i + 2] = c[2] * lit; px[4 * i + 3] = 255;
         }
       });
-    };
-    d.parts.forEach(function (part) { paint(part.mesh, LIQUID.part); });
-    ["A", "B"].forEach(function (k) { paint(Base.liquid(p.f, k), LIQUID[k], -0.4); });
-    columnsOf(p, true).forEach(function (c) { paint(Base.column(c, d.block.z0 - 1, d.block.z1 - 8), LIQUID[c.liquid], -0.4); });
+    });
     canvas.width = w; canvas.height = h;
     canvas.getContext("2d").putImageData(new ImageData(px, w, h), 0, 0);
     const want = cssW * 0.26 / (s / F / dpr); let um = 10;
-    [20, 50, 100, 200].forEach(function (q) { if (q <= want) um = q; });
+    [20, 50, 100, 200, 500].forEach(function (q) { if (q <= want) um = q; });
     return { barUm: um, barShare: um * s / w };
+  }
+  function drawBase(canvas, e, cssW, cssH) {
+    const d = baseShape(e), p = { d: d, f: Base.flood(Base.design(e.raw.version)) };
+    const items = d.parts.map(function (part) { return { mesh: part.mesh, color: LIQUID.part }; });
+    ["A", "B"].forEach(function (k) { items.push({ mesh: Base.liquid(p.f, k), color: LIQUID[k], back: -0.4 }); });
+    columnsOf(p, true).forEach(function (c) { items.push({ mesh: Base.column(c, d.block.z0 - 1, d.block.z1 - 8), color: LIQUID[c.liquid], back: -0.4 }); });
+    return drawMeshes(canvas, items, e.raw.view, cssW, cssH);
+  }
+
+  // A model drawn from its outlines: it can be turned; nothing is written, so there is no Play.
+  function openShape(holder, e, mine) {
+    const WHY = "This is a flat drawing of the model.";
+    if (!Stage3D || !Stage3D.supported()) { flatFallback(holder, e, "This browser has no WebGL, so the model cannot be turned. " + WHY); return; }
+    const canvas = el("canvas", { style: "height:min(450px, 84vw)" });
+    holder.append(el("div", { class: "animation" }, [canvas]));
+    let wide = 0;
+    e.parts.forEach(function (q) { q.mesh.points.forEach(function (v) { wide = Math.max(wide, Math.hypot(v[0], v[1])); }); });
+    Stage3D.create(canvas, { size: wide * (innerWidth < 600 ? 1.75 : 1.4), target: [0, 0, 0], azimuth: e.raw.view.azimuth, elevation: e.raw.view.elevation, crevices: false, paused: true, orbit: { minElevation: 8, maxElevation: 90 }, shadowSize: 2 * wide, label: e.raw.alt }).then(function (made) {
+      if (mine !== token) { made.dispose(); return; }
+      player = made;
+      const T = made.THREE, metal = { silver: 1, wire: 1 };
+      e.parts.forEach(function (q) {
+        made.mesh(Base.geometry(T, q.mesh), new T.MeshStandardMaterial({ color: q.color, roughness: metal[q.look] ? 0.34 : 0.6, metalness: metal[q.look] ? 0.55 : 0, emissive: q.look === "light" ? "#0b7a3c" : "#000000" }), { castShadow: q.look === "silver" });
+      });
+      made.status("drawn from the sizes of the paper", "mute");
+      canvas.setAttribute("aria-describedby", "detail-alt");
+      made.invalidate();
+      detail.dataset.live = "1";
+    }, function () { if (mine === token) { holder.textContent = ""; flatFallback(holder, e, "The 3D model could not be started. " + WHY); } });
   }
 
   function buildBase(e) {

@@ -150,7 +150,8 @@ The interpreter of the lab (`gwl.js`) turns such a job in the same way, x and z 
 ## 4. Dose test
 
 Seven copies (`opts.copies`), or the list `opts.powers`. A power of the list is that of the *main power* of the job, the one that writes the
-longest way (the letters of `WriteText` do not count); all other powers of the job go up and down by the same factor. So with several powers the
+longest way (the letters of `WriteText` do not count; with `PowerValuesOn` each piece of a line counts for the greater power of its two ends,
+and the way with the laser off for nothing); all other powers of the job go up and down by the same factor. So with several powers the
 best copy gives a factor, not a power: the page and the file say by what to divide. Without a list: from 0.7 to 1.3 times the power of the job, and never
 above 100 %. **With the visitor's own two numbers the powers run from the first to the second**, at the speed of the job: the first
 is worked out for that speed by the model, the second is taken as typed. Powers typed by hand are kept, and a check names the copies outside. A copy in which some line would pass 100 % is left out, and the file names it. The order is from low to high, so that bubbles

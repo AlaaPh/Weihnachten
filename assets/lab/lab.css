@@ -18,7 +18,8 @@ main.lab h1{margin:0;font-size:clamp(28px,2.6vw,36px)}
 main.lab h2{font-size:20px;margin:0}
 main.lab h3{font:600 13px/1.3 var(--mono);letter-spacing:.02em;text-transform:none;color:var(--mute);margin:0 0 8px}
 :where(main.lab) button{min-height:34px;padding:6px 14px;font-size:14px}
-main.lab button.primary{background:var(--laser);border-color:var(--laser);color:#fff}
+/* (white words on the laser red of the site have a contrast of 3.6 to 1: these buttons take a darker one, 5 to 1) */
+main.lab button.primary{background:#dc1049;border-color:#dc1049;color:#fff}
 main.lab button.primary:hover{filter:brightness(1.08)}
 main.lab :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 main.lab .animation :focus-visible,main.lab .ed :focus-visible{outline-color:#aab1ff}
@@ -34,6 +35,8 @@ main.lab .animation :focus-visible,main.lab .ed :focus-visible{outline-color:#aa
 .lab-steps button.done::after{content:"";position:absolute;right:3px;top:2px;width:4px;height:8px;border:solid #17a589;border-width:0 2px 2px 0;transform:rotate(42deg)}
 .lab-steps button.done[aria-current=true]::after{border-color:#5fe0c4}
 .lab-steps button.free{font-family:var(--sans);border-color:var(--line);border-radius:999px;padding-inline:14px}
+.lab-steps button.free:not([aria-current=true]){border-color:var(--accent);color:var(--ink)}
+.lab-steps button.free .short{display:none}
 .lab-steps .lab-count{flex:none;align-self:center;font:13px var(--mono);color:var(--mute);padding:0 8px}
 .lab-steps{flex-wrap:wrap;gap:4px 18px;align-items:center}
 .lab-track{display:flex;align-items:center;gap:2px;min-width:0;overflow-x:auto;scrollbar-width:none;padding:2px 0}
@@ -108,15 +111,28 @@ main.lab .animation :focus-visible,main.lab .ed :focus-visible{outline-color:#aa
 .lab-examples button small{font:500 12px var(--mono);color:var(--mute);margin-left:4px}
 .lab-examples button[aria-current=true]{border-color:var(--laser);box-shadow:inset 3px 0 0 var(--laser)}
 /* free play: the menu, and the card of the structure that is open */
+/* a card with the small picture of its structure: the picture on the left, the words beside it */
+.lab-examples button.pictured{display:grid;grid-template-columns:88px minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:12px;padding:6px 12px 6px 6px}
+.lab-examples button.pictured img{grid-row:1/3;width:88px;height:84px;object-fit:cover;object-view-box:inset(9% 13% 15% 13%);border-radius:6px;background:#0a0d1a}
+.lab-examples button.pictured b{padding-top:3px}
+.lab-menu-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 14px}
+/* the still over the stage while a structure is worked out (lab.js, showStill) */
+.lab-still{position:absolute;z-index:4;left:0;right:0;top:0;overflow:hidden;border-radius:18px 18px 0 0;background:#0a0d1a;pointer-events:none;transition:opacity .22s}
+.lab-still.gone{opacity:0}
+.lab-still img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 60%}
+.lab-still p{position:absolute;left:14px;bottom:10px;margin:0;padding:2px 8px;border-radius:6px;background:rgba(10,13,26,.74);color:#c6cadb;font:12.5px/1.45 var(--mono);max-width:calc(100% - 28px)}
+@media (prefers-reduced-motion:reduce){.lab-still{transition:none}}
 .lab-menu{margin:0 0 22px}
 .lab-menu>section{margin:0 0 20px}
-.lab-menu h3,.lab-about-one h3{scroll-margin-top:16px}
+.lab-menu h3,.lab-about-one h3{scroll-margin-top:84px}
 main.lab .lab-menu h3,main.lab .lab-about-one h3{font:600 19px/1.3 var(--sans);letter-spacing:0;color:var(--ink);margin:0 0 6px}
 .lab-menu h3:focus,.lab-about-one h3:focus,#lesson-title:focus{outline:none}
 .lab-family{margin:16px 0 0}
 .lab-family h4{margin:0;font:600 14.5px/1.35 var(--sans);color:var(--ink)}
 .lab-family>p{margin:1px 0 7px;font-size:13px;line-height:1.45;color:var(--mute)}
-.lab-structure-tools{margin:0 0 9px}
+.lab-structure-tools{margin:0 0 9px;align-items:center}
+.lab-structure-tools .lab-fine{flex:1 1 100%;margin:0}
+.lab-about-one p.lab-changed{padding:8px 12px;border-left:3px solid var(--accent);border-radius:0 9px 9px 0;background:var(--bg);font-size:14.5px;line-height:1.45}
 .lab-about-one{margin:0 0 22px;padding:16px 20px 18px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
 .lab-about-one p{font-size:15.5px;line-height:1.6;margin:0 0 8px;max-width:80ch}
 .lab-about-one .lab-source{font-size:14px;line-height:1.5}
@@ -155,7 +171,7 @@ main.lab .lab-menu h3,main.lab .lab-about-one h3{font:600 19px/1.3 var(--sans);l
 .ed{--lh:20px;--ed-ink:#e6e8f6;color-scheme:dark;display:flex;height:clamp(230px,calc(100vh - 510px),520px);min-height:180px;resize:vertical;overflow:hidden;border-radius:14px;border:1px solid var(--stage-line);background:var(--stage);color:var(--ed-ink);
   font:13.5px/var(--lh) var(--mono);font-variant-ligatures:none;tab-size:2}
 .ed:focus-within{border-color:#5a63b8}
-.ed-gutter{flex:none;width:46px;padding:10px 0;overflow:hidden;text-align:right;color:#6b7299;user-select:none;background:#0d1124;border-right:1px solid var(--stage-line)}
+.ed-gutter{flex:none;width:46px;padding:10px 0;overflow:hidden;text-align:right;color:#8088b0;user-select:none;background:#0d1124;border-right:1px solid var(--stage-line)}
 .ed-gutter div{height:var(--lh);padding-right:9px;position:relative;font-size:12px}
 .ed-gutter div.now{color:#fff;background:rgba(255,46,95,.28)}
 .ed-gutter div[data-level]::before{content:"";position:absolute;left:6px;top:6px;width:8px;height:8px;border-radius:50%}
@@ -450,6 +466,7 @@ ul.lab-problems.capped{max-height:148px;overflow:hidden;-webkit-mask-image:linea
 /* in one column the picture stands right under the editor and its messages (lab.js moves it there) */
 .lab-picture-slot:empty{display:none}
 #picture-near{margin:12px 0 4px}
+#picture-first{margin:4px 0 12px}
 #stage-empty{position:absolute;z-index:3;left:0;right:0;top:min(30%,230px);margin:0 auto;max-width:34em;padding:0 20px;text-align:center;font-size:15px;line-height:1.5;color:#c6cadb;pointer-events:none}
 #stage-empty b{display:block;font-size:20px;font-weight:600;color:#fff}
 
@@ -480,9 +497,11 @@ ul.lab-problems.capped{max-height:148px;overflow:hidden;-webkit-mask-image:linea
   .lab-steps .lab-track .lab-count{order:-1;padding:0 3px 0 8px;font-size:12px;line-height:15px}
   .lab-steps button{min-height:40px;min-width:40px}
   .lab-steps button.free{margin-left:auto}
+  .lab-steps button.free .wide{display:none}
+  .lab-steps button.free .short{display:inline}
   /* the buttons under the check of a lesson: as high as the numbers */
   :where(main.lab) .lab-actions button{min-height:40px}
-  .lab-real,#picture-far,.lab-look{scroll-margin-top:104px}
+  .lab-lesson,.lab-real,#picture-far,.lab-look,.lab-menu h3,.lab-about-one h3{scroll-margin-top:104px}
   .lab-real-steps>li{padding-left:36px}
   .lab-real-steps>li::before{left:0}
   :where(main.lab) .lab-real-go button,:where(main.lab) .lab-look button,:where(main.lab) .lab-share button{min-height:40px}

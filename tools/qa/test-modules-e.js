@@ -75,7 +75,7 @@ function print(script, cells) {
 }
 function scripts() {
   check("steps: six steps, each with a lesson", STEPS.map((s) => s.id).join() === "channel,row,honeycomb,helix,block,powers" && STEPS.every((s) => /^wg-/.test(s.lesson) && s.why.length));
-  check("steps: every picture is cut open where the channels are, the two powers across the cores", STEPS.every((s) => s.cut && s.cut.axis === (s.id === "powers" ? "z" : "y")));
+  check("steps: every picture is cut open where the channels are, the two powers upright through the two cores in front", STEPS.every((s) => s.cut && s.cut.axis === "y" && near(s.cut.at, s.id === "powers" ? -2 * Math.sin(40 * Math.PI / 180) : 0, 0.001)));
   const by = {};
   STEPS.filter((s) => s.script).forEach(function (s, k, list) {
     const p = by[s.id] = print(s.script, 700000), lines = s.script.split("\n");
@@ -109,6 +109,10 @@ function scripts() {
   const cores = [-1, 0, 1].map((k) => [k * 4 * Math.cos(40 * Math.PI / 180), (k ? -0.5 : 0.5) * 4 * Math.sin(40 * Math.PI / 180)]);
   const dose = (x, y, z) => by.powers.field.sample(x, y, z);
   check("powers: nothing is empty, and the cores got clearly more than the block", cores.every((c) => [0.8, 1.5, 2.2].every((z) => dose(c[0], c[1], z) > 1.8 * dose(c[0], -c[1] * 1.9, z) && dose(c[0], -c[1] * 1.9, z) >= 1)), cores.map((c) => [dose(c[0], c[1], 1.5), dose(c[0], -c[1] * 1.9, 1.5)]));
+  check("powers: the cores stand as upright columns: 7 µm high at least, almost three times as high as thick", by.powers.job.bounds[1][2] > 7 && by.powers.job.bounds[1][2] / 2.6 > 2.7 && cores.every((c) => [0.8, 4, 6.8].every((z) => dose(c[0], c[1], z) > 1.8 * dose(c[0], -c[1] * 1.9, z))), by.powers.job.bounds);
+  check("powers: the cut goes through the two cores in front, and the text says so", cores.filter((c) => near(c[1], STEPS[5].cut.at, 0.001)).length === 2 && /cut open from top to bottom, through two of the three cores/.test(STEPS[5].why.join(" ")));
+  check("honeycomb: the strong set has 435 channels, 15 rows of 29", /has 435 channels: 15 rows of 29/.test(STEPS[2].why.join(" ")) && 15 * 29 === 435 && !/\b416\b/.test(JSON.stringify(STEPS)));
+  check("row: the middle channel swings out of the row, to the front and to the back", /swings out of the row, to the front and to the back/.test(STEPS[1].why.join(" ")) && !/side to side/.test(JSON.stringify(STEPS)));
   check("powers: the cores stand 4 µm apart in a zigzag", near(Math.hypot(cores[1][0] - cores[0][0], cores[1][1] - cores[0][1]), 4, 1e-9));
   // the edits to try
   const edit = (id) => { const s = STEPS.find((x) => x.id === id); return print(s.script.replace(s.change.from, s.change.to), 700000); };
@@ -215,7 +219,7 @@ async function desktop(browser) {
   const fs = require("fs"), file = at("assets", "lab", "waveguide-lessons.js");
   if (fs.existsSync(file)) {
     const src = fs.readFileSync(file, "utf8"), shown = await page.evaluate(() => Array.from(document.querySelectorAll("#lessons a")).map((a) => a.firstChild.textContent.replace(/^\d\. /, "")));
-    const at = ids.map((id, i) => src.indexOf(`id: "${id}", title: "${shown[i]}"`));
+    const at = ids.map((id, i) => { const from = src.indexOf(`id: "${id}",`); return from >= 0 && src.slice(from, src.indexOf("needs:", from)).includes(` title: "${shown[i]}"`) ? from : -1; });
     check("build: the lessons exist with these titles, in this order", ids.length >= 8 && at.every((x, i) => x >= 0 && (!i || x > at[i - 1])), shown.filter((x, i) => at[i] < 0));
   }
   check("page: 1280 dark, no errors and no sideways scroll", !log.length && (await sideways(page)) <= 0, log);

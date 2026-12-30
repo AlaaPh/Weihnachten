@@ -55,19 +55,34 @@ older branches. Before going live all suites in `tools/qa/` and `tools/lab/` and
     `group-waveguides.js` (hollow blocks, two powers, test block, infiltration base) and `group-others.js` (couplers, crystals,
     potentials for light, calibration surfaces). A first visit opens `honeycomb-block`. Old links `#example=...` still open
     something (`DLWGroup.aliases`, else `honeycomb-block`). The page knows a structure by the **first comment line** of its job:
-    that line must stay its own.
+    that line must stay its own. Optional fields of a structure: `finished` (says that the numbers are finished sizes and the group
+    wrote larger ones), `labels` (words in the picture), `view.target` and `view.size`.
+  * **Store of the lab: version 4.** Nine lessons ask for something else now (`woodpile`, `curves`, `wg-bend`, `wg-row`,
+    `wg-honeycomb`, `wg-helix`, `wg-block`, `wg-select`, `feet`): their kept jobs and marks from older stores are dropped. `mine` holds up
+    to five own jobs of free play that made room for a structure ("Back to my job").
+  * **Small pictures of the structures:** `assets/lab/pictures/` with `list.js`, made by `node tools/lab/make-pictures.js`. Run it
+    again after a change of a job, a cut or a view; `test-group-view.js` fails otherwise.
   * **"Cut open" in the player** (`assets/lab/PLAYER.md`): a plane across x, y or z; the cut face is coloured by the net dose.
-    Only the picture is cut, never the job, the report or the files. A structure and a lesson may open cut open (field `cut`).
+    Only the picture is cut, never the job, the report or the files. A structure and a lesson may open cut open (field `cut`),
+    and a link may ask for it: `lab/index.html#script=...&cut=x,0.55` (axis, place in µm).
   * **Lessons:** 26 (12 basics, 9 waveguides, 5 base). `wg-twopower` is new (two powers in one resist). `woodpile` has the half
     shift, `curves` is a radial sine, `wg-bend` the upright coupler, `wg-row` an SSH row, `wg-helix` channels that lean, `wg-block`
     stands on crossed bars, `wg-select` leaves channel 2 out, `feet` is a ring with two openings. All ids are kept.
-  * **Showcase** "Structures of the group": 19 models from 14 publications of the group and the drawn infiltration base;
-    models of other groups are left out with the reason. **Course:** modules 01, 09, 12, 14, 19 and 20 and the home page show the
-    group's structures. **Library** 352 papers, **data page** 56 papers read: the four new sources (Fedorova 2019, Schulz 2022,
-    Jörg 2020, Hering's thesis 2020) were read by an AI from the full text, looked up by a script and read a second time. The
-    pipeline (`tools/lit/merge.py`, `verify_facts.py`) does not know these four: running it again would drop them.
-  * **Rules that hold here:** the jobs are written for this site, never "files of the group"; nothing from unpublished theses; of
-    A. Bayazeed's bachelor thesis only method, sizes and success rates; the paper's power only with its reference, the
+  * **Showcase** "Structures of the group": 17 models from 13 publications of the group and the drawn infiltration base; models of
+    other groups, and two that looked like a model already shown (`box-potential`, `step-block`), are left out with the reason. **One
+    shape in the lab and in the showcase:** `waveguide-couplers`, `y-splitter`, `quadrupole`, `zigzag`, `diamond-chain`,
+    `slab-in-woodpile`, `radial-sine` and `siemens-star` take their script from the lab (`labJob` in `assets/showcase-data.js`), so a change of
+    such a job changes the card too, and `test-showcase.js` compares the marks. `omega-antenna` has no script: it is drawn from the
+    sizes of the paper (field `shape`). Twelve of the pictures and the film are drawn from the sizes too (`tools/blender/shape.py`).
+    **Course:** modules 01, 09, 12, 14, 19 and 20 and the home page show the group's structures. **Library** 352 papers, **data page** 56
+    papers read: the four new sources (Fedorova 2019, Schulz 2022, Jörg 2020, Hering's thesis 2020) were read by an AI from the full
+    text, looked up by a script and read a second time. The pipeline (`tools/lit/merge.py`, `verify_facts.py`) does not know these four,
+    and five sizes (couplers, silver helices, antenna) were added to `data/facts.json` by hand, each with its quote: running the
+    pipeline again would drop them.
+  * **Links to theses in Kaiserslautern** go to the German National Library (d-nb.info): the server of the university library
+    (kluedo.ub.uni-kl.de) does not hand out its files any more. One entry of the library (Hering 2015) still points there.
+  * **Rules that hold here:** the jobs are written for this site, never "files of the group"; sources are published papers and
+    published doctoral theses, and the method, the sizes and the success rates of A. Bayazeed's bachelor thesis. Nothing else; the paper's power only with its reference, the
     simulator's percents apart from it.
   * Tests: `tools/lab/test-group-waveguides.js` and `test-group-others.js` (node: every number against the sources, every job
     printed, developed and measured in the dose field), `test-group-view.js` (browser: the cut, the menu, the card).
@@ -75,7 +90,7 @@ older branches. Before going live all suites in `tools/qa/` and `tools/lab/` and
   * Left out with a reason: the pair of lines written close in time (Waller and von Freymann 2016), because the simulator has no
     diffusion. Not looked at by a person: whether each picture is what the group would call its own.
   * **Open for Alaa:** which way round the helices turn (not in the paper); whether the test block should be the round one of the
-    thesis at full width; whether `photon-box` is worth its place (it is flat, so its picture says little).
+    thesis at full width.
 * **Open questions for Alaa about the print lab:** (a) from which power does a hatched fill close on the real
   machine: with the teaching values of IP-Dip lines 0.25 µm apart in layers of 0.5 µm close from about 59 %
   at 10 000 µm/s, lines 0.2 µm apart in layers of 0.3 µm from about 41 %; the floor (18 %) and the memory
@@ -91,8 +106,8 @@ older branches. Before going live all suites in `tools/qa/` and `tools/lab/` and
   as real samples of the group do.)
 * Pictures and film: `assets/renders/` (list in `index.js`), made with `tools/blender/` (read its
   `README.md`: commands, physics, what is idealised). Course previews: `tools/thumbs.js`.
-* Known limits: the turnable 3D polymer still looks partly like solid caramel; silver and nickel
-  models open as amber polymer in 3D (a note there says why); tested in Chromium only, not in
+* Known limits: the turnable 3D polymer still looks partly like solid caramel; the silver helices and the nickel
+  dot open as amber polymer in 3D (a note there says why); tested in Chromium only, not in
   Safari or Firefox or on a real phone.
 * Open for Alaa: does "darkness" describe the resist memory well; full-text PDFs of the group's
   papers; an expert's proofreading.
@@ -248,7 +263,7 @@ Tick off and add notes here. Order matters: later items build on earlier ones.
 - [ ] Full texts: 139 key papers selected (`selected.json`: all group articles, KIT's 45 most cited method papers and 30 most cited structures); only 52 could be downloaded as open access (`tools/lit/fetch_fulltext.py`, `fetch_more.py`), the rest refuse automated downloads. Readers extract facts with verbatim quotes from those 52 (brief: `tools/handover/workflows/dlw-deep-reading.js`); `tools/lit/verify_facts.py` keeps only facts whose quote stands in the text and writes `data/facts.json`. Result: `data/facts.json` holds 1303 checked quotes from 52 papers (102 structures, 81 with dimensions, 69 models); 2 quotes failed and were dropped. A second reader then compared every claim with its quote (brief `dlw-facts-verify.js`): **701 claims said more than their quote and were narrowed, 89 were dropped** (`data/lit/facts-second-reader.json`); mostly because two-column PDFs forced short one-line quotes while the claim also used the neighbouring lines. So `data/facts.json` is safe but narrow. The first readers' wider extracts are kept in `data/lit/work/facts/` as pointers only: a builder who needs a number that is not in `data/facts.json` must read the passage in the paper's text again and quote it. **Still missing as full text: most of the group's own method papers** (Optics Express 2012, 2013, 2016; Adv. Opt. Mater. 2015 "Three-Dimensional µ-Printing"; the calibration papers) and KIT classics (gold helix 2009, cloak 2010, dip-in 2012, STED 2012). The owner could supply those PDFs to a session (not to the public repository).
 - [ ] Deep reading of the key papers (open-access full texts) for: structures with real dimensions (showcase), process data (resists, powers, speeds, objectives), the group's method papers (proximity, aberration and point-spread-function control, multi-focus, pre-compensation, dimensional accuracy, metals). Every number with its place in the paper; a second agent checks the numbers.
 - [x] Module animations rebuilt (see the plan); texts adjusted where the picture changed; `python3 tools/check.py` clean **Done** (brief `dlw-modules-and-showcase.js`, 2026-12-18): modules 1, 3, 4, 8, 10, 11, 13 are print jobs in the player, 2, 5, 6, 7, 9, 12, 14, 15 are scenes on the 3D stage. Two agents that built none of it reviewed them (physics and teaching: 12 findings; browser: 9 findings); all fixed except the three listed in section 8 (i). The player now keeps its stage from job to job (`stage.reset`), which removed a freeze of about 1.2 s after every slider step. Tests: `node tools/qa/test-modules-a.js` 282, `-b` 2091, `-c` 3097, `-d` 241.
-- [x] Showcase page, dashboard page, library page **Done**: `showcase/index.html`, `assets/showcase.js`, `showcase.css`, `showcase-data.js`; 16 models from 15 papers (10 von Freymann group, 6 Wegener group), each a GWL script that opens in the print lab. Stated values and quotes are read at run time from `data/facts.js` by paper and structure, never typed in; every other number is marked chosen. 86 of the 102 structures are left out with the reason at the end of the page. Test: `node tools/qa/test-showcase.js` 1095. (On `ag-structures`: 19 models from 14 publications of the group and the infiltration base; see the state above.)
+- [x] Showcase page, dashboard page, library page **Done**: `showcase/index.html`, `assets/showcase.js`, `showcase.css`, `showcase-data.js`; 16 models from 15 papers (10 von Freymann group, 6 Wegener group), each a GWL script that opens in the print lab. Stated values and quotes are read at run time from `data/facts.js` by paper and structure, never typed in; every other number is marked chosen. 86 of the 102 structures are left out with the reason at the end of the page. Test: `node tools/qa/test-showcase.js` 1095. (On `ag-structures`: 17 models from 13 publications of the group and the infiltration base; see the state above.)
 - [x] Navigation, deploy list and checks extended for the new pages; preview pictures renewed (`node tools/thumbs.js`) **Done**: all parts are `true` in `PARTS`; `site.yml` already copies `showcase`; `tools/qa/test-library.js` now reads the expected navigation from `PARTS`; preview pictures of modules 1 to 15 renewed. `node tools/qa/pages.js`: 92 page views clean.
 - [ ] Final review (physics, browser, look), then merge `next` into `main`, check the live site, add a dated entry to `CEO.md`
 

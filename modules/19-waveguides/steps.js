@@ -138,7 +138,7 @@
       why: [
         "One more loop, $k, counts the channels: 0, 1, 2 and so on. The ring and the gap in the filling move to the place $cx of the present channel.",
         "The distance is short, long, short, long. mod($k, 2) is 0 for the first channel of a pair and 1 for the second. So the channels stand in pairs: light hops fast inside a pair and more slowly to the next pair.",
-        "These are the real distances and the real radius of a sample of 2019 (Fedorova et al.). A chain there has 29 channels. Its middle channel has the long distance on both sides and swings slowly from side to side along the block. This section shows six channels beside it.",
+        "These are the real distances and the real radius of a sample of 2019 (Fedorova et al.). A chain there has 29 channels. Its middle channel has the long distance on both sides, and it swings out of the row, to the front and to the back. This section shows six channels beside it.",
         "The distance decides how fast light hops from core to core. It is the slider of the first picture on this page.",
       ] },
     { id: "honeycomb", tab: "Honeycomb", title: "A honeycomb of channels", lesson: "wg-honeycomb",
@@ -212,7 +212,7 @@
         "Two loops, $m and $k, go over the rows and over the channels of a row. In a honeycomb every channel inside the pattern has three neighbours, all at the distance $spacing.",
         "mod($k + $m, 2) is 0 for one channel and 1 for the next. So the channels step up and down in turn, and a straight row becomes a zigzag row.",
         "$dx and $dy follow from the geometry of a hexagon. Because they are computed from $spacing, one number still scales the whole pattern.",
-        "Spacing and radius are those of a published block of 2017. That block has 416 channels, counted in its picture. Here are twelve.",
+        "Spacing and radius are those of a published block of 2017. That block has 435 channels: 15 rows of 29, counted in a picture of it (C. Jörg, doctoral thesis, 2019, p. 79). Here are twelve.",
       ] },
     { id: "helix", tab: "They lean", title: "Channels that wind: each layer moves a little", lesson: "wg-helix",
       text: [
@@ -325,7 +325,7 @@
         "+var $y1 = 3.4          % half its width, µm",
         "var $x0 = 0 - $x1",
         "var $y0 = 0 - $y1",
-        "+var $layers = 10       % layers of 0.3 µm. Sample: 2 mm",
+        "+var $layers = 25       % layers of 0.3 µm. Sample: 2 mm",
         "+var $lines = 34        % steps between lines, 0.2 µm",
         "var $cx = 0            % where the present core stands",
         "var $cy = 0",
@@ -369,14 +369,14 @@
       why: [
         "The group also writes core and block in one go, in the same resist. Then nothing has to be filled. The line does not stop at a core. It goes on with more power.",
         "More light hardens the resist more strongly, and that raises the refractive index a little: by about 0.006 in the sample of 2022 (Schulz et al.). The step of a filled channel is about 0.05. So these cores are thicker and stand farther apart.",
-        "Nothing is empty here, so from outside you see only a block. The picture is cut across: the colour of the cut face shows how strongly each place was written.",
+        "Nothing is empty here, so from outside you see only a block. The picture is cut open from top to bottom, through two of the three cores. The colour of the cut face shows how strongly each place was written: the cores stand in it like two bright columns. Light runs up in them.",
         "In that sample the cores have 75 % and the block 32 %, where 100 % is 55 mW, and the resist hardens from 30 % on. The powers in this script belong to the simulator, which has its own scale.",
         "The angle of the zigzag matters. Near 40° the direct coupling to the neighbour after next is zero. The published sample is 2 mm high and has five chains with five angles.",
       ] },
   ];
   // cut open along x, through the middle: there every channel of the middle row is open to the eye.
-  // The two powers are seen best in a cut across the cores, as at the end face.
-  steps.forEach(function (s) { s.cut = s.id === "powers" ? { axis: "z", at: 2 } : { axis: "y", at: 0 }; });
+  // The two powers are seen best in an upright cut through the two cores in front: 4 µm · sin 40° / 2 before the middle.
+  steps.forEach(function (s) { s.cut = s.id === "powers" ? { axis: "y", at: -1.286 } : { axis: "y", at: 0 }; });
   steps.forEach(function (s) {
     if (!s.text) return;
     s.changed = [];

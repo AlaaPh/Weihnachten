@@ -175,7 +175,9 @@
     ".pl-key .maybe{display:none}.pl[data-view=developed] .pl-key .maybe{display:inline-flex}",
     ".pl-key .maybe::before{content:\"\";width:14px;height:8px;border-radius:2px;background:repeating-conic-gradient(rgba(226,170,98,.9) 0 25%,rgba(226,170,98,0) 0 50%) 0 0/4px 4px}",
     ".pl-key .cutface{margin-left:-7px;padding:1px 7px;border-radius:6px;background:rgba(10,13,26,.74)}",   // (legible over a print that reaches up to it)
-    ".pl-key .cutface i{width:64px;height:9px;margin:0 -1px;border-radius:2px;background:linear-gradient(90deg," + CUT_RAMP.join(",") + ")}",
+    // (the bar in two halves, with the dose of its middle between them: the scale is logarithmic, and three numbers show it)
+    ".pl-key .cutface i{width:38px;height:9px;margin:0 -2px;border-radius:2px;background:linear-gradient(90deg," + CUT_RAMP.join(",") + ") 0 0/200% 100%}.pl-key .cutface i+i{background-position:100% 0}",
+    ".pl-key .cutface em{font-style:normal;margin-right:-7px;white-space:pre}.pl-narrow .pl-key .cutface em{display:none}.pl-narrow .pl-key .cutface i{width:26px}.pl-narrow .pl-key .cutface{gap:6px}",
     ".pl-key .sunk::before{content:\"\";width:22px;height:0;border-top:2px dotted rgba(140,148,186,.8)}",
     ".pl-narrow .pl-hud{left:12px;top:10px;right:100px;font-size:11.5px}.pl-narrow .pl-hud small{font-size:11px}.pl-narrow .pl-key{font-size:11px;gap:1px 12px}",
     // on the picture: the zoom buttons (top right), the x/y/z mark (bottom right) and the map of the sample (bottom left)
@@ -238,7 +240,9 @@
     ".pl-cut .pl-time output{min-width:11ch}",
     ".pl-speed select{padding:5px 8px;font-size:13.5px}",
     // how to turn and zoom: a line on the picture, gone at the first touch (not in the caption: a caption line pushes the page's own result out of the window)
-    ".pl-hud small.pl-hint{margin-top:5px;white-space:normal}.pl-hud small.pl-hint:empty{display:none}",
+    // (beside the zoom buttons, where a part seldom reaches, and on a dark plate, so that it is read over one that does. A narrow picture has no room there)
+    ".pl-hud small.pl-hint{position:absolute;right:-102px;top:0;width:max-content;max-width:236px;padding:1px 7px 2px;border-radius:6px;background:rgba(10,13,26,.74);text-align:right;white-space:normal;color:rgba(200,206,238,.95)}.pl-hud small.pl-hint:empty{display:none}",
+    ".pl-narrow .pl-hud small.pl-hint{position:static;margin:4px 0 0 -7px;max-width:none;width:fit-content;text-align:left}",
     // (a low picture has no room for it between the key and the status line)
     ".pl-low .pl-hud small.pl-hint,.pl-narrow.pl-is-cut .pl-hud small.pl-hint{display:none}",   // (on a phone the words would lie on the cut face)
     ".pl-open{font-size:14px;color:#eceef8;text-decoration:none;border-bottom:1px solid #5a63b8;padding-bottom:1px;white-space:nowrap}",
@@ -1101,6 +1105,7 @@
     fine: true,                    // the plane of a cut is worked out once more on a finer grid when it rests
     field: null,                   // a dose field of this very job that the page works out anyway (PrintSim.field, the whole job): shared, not worked out twice
     cut: null,                     // { axis: "x" | "y" | "z", at: µm }: the picture is cut open there (Player.cut)
+    tags: null,                    // [{ at: [x, y, z] in µm, text, side: "left" | "right" }]: a few words at places of the finished print, until the visitor takes hold of the picture
   };
   const AXES = ["x", "y", "z"];
   const CUT_REST = 220;          // so long after the last move of the cut (ms) its plane is worked out finely, ...
@@ -1133,7 +1138,7 @@
   const DIP_IN_NOTE = "Dip-in: on the machine this hangs under the glass with the objective below it. Drawn here glass-down, as you look at the sample after development.";
   // how to turn and zoom, on the picture until the visitor first takes hold of it
   // under a picture that is cut open
-  const CUT_NOTE = "Cut open: only the picture is cut. The job, its report and its files stay whole. The colour of the cut face shows how strongly each place was written: its net dose, as a multiple of the dose that hardens (1×).";
+  const CUT_NOTE = "Cut open: only the picture is cut. The job, its report and its files stay whole. The colour of the cut face shows how strongly each place was written: its net dose, as a multiple of the dose that hardens (1×). Equal steps of colour are equal factors, not equal amounts: the middle of the bar has the number that stands there.";
   const CUT_LINES = " Here each line shows its own dose alone.";
   const CUT_BOXED = " Outside the framed box each line shows its own dose alone.";
   const HINT = "drag to turn · wheel or pinch to zoom · double-click to reset";
@@ -1329,7 +1334,7 @@
 
     // the visitor took hold of the picture: the first labels and the hint on it have done their work
     _touch() {
-      this._touched = true;
+      this._touched = true; this._tagsOff = true;
       this._hint();
     }
 
@@ -1589,7 +1594,9 @@
       const below = this.below = P.deep > 0 ? Math.min(1.08 * P.deep, d) : 0;
       // (upwards: a little room above the part, where the lines of the clock stand; downwards: the
       // top of the glass slab, or as deep as the job goes into it)
-      const room = Math.max(1.13 * top, 0.12 * d), lo = below + 0.06 * room, fitH = room + lo, fitZ = fitH / 2 - lo;
+      // (a picture that opens cut has the key of the cut face up there too)
+      const above = !this._cut ? 1.13 : this.view.clientWidth < 520 ? 1.36 : 1.2;
+      const room = Math.max(above * top, 0.12 * d), lo = below + 0.06 * room, fitH = room + lo, fitZ = fitH / 2 - lo;
       const fit = this.fit = { size: [FIT * d, fitH], target: [centre[0], centre[1], fitZ] };
       // the whole sample, where it lies when the job has ended (it differs when the stage moved)
       const S = P.sample, n = P.n, endO = n ? [P.org[2 * n - 2], P.org[2 * n - 1]] : [0, 0];
@@ -1670,7 +1677,7 @@
       // ---- the word "glass" on the edge of the slab, in every view, and the x/y/z mark (see _marks)
       this.glassLabel = stage.label([sc[0], sc[1] - slab.r, -0.3 * slab.thick], "glass", { leader: [-18, -10] });
       this._markAt = null; this._axesAt = ""; this._next = 0;
-      stage.onDraw(() => { this._marks(); this._cutSide(); });
+      stage.onDraw(() => { this._marks(); this._cutSide(); this._cutNearer(); });
       // ---- labels with leaders, for the first seconds
       this.labels = [];
       if (o.labels !== false && !still && this.u === 0 && n) {
@@ -1688,6 +1695,12 @@
       // remembered, labels made for a job that is shown at its end would stay on for good.)
       this.labels.forEach(function (l) { l.show(false); });
       this._labelsOn = false;
+      // ---- the words that a page puts to places of the finished print (options.tags)
+      this.tags = (Array.isArray(o.tags) ? o.tags : []).slice(0, 4).filter(function (t) { return t && Array.isArray(t.at) && t.at.length === 3 && t.at.every(isFinite) && t.text; }).map(function (t) {
+        return stage.label([t.at[0] - endO[0], t.at[1] - endO[1], t.at[2]], String(t.text), { leader: t.side === "left" ? [-34, -24] : [34, -24], minWidth: 420 });
+      });
+      this.tags.forEach(function (l) { l.show(false); });
+      this._tagsOn = false; this._tagsOff = false;
       this._map(P.moves && !wide);
       this._hint();
       this._key2();
@@ -2158,8 +2171,10 @@
       if (this._unknown > 0) el("span", "maybe", key, "not known to be attached");
       if (this.field && this.options.halo !== false) el("span", "halo", key, "shell: half the net dose that hardens");
       if (this._cut) {
-        const c = el("span", "cutface", key, "cut face, net dose 1×");
-        el("i", "", c); c.appendChild(document.createTextNode((+this.shared.uCutTop.value.toPrecision(2)) + "×"));
+        const c = el("span", "cutface", key), top = this.shared.uCutTop.value, times = function (v) { return document.createTextNode(" " + (+v.toPrecision(2)) + "× "); };
+        el("em", "", c, "cut face, "); c.appendChild(document.createTextNode("net dose 1×"));
+        el("i", "", c); c.appendChild(times(Math.sqrt(top)));
+        el("i", "", c); c.appendChild(times(top));
       }
       const notes = [], out = this._outcome(), rough = !!out && !out.pending && out.resolved === false;
       if (this._cut) notes.push(CUT_NOTE + (!this.field ? CUT_LINES : this.subBox ? CUT_BOXED : ""));
@@ -2330,6 +2345,19 @@
       const c = this._cut, r = c && this.P ? this._cutRange(c.axis) : null;
       return c ? { axis: AXES[c.axis], at: this._cutAt(), min: r ? r[0] : null, max: r ? r[1] : null, top: this.shared ? this.shared.uCutTop.value : null } : null;
     }
+    /** Does the finished print stand in the picture? (false while it is worked out; the finer cut face may still come) */
+    get standing() {
+      const st = this.stage;
+      if (!st || !st.webgl || !this.job) return true;
+      return this.mode === "developed" && !this._pending && this.dev >= 1 && !this.stage._moving && (!this.iso || this._isoShows === "developed") && !!this.stage.drawMs;
+    }
+    /** Is there nothing that the picture still works on or that the visitor is moving? A page that has long work of its own waits for it. */
+    get resting() {
+      const st = this.stage;
+      if (!st || !st.webgl || !this.job) return true;
+      if (this._pending || st._moving || st._drag) return false;
+      return !(this._cut && this.field && this.mode === "developed" && this._fineBusy);
+    }
     // the lowest and the highest place of what is written, along x, y or z (nothing hardens below the glass)
     _cutRange(axis) {
       const S = this.P.sample, lo = axis === 2 ? Math.max(0, S[0][2]) : S[0][axis];
@@ -2350,6 +2378,7 @@
     }
     _cutTo(c, by) {
       const was = this._cut;
+      if (by === "visitor") this._tagsOff = true;
       if (was) this._cutLast = was;
       this._cut = c;
       if (!!was !== !!c || (c && was.axis !== c.axis)) { if (c) c.side = 0; }
@@ -2406,7 +2435,9 @@
     _cutRefine(wait) {
       clearTimeout(this._fineTimer);
       const seq = this._fineSeq = (this._fineSeq || 0) + 1;
+      this._fineBusy = false;
       if (this.options.fine === false) return;
+      this._fineBusy = true;
       this._fineTimer = setTimeout(() => this._cutSlab(seq), wait);
     }
     _cutSlab(seq) {
@@ -2420,8 +2451,8 @@
       const from = wide ? job.fieldBox : f.box, box = [from[0].slice(), from[1].slice()];
       box[0][axis] = at - 5e-4; box[1][axis] = at + 5e-4;
       const lx = box[1][a] - box[0][a], ly = box[1][b] - box[0][b], own = Math.min(f.cell[a], f.cell[b]);
-      const cell = Math.max(Math.sqrt(lx * ly / CUT_SAMPLES), Math.min(0.02, own / 3), Math.max(lx, ly) / 1600);
-      if (!wide && cell > 0.75 * own) return;                    // (nothing to gain)
+      const want = this._cutSharp = this._cutWant(own), cell = Math.max(Math.sqrt(lx * ly / CUT_SAMPLES), want, Math.max(lx, ly) / 1600);
+      if (!wide && cell > 0.75 * own) { this._fineBusy = false; return; }                    // (nothing to gain)
       const cells = [2, 2, 2];
       cells[a] = Math.max(2, Math.ceil(lx / cell) + 1); cells[b] = Math.max(2, Math.ceil(ly / cell) + 1);
       // only what is written near the plane can reach it
@@ -2436,7 +2467,8 @@
         if (this.stage.playing) { this._fineTimer = setTimeout(slice, 120); return; }
         const t0 = now(), r = g.addUntil(goal, CUT_SLICE);
         went.ms += now() - t0; went.slices++;
-        if (!r.done) { if (went.ms < CUT_LONGEST) this._fineTimer = setTimeout(slice, 6); return; }      // (a huge job keeps the section of its own field)
+        if (!r.done) { if (went.ms < CUT_LONGEST) this._fineTimer = setTimeout(slice, 6); else this._fineBusy = false; return; }      // (a huge job keeps the section of its own field)
+        this._fineBusy = false;
         if (shown.gone) this._cutMask(g, shown.gone, f);
         this.face.take(g.data, this._hasOver ? g.over : null, null, g, axis, at);
         this.cutFine = went;
@@ -2445,6 +2477,22 @@
         this._emit("section", { axis: AXES[axis], at: at, samples: [cells[a], cells[b]] });
       };
       slice();
+    }
+    // How fine the section has to be: a sample for every two pixels (the dose is smooth: a focus is some 150 nm wide), no finer
+    // than 20 nm or a third of a cell of the job's own field, and no coarser than 35 nm or half such a cell. The work grows
+    // with the square of it, so a structure that fills the picture begins with the coarser one, and the finer one is worked
+    // out when the visitor comes nearer (_cutNearer).
+    _cutWant(own) {
+      const first = Math.min(0.035, own / 2), px = this.stage && this.stage.pxPerUnit > 0 ? 2 / this.stage.pxPerUnit : first;
+      return clamp(px, Math.min(0.02, own / 3), first);
+    }
+    // after every picture: has the visitor come so much nearer that the section should be worked out once more? (while the
+    // picture still glides, every picture starts the wait again)
+    _cutNearer() {
+      const f = this.field, c = this._cut;
+      if (!c || !f || !this.cutFine) return;
+      const a = c.axis === 0 ? 1 : 0, b = c.axis === 2 ? 1 : 2;
+      if (this._cutWant(Math.min(f.cell[a], f.cell[b])) < 0.75 * this._cutSharp) this._cutRefine(CUT_REST);
     }
     // What washed away, by the field of the job, is taken out of the fine section too: hardened samples that lie at
     // washed ones and not at polymer that stays (looked for up to two samples of the coarser field away).
@@ -2938,6 +2986,11 @@
         if (show !== this._labelsOn) { this._labelsOn = show; this.labels.forEach(function (l) { l.show(show); }); }
       }
 
+      if (this.tags.length) {
+        const show = developed && isoOn && this._isoShows === "developed" && dev >= 1 && !this._tagsOff;
+        if (show !== this._tagsOn) { this._tagsOn = show; this.tags.forEach(function (l) { l.show(show); }); }
+      }
+
       // ---- words: the status line, the clock, the slider, the events
       const line = entry && u < 1 ? this._lineOf(entry.event, entry.line) : null;
       this._words(t, entry, writing, developed, dev);
@@ -2950,7 +3003,7 @@
       if (line !== this._line) { this._line = line; if (line != null) this._emit("line", line); }
       // A new picture only when something in it changed. While a result is being worked out the picture stays as
       // it is (the status says what happens), and one picture of a large job can take seconds without a graphics card.
-      const shows = [u, this._after, this.mode, dev, this._redrawn || 0, this._labelsOn ? 1 : 0, ringOn ? 1 : 0, this._power.toFixed(3), PACE.slow ? 1 : 0, this._ox, this._oy, begun, this._voxelOf, this._cutSeq || 0].join("|");
+      const shows = [u, this._after, this.mode, dev, this._redrawn || 0, (this._labelsOn ? 1 : 0) + (this._tagsOn ? 2 : 0), ringOn ? 1 : 0, this._power.toFixed(3), PACE.slow ? 1 : 0, this._ox, this._oy, begun, this._voxelOf, this._cutSeq || 0].join("|");
       // Where a picture takes long, a result that is on its way is waited for, so that the page draws once and not
       // twice: for a second and a half at most, and for as long as the work takes where one picture costs more than
       // a second. (The objects of the stage that were moved above, and the labels that were shown or hidden, have

@@ -35,6 +35,8 @@
 .progress{margin:14px 0 0;font:400 13px/1.5 var(--mono);color:var(--mute)}
 .progress:empty{display:none}
 /* what a picture is: under every computed picture */
+.also{margin:12px 0 0;font-size:15px;color:#b9bfda}
+.also a{color:#fff;text-underline-offset:3px}
 .what{margin:0;font-size:13.5px;line-height:1.5;color:#979ebf;max-width:74ch;text-wrap:pretty}
 .what a{color:inherit}
 .what a:hover{color:#fff}
@@ -154,7 +156,7 @@ main{padding-top:clamp(40px,6vw,72px);scroll-margin-top:60px}
   <figure class="hero-stage">
     <div class="hero-media" id="film">
       <img src="assets/renders/hero-1600.webp" srcset="assets/renders/hero-640.webp 640w, assets/renders/hero-1600.webp 1600w, assets/renders/hero-2400.webp 2400w" sizes="(max-width:820px) 180vw, 88vw" width="2400" height="1350" fetchpriority="high"
-        alt="Computed picture: four polished silver ribbons wind upward side by side on black glass, two turns each, every one starting a quarter turn after its neighbour. As a film they turn slowly.">
+        alt="Computed picture: four round, polished silver wires wind upward side by side on black glass, two turns each, every one starting a quarter turn after its neighbour. As a film they turn slowly.">
     </div>
   </figure>
   <div class="hero-in">
@@ -170,7 +172,7 @@ main{padding-top:clamp(40px,6vw,72px);scroll-margin-top:60px}
     </div>
   </div>
   <div class="hero-foot">
-    <p class="what"><a href="showcase/index.html#model=silver-helices">Four silver helices</a>, each 3 µm across, after Waller et al. (2021). Computed, not a photograph: the shape comes from this site's dose model, the light is path-traced in Blender, and the smooth surface is idealised.</p>
+    <p class="what"><a href="showcase/index.html#model=silver-helices">Four silver helices</a>, each 3 µm across, after Waller et al. (2021). Computed, not a photograph: the shape is drawn from the sizes in the paper, the light is path-traced in Blender, and the smooth surface is idealised.</p>
     <button type="button" id="film-button" hidden>Pause the film</button>
   </div>
   <div class="facts">
@@ -190,7 +192,8 @@ main{padding-top:clamp(40px,6vw,72px);scroll-margin-top:60px}
     <h2 class="big" id="lab-h">Write one yourself</h2>
     <div>
       <p class="say">In the print lab you open a structure of the group, watch the focus write it to scale, and cut it open. Or you type a print job yourself and see what is left on the glass after development. Short lessons lead from the first line to stitching. The next ones build waveguides, up to a hollow block with numbered channels. The last ones build a printed base that sends two liquids to different channels.</p>
-      <a class="go" href="lab/index.html">Open the print lab <span aria-hidden="true">→</span></a>
+      <a class="go" href="lab/index.html#example=honeycomb-block">Print a waveguide block of the group <span aria-hidden="true">→</span></a>
+      <p class="also">Or <a href="lab/index.html#lesson=line">start with the first lesson: a point and a line</a>.</p>
       <p class="what">Computed picture, not a photograph. The rods, the place of the focus and the cone of ±67° come from the simulator. That the infrared beam can be seen, the strong amber colour and the clear edges in the liquid are added so that you can follow what happens.</p>
     </div>
   </div>
@@ -206,7 +209,7 @@ main{padding-top:clamp(40px,6vw,72px);scroll-margin-top:60px}
       <b>Infiltration base</b><small>drawn after A. Bayazeed, bachelor thesis, TU Kaiserslautern (2020). It leads two liquids to different channels of the block above it.</small></a>
     <a class="piece" href="showcase/index.html#model=waveguide-block"><span class="pic"><img src="assets/renders/waveguide-block-1600.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Computed picture: a block of clear amber polymer on dark glass with twelve round open channels in a honeycomb pattern, standing on a low grid of bars."></span>
       <b>Hollow waveguide block</b><small>after Jörg et al., New Journal of Physics (2017). Filled with a second polymer, every channel guides light.</small></a>
-    <a class="piece" href="showcase/index.html#model=chiral-woodpile"><span class="pic"><img src="assets/renders/chiral-woodpile-1600.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Computed picture: eight layers of clear amber rods stacked on dark glass, each layer turned by 45 degrees against the one below, so that the stack winds upward like a screw."></span>
+    <a class="piece" href="showcase/index.html#model=chiral-woodpile"><span class="pic"><img src="assets/renders/chiral-woodpile-1600.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Computed picture: twelve layers of amber rods on dark glass, each layer turned by 45 degrees against the one below. On top the rods run slanted across the crystal."></span>
       <b>Chiral woodpile</b><small>after Vaidya et al., Physical Review Letters (2020)</small></a>
   </div>
   <div class="shows-foot">
@@ -264,11 +267,11 @@ main{padding-top:clamp(40px,6vw,72px);scroll-margin-top:60px}
       <li>C. Jörg, F. Letscher, M. Fleischhauer, G. von Freymann, <b>Dynamic defects in photonic Floquet topological insulators</b>, New J. Phys. 19, 083003 (2017). <a href="https://doi.org/10.1088/1367-2630/aa7c82">doi:10.1088/1367-2630/aa7c82</a><span>the hollow block, its filling and its sizes, refractive indices, coupling (modules 1, 10, 15, 16, 17, the print lab)</span></li>
       <li>J. Qu, M. Kadic, A. Naber, M. Wegener, <b>Micro-structured two-component 3D metamaterials with negative thermal-expansion coefficient from positive constituents</b>, Sci. Rep. 7, 40643 (2017). <a href="https://doi.org/10.1038/srep40643">doi:10.1038/srep40643</a><span>shrinkage changes with the dose (module 13)</span></li>
       <li>J. Fischer, <b>Three-dimensional optical lithography beyond the diffraction limit</b>, dissertation, KIT (2012). <a href="https://publikationen.bibliothek.kit.edu/1000028704">KITopen 1000028704</a><span>how much a design is stretched, and why (module 13)</span></li>
-      <li>J. Hering, <b>Von der STED inspirierten Zwei-Photonen Laserlithographie zur industriellen Metrologie</b>, dissertation, TU Kaiserslautern. <a href="https://kluedo.ub.rptu.de/files/5909/Dissertation.pdf">PDF at KLUEDO</a><span>the field of the galvo mirrors, overlap, stretched designs, calibration surfaces (modules 8, 9, 13, 15, 18)</span></li>
+      <li>J. Hering, <b>Von der STED inspirierten Zwei-Photonen Laserlithographie zur industriellen Metrologie</b>, dissertation, TU Kaiserslautern. <a href="https://d-nb.info/1205735437/34">PDF, German National Library</a><span>the field of the galvo mirrors, overlap, stretched designs, calibration surfaces (modules 8, 9, 13, 15, 18)</span></li>
       <li>M. Eifler, J. Hering, G. von Freymann, J. Seewig, <b>Calibration sample for arbitrary metrological characteristics of optical topography measuring instruments</b>, Opt. Express 26, 16609 (2018). <a href="https://doi.org/10.1364/OE.26.016609">doi:10.1364/OE.26.016609</a><span>the calibration surfaces (module 15, the print lab)</span></li>
-      <li>C. Jörg, <b>Interfaces and defects in topological model systems of 3D micro-printed waveguides</b>, dissertation, TU Kaiserslautern (2019). <a href="https://kluedo.ub.rptu.de/frontdoor/index/index/docId/5764">KLUEDO 5764</a><span>writing speed, development of hollow blocks, the grid under them (modules 9, 12, 13)</span></li>
+      <li>C. Jörg, <b>Interfaces and defects in topological model systems of 3D micro-printed waveguides</b>, dissertation, TU Kaiserslautern (2019). <a href="https://d-nb.info/1198210699/34">PDF, German National Library</a><span>writing speed, development of hollow blocks, the grid under them (modules 9, 12, 13)</span></li>
       <li id="source-bayazeed">A. Bayazeed, <b>Erste Schritte zur Herstellung eines nicht-hermiteschen Systems gekoppelter Wellenleiter durch selektive Infiltration</b>, bachelor thesis, TU Kaiserslautern (2020).<span>the infiltration base, slanted joints, two powers in one block (modules 12, 13, 16, 17, 18, the print lab, the showcase)</span></li>
-      <li>J. Schulz, <b>Physik nicht-trivialer Kopplungen in dielektrischen Wellenleiterstrukturen</b>, dissertation, RPTU (2025). <a href="https://kluedo.ub.rptu.de/files/9017/finaleDissertation_JulianSchulz_PDF_KLUEDO-1.pdf">PDF at KLUEDO</a><span>development of hollow blocks (module 12)</span></li>
+      <li>J. Schulz, <b>Physik nicht-trivialer Kopplungen in dielektrischen Wellenleiterstrukturen</b>, dissertation, RPTU (2025). <a href="https://d-nb.info/136614757X/34">PDF, German National Library</a><span>development of hollow blocks (module 12)</span></li>
       <li>D. Gräfe et al., <b>Adding chemically selective subtraction to multi-material 3D additive manufacturing</b>, Nat. Commun. 9, 2788 (2018). <a href="https://doi.org/10.1038/s41467-018-05234-0">doi:10.1038/s41467-018-05234-0</a><span>shrinkage of a woodpile (module 13)</span></li>
       <li>Z. Fedorova et al., <b>Limits of topological protection under local periodic driving</b>, Light Sci. Appl. 8, 63 (2019). <a href="https://doi.org/10.1038/s41377-019-0172-8">doi:10.1038/s41377-019-0172-8</a><span>coupling and distance, the bake (modules 16, 17)</span></li>
       <li>L. Yang et al., <b>On the Schwarzschild effect in 3D two-photon laser lithography</b>, Adv. Opt. Mater. 7, 1901040 (2019). <a href="https://doi.org/10.1002/adom.201901040">doi:10.1002/adom.201901040</a><span>dose = power² × time, and its limits (modules 3, 11)</span></li>

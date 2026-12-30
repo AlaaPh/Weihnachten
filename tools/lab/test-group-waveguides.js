@@ -35,18 +35,18 @@ const fix = (v) => (Math.round(v * 1000) / 1000).toString();
 const SOURCES = {
   "honeycomb-block": {
     family: "waveguides", how: "holes", doi: "10.1088/1367-2630/aa7c82", year: 2017,
-    real: [["1.40 ± 0.03", "stated"], ["0.49 ± 0.03", "stated"], [0.42, "computed"], ["0.89 ± 0.01", "stated"], ["85 ± 3", "stated"], ["467.5", "computed"], ["416 = 16 rows of 26", "read"], ["about 50 × 49", "read"], [20, "stated"], [0.5, "chosen"], ["0.1 and 0.25", "stated"], [20000, "stated"], ["threshold + 2 % of full power", "stated"], [1.2, "stated"], ["90 % sideways, 85 % in height", "stated"], ["right-handed", "chosen"]],
-    vars: { a: 1.4, rc: 0.49, rs: 0.89, turn: 85, hatch: 0.1, slice: 0.25 }, speed: 20000, full: { cols: 26, rows: 16, height: 468, edge: 5, gridh: 20 },
+    real: [["1.40 ± 0.03", "stated"], ["0.49 ± 0.03", "stated"], [0.42, "computed"], ["0.89 ± 0.01", "stated"], ["85 ± 3", "stated"], ["467.5", "computed"], ["435 = 15 rows of 29", "read"], ["about 45 × 45", "read"], ["SU8, another resist", "stated"], ["1.59 and 1.54", "stated"], [0.05, "computed"], [20, "stated"], [0.5, "chosen"], ["0.1 and 0.25", "stated"], [20000, "stated"], ["threshold + 2 % of full power", "stated"], [1.2, "stated"], ["90 % sideways, 85 % in height", "stated"], ["right-handed", "chosen"]],
+    vars: { a: 1.4, rc: 0.49, rs: 0.89, turn: 85, hatch: 0.1, slice: 0.25 }, speed: 20000, full: { cols: 29, rows: 15, height: 468, edge: 5, gridh: 20 }, finished: /90 % .*85 % .*1\.2 µm/,
   },
   "ssh-chain": {
     family: "waveguides", how: "holes", doi: "10.1038/s41377-019-0172-8", year: 2019,
-    real: [["0.52 ± 0.03", "stated"], ["1.42 ± 0.02", "stated"], ["1.69 ± 0.01", "stated"], [0.38, "computed"], ["1.36 ± 0.04", "stated"], ["979, 783, 588, 392 and 200", "stated"], [833, "stated"], [29, "read"], [9, "read"], ["about 52 × 53", "read"], [20, "stated"], [0.5, "chosen"], ["0.1 and 0.25", "stated"], [20000, "stated"], ["threshold + 2 % of full power", "stated"]],
-    vars: { d1: 1.42, d2: 1.69, rc: 0.52, amp: 1.36, length: 200, hatch: 0.1, slice: 0.25 }, speed: 20000, full: { side: 14, height: 833, length: 979, gridh: 20 },
+    real: [["0.52 ± 0.03", "stated"], ["1.42 ± 0.02", "stated"], ["1.69 ± 0.01", "stated"], [0.38, "computed"], ["1.36 ± 0.04", "stated"], ["979, 783, 588, 392 and 200", "stated"], [833, "stated"], [29, "read"], [9, "read"], ["about 52 × 53", "read"], ["SU8, another resist", "stated"], ["1.59 and 1.54", "stated"], [0.05, "computed"], [20, "stated"], [0.5, "chosen"], ["0.1 and 0.25", "stated"], [20000, "stated"], ["threshold + 2 % of full power", "stated"]],
+    vars: { d1: 1.42, d2: 1.69, rc: 0.52, amp: 1.36, length: 200, hatch: 0.1, slice: 0.25 }, speed: 20000, full: { side: 14, height: 833, length: 979, gridh: 20 }, finished: /90 % .*85 % .*1\.2 µm/,
   },
   "quadrupole": {
     family: "waveguides", how: "holes", doi: "10.1038/s41467-022-33894-6", year: 2022,
-    real: [[0.5, "stated"], ["1.3 and 0.6", "stated"], ["2.1 and 1.6", "stated"], [3.7, "computed"], [0.23, "computed"], ["5 × 5", "stated"], [1000, "stated"], [2.1, "stated"], ["about 100 and 88", "read"], ["more than the inside", "stated"], ["0.1 and 0.25", "stated"], ["eight openings and a post under each cell", "chosen"]],
-    vars: { in: 2.1, out: 1.6, rc: 0.5, long: 1.3, short: 0.6, hatch: 0.1, slice: 0.25 }, speed: 20000, full: { cells: 5, height: 1000, ri: 44, ro: 50 },
+    real: [[0.5, "stated"], ["1.3 and 0.6", "stated"], ["2.1 and 1.6", "stated"], [3.7, "computed"], [0.23, "computed"], ["5 × 5", "stated"], [1000, "stated"], [2.1, "stated"], ["about 100 and 88", "read"], ["SU8, another resist", "stated"], ["1.59 and 1.54", "stated"], [0.05, "computed"], ["more than the inside", "stated"], ["0.1 and 0.25", "stated"], ["eight openings and a post under each cell", "chosen"]],
+    vars: { in: 2.1, out: 1.6, rc: 0.5, long: 1.3, short: 0.6, hatch: 0.1, slice: 0.25 }, speed: 20000, full: { cells: 5, height: 1000, ri: 44, ro: 50 }, finished: /does not say by how much/,
   },
   "zigzag-cores": {
     family: "waveguides", how: "cores", doi: "10.1364/OE.447921", year: 2022,
@@ -65,8 +65,8 @@ const SOURCES = {
   },
   "infiltration-base": {
     family: "base", how: "solid", doi: null, year: 2020,
-    real: [[20, "stated"], ["about 100", "read"], [80, "chosen"], ["about 11", "read"], ["about 25", "read"], ["30 and 30", "stated"], ["about 250", "read"], ["about 100", "read"], ["20 and 20", "read"], ["about 15 and 10", "read"], ["about 230", "read"], [20, "chosen"], ["about 600 × 460", "read"], ["90 %", "stated"]],
-    vars: { scale: 0.1 }, speed: 250, full: { scale: 1, half: 0 },
+    real: [[20, "stated"], ["about 100", "read"], [80, "chosen"], ["about 11", "read"], ["about 25", "read"], ["30 and 30", "stated"], ["about 250", "read"], ["about 100", "read"], ["20 and 20", "read"], ["about 15 and 10", "read"], ["about 230", "read"], [20, "chosen"], ["about 600 × 460", "read"], ["at least 175", "read"], ["90 %", "stated"]],
+    vars: { scale: 0.1 }, speed: 250, full: { scale: 1, half: 0, bt: 192 },
   },
 };
 const ORDER = Object.keys(SOURCES);
@@ -234,6 +234,10 @@ G.list.forEach(function (x) {
   ok(/^var \$/m.test(x.script) && x.script.split("\n").filter((l) => /^var \$\w+ = [\d.]+ /.test(l)).length >= 3 && /chosen/.test(x.script), x.id + ": the sizes stand at the top, with their origin");
   const text = [x.title, x.note, x.what, x.section, x.script].concat(x.real.map((r) => r.what + " " + r.where), x.full.map((f) => f.note)).join("\n");
   ok(!/\b(safe|tested|ready to print|perfect|guarantee)|[‘’“”—–]|\.gwl/i.test(text), x.id + ": no promise in the texts, plain characters");
+  // the hollow blocks are written with the finished sizes: the group wrote larger ones, and the page and the print file say so
+  ok(S.finished ? S.finished.test(x.finished || "") && /shrink/.test(x.finished) : !x.finished, x.id + ": says whether its sizes are the finished ones");
+  ok(S.finished ? /SU8/.test(x.script) : !/SU8/.test(x.script), x.id + ": names the resist that fills the channels");
+  ok(/^FindInterfaceAt 0 .*\n% \(for a print 0\.5/m.test(x.script), x.id + ": says why z starts at the glass and what a print takes");
   ok(x.note.length < 130 && /\.$/.test(x.note) && x.what.length < 520 && x.section.length < 560, x.id + ": short texts", [x.note.length, x.what.length, x.section.length]);
 });
 
@@ -247,6 +251,8 @@ function basics(x) {
     const a = "xyz".indexOf(x.cut.axis);
     ok(a >= 0 && x.cut.at > s.field.box[0][a] && x.cut.at < s.field.box[1][a], x.id + ": the cut goes through the print", x.cut);
   }
+  // a word in the picture points at polymer
+  (x.labels || []).forEach((q) => ok(x.labels.length <= 3 && q.text.length <= 24 && /^(left|right)$/.test(q.side) && [-0.3, -0.15, 0, 0.15, 0.3].some((a) => [-0.3, -0.15, 0, 0.15, 0.3].some((b) => [-0.3, -0.15, 0, 0.15, 0.3].some((c) => s.field.sample(q.at[0] + a, q.at[1] + b, q.at[2] + c) >= 1))), x.id + ": the word “" + q.text + "” points at the print", q.at));
   ok(x.view && x.view.elevation > 10 && x.view.elevation < 80, x.id + ": a view of its own");
   const file = Export.print({ result: s.result, job: s.job, report: s.report, objective: x.objective, resist: x.resist }, { name: x.id });
   ok(file.ok && file.proof && file.proof.same && file.proof.worst < 1, x.id + ": print file, read back the same", file.ok ? { lines: file.stats.lines, worst: file.proof.worst } : file.why);
@@ -273,39 +279,46 @@ function holesIn(r, z) {
 const TESTS = {
   "honeycomb-block": function (x) {
     const s = basics(x), a = 1.4, dx = a * Math.sqrt(3) / 2, dy = 1.5 * a, z0 = value(x.script, "gridh"), high = value(x.script, "height"), z1 = z0 + high, cols = 5, rows = 4;
-    // the middle of the block stands at x = y = 0 at half height; from there the screw turns 360 degrees in 85 µm
-    const mx = 0.89 * (1 - Math.cos(Math.PI * high / 85)) / 2;
+    // at half height all channels go straight up; from there the screw turns 360 degrees in 85 µm, first towards x
+    const my = 0.89 * (1 - Math.cos(Math.PI * high / 85)) / 2;
     const at = [], where = [], pairs = [];
     for (let m = 0; m < rows; m++) for (let i = 0; i < cols; i++) {
-      const cx = (i - 2) * dx + mx, cy = (m - 1.5) * dy + ((i + m) % 2 ? -1 : 1) * a / 4;
+      const cx = (i - 2) * dx, cy = (m - 1.5) * dy + ((i + m) % 2 ? -1 : 1) * a / 4 - my;
       where.push([cx, cy]);
-      at.push(function (z) { const t = 2 * Math.PI * (z - z0 - high / 2) / 85; return [cx + 0.89 * (Math.cos(t) - 1), cy + 0.89 * Math.sin(t)]; });
+      at.push(function (z) { const t = 2 * Math.PI * (z - z0 - high / 2) / 85; return [cx + 0.89 * Math.sin(t), cy + 0.89 * (1 - Math.cos(t))]; });
     }
     where.forEach((p, i) => where.forEach((q, j) => { if (j > i && Math.hypot(p[0] - q[0], p[1] - q[1]) < 1.41) pairs.push([i, j, 1.4]); }));
     const near3 = where.map((p, i) => pairs.filter((q) => q[0] === i || q[1] === i).length);
     ok(Math.max.apply(null, near3) === 3 && Math.min.apply(null, near3) >= 1, x.id + ": a honeycomb: at most three neighbours", pairs.length + " pairs");
     channels(x.id, s, at, 0.49, z0, z1, pairs, 0.02);
     const low = hole(s.field, at[7](z0 + 0.2)[0], at[7](z0 + 0.2)[1], z0 + 0.2), top = hole(s.field, at[7](z1 - 0.2)[0], at[7](z1 - 0.2)[1], z1 - 0.2);
-    ok(near(top.y - low.y, 2 * 0.89 * Math.sin(Math.PI * (high - 0.4) / 85), 0.05), x.id + ": the channels lean", fix(top.y - low.y) + " µm from bottom to top");
+    ok(near(top.x - low.x, 2 * 0.89 * Math.sin(Math.PI * (high - 0.4) / 85), 0.05) && Math.abs(top.y - low.y) < 0.03, x.id + ": the channels lean along x, so the cut along x shows it", fix(top.x - low.x) + " µm from bottom to top");
+    ok(x.labels[0].text === "leans " + (2 * 0.89 * Math.sin(Math.PI * high / 85)).toFixed(1) + " µm over " + high + " µm", x.id + ": the word in the picture gives the computed lean", x.labels[0].text);
+    // the wall of a cut channel is smooth: along x a line can end anywhere, so the wall follows the round channel without steps
+    const edge = heights(z0 + 0.5, z1 - 0.5, 0.05).map((z) => { const c = at[12](z); let t = c[0]; while (s.field.sample(t, x.cut.at, z) < 1) t += 0.002; return t - c[0] - Math.sqrt(0.49 * 0.49 - (x.cut.at - c[1]) * (x.cut.at - c[1])); });
+    ok(x.cut.axis === "y" && Math.max.apply(null, edge) - Math.min.apply(null, edge) < 0.03, x.id + ": smooth walls in the cut", fix(Math.max.apply(null, edge) - Math.min.apply(null, edge)) + " µm between its farthest and nearest place, seen from a straight tube that leans");
     const one = onePiece(s.field);
     ok(one.parts === 1 && one.bubbles === 0, x.id + ": one piece without a bubble", one);
     if (QUICK) return;
-    const r = runs(x, { cols: 26, rows: 16, edge: 5, height: 0.5 }, "one layer of the whole block runs");
-    ok(holesIn(r, value(x.script, "gridh")) === 416, x.id + ": with 416 channels");
+    const r = runs(x, { cols: 29, rows: 15, edge: 5, height: 0.5 }, "one layer of the whole block runs");
+    ok(holesIn(r, value(x.script, "gridh")) === 435, x.id + ": with 435 channels");
+    const q = study(x, change(x.script, { miss: 1 })), gone = at[17](z0 + 4.5);
+    ok(stands(q) && q.fine && holesIn(q.result, z0 + 4.5) === 19 && q.field.sample(gone[0], gone[1], z0 + 4.5) > 1.2 && near(hole(q.field, at[16](z0 + 4.5)[0], at[16](z0 + 4.5)[1], z0 + 4.5).r, 0.49, 0.02), x.id + ": $miss 1 leaves out one channel at the edge and no other");
     runs(x, { cols: 2, rows: 2, height: 90 }, "a whole turn runs");
   },
   "ssh-chain": function (x) {
     const s = basics(x), z0 = value(x.script, "gridh"), z1 = z0 + 9;
     const places = [-6.22, -4.8, -3.11, -1.69, 0, 1.69, 3.11, 4.8, 6.22];        // 1.69, + 1.42, + 1.69, + 1.42
-    const at = places.map((p) => (z) => [p, p ? 0 : 1.36 * Math.sin(2 * Math.PI * (0.25 + (z - z0 - 4.5) / 200))]);
+    const at = places.map((p) => (z) => [p, p ? 0 : 1.36 * Math.sin(2 * Math.PI * (0.04 + (z - z0 - 4.5) / 200))]);
     const pairs = [[0, 1, 1.42], [1, 2, 1.69], [2, 3, 1.42], [5, 6, 1.42], [6, 7, 1.69], [7, 8, 1.42]];
     channels(x.id, s, at, 0.52, z0, z1, pairs, 0.02);
     const f = s.field, zm = z0 + 4.5;
-    ok(f.sample(0, 0, zm) > 1.2, x.id + ": the middle channel is off the line, at the top of its wave");
+    const low = hole(f, 0, at[4](z0 + 0.3)[1], z0 + 0.3).y, high = hole(f, 0, at[4](z1 - 0.3)[1], z1 - 0.3).y;
+    ok(near(low, 0.15, 0.05) && near(high, 0.52, 0.05) && f.sample(0, 0, z0 + 1) < 1 && x.cut.at === 0, x.id + ": the middle channel stands in the row below and has left it above", { low: +fix(low), high: +fix(high) });
     const one = onePiece(f);
     ok(one.parts === 1 && one.bubbles === 0, x.id + ": one piece without a bubble", one);
     if (QUICK) return;
-    [0, 0.75].forEach(function (w) {
+    [0, 0.25, 0.75].forEach(function (w) {
       const t = study(x, change(x.script, { wave: w })), y = 1.36 * Math.sin(2 * Math.PI * w), h = hole(t.field, 0, y, zm);
       ok(stands(t) && t.fine && near(h.r, 0.52, 0.02) && near(h.y, y, 0.03) && near(h.x, 0, 0.03), x.id + ": $wave " + w + " puts the middle channel to y = " + fix(y), { r: +fix(h.r), y: +fix(h.y) });
     });
@@ -346,7 +359,8 @@ const TESTS = {
     const s = basics(x), deg = Math.PI / 180, place = (angle) => [-2, -1, 0, 1, 2].map((i) => [i * 4 * Math.cos(angle * deg), (Math.abs(i) % 2 ? -0.5 : 0.5) * 4 * Math.sin(angle * deg)]);
     const at = place(40);
     ok(near(Math.hypot(at[0][0] - at[1][0], at[0][1] - at[1][1]), 4, 1e-9) && near(at[2][0] - at[0][0], 6.13, 0.005), x.id + ": 4 µm to the next core, 6.13 µm to the second one");
-    cores(x.id, s, at, 1.3, 4, [at[4][0] + 1.9, at[0][1] + 1.9]);
+    cores(x.id, s, at, 1.3, 6.5, [at[4][0] + 1.4, at[0][1] + 1.4]);
+    ok(x.cut.axis === "y" && near(x.cut.at, at[1][1], 0.002), x.id + ": the cut goes through the middles of the two cores in front");
     if (QUICK) return;
     [50].forEach(function (w) {
       const t = study(x, change(x.script, { angle: w })), p = place(w), v = p.map((c) => t.field.sample(c[0], c[1], 2));
@@ -355,14 +369,15 @@ const TESTS = {
     runs(x, { guides: 36, height: 0.5 }, "36 cores run");
   },
   "diamond-chain": function (x) {
-    const s = basics(x), h = 5.5 * Math.SQRT1_2, at = [[-2 * h, 0], [-h, h], [-h, -h], [0, 0], [h, h], [h, -h], [2 * h, 0]];
+    const s = basics(x), h = 5.5 * Math.SQRT1_2, at = [[-h, 0], [0, h], [0, -h], [h, 0]];
     const links = [];
     at.forEach((a, i) => at.forEach((b, j) => { const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (j > i && d < 5.6) links.push(d); }));
-    ok(links.length === 8 && links.every((d) => near(d, 5.5, 1e-9)), x.id + ": two diamonds, eight sides of 5.5 µm");
-    cores(x.id, s, at, 1.9, 4, [2 * h + 2.5, h + 2.5]);
+    ok(links.length === 4 && links.every((d) => near(d, 5.5, 1e-9)), x.id + ": one diamond, four sides of 5.5 µm");
+    cores(x.id, s, at, 1.9, 8, [h + 2, h + 2]);
+    ok(x.cut.axis === "y" && near(x.cut.at, -h, 0.002), x.id + ": the cut goes through the middle of the core in front");
     if (QUICK) return;
-    const t = study(x, change(x.script, { diamonds: 1 }));
-    ok(stands(t) && t.fine && t.field.sample(0, h, 2) > 12 && t.field.sample(0, 0, 2) < 8, x.id + ": one diamond stands");
+    const t = study(x, change(x.script, { diamonds: 2, height: 4 })), two = [[-2 * h, 0], [-h, h], [-h, -h], [0, 0], [h, h], [h, -h], [2 * h, 0]];
+    ok(stands(t) && t.fine && two.every((c) => t.field.sample(c[0], c[1], 2) > 12) && [-h, h].every((c) => t.field.sample(c, 0, 2) < 8), x.id + ": two diamonds, 4 µm high, stand, with seven cores at their places");
     runs(x, { diamonds: 6, height: 0.5 }, "six diamonds run");
   },
   "test-block": function (x) {

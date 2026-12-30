@@ -296,6 +296,24 @@ function copies(f, native) {          // the strokes of each copy, bars and part
   X.series(drive, {}).text.split("\r\n").forEach((l) => { const m = /^AddZDrivePosition (.*)$/.exec(l); if (m) sum += +m[1]; if (/^FindInterfaceAt/.test(l)) sums.push(sum); });
   ok(!dr.errors.length && sums.every((s) => near(s, 0)), "the z-drive goes back by what it was stepped before the glass is looked for again");
 }
+{
+  // the main power of a job whose power changes along its lines: the way at each power counts, not the strongest point of a line
+  const main = (body) => { const c = job(HEAD + "PowerValuesOn\n" + body); return X.defaults({ objective: "63x-dill", resist: "ip-dip", job: c.result }).main; };
+  const row = "0 0 0.5 45\n6 0 0.5 45\n6 0 0.5 70\n8 0 0.5 70\n8 0 0.5 45\n12 0 0.5 45\nWrite\n";
+  ok(main(row) === 45, "powers along a line: 10 µm at 45 and 2 µm at 70 in one line make 45 the main power", String(main(row)));
+  ok(main("0 0 0.5 0\n20 0 0.5 0\n20 0 0.5 52\n24 0 0.5 52\n24 0 0.5 0\n40 0 0.5 0\nWrite\n") === 52, "... and the way with the laser off is no power");
+  const f = X.series(job(HEAD + "PowerValuesOn\n" + row), {}), top = f.marks.filter((m) => m.power * 70 / 45 > 100);
+  ok(f.ok && !top.length && Math.max(...f.powers) <= 45 * 100 / 70 + 0.1, "... the copies of its dose test go around that power, and no line of them passes 100 %", f.powers.join(" "));
+  const mains = { "test-block": 52, quadrupole: 64, "zigzag-cores": 40, "diamond-chain": 42 }, said = [];
+  Object.keys(mains).forEach((id) => { const x = GROUP.get(id); if (!x) return; const r = G.run(x.script, { machine: { configuration: "dip-in" } }), m = X.defaults({ objective: x.objective, resist: x.resist, job: r }).main, fills = Math.max(...r.events.flatMap((e) => (e.points || []).map((q) => q.power || 0)).concat(0)); said.push(id + " " + m); if (!(m > 0) || (fills && m > fills + 1e-6)) said.push("WRONG"); });
+  ok(said.indexOf("WRONG") < 0, "... the structures of the group with several powers have one", said.join(", "));
+}
+{
+  // what a structure or a lesson says about sizes that the group wrote larger stands in the head of both files, and in no other's
+  const c = job(PRE + PART), word = "These are the finished sizes. The group wrote larger ones: 90 % stay.", flat = (f) => f.text.replace(/\r\n% +/g, " ");
+  c.finished = word; const p = X.print(c, {}), d = X.series(c, {}); delete c.finished;
+  ok(p.ok && d.ok && flat(p).includes(word) && flat(d).includes(word) && !flat(X.print(c, {})).includes("finished sizes"), "the note on finished sizes stands in the head of the print file and of the dose test, only when there is one");
+}
 
 /* ---------------------------------------------------------------- 5 the ladder */
 [["63x-dill", "ip-dip", 1, 10000], ["63x-dill", "ip-dip", 0, 10000], ["25x", "ip-s", 1, 50000], ["63x", "ip-dip", 0, 10000]].forEach(([objective, resist, z, ref]) => {

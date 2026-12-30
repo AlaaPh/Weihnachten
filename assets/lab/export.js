@@ -606,17 +606,18 @@
     try { w = Sim.model({ objective: M.objective, resist: M.resist, thresholdPercent: c.thresholdPercent, damagePercent: c.damagePercent }).window(M.stuff.referenceSpeed, 0); } catch (e) { return null; }
     return { threshold: c.thresholdPercent ? Math.round(w.threshold * 10) / 10 : null, damage: c.damagePercent ? Math.round(w.damage * 10) / 10 : null };
   }
-  // the power of a job: the one that writes the longest way (points count as a tenth of a micrometre)
+  // the power of a job: the one that writes the longest way (points count as a tenth of a micrometre). Where the power changes
+  // along a line (PowerValuesOn), every piece of the line counts for the power it reaches: the greater one of its two ends.
+  // The way with the laser off counts for nothing
   function mainOf(list) {
-    var sum = {}, best = null, i, k, e, len, j, most = 0, label = list.some(function (q) { return !q.t; });
+    var sum = {}, best = null, i, k, e, j, most = 0, label = list.some(function (q) { return !q.t; });
     for (i = 0; i < list.length; i++) {
-      e = list[i]; len = e.ms !== undefined ? 0.1 : 0;
-      if (e.t && label) { most = Math.max(most, top(e.w)); continue; }        // (a label beside the part is not the part)
-      for (j = 1; j < e.p.length; j++) len += Math.hypot(e.p[j][0] - e.p[j - 1][0], e.p[j][1] - e.p[j - 1][1], e.p[j][2] - e.p[j - 1][2]);
-      k = num(top(e.w)) + "|" + (e.v || 0);
-      sum[k] = (sum[k] || 0) + len;
-      most = Math.max(most, top(e.w));
+      e = list[i]; most = Math.max(most, top(e.w));
+      if (e.t && label) continue;        // (a label beside the part is not the part)
+      if (e.ms !== undefined || typeof e.w === "number") add(top(e.w), e.v, e.ms !== undefined ? 0.1 : 0);
+      for (j = 1; j < e.p.length; j++) add(typeof e.w === "number" ? e.w : Math.max(e.w[j - 1], e.w[j]), e.v, Math.hypot(e.p[j][0] - e.p[j - 1][0], e.p[j][1] - e.p[j - 1][1], e.p[j][2] - e.p[j - 1][2]));
     }
+    function add(w, v, len) { if (w > 0) { k = num(w) + "|" + (v || 0); sum[k] = (sum[k] || 0) + len; } }
     for (k in sum) if (best === null || sum[k] > sum[best]) best = k;
     return best === null ? { power: 0, speed: 0, most: 0 } : { power: +best.split("|")[0], speed: +best.split("|")[1] || null, most: most };
   }
@@ -773,6 +774,8 @@
     if (dots) out.push("ExposureTime is in milliseconds (one public source says what it does).");
     if (a.piezo) out.push("PiezoScanMode: the piezo moves x, y and z. That is slow." + (o.head && said(o.head, "ConnectPointsOn") ? "" : " A line stands here as its two ends, and the machine fills in the points between only when ConnectPointsOn holds. This file does not say it, and no public source names the value at the start: check on your machine."));
     if (o.lesson && (o.lesson.sizes || /waveguides|base/.test(o.lesson.track || ""))) out.push("This is the small teaching model of a lesson, not the real part.");
+    // (what a structure of the group or a lesson says about sizes that were written larger than they are after development)
+    if (typeof ctx.finished === "string" && ctx.finished.trim()) out.push(ctx.finished.trim().replace(/\s+/g, " "));
     return out;
   }
   function belowZero(a) { return a.ownZ[0] < 0 || a.ownZ[1] > PIEZO; }

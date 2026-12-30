@@ -60,7 +60,9 @@ field (1 or more is polymer) is cut into sections (`LabLessons.tools`):
 | `cores(study, axis)` | how many separate cores, where, how large |
 | `hollow(study, opts)` | every channel followed up and down: `open`, `glass`, `closed`, `leak` or `joined`, and below also `tight` (a way out that is too narrow or too low, with the measured `room`); its radius; the middle of the hole at every height (`way`); pieces and enclosed bubbles of the block. `null` when the print is too large for the search (see "The channel search") |
 | `lean(hollow)` | from these ways: how far the channels go to the side per µm of height, how much this direction turns, and how far one channel leaves the way of the others |
+| `outerWall(hollow)` | the thinnest wall between a channel and the outside of the block, over all heights, and whether it lies along x or y |
 | `waysOut(study, hollow)` | the sides (+x, -x, +y, -y) to which a liquid can leave from under a block |
+| `barsUnder(study, hollow)` | does a bar run through under the block along x, and one along y? Posts that stand alone are no bars |
 | `strongCores(study)` | places with clearly more net dose than the block around them: number, radius, distance, how many times the dose, and the path written in the cores and around them |
 | `stopTip(study)` | a bar and the ramp at its end: width, height, length (`long`: a ramp longer than half the bar is measured over the whole bar), evenness, overhang |
 | `joint(study)` | two parts written one after the other: slope of the first end, overlap of the lines, gap in the print |
@@ -85,8 +87,12 @@ percents: 45 % for a closed block is a number of this model, not of the machine.
 
 A check cannot be passed by the thing that a lesson replaced. Solid cores that stand free in the liquid are
 named as what they are ("write the block around them"), a bend that lies flat on the glass is no coupler, a
-stack of crossed rods is no woodpile, one shut end is no missing channel, and cores written on top of a
-finished block show in the dose. The test tries each of them.
+stack of crossed rods is no woodpile, one shut end is no missing channel, single posts are no grid of bars, and
+cores written on top of a finished block show in the dose. The test tries each of them.
+
+A line that fails names the cause it can see. `curves`: one long spiral in place of rings is not cured by more
+points, so the line says "close every ring, or write one last ring around it". `wg-helix`: a cosine without
+`- $turn` carries all channels to one side of the block, and the line of the solid block says so.
 
 A check line may carry `pending: true`: it cannot be judged yet (the lines of a core do not join, so nothing
 is said about its middle; the channels do not lean as far as they should, so their turning is not asked; nothing lies under the block, so the order of writing is not asked; there are no two
@@ -163,6 +169,13 @@ printed with two decimals, so that an open line never shows the limit it asks fo
   0.3 µm are a choice of the lessons: no source gives the smallest way a liquid still takes, and the
   simulator knows no liquids.
 
+## Finished sizes
+
+The simulator does not shrink a print, so the lessons with channels write the sizes of the sample after development. The group
+wrote larger ones (about 90 % is left sideways and 85 % in height, and the channels were 1.2 µm wide in the file: C. Jörg,
+doctoral thesis, 2019, p. 40). The field `finished` of `wg-channel` to `wg-select` holds this in three sentences, and `export.js`
+writes it into the head of every print file and dose test.
+
 ## The scripts
 
 * Every script of the two building tracks begins with the same header: two comment lines that say
@@ -220,7 +233,8 @@ bachelor thesis, TU Kaiserslautern, 2020 (p. 31 to 40), at 1 : 10. The scripts a
 * Every real size comes from `assets/lab/base.js` (see `BASE.md`) with its mark: given in the text,
   read from a figure, or chosen by us. The test compares lessons and drawings with that table.
 * `feet` and `wg-twobase` are one base in two steps: the solution of `feet`, the ring with two opposite openings,
-  is the starter of `wg-twobase`, which adds the wall that keeps two liquids apart.
+  is the starter of `wg-twobase`, which adds the wall that keeps two liquids apart. The openings are 2.5 µm wide in the goal, in the
+  table, in the hint ($open = 1.25 on each side) and in the list, which measures them as the chord at the outside of the ring.
 * Success rates always come with the remark that the number of samples is not given.
 * Not simulated: the liquids, the wetting, and the shadow that a finished part throws on the focus.
   `wg-joint` says so. It checks the slope, and its drawing shows our own estimate of the shadow:

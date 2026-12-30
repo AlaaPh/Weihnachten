@@ -1,5 +1,5 @@
 {
- "made": "readers' extracts from open-access full texts; every quote found in the paper's text by tools/lit/verify_facts.py; every claim compared with its quote by a second reader",
+ "made": "readers' extracts from open-access full texts; every quote found in the paper's text by a script (tools/lit/verify_facts.py; for the four sources and the single sizes added on 2026-12-30 a second script with the same rule); every claim compared with its quote by a second reader",
  "papers": [
   {
    "id": "W7220454349",
@@ -2395,6 +2395,16 @@
        "what": "thickness after galvanisation",
        "value": "about 5 um",
        "quote": "of about z ≈ 5 µm is determined."
+      },
+      {
+       "what": "diameter of a silver wire",
+       "value": "200 µm",
+       "quote": "and Dwire = 200 µm. After creating the antenna structure"
+      },
+      {
+       "what": "fibre: cladding and core",
+       "value": "125 µm and 50 µm",
+       "quote": "and a 125 µm cladded fiber with a 50 µm core diameter (Thorlabs FG050LGA)"
       }
      ],
      "how_written": "Three slices (slicing 1.5 um) hatched at 0.3 um, writing speed 200 um/s; the extra slices improve density where silver deposited poorly.",
@@ -4011,6 +4021,11 @@
        "what": "array footprint",
        "value": "150 x 150 µm2",
        "quote": "measurements had a footprint of 150 ×150 μm².The"
+      },
+      {
+       "what": "width and height of a written line",
+       "value": "about 0.76 µm, nearly equal",
+       "quote": "we found that the lateral and axial feature sizes were nearly equal (approximately 760 nm)."
       }
      ],
      "how_written": "Written voxel path in 3D with piezo stages, top-down.",
@@ -5689,7 +5704,7 @@
   {
    "id": "hering2020",
    "doi": null,
-   "url": "https://kluedo.ub.rptu.de/files/5909/Dissertation.pdf",
+   "url": "https://d-nb.info/1205735437/34",
    "title": "Von der STED inspirierten Zwei-Photonen Laserlithographie zur industriellen Metrologie",
    "authors": [
     "Julian Hering"
@@ -6357,7 +6372,7 @@
    "year": 2019,
    "venue": "Light Science & Applications",
    "group": "RPTU",
-   "teaches": "A chain of waveguides whose distances are long, short, long, short holds light at a place where two long distances meet. The paper asks what happens when this one waveguide swings: for some speeds of the swing the light leaves it quickly. The polymer sample is printed as a block with empty channels, which are filled with a second resist afterwards; a second experiment uses metal waveguides on glass.",
+   "teaches": "A chain of waveguides whose distances are long, short, long, short holds light at a place where two long distances meet. The paper asks what happens when this one waveguide swings: at speeds in the middle the light leaves it quickly; with slow and with fast swinging it stays. The polymer sample is printed as a block with empty channels, which are filled with a second resist afterwards; a second experiment uses metal waveguides on glass.",
    "setup": {
     "resist": {
      "value": "IP-Dip (Nanoscribe) for the block, SU8-2 (MicroChem) for the waveguides",
@@ -6371,7 +6386,7 @@
    "structures": [
     {
      "name": "Chain of waveguides with a swinging middle guide (SSH chain)",
-     "purpose": "Hold light at one waveguide and test how fast this waveguide may swing before the light leaves it.",
+     "purpose": "Hold light at one waveguide and test at which speeds of the swing the light leaves it.",
      "geometry": "Empty channels in a polymer block, filled afterwards. The centres stand in a row with long and short distances in turns; the middle channel has the long distance on both sides and swings like a slow wave, out of the line of the row. Five such chains with different wave lengths stand in one block.",
      "dimensions": [
       {
@@ -7649,6 +7664,16 @@
        "what": "total height",
        "value": "6 um",
        "quote": "coupling structures have a total height of 6 µm and a"
+      },
+      {
+       "what": "length of the way down onto the glass",
+       "value": "20 µm, along a cos² curve",
+       "quote": "incoupler is as small as 5 µm and the transition part has a length of 20 µm."
+      },
+      {
+       "what": "cross section of the guide",
+       "value": "about 1 µm x 1 µm",
+       "quote": "to have an almost rectangular cross section of approximately 1 µm × 1 µm"
       }
      ],
      "how_written": "Free-standing quarter ring joined to the planar waveguide.",

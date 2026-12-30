@@ -7,6 +7,11 @@
  * What is real in the jobs: the sizes across, and, where the source gives them, the line distance (0.1 µm),
  * the layer distance (0.25 µm), the scan speed, and the way a channel is made (the laser is off inside it).
  * What is not: the height (a short section) and the laser powers, which are the simulator's own.
+ * The hollow blocks are written with their finished sizes, because the simulator does not shrink a print. The
+ * group wrote larger ones (thesis Jörg 2019, p. 40): the field `finished` says so on the card and in the print file.
+ *
+ * Every job says FindInterfaceAt 0, so that z counts from the glass and the numbers can be read. A comment under it
+ * names the 0.5 that a print takes: the print report of the lab asks for it.
  */
 (function (root, factory) {
   "use strict";
@@ -28,17 +33,23 @@
   function cite(p, more) { var o = {}; for (var k in p) o[k] = p[k]; if (more) o.more = more; return o; }
 
   function row(what, value, unit, mark, where) { return { what: what, value: value, unit: unit, mark: mark, where: where }; }
+  // the field `finished` of the hollow blocks (JOERG_2019, printed page 40)
+  var FINISHED = "These are the finished sizes. The group wrote its blocks larger: after development about 90 % is left sideways and 85 % in height, and a channel was 1.2 µm wide in the file (C. Jörg, doctoral thesis, 2019, p. 40). The simulator does not shrink a print.";
+  var FILLED = function (where) { return [row("what fills the channels", "SU8, another resist", "", "stated", where), row("refractive index of the channels and of the block", "1.59 and 1.54", "", "stated", where), row("step of the refractive index", 0.05, "", "computed", "1.59 minus 1.54; about eight times the step between two powers in one resist")]; };
 
   // ================================================================ 1. the honeycomb of leaning channels
-  var HONEYCOMB = `% A honeycomb of leaning channels
+  var HONEYCOMB = `% A honeycomb of helical channels
 % in a polymer block, after
 % Jörg et al., New J. Phys. 19,
 % 083003 (2017): the "strong" set.
 %
 % The block is a mould. Inside a
 % channel the laser is off. After the
-% print a second resist fills the
+% print a second resist (SU8) fills the
 % channels: that is the waveguide.
+%
+% These are the finished sizes. The group
+% wrote larger ones: a block shrinks.
 %
 % All lengths in µm. After a number:
 %   paper    stated in the paper
@@ -47,6 +58,7 @@
 
 InvertZAxis 1      % dip-in: paper
 FindInterfaceAt 0  % z = 0: the glass
+% (for a print 0.5: then it holds better)
 GalvoScanMode
 ContinuousMode
 PowerScaling 1.0
@@ -64,12 +76,15 @@ var $a = 1.40      % to a neighbour: paper
 var $rc = 0.49     % radius: paper
 var $rs = 0.89     % of the screw: paper
 var $turn = 85     % one turn in z: paper
-var $cols = 5      % paper: 26
-var $rows = 4      % paper: 16
+var $cols = 5      % read, thesis: 29
+var $rows = 4      % read, thesis: 15
 var $height = 9    % paper: 5.5 turns, 468
+% 1: one channel at the edge is missing,
+% as in one of the real blocks
+var $miss = 0
 
 % ---- the block and its grid
-var $edge = 0.5    % paper: about 5
+var $edge = 0.5    % read, thesis: 4 to 5
 var $gridh = 2.4   % thesis: 20
 var $bar = 0.5     % chosen
 var $hatch = 0.1   % lines: thesis
@@ -89,9 +104,9 @@ var $hole = $rc + $grow
 % as an angle: half of it
 var $half = $pi * $height / $turn
 % so far the channels move, in x and y
-var $mx = 1 - cos(min($half, $pi))
-set $mx = $rs * $mx / 2
-var $my = $rs * sin(min($half, $pi / 2))
+var $mx = $rs * sin(min($half, $pi / 2))
+var $my = 1 - cos(min($half, $pi))
+set $my = $rs * $my / 2
 var $x1 = ($cols - 1) * $dx / 2
 set $x1 = $x1 + $rc + $edge + $mx
 var $y1 = ($rows - 1) * $dy / 2 + $a / 4
@@ -139,7 +154,7 @@ end
 for $z = $gridh / 2 to $gridh step $slice
   for $i = 0 to $rows
     set $c = ($i - $rows / 2) * $dy
-    set $c = $c - $rs * sin($half)
+    set $c = $c + $my
     if $i == 0
       set $c = $y0 + $bar / 2
     elif $i == $rows
@@ -161,8 +176,8 @@ for $k = 0 to $layers
   % together, so the pattern stays
   set $t = 2 * $pi * $k * $slice / $turn
   set $t = $t - $half
-  set $sx = $rs * (cos($t) - 1) + $mx
-  set $sy = $rs * sin($t)
+  set $sx = $rs * sin($t)
+  set $sy = $rs * (1 - cos($t)) - $my
   for $j = 0 to $lines
     set $y = $y0 + $j * $hatch
     % the row of channels on this line
@@ -178,6 +193,11 @@ for $k = 0 to $layers
         set $c = $c * $dy + $n * $a / 4
         set $c = $c + $sy
         set $v = $y - $c
+        if $miss == 1 and $m == $rows - 1
+          if $i == floor($cols / 2)
+            set $v = $hole % no channel here
+          end
+        end
         if abs($v) < $hole
           % half the way through the hole
           set $w = $hole * $hole - $v * $v
@@ -206,10 +226,14 @@ end
 %
 % The block is a mould. Inside a
 % channel the laser is off. A second
-% resist fills the channels later.
+% resist (SU8) fills the channels later.
 % The middle guide has the long
-% distance on both sides. It waves
-% slowly up and down on its way.
+% distance on both sides. On its way up
+% it swings slowly out of the row, to
+% the back and to the front.
+%
+% These are the finished sizes. The group
+% wrote larger ones: a block shrinks.
 %
 % All lengths in µm. After a number:
 %   paper    stated in the paper
@@ -218,6 +242,7 @@ end
 
 InvertZAxis 1      % dip-in: thesis
 FindInterfaceAt 0  % z = 0: the glass
+% (for a print 0.5: then it holds better)
 GalvoScanMode
 ContinuousMode
 PowerScaling 1.0
@@ -228,18 +253,19 @@ PowerValuesOn      % points have a power
 var $block = 62    % chosen
 var $strong = 80   % the grid: chosen
 
-% ---- the place of the middle guide in
-% its wave, at half height:
-% 0 or 0.5: in line with the others
-% 0.25: top of the wave, 0.75: bottom
-var $wave = 0.25   % try 0, 0.1, 0.5
+% ---- which part of the swing this piece
+% shows. At half height:
+% 0 or 0.5: the guide is in the row
+% 0.25: farthest to the back, 0.75: to
+% the front
+var $wave = 0.04   % try 0, 0.25, 0.75
 
 % ---- the chain
 var $d1 = 1.42     % short: paper
 var $d2 = 1.69     % long: paper
 var $rc = 0.52     % radius: paper
-var $amp = 1.36    % wave height: paper
-var $length = 200  % one wave in z: paper
+var $amp = 1.36    % to one side: paper
+var $length = 200  % one swing in z: paper
 var $side = 4      % guides each side: 14
 var $height = 9    % paper: 833
 
@@ -274,7 +300,7 @@ var $w = 0
 var $x = 0
 var $y = 0
 var $z = 0
-var $up = 0
+var $out = 0
 
 % ---- the grid: it keeps the lower
 % ends open
@@ -311,10 +337,10 @@ end
 % ---- the block, layer by layer
 for $k = 0 to $layers
   set $z = $gridh + $k * $slice
-  % how far the middle guide is up
-  set $up = $k * $slice - $height / 2
-  set $up = $up / $length + $wave
-  set $up = $amp * sin(2 * $pi * $up)
+  % how far the middle guide is out
+  set $out = $k * $slice - $height / 2
+  set $out = $out / $length + $wave
+  set $out = $amp * sin(2 * $pi * $out)
   for $j = 0 to $lines
     set $y = $y0 + $j * $hatch
     $x0 $y $z $block
@@ -328,7 +354,7 @@ for $k = 0 to $layers
       if $i < 0
         set $c = -$c
       elif $i == 0
-        set $v = $y - $up
+        set $v = $y - $out
       end
       if abs($v) < $hole
         % half the way through the hole
@@ -358,7 +384,7 @@ end
 % corner, as in the sample: then one
 % oval lies and the other one stands.
 % Inside a channel the laser is off. A
-% second resist fills them later.
+% second resist (SU8) fills them later.
 %
 % All lengths in µm. After a number:
 %   paper    stated in the paper
@@ -367,6 +393,7 @@ end
 
 InvertZAxis 1      % dip-in: chosen
 FindInterfaceAt 0  % z = 0: the glass
+% (for a print 0.5: then it holds better)
 GalvoScanMode
 ContinuousMode
 PowerScaling 1.0
@@ -554,6 +581,7 @@ end
 
 InvertZAxis 1      % dip-in: chosen
 FindInterfaceAt 0  % z = 0: the glass
+% (for a print 0.5: then it holds better)
 GalvoScanMode
 ContinuousMode
 PowerScaling 1.0
@@ -575,10 +603,10 @@ var $angle = 40    % degrees; try 0 to 50
 var $d = 4         % to a neighbour: paper
 var $rc = 1.3      % radius: paper
 var $guides = 5    % real chain: 36
-var $height = 4    % paper: 2000
+var $height = 6.5  % paper: 2000
 
 % ---- the block
-var $edge = 1      % chosen
+var $edge = 0.5    % chosen
 var $hatch = 0.1   % lines: thesis
 var $slice = 0.25  % layers: thesis
 
@@ -635,7 +663,7 @@ end
 `;
 
   // ================================================================ 5. the diamond chain
-  var DIAMOND = `% Two diamonds of thick cores in a
+  var DIAMOND = `% A diamond of thick cores in a
 % weaker block, after Jörg et al.,
 % Light: Science & Applications 9,
 % 150 (2020).
@@ -653,6 +681,7 @@ end
 
 InvertZAxis 1      % dip-in: chosen
 FindInterfaceAt 0  % z = 0: the glass
+% (for a print 0.5: then it holds better)
 GalvoScanMode
 ContinuousMode
 PowerScaling 1.0
@@ -670,11 +699,11 @@ var $core = 78     % the cores
 % ---- the chain
 var $d = 5.5       % to a neighbour: paper
 var $rc = 1.9      % radius: paper
-var $diamonds = 2  % paper: 6 and a half
-var $height = 4    % paper: 250 to 1000
+var $diamonds = 1  % paper: 6 and a half
+var $height = 8    % paper: 250 to 1000
 
 % ---- the block
-var $edge = 1      % chosen
+var $edge = 0.5    % chosen
 var $hatch = 0.1   % lines: thesis
 var $slice = 0.25  % layers: thesis
 
@@ -752,6 +781,7 @@ end
 
 InvertZAxis 1      % dip-in: chosen
 FindInterfaceAt 0  % z = 0: the glass
+% (for a print 0.5: then it holds better)
 GalvoScanMode
 ContinuousMode
 PowerScaling 1.0
@@ -910,6 +940,7 @@ end
 
 InvertZAxis 1      % dip-in: chosen
 FindInterfaceAt 0  % z = 0: the glass
+% (for a print 0.5: then it holds better)
 GalvoScanMode
 ContinuousMode
 PowerScaling 1.0
@@ -1237,21 +1268,22 @@ end
 
   entry({
     id: "honeycomb-block",
-    title: "Honeycomb of leaning channels",
+    title: "Honeycomb of helical channels",
     family: "waveguides",
     note: "A polymer block with screw-shaped channels on a honeycomb, standing on its grid; filled later, they guide light.",
-    what: "A tall block stands on a grid of crossed bars. Channels run through it from bottom to top, and all of them turn together like slow screws; in this short piece they only lean to one side. When the channels are filled and light goes in at the edge of the pattern, it runs along the edge in one direction only.",
+    what: "A tall block stands on a grid of crossed bars. Channels run through it from bottom to top, and all of them turn together like slow screws; in this short piece they only lean to one side. When the channels are filled and light goes in at the edge of the pattern, it runs along the edge in one direction only. In every real block one channel at the edge is different or missing. The question was whether the light gets past it. It does.",
     how: "holes",
     paper: cite(JOERG_2017, [JOERG_2019]),
     real: [
-      row("distance to the neighbour channel", "1.40 ± 0.03", "µm", "stated", "thesis p. 79, the set with strong coupling"),
+      row("distance to the neighbour channel", "1.40 ± 0.03", "µm", "stated", "thesis p. 79, the set with strong defects"),
       row("radius of a channel", "0.49 ± 0.03", "µm", "stated", "thesis p. 79"),
       row("wall between two channels", 0.42, "µm", "computed", "1.40 minus two radii"),
       row("radius of the screw", "0.89 ± 0.01", "µm", "stated", "thesis p. 79"),
       row("height of one turn", "85 ± 3", "µm", "stated", "thesis p. 79"),
       row("height of the block", "467.5", "µm", "computed", "5.5 turns (thesis p. 80) of 85 µm"),
-      row("number of channels", "416 = 16 rows of 26", "", "read", "counted in figure 2a of the paper"),
-      row("block, sideways", "about 50 × 49", "µm", "read", "figure 2a of the paper; by its spacing a block of the other set, with weak coupling"),
+      row("number of channels", "435 = 15 rows of 29", "", "read", "counted in figure 6.4c of the thesis, p. 79; one of them stands beside its row"),
+      row("block, sideways", "about 45 × 45", "µm", "read", "figure 6.4c of the thesis, against its scale bar"),
+    ].concat(FILLED("thesis p. 41"), [
       row("grid under the block", 20, "µm", "stated", "its height, thesis p. 40"),
       row("width of a bar of the grid", 0.5, "µm", "chosen", "the sources give only its height"),
       row("line to line, layer to layer", "0.1 and 0.25", "µm", "stated", "thesis p. 39"),
@@ -1260,25 +1292,27 @@ end
       row("width of a channel in the file, before the block shrinks", 1.2, "µm", "stated", "thesis p. 40, a rule for these blocks"),
       row("what stays after shrinking", "90 % sideways, 85 % in height", "", "stated", "thesis p. 40"),
       row("sense of the screw", "right-handed", "", "chosen", "not given in the sources"),
-    ],
-    section: "Twenty of the 416 channels and 9 µm of the height, a tenth of one turn. The sizes across, the lines and the layers are real. The solid edge is thinner than in the sample, the grid is much lower, and the open frame that stood round the block is left out. The simulator does not shrink the print, so the job writes the finished sizes.",
+    ]),
+    finished: FINISHED,
+    section: "Twenty of the 435 channels and 9 µm of the height, a tenth of one turn: on this way a channel leans by 0.6 µm to the side. The sizes across, the lines and the layers are real. The solid edge is thinner than in the sample, the grid is much lower, and the open frame that stood round the block is left out. All channels are alike here; with $miss 1 one of them is missing at the edge, as in one of the real blocks.",
     full: [
-      { name: "$cols", value: 26, note: "channels in a row" },
-      { name: "$rows", value: 16, note: "rows" },
+      { name: "$cols", value: 29, note: "channels in a row" },
+      { name: "$rows", value: 15, note: "rows" },
       { name: "$height", value: 468, note: "5.5 turns of 85 µm: 467.5" },
-      { name: "$edge", value: 5, note: "read from the picture: 5 to 6" },
+      { name: "$edge", value: 5, note: "read from the picture: 4 to 5, and about 9 on the side of the special channel" },
       { name: "$gridh", value: 20, note: "height of the grid" },
     ],
     script: HONEYCOMB,
-    cut: { axis: "x", at: 1.22 }, view: { azimuth: 52, elevation: 30, zoom: 1 },
+    labels: [{ at: [3.45, 1.05, 8.6], text: "leans 0.6 µm over 9 µm", side: "right" }],
+    cut: { axis: "y", at: 1.05 }, view: { azimuth: -32, elevation: 30, zoom: 1 },
   });
 
   entry({
     id: "ssh-chain",
     title: "SSH chain of channels",
     family: "waveguides",
-    note: "A row of channels with short and long distances; the one in the middle waves up and down.",
-    what: "Two distances take turns in the row: short, long, short, long. The middle channel has the long one on both sides, so light that starts there stays there. In the sample this channel waves up and down along its way, and the question was how fast it may wave before the light escapes. SSH stands for Su, Schrieffer and Heeger, who described such a chain.",
+    note: "A row of channels with short and long distances; the one in the middle swings out of the row and back.",
+    what: "Two distances take turns in the row: short, long, short, long. The middle channel has the long one on both sides, so light that starts there stays there. In the sample this channel swings out of the row, to the front and to the back. The light stays when it swings slowly, and again when it swings fast. At speeds in between it leaks into the row. SSH stands for Su, Schrieffer and Heeger, who described such a chain.",
     how: "holes",
     paper: cite(FEDOROVA_2019, [JOERG_2019]),
     real: [
@@ -1286,19 +1320,21 @@ end
       row("short distance", "1.42 ± 0.02", "µm", "stated", "paper, preprint p. 11"),
       row("long distance", "1.69 ± 0.01", "µm", "stated", "paper, preprint p. 11"),
       row("wall at the short distance", 0.38, "µm", "computed", "1.42 minus two radii"),
-      row("height of the wave", "1.36 ± 0.04", "µm", "stated", "paper, preprint p. 12"),
-      row("length of one wave in the five chains", "979, 783, 588, 392 and 200", "µm", "stated", "paper, preprint p. 12"),
+      row("largest shift of the middle channel out of the row, to one side", "1.36 ± 0.04", "µm", "stated", "paper, preprint p. 12"),
+      row("height of one full swing in the five chains", "979, 783, 588, 392 and 200", "µm", "stated", "paper, preprint p. 12"),
       row("height of the block", 833, "µm", "stated", "paper, preprint p. 12"),
       row("channels in a chain", 29, "", "read", "counted in figure 7c of the paper"),
       row("chain to chain", 9, "µm", "read", "thesis p. 97, top view"),
       row("block, sideways", "about 52 × 53", "µm", "read", "thesis p. 97, top view"),
+    ].concat(FILLED("paper, preprint p. 11"), [
       row("grid under the block", 20, "µm", "stated", "its height, thesis p. 40"),
       row("width of a bar of the grid", 0.5, "µm", "chosen", "the sources give only its height"),
       row("line to line, layer to layer", "0.1 and 0.25", "µm", "stated", "thesis p. 39"),
       row("scan speed", 20000, "µm/s", "stated", "thesis p. 39"),
       row("laser power", "threshold + 2 % of full power", "", "stated", "thesis p. 113; mW not given"),
-    ],
-    section: "The nine middle channels of one chain and 9 µm of the height. This is so short a piece of the wave that the middle channel looks straight: the switch $wave says which place of the wave it is. Here it is the top. Four more chains and the frame with its four pillars are left out.",
+    ]),
+    finished: FINISHED,
+    section: "The nine middle channels of one chain and 9 µm of the height. The picture is cut along the row. The middle channel is just beginning to swing: at the bottom it stands in the row, at the top it has left the cut to the back. $wave says which part of the swing is shown. Four more chains and the frame with its four pillars are left out.",
     full: [
       { name: "$side", value: 14, note: "channels on each side of the middle one" },
       { name: "$height", value: 833, note: "height of the block" },
@@ -1306,15 +1342,16 @@ end
       { name: "$gridh", value: 20, note: "height of the grid" },
     ],
     script: SSH,
-    cut: { axis: "y", at: 0 }, view: { azimuth: -32, elevation: 34, zoom: 1 },
+    labels: [{ at: [0, 1.2, 11.7], text: "swings out of the row", side: "left" }],
+    cut: { axis: "y", at: 0 }, view: { azimuth: -32, elevation: 38, zoom: 1 },
   });
 
   entry({
     id: "quadrupole",
-    title: "Lattice of round and oval channels",
+    title: "Quadrupole lattice of channels",
     family: "waveguides",
     note: "Four channels in each cell, two round and two oval, in a round tower: it can hold light in a corner.",
-    what: "Each cell has two round and two oval channels. One oval lies and one stands, and so the four links of a cell together get a minus sign. With the wide distance inside the cells and the narrow one between them, light can stay in a corner of the lattice.",
+    what: "Each cell has two round and two oval channels. The light in an oval has a plus side and a minus side. The ovals are turned so that one of the four links of a cell gets a minus sign. With the wide distance inside the cells and the narrow one between them, light can stay in a corner of the lattice.",
     how: "holes",
     paper: cite(SCHULZ_QUAD, [SCHULZ_2025]),
     real: [
@@ -1327,11 +1364,13 @@ end
       row("height of the tower", 1000, "µm", "stated", "paper, preprint p. 7"),
       row("extra channel that brings the light in, distance from a corner", 2.1, "µm", "stated", "paper, preprint p. 9; not in this job"),
       row("round tower, outside and inside the ring", "about 100 and 88", "µm", "read", "supplement, figure S3b"),
+    ].concat(FILLED("paper, preprint p. 7"), [
       row("power of the ring", "more than the inside", "", "stated", "paper, preprint p. 14; no number"),
       row("line to line, layer to layer", "0.1 and 0.25", "µm", "stated", "thesis p. 31"),
       row("foundation", "eight openings and a post under each cell", "", "chosen", "the thesis (p. 31) says that it has openings, not how large they are"),
-    ],
-    section: "Four of the 25 cells and 4.5 µm of the 1 mm, in a small tower with a thin ring. The pattern stands on its corner, as in the sample. Left out are the extra channel at one corner and the wide bowl on top. Swap the values of $in and $out and you have the other sample, which has no light in the corner.",
+    ]),
+    finished: "The paper gives the sizes of the sample, and so does this job. The resist shrinks when it is developed (supplement of the paper), so the file of a print has to be a little larger. The paper does not say by how much; for other blocks of the group about 90 % was left sideways and 85 % in height (C. Jörg, doctoral thesis, 2019, p. 40).",
+    section: "Four of the 25 cells and 4.5 µm of the 1 mm, in a small tower with a thin ring. The picture is cut level, a little under the top. The pattern stands on its corner, as in the sample. Left out are the extra channel at one corner and the wide bowl on top. Swap the values of $in and $out and you have the other sample, which has no light in the corner.",
     full: [
       { name: "$cells", value: 5, note: "cells along a side" },
       { name: "$height", value: 1000, note: "height of the tower" },
@@ -1339,12 +1378,12 @@ end
       { name: "$ro", value: 50, note: "read from the picture" },
     ],
     script: QUADRUPOLE,
-    cut: { axis: "y", at: 0.35 }, view: { azimuth: -28, elevation: 42, zoom: 1 },
+    cut: { axis: "z", at: 3.5 }, view: { azimuth: -14, elevation: 54, zoom: 1.05 },
   });
 
   entry({
     id: "zigzag-cores",
-    title: "Zigzag of strong cores",
+    title: "Zigzag chain, two powers",
     family: "waveguides",
     note: "Light guides written with more power inside a weaker block; the angle of the zigzag is a switch.",
     what: "Everything is one resist. Where the laser is stronger the polymer has a slightly higher refractive index, and light stays in there. Light also couples to the second neighbour. The angle of the zigzag changes this link from one sign to the other, and near 40 degrees it is zero.",
@@ -1365,18 +1404,18 @@ end
       row("line to line, layer to layer", "0.1 and 0.25", "µm", "stated", "thesis p. 31"),
       row("after the print", "top dipped into PGMEA for 1 minute, then 60 s of UV light", "", "stated", "paper, preprint p. 5; the block is not developed as a whole"),
     ],
-    section: "Five of the 36 cores of one chain and 4 µm of the 2 mm. The other four chains and the strong ring round the tower are left out. The job scans slower than the paper and has its own two powers, so that this simulator shows a solid but weaker block and clearly stronger cores.",
+    section: "Five of the 36 cores of one chain and 6.5 µm of the 2 mm. The picture is cut upright through the two cores in front: the light parts got more laser power, and the light runs up in them. The other four chains and the strong ring round the tower are left out. The job scans slower than the paper and has its own two powers, so that this simulator shows a solid but weaker block and clearly stronger cores.",
     full: [
       { name: "$guides", value: 36, note: "with $angle 40; 34, 32, 30 and 38 with 45, 30, 0 and 50" },
       { name: "$height", value: 2000, note: "length of the cores" },
     ],
     script: ZIGZAG,
-    cut: { axis: "z", at: 2.5 }, view: { azimuth: -24, elevation: 46, zoom: 1 },
+    cut: { axis: "y", at: -1.286 }, view: { azimuth: -28, elevation: 38, zoom: 1 },
   });
 
   entry({
     id: "diamond-chain",
-    title: "Diamond chain",
+    title: "Diamond chain, two powers",
     family: "waveguides",
     note: "Diamonds of thick cores in a weaker block, made for ring-shaped light with a twist.",
     what: "One core, a pair, one core, a pair: the cores form diamonds that stand on their corners. They are so thick that ring-shaped light fits into them. Light with a twist stays near the place where it starts, light without a twist spreads along the chain. So the twist works like a magnetic field that one can switch.",
@@ -1395,13 +1434,13 @@ end
       row("line to line, layer to layer", "0.1 and 0.25", "µm", "stated", "thesis of 2025, p. 31, for prints with two powers"),
       row("development", "none", "", "stated", "paper, preprint p. 7: the top was only cleaned"),
     ],
-    section: "Two of the six diamonds and 4 µm of the height. The open pair at the end of the chain is left out. The job scans slower than the paper and has its own two powers. The sample was not developed at all; this simulator develops every print, and the block has nothing in it that could be washed out.",
+    section: "One of the six diamonds and 8 µm of the height. The picture is cut upright through the core in front; the other three show as rings on the top. The open pair at the end of the chain is left out. The job scans slower than the paper and has its own two powers. The sample was not developed at all; this simulator develops every print, and the block has nothing in it that could be washed out.",
     full: [
       { name: "$diamonds", value: 6, note: "closed diamonds" },
       { name: "$height", value: 1000, note: "or 250, 500, 750" },
     ],
     script: DIAMOND,
-    cut: { axis: "z", at: 2.5 }, view: { azimuth: -24, elevation: 46, zoom: 1 },
+    cut: { axis: "y", at: -3.889 }, view: { azimuth: -30, elevation: 42, zoom: 0.95 },
   });
 
   entry({
@@ -1460,14 +1499,17 @@ end
       row("end of a tunnel to middle of the block", "about 230", "µm", "read", "p. 37"),
       row("height of the tunnels", 20, "µm", "chosen", "not given; set equal to the ring"),
       row("whole base", "about 600 × 460", "µm", "read", "p. 37"),
+      row("height of the block", "at least 175", "µm", "read", "p. 27, a block that had fallen over; 2.3 µm here, which is 23 at this scale"),
       row("filled as planned, with two liquids", "90 %", "", "stated", "p. 37; the number of samples is not given"),
     ],
-    section: "The whole base at a tenth of its size, the version with high crosses. On the ring stands only the left half of a low block, so that one sees the ring and the wall below it. Its channels are not to scale: at 1 : 10 the smallest ones would be 0.1 µm wide. One line is as thick as 4 µm of the real base, so the ramps are steps here.",
+    section: "The whole base at a tenth of its size, the version with high crosses. The picture looks at the middle; zoom out for the crosses at the ends. On the ring stands only the stump of the block: its left half, cut off at an eighth of its height, so that one sees the ring and the wall below it. Its channels are not to scale: at 1 : 10 the smallest ones would be 0.1 µm wide. One line is as thick as 4 µm of the real base, so the ramps are steps here.",
     full: [
-      { name: "$scale", value: 1, note: "the channels and the lines keep their size" },
+      { name: "$scale", value: 1, note: "the channels and the lines keep their size; larger than the field of the lens, so a machine writes it in parts, with stage moves, and this job does not" },
       { name: "$half", value: 0, note: "the whole block instead of its left half" },
+      { name: "$bt", value: 192, note: "in place of the 40: the top of the whole block" },
     ],
     script: BASE,
-    cut: null, view: { azimuth: 32, elevation: 38, zoom: 1.4 },
+    labels: [{ at: [-3, 2, 4], text: "half of the block", side: "left" }, { at: [-1.7, -9, 2], text: "tunnel", side: "left" }, { at: [10, -1, 2.2], text: "stop bar", side: "right" }],
+    cut: null, view: { azimuth: 20, elevation: 33, zoom: 3.2, target: [0.5, 0, 1.8] },
   });
 });

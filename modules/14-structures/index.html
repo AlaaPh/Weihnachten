@@ -6,6 +6,8 @@
 <title>What people build with DLW · Direct laser writing</title>
 <link rel="stylesheet" href="../../assets/style.css">
 <style>
+#stage{scroll-margin-top:72px}
+@media (max-width:560px){#stage{scroll-margin-top:104px}}   /* clear of the bar at the top */
 .gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:-14px 0 44px}
 .pick{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;align-self:stretch;width:100%;min-height:0;padding:14px 16px 16px;border:1px solid var(--line);border-radius:14px;background:none;text-align:left;font:inherit;color:var(--ink);cursor:pointer;transition:border-color .15s}
 .pick:hover,.pick[aria-pressed=true]{border-color:var(--laser)}
@@ -91,8 +93,10 @@
     <b>Hollow waveguide blocks</b> are written everywhere except in thin channels. After
     development the channels are open. Then a polymer with a higher refractive index is drawn
     into them, and every filled channel is a waveguide. The channels stand so close together that
-    light passes from one to the next. In the block shown here they also wind slowly like a
-    screw, and light at the edge of the block then runs in one direction only.
+    light passes from one to the next. In the real block they also wind slowly like a
+    screw, and light at the edge of the block then runs in one direction only. The piece shown here is only
+    9 µm high, so its channels just lean a little. A <a href="../../showcase/index.html#model=helical-block">higher picture of
+    the block</a> shows how they wind.
     <a href="../19-waveguides/index.html">Module 16</a> builds this block step by step, and
     <a href="../20-infiltration/index.html">module 17</a> fills it.
   </p>
@@ -217,7 +221,7 @@
     $("lab-link").href = g === woodpile ? PrintLab.link(LAB, g) : LAB + "#example=" + g.id;
     $("about").dataset.figure = g.id;
   }
-  const options = (g) => ({ objective: g.objective, resist: g.resist, view: g.view || { azimuth: 30, elevation: 28 }, cut: g.cut || null });
+  const options = (g) => ({ objective: g.objective, resist: g.resist, view: g.view || { azimuth: 30, elevation: 28 }, cut: g.cut || null, tags: g.labels || null });
   function choose(i) {
     const g = list[i];
     if (!g) return making;
@@ -238,7 +242,13 @@
     .then(function (p) { player = p; box.dataset.figure = "woodpile"; return p; });
   if (box.lastElementChild.classList.contains("pl")) box.prepend(box.lastElementChild);   // the picture first, then the words
   page.running = making;
-  picks.forEach((b, i) => b.addEventListener("click", () => choose(i)));
+  // The buttons stand below the picture. Whoever presses one there wants to see the picture change: if its middle is
+  // out of sight, the page jumps to it (at once, without a sliding motion, which some visitors cannot bear).
+  picks.forEach((b, i) => b.addEventListener("click", function () {
+    const r = box.getBoundingClientRect(), pic = (box.firstElementChild || box).getBoundingClientRect(), middle = (Math.max(r.top, pic.top) + Math.min(pic.bottom, r.top + 520)) / 2;
+    if (middle < 0 || middle > innerHeight || r.top < -60) box.scrollIntoView({ block: "start", behavior: "instant" });
+    choose(i);
+  }));
 })();
 </script>
 </body>

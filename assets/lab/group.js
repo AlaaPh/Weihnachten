@@ -21,10 +21,14 @@
  *             picture of the source) | "chosen" (by this site: the source does not give it)
  *   section   one or two sentences: which part of the real sample the job writes, and what is different
  *   full      [ { name: "$height", value: 833, note } ]  the values that lead from this section to the real sample
+ *   finished  (optional) the job writes the finished sizes of a sample that the group wrote larger, because it shrinks:
+ *             one to three sentences for the card and for the head of the print file
  *   script    the job. Every size is a $variable at its top, with the real value in its comment
  *   objective, resist   the machine it is written for
  *   cut       { axis: "x"|"y"|"z", at } or null: where the picture is cut open when the job is loaded
- *   view      options of the picture (azimuth, elevation, zoom), or null
+ *   labels    (optional) at most three words at places of the picture: [{ at: [x, y, z] in µm, z from the glass, text: up to 24
+ *             letters, side: "left" | "right" }]
+ *   view      options of the picture (azimuth, elevation, zoom, target), or null
  */
 (function (root, factory) {
   "use strict";

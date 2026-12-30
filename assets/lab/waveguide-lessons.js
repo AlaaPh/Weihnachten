@@ -626,6 +626,17 @@
   function pieces(s) { return s.job.segments.filter(function (g) { return g.ratio > 0; }); }
   // a block on feet: is everything under the block written before the block is begun? h: what hollow() found.
   // -> null (nothing lies under the block) or { ok, late: lines under the block that are written after its first line }
+  // the grid under a lifted block: is there a bar that runs through along x, and one along y? (one piece of polymer in a
+  // level cut that is nearly as long as the block; posts that stand alone are not) -> { x, y } or null
+  function barsUnder(s, h) {
+    if (!h || !(h.bottom > 0.3)) return null;
+    var b = h.body, out = { x: false, y: false };
+    for (var z = 0.1; z < h.bottom - 0.05; z += 0.1) section(s.field, [0, 0, z], [1, 0, 0], [0, 1, 0], [b.u0 - 0.3, b.u1 + 0.3], [b.v0 - 0.3, b.v1 + 0.3], 0.05).hard.forEach(function (p) {
+      if (p.wide > 0.8 * b.wide) out.x = true;
+      if (p.high > 0.8 * b.high) out.y = true;
+    });
+    return out;
+  }
   function feetFirst(s, h) {
     if (!h || !(h.bottom > 0.3)) return null;
     var first = Infinity, late = 0, low = 0, seg = pieces(s);
@@ -780,7 +791,8 @@
       var v = around[(st + u) % N];
       if (low[(st + u) % N]) lows++; else { if (lows * Math.PI / 180 * rim > 0.25 && !v) out.low++; lows = 0; }
       if (v) { if (!run) first = st + u; run++; } else if (run) {
-        var o = { angle: (first + (run - 1) / 2) % N, wide: run * Math.PI / 180 * rim, high: high[(first + (run >> 1)) % N], part: around[(first + (run >> 1)) % N], room: 0 };
+        // (the way is free as far as the outside of the ring, so the width is the chord there)
+        var o = { angle: (first + (run - 1) / 2) % N, wide: 2 * R * Math.sin(Math.min(run, 180) * Math.PI / 360), high: high[(first + (run >> 1)) % N], part: around[(first + (run >> 1)) % N], room: 0 };
         for (var q2 = 0; q2 <= run && !o.room; q2++) o.room = roomAt[(first + ((run + (q2 % 2 ? q2 : -q2)) >> 1) + N) % N];
         out.openings.push(o); run = 0;
       }
@@ -1238,9 +1250,12 @@
     next: "How many pieces are enough? Set $n to 4, 6 and 8 and read the number in the list: about 0.09, 0.04 and 0.02 µm. A real chip has a coupler at each end and flat bends between them. Those are much wider, 20 to 100 µm in the paper: flat bends have room, an arch in the air has to be small to stand.",
   });
 
+  // the note of the lessons with channels: export.js writes it into the head of a print file
+  var FINISHED = "These are finished sizes, as in the sample after development. The simulator does not shrink a print. The group wrote its blocks larger: about 90 % is left sideways and 85 % in height, and a channel was 1.2 µm wide in the file (C. Jörg, doctoral thesis, TU Kaiserslautern, 2019, p. 40).";
+
   // 3 ---------------------------------------------------------------------------------------
   lesson({
-    id: "wg-channel", title: "The inverse: a channel", needs: need("support", "wg-line"),
+    id: "wg-channel", finished: FINISHED.replace(", as in the sample after development", ""), title: "The inverse: a channel", needs: need("support", "wg-line"),
     goal: "So far you wrote the core; now write everything except the core. Leave one round channel of 0.5 µm radius in the middle of this solid block, empty from the glass to the open top: every line that meets the channel must stop at its edge and go on behind it.",
     physics: "This is the most important idea of the track. The group prints the inverse of its waveguides: a block of IP-Dip with hollow channels. After development the channels are filled with another material, SU8-2. The filled channels are the cores: SU8-2 has the higher refractive index, 1.59 against 1.54, so the light stays in it (" + PAPER + "). The simulator hardens polymer; it knows no refractive index and no filling.\n\nTo leave a channel out, each line of a layer is split. A line along x at the position y meets a circle with radius r around x = 0, y = 0 at x = −√(r² − y²) and again at x = +√(r² − y²): stop at the first place, start again at the second. For a line that passes outside, r² − y² is negative. It has no root, and the line stays whole.",
     view: { z: 1, axis: "y", at: 0 }, look: { azimuth: 34, elevation: 38 }, module: M("20-infiltration", "Infiltration"),
@@ -1306,6 +1321,16 @@
   function wholeBlock(h) {
     return { ok: !!h && h.pieces === 1 && !(h.bubbles > 0.004), text: "The block is one solid piece" + (h && h.bubbles > 0.004 ? " (now it holds enclosed bubbles of liquid)" : h && h.pieces > 1 ? " (now it falls into " + h.pieces + " pieces)" : "") };
   }
+  // how much polymer is left between the channels and the outside of the block, at the thinnest place of all heights, and
+  // whether that is along x or along y
+  function outerWall(h) {
+    var out = { wall: Infinity, along: "x" }, b = h.body;
+    h.channels.forEach(function (c) { c.way.forEach(function (p) {
+      var x = Math.min(p[1] - b.u0, b.u1 - p[1]) - c.radius.mean, y = Math.min(p[2] - b.v0, b.v1 - p[2]) - c.radius.mean;
+      if (Math.min(x, y) < out.wall) out = { wall: Math.min(x, y), along: x <= y ? "x" : "y" };
+    }); });
+    return out;
+  }
   // channels that are missing altogether: is that because the cores were written instead of the block?
   function noChannels(s, h) {
     var c = cores(s, "z");
@@ -1317,7 +1342,7 @@
     return bad.length ? "at " + bad.length + " of " + list.length + " channels: " + ENDS[bad[0].up] : "";
   }
   lesson({
-    id: "wg-row", title: "A row of channels", needs: need("wg-channel"),
+    id: "wg-row", finished: FINISHED, title: "A row of channels", needs: need("wg-channel"),
     goal: "The six channels of this block stand equally far apart. Make them pairs by changing the place $cx of each channel: 1.42 µm from middle to middle inside a pair, 1.69 µm from one pair to the next.",
     physics: "Light in one waveguide reaches a little way out of it. When a second one is close, the light goes over to it and comes back: the two are coupled. A small distance couples them strongly, a larger one weakly. So the distances of the channels are the design of the device.\n\nA row with two distances in turn, short, long, short, long, is called an SSH chain. Physicists use it to study light that stays at one place of the row and does not spread. The group in Kaiserslautern printed such rows: channels with a radius of 0.52 µm, 1.42 µm and 1.69 µm apart, in a block 833 µm high (Fedorova, Jörg, von Freymann and others, Light Sci. Appl. 8, 2019, doi 10.1038/s41377-019-0172-8). In their rows of 29 channels the one in the middle has the long distance on both sides.\n\nYours is a short piece of such a row: true sizes across, but only 2.4 µm high.",
     view: { z: 1.2, axis: "y", at: 0 }, look: { azimuth: 20, elevation: 40 }, module: M("19-waveguides", "Waveguides"),
@@ -1399,7 +1424,7 @@
 
   // 5 ---------------------------------------------------------------------------------------
   lesson({
-    id: "wg-honeycomb", title: "A honeycomb of channels", needs: need("wg-row"),
+    id: "wg-honeycomb", finished: FINISHED, title: "A honeycomb of channels", needs: need("wg-row"),
     goal: "The twelve channels of this block stand on a square grid. Put them on a honeycomb by changing the three numbers $dx, $dy and $zig: every channel has at most three neighbours, all 1.65 µm away and 120 degrees apart.",
     physics: "The arrangement of the channels decides where the light can go. On a square grid a channel inside the array has four neighbours, on a honeycomb three. The arrays of the group stand on a honeycomb (" + PAPER + "): 1.65 µm from middle to middle, with channels of 0.37 µm radius. The whole array has about 400 of them; you write twelve.\n\nA honeycomb can be built from zigzag rows. Along x the columns stand √3/2 of the spacing apart. The channels of a row step to and fro along y by a quarter of the spacing. The next row lies one and a half spacings further along y and starts with the opposite step.\n\nThe script can do the zigzag already: $s is +1 or −1 in turn, and $zig says how far a channel steps aside. Now $zig is 0.",
     view: { z: 1.2, axis: "y", at: 0.41 }, look: { azimuth: 28, elevation: 52 }, module: M("19-waveguides", "Waveguides"),
@@ -1442,9 +1467,9 @@
   // 6 ---------------------------------------------------------------------------------------
   var LEAN = { speed: 2 * Math.PI * SETS.strong.R / SETS.strong.Z, turn: 360 / SETS.strong.Z };      // 0.066 µm per µm, 4.2 degrees per µm
   lesson({
-    id: "wg-helix", title: "Channels that lean", needs: need("curves", "wg-honeycomb"),
+    id: "wg-helix", finished: FINISHED, title: "Channels that lean", needs: need("curves", "wg-honeycomb"),
     goal: "The channels of this block go straight up. Let all of them lean together, with $ox and $oy, as the slim helix of the real sample does: radius 0.89 µm, one full turn in 85 µm of height.",
-    physics: "The light runs upwards through the channels. When the channels are helices, the light feels as if the array changed in time, again and again. The group used this to guide light along the edge of the array (" + PAPER + ").\n\nA helix is easy to write in layers. Every layer has the same holes, only moved a little. At the height z the way on the helix is at the angle 2π·z / 85 µm, so a channel has moved by 0.89·cos − 0.89 along x and by 0.89·sin along y.\n\nYour block is 5.1 µm high, about one seventeenth of a turn. So you will not see a spiral. You see channels that lean: 0.066 µm to the side for every µm of height, and this direction turns by 4.2 degrees per µm. That is also all you see in a microscope picture of the real block, which is 467.5 µm high (5.5 turns). Between the channels stand walls of only 0.42 µm. They stay as thick as they are, because all channels lean together.",
+    physics: "The light runs upwards through the channels. When the channels are helices, the light feels as if the array changed in time, again and again. The group used this to guide light along the edge of the array (" + PAPER + ").\n\nA helix is easy to write in layers. Every layer has the same holes, only moved a little. At the height z the way on the helix is at the angle 2π·z / 85 µm, so a channel has moved by 0.89·cos − 0.89 along x and by 0.89·sin along y.\n\nYour block is 5.1 µm high, about one seventeenth of a turn. So you will not see a spiral. You see channels that lean: 0.066 µm to the side for every µm of height, and this direction turns by 4.2 degrees per µm. The real block is 467.5 µm high (5.5 turns). Between the channels stand walls of only 0.42 µm. They stay as thick as they are, because all channels lean together.",
     view: { z: 2.5, axis: "x", at: 0 }, look: { azimuth: 62, elevation: 30 }, cut: { axis: "x", at: 0 }, module: M("19-waveguides", "Waveguides"),
     starter: block({ title: "Build 6: straight channels", set: "strong", cols: 3, rows: 2, layers: 17, edge: 0.8, lean: "start" }),
     solution: block({ title: "Build 6: channels on a helix", set: "strong", cols: 3, rows: 2, layers: 17, edge: 0.8, lean: "helix" }),
@@ -1458,13 +1483,15 @@
       var h = hollow(s), ch = h ? h.channels : [], n = ch.length, q = lean(h), rad = new Range(), near = new Range(), high = shutAbove(ch), tall = h ? h.top - h.bottom : 0;
       ch.forEach(function (c) { rad.add(c.radius.mean); var m = Infinity; ch.forEach(function (d) { if (d !== c) m = Math.min(m, Math.hypot(c.x - d.x, c.y - d.y)); }); if (isFinite(m)) near.add(m); });
       var W = LEAN.speed, turn = q ? Math.abs(q.turn) : 0, right = !!q && Math.abs(q.speed - W) <= 0.12 * W, bends = !!q && Math.abs(turn - LEAN.turn) <= 1.3;
-      var together = !!q && q.apart <= 0.06, lost = n > 0 && !q;
+      var together = !!q && q.apart <= 0.06, lost = n > 0 && !q, rim = n ? outerWall(h) : null, whole = wholeBlock(h);
       return [
         { ok: n >= 6 && !high && tall >= 4.5 && rad.lo >= 0.43 && rad.hi <= 0.55 && near.lo >= 1.35 && near.hi <= 1.45, text: "A block at least 4.5 µm high with six channels: 0.49 µm radius, 1.40 µm apart, open at the top" + (!h ? tooLarge(s) : tall < 1 && sunk(s) ? " (now it is only " + fmt(tall, 1) + " µm high: " + sunk(s) + ")" : !n ? " (" + noChannels(s, h) + ")" : high ? " (now " + high + ")" : " (now " + n + " channels, " + rad.text() + " µm and " + near.text() + " µm, " + fmt(tall, 1) + " µm high)") },
         { ok: together, pending: !n, text: "All channels lean together, so the walls between them keep their thickness" + (lost ? " (now a channel ends or runs into another one)" : q && !together ? " (now one leaves the way of the others by " + fmt(q.apart, 2) + " µm)" : "") },
         { ok: together && right, pending: !q, text: "They lean by 0.066 µm per µm of height" + (!q || right ? "" : q.speed < 0.006 ? " (now they go straight up)" : " (now " + fmt(q.speed, 3) + " µm)") },
         { ok: together && right && bends, pending: !q || !right, text: "They follow the helix: the direction turns by about 4 degrees per µm" + (!right ? "" : turn < 1.5 ? " (now they lean along a straight line)" : " (now " + fmt(turn, 1) + " degrees, one full turn in " + fmt(q.pitch, 0) + " µm)") },
-        wholeBlock(h),
+        // a helix that does not begin at the place of its channel carries all channels to one side of the block: their
+        // rings may still close them there, but outside them only the thickness of one line is left
+        { ok: whole.ok && !!rim && rim.wall >= 0.3, text: whole.text + (rim ? ", with a wall of at least 0.3 µm outside every channel" + (whole.ok && rim.wall < 0.3 ? " (now only " + fmt(rim.wall, 1) + " µm: all channels stand too far to one side" + (rim.along === "x" ? ". A cosine begins at 1, not at 0: take $turn away from $ox" : "") + ")" : "") : "") },
         stands(s, "The block"),
       ];
     },
@@ -1473,9 +1500,9 @@
 
   // 7 ---------------------------------------------------------------------------------------
   lesson({
-    id: "wg-block", title: "A hollow block on a grid", needs: need("wg-honeycomb"),
+    id: "wg-block", finished: FINISHED, title: "A hollow block on a grid", needs: need("wg-honeycomb"),
     goal: "This block stands flat on the glass, so the lower ends of its four channels are shut. Put it on a grid of crossed bars that is written first, so that every channel is open below and above, and a liquid can leave under the block to all four sides.",
-    physics: "A channel can only be washed out and filled well when both its ends are open: liquid goes in at one end, and what was inside leaves at the other. The group puts its blocks on a grid of crossed bars. The paper says that this makes the shrinking even and helps to get the unhardened resist out of the channels (" + PAPER + "). In a later sample the grid is 20 µm high (C. Jörg, doctoral thesis, TU Kaiserslautern, 2019, p. 40). Yours is 1.6 µm high; its bars are chosen for the simulator.\n\nThe order of writing matters: the grid comes first. A block that is begun before its grid stands would be written into liquid resist and drift away. The simulator does not show that, so the check looks at the order.\n\nThe real block is 468 µm high and has slim helices; you build a short straight section of 2.4 µm, so that the simulator can follow. The real height is more than the piezo reaches (about 300 µm), so a real job of that height needs the z-drive of basic lesson 12.",
+    physics: "A channel can only be washed out and filled well when both its ends are open: liquid goes in at one end, and what was inside leaves at the other. The group puts its blocks on a grid of crossed bars. The paper says that this makes the shrinking even and helps to get the unhardened resist out of the channels (" + PAPER + "). Under the blocks of the group the grid is 20 µm high (C. Jörg, doctoral thesis, TU Kaiserslautern, 2019, p. 40). Yours is 1.6 µm high; its bars are chosen for the simulator.\n\nThe order of writing matters: the grid comes first. A block that is begun before its grid stands would be written into liquid resist and drift away. The simulator does not show that, so the check looks at the order.\n\nThe real block is 468 µm high and has slim helices; you build a short straight section of 2.4 µm, so that the simulator can follow. The real height is more than the piezo reaches (about 300 µm), so a real job of that height needs the z-drive of basic lesson 12.",
     view: { z: 2, axis: "x", at: 0.71 }, look: { azimuth: 52, elevation: 16 }, cut: { axis: "x", at: 0.71 }, module: M("20-infiltration", "Infiltration"),
     starter: block({ title: "Build 7: a block on the glass", cols: 2, rows: 2, layers: 8, grid: 0 }),
     solution: block({ title: "Build 7: a hollow block on a grid", cols: 2, rows: 2, layers: 8, grid: 1.6, bars: true }),
@@ -1486,8 +1513,8 @@
       "Each kind of bar takes three loops. For the bars along y: layers  for $l = 0 to 2 , bars  for $k = 0 to 2 step 2 , lines  for $i = 0 to 2 . Inside:  set $z = 0.1 + $l * 0.25 , then  set $x = ($k - $cols / 2) * $dx + ($i - 1) * 0.12 , then the points  $x $y0 $z  and  $x $y1 $z , then Write.",
     ],
     check: function (s) {
-      var h = hollow(s), ch = h ? numbered(h.channels) : [], n = ch.length, order = feetFirst(s, h), ways = waysOut(s, h);
-      var low = endsText(ch, "down", h && h.bottom > 0.3 ? SEALED : ENDS), high = endsText(ch, "up", ENDS), rad = new Range();
+      var h = hollow(s), ch = h ? numbered(h.channels) : [], n = ch.length, order = feetFirst(s, h), ways = waysOut(s, h), bars = barsUnder(s, h);
+      var low = endsText(ch, "down", h && h.bottom > 0.3 ? SEALED : ENDS), high = endsText(ch, "up", ENDS), rad = new Range(), crossed = !!bars && bars.x && bars.y;
       ch.forEach(function (c) { rad.add(c.radius.min); rad.add(c.radius.max); });
       // the channels of a lifted block whose narrowest place is their lower end: a bar lies under them. The line
       // "open below" may still be ticked (a way out of 0.3 µm is left beside the bar), so this is said as what it is
@@ -1495,7 +1522,7 @@
       return [
         { ok: n >= 4, text: "A block with at least four channels" + (h ? n ? " (now " + n + ")" : " (" + noChannels(s, h) + ")" : tooLarge(s)) },
         { ok: n >= 4 && !low && !high, text: "Every channel is open below and above, with a way out at least " + fmt(ROOM, 1) + " µm wide and high" + (n && low ? " (now " + low + ")" : n && high ? " (now " + high + ")" : "") },
-        { ok: !!ways && ways.all, pending: !ways, text: "Under the block a liquid can leave to all four sides" + (ways && !ways.all ? ways.sides.length === 4 ? " (now not from every channel)" : " (now only to " + ways.sides.join(" and ") + ": bars in two directions, one kind on top of the other, leave all sides open)" : "") },
+        { ok: !!ways && ways.all && crossed, pending: !ways, text: "Under the block lie bars in both directions, and a liquid can leave to all four sides" + (ways && ways.all && !crossed ? " (now " + (bars.x || bars.y ? "the bars run through only along " + (bars.x ? "x" : "y") : "separate posts stand there: a grid is made of bars that run through from side to side") + ")" : ways && !ways.all ? ways.sides.length === 4 ? " (now not from every channel)" : " (now only to " + ways.sides.join(" and ") + ": bars in two directions, one kind on top of the other, leave all sides open)" : "") },
         { ok: n >= 4 && rad.lo >= 0.29 && rad.hi <= 0.45 && h.top - h.bottom >= 2, text: "The channels keep their radius of about 0.37 µm over at least 2 µm of height" + (n ? " (now " + rad.text() + " µm over " + fmt(h.top - h.bottom, 1) + " µm" + (under.length ? ": a bar lies under " + names(under) + " and covers a part of the lower end, even where a way out is left beside it. Put the bars between the channels" : "") + ")" : "") },
         wholeBlock(h),
         // the order of writing: there is nothing to judge as long as nothing lies under the block
@@ -1503,7 +1530,7 @@
         stands(s, "Everything"),
       ];
     },
-    next: "Set $cols to 4: the block, its channels and its grid grow together. On the real machine the first layer of the block spans gaps of about two micrometres between the bars, with only liquid behind it; whether it keeps its shape has to be tested. A long, narrow channel also needs a long development: the paper names about 45 minutes in PGMEA and 30 minutes in isopropanol for its block.",
+    next: "Set $cols to 4: the block, its channels and its grid grow together. On the real machine the first layer of the block spans gaps of about two micrometres between the bars, with only liquid behind it; whether it keeps its shape has to be tested. A real block is also written larger than it should be, because it shrinks: in the group about 90 % stayed sideways and 85 % in height (C. Jörg, doctoral thesis, TU Kaiserslautern, 2019, p. 40). A long, narrow channel also needs a long development: the paper names about 45 minutes in PGMEA and 30 minutes in isopropanol for its block.",
   });
 
   // 8 ---------------------------------------------------------------------------------------
@@ -1522,7 +1549,7 @@
     return best && best.missing.length === 6 - ch.length ? best : null;
   }
   lesson({
-    id: "wg-select", title: "Tell the channels apart", needs: need("wg-block"),
+    id: "wg-select", finished: FINISHED, title: "Tell the channels apart", needs: need("wg-block"),
     goal: "Under a microscope this block looks the same when it is turned round, so nobody can say which channel is which. Write a mark, a small fin that sticks out at the corner of channel 1 (small x, small y), and then leave out channel 2 and no other: its place stays solid.",
     physics: "Whoever wants to change, look at or fill a single channel must be able to name it. So the script gives every channel a number, $m * $cols + $k + 1, from its row $m and its column $k; the log lists all numbers with their places. The mark ties these numbers to the real block.\n\nThe group did this with a purpose. In some of its blocks one channel at the edge is different: it is missing, or it goes straight up between the helices, or it turns the other way round, or it starts half a turn late (" + PAPER + "; C. Jörg, doctoral thesis, TU Kaiserslautern, 2019, p. 76). Then they looked whether the light that runs along the edge still gets past this place. Yours is the block with a missing channel.\n\nWithout the mark you could not say whether channel 2 or channel 5 is missing: turn the block round, and the one becomes the other.",
     note: "Selective infiltration: only chosen channels are filled. In the laboratory a printed base between the glass and the block does the sorting (A. Bayazeed, bachelor thesis, TU Kaiserslautern, 2020, p. 31 to 40). The needle does not reach single channels. It is far too big, and it only brings a drop to the base. The base leads each liquid to its own channels. The next track builds the base, part by part; its last lesson carries a small block of its own, with four channels and without numbers.",
@@ -1677,7 +1704,7 @@
         stands(s, "The block"),
       ];
     },
-    next: "Set $high to 45: the cores vanish, because the dose is the same everywhere. That is what a waveguide of this kind lives from: a small difference. The paper turns such chains at different angles; at about 40 degrees the light no longer reaches the second neighbour. Try it: in the line that sets $dx divide pi by 4.5 in place of 4, because 180 / 4.5 is 40 degrees. The step along y needs a variable of its own then: the same line with sin in place of cos, and its name in the line that sets $cy.",
+    next: "Set $high to 45: the cores vanish, because the dose is the same everywhere. That is what a waveguide of this kind lives from: a small difference. The paper gives its zigzag chains different angles. Near 40 degrees the direct link to the second neighbour is zero: light gets there only by way of the first one. Try this angle: in the line that sets $dx divide pi by 4.5 in place of 4, because 180 / 4.5 is 40 degrees. The step along y needs a variable of its own then: the same line with sin in place of cos, and its name in the line that sets $cy.",
   });
 
   /* ---------------------------------------------------------------- the lessons of the base --- */
@@ -1969,7 +1996,7 @@
       "var $room = 2",
       "var $top = 4        % top of the block"].concat(o.closed ? [] : [
       "% half the width of an opening",
-      "var $open = 1.3"], o.wall ? [
+      "var $open = 1.25"], o.wall ? [
       "% half the thickness of the wall",
       "var $wall = 0.6"] : [], [
       "% the four channels stand at",
@@ -2049,16 +2076,16 @@
   // 4 ---------------------------------------------------------------------------------------
   baseLesson({
     id: "feet", title: "A ring with two openings", needs: need("wg-block"),
-    goal: "The ring under this block with four channels is closed: the liquid resist cannot leave, and later no liquid can come in. Give the ring two openings opposite each other, at +y and at -y, about 2.5 µm wide and as high as the ring.",
+    goal: "The ring under this block with four channels is closed: the liquid resist cannot leave, and later no liquid can come in. Give the ring two openings opposite each other, for example at +y and at -y, about 2.5 µm wide and as high as the ring.",
     physics: "Development only works where the developer can go. Resist that is shut in stays liquid and stays inside. The same ways are needed again later: the liquid for the channels has to come in under the block. So every base starts with the question: where does a liquid go in, and where does it come out?\n\nThe base of the thesis answers it with a ring, 20 µm high, that has two openings opposite each other (p. 35). Each one is about 25 µm wide, read from the picture. A drop of one liquid waits at one opening, a drop of the other liquid at the other. The ring carries the block, and the ways in are large.\n\nYours is 1 : 10. The channels are not to scale: at 1 : 10 they would be too thin to print. The room is still one room. In the next lesson a wall divides it.",
     view: { z: 1, axis: "x", at: 0 }, look: { azimuth: 24, elevation: 18 }, module: M("20-infiltration", "Infiltration"),
-    sizes: [["Outer radius of the ring", 50, 5, "figure", 35], ["Inner radius of the ring", 40, 4, "chosen"], ["Height of the ring", 20, 2, "text", 35], ["Width of an opening", 25, 2.4, "figure", 35]],
+    sizes: [["Outer radius of the ring", 50, 5, "figure", 35], ["Inner radius of the ring", 40, 4, "chosen"], ["Height of the ring", 20, 2, "text", 35], ["Width of an opening", 25, 2.5, "figure", 35]],
     starter: base({ title: "Base 4: a block on a closed ring", closed: true }),
     solution: base({ title: "Base 4: a ring with two openings" }),
     hints: [
       "Look at the level cut. The empty room under the block has polymer all around it. The openings belong at the top and at the bottom of this picture, at +y and -y.",
       "The ring is written in lines along x, each with a left and a right piece. The left piece ends at -$xi, the right one begins at $xi. Near y = 5 and y = -5 there is no room between them: $xi is 0, and the two pieces meet. There the openings have to be.",
-      "So $xi must never be smaller than half an opening. After the line  set $xi = sqrt($ri * $ri - $q)  and its end, ask:  if $xi < 1.3 , then  set $xi = 1.3 , then  end .",
+      "So $xi must never be smaller than half an opening. After the line  set $xi = sqrt($ri * $ri - $q)  and its end, ask:  if $xi < 1.25 , then  set $xi = 1.25 , then  end .",
       "Lines that lie quite outside have nothing left then: there $xi is larger than $xo. The script asks  if $xi < $xo  before it writes, so it leaves them out. Do not change the block above the ring.",
     ],
     check: function (s) {
@@ -2073,7 +2100,7 @@
         stands(s, "The block"),
       ];
     },
-    next: "Make the openings narrower: 0.5 in place of 1.3. A liquid could still pass, but the list asks for more: a drop has to find the opening. What the simulator does not know: the first layer of the block spans the room with only liquid behind it, and on the real machine such a wide layer may not keep its shape. The wall of the next lesson also carries the block in the middle.",
+    next: "Make the openings narrower: 0.5 in place of 1.25. A liquid could still pass, but the list asks for more: a drop has to find the opening. What the simulator does not know: the first layer of the block spans the room with only liquid behind it, and on the real machine such a wide layer may not keep its shape. The wall of the next lesson also carries the block in the middle.",
   });
 
   // 5 ---------------------------------------------------------------------------------------
@@ -2084,7 +2111,7 @@
     physics: "This is the heart of the base in the thesis: a ring 20 µm high with a wall in its middle (p. 35 and 36). The needle never touches a channel. It is far larger than a channel, and it only brings a drop to the outer end of a tunnel. The printed base sorts the liquids: each half of the ring feeds only the channels above it.\n\nWith this base 80 % of the structures were filled as planned. With higher crosses and stop tips at the tunnels it was 90 % with two liquids (p. 37; the number of samples is not given).\n\nYours is 1 : 10, and tunnels, bars and crosses are left out. The channels are not to scale: at 1 : 10 they would be too thin to print. The lab follows the empty space, not the liquid. It shows whether a way is open, not how fast a liquid flows or whether air is trapped.",
     note: "What waits outside the ring matters too. In the thesis bars and crosses keep the two drops apart, and two tunnels lead to the openings. Module 17, Infiltration, shows the whole base.",
     view: { z: 1, axis: "x", at: 1.6 }, look: { azimuth: 50, elevation: 20 }, cut: { axis: "x", at: 1.6 }, module: M("20-infiltration", "Infiltration"),
-    sizes: [["Outer radius of the ring", 50, 5, "figure", 35], ["Inner radius of the ring", 40, 4, "chosen"], ["Height of the ring", 20, 2, "text", 35], ["Width of an opening", 25, 2.4, "figure", 35], ["Thickness of the wall", 11, 1.2, "figure", 35]],
+    sizes: [["Outer radius of the ring", 50, 5, "figure", 35], ["Inner radius of the ring", 40, 4, "chosen"], ["Height of the ring", 20, 2, "text", 35], ["Width of an opening", 25, 2.5, "figure", 35], ["Thickness of the wall", 11, 1.2, "figure", 35]],
     starter: base({ title: "Base 5: a ring without a wall" }),
     solution: base({ title: "Base 5: a base for two liquids", wall: true }),
     hints: [
@@ -2271,7 +2298,7 @@
   figure("wg-twobase", [roomsPanel(), planPanel("ring")], AFTER + "Channels and tunnels are not to scale on the left, and the liquids are drawn, not computed.");
 
   return { lessons: lessons, plan: PLAN,
-    tools: { section: section, straightCore: straightCore, bend: bend, cores: cores, hollow: hollow, hollowCost: hollowCost, hollowBudget: BUDGET, room: ROOM, lean: lean, waysOut: waysOut,
+    tools: { section: section, straightCore: straightCore, bend: bend, cores: cores, hollow: hollow, hollowCost: hollowCost, hollowBudget: BUDGET, room: ROOM, lean: lean, outerWall: outerWall, waysOut: waysOut, barsUnder: barsUnder,
       strongCores: strongCores, numbered: numbered, markOf: markOf, missingOf: missingOf, stopTip: stopTip, joint: joint, crossing: crossing, rooms: rooms, series: series, drive: drive } };
   };
 });

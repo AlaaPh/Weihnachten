@@ -13,7 +13,7 @@ cut      (axis, place in µm, side that stays: -1 = smaller values, 1 = larger o
          at the place the showcase entry names; the camera looks at the cut face
 ground   the matte share of the cut face, and face = its colour
 cores    (level, shine, smooth): a second body inside the first, where the net dose is above this level: the strongly
-         written cores; shine = light of their own, smooth = filter in nm. The block around them is clear (CLEAR)
+         written cores; shine = light of their own, smooth = filter in nm
 az of a showcase model is near the azimuth of its view in assets/showcase-data.js minus 90, so that picture and 3D view agree
 """
 
@@ -22,33 +22,16 @@ BASE = dict(material="polymer", cell=0.05, smooth_nm=25, rounds=12, az=30, el=20
             ior=1.52, haze=0, tone=(.95, .62, .26), ground=.6, face=(.95, .62, .26), slide=.07, side=-40, bed=(.004, .005, .009), spin=0, exposure=0.0, warm=(1, .74, .50), dark=(.0062, .0072, .0128))
 
 AMBER, NIGHT = (1, .47, .08), (.012, .016, .03)     # the matte share of an amber body; a glass slide that still shows as dark blue
-CLEAR = dict(ior=1.07, smooth_nm=110, rounds=60, tint=.002, haze=.055, tone=(.7, .8, 1), glow=0, rough=.05, slide=.3, bed=(.015, .02, .038), back=2.4, rim=2.5, key=1.8)  # a clear block with cores
 CUT = dict(tint=.4, glow=.35, rough=.06, haze=.22, tone=(1, .46, .08), ground=.8, face=(1, .64, .27), key=8.5, side=35, bed=NIGHT, back=2.6, rim=1.5)  # a block that is cut open
 
 PRESETS = {
-    "chiral-woodpile": dict(cell=.05, az=24, el=30, tint=1.0, back=1.8, rim=1.3, fill=(.64, .84), at=(.5, .48)),
-    "slab-in-woodpile": dict(cell=.05, az=28, el=11, tint=.6, back=1.5, rim=1.3, fill=(.6, .82), at=(.5, .47)),
-    "silver-helices": dict(material="silver", cell=.018, smooth_nm=40, rounds=80, az=27, el=13, rough=.14, fill=(.6, .84), lens=70),
-    "waveguide-couplers": dict(cell=.05, az=52, el=15, tint=1.6, back=2.2, rim=1.6, fill=(.8, .74), lens=50),
     "helical-block": dict(cell=.045, az=-26, el=31, cut=("x", .55, -1), **CUT, exposure=.12, fill=(.62, .9), lens=60, dof=.35),
     "waveguide-block": dict(cell=.045, az=-118, el=30, tint=.36, glow=.45, rough=.06, back=2.6, rim=1.5, key=1.25, fill=(.66, .88), lens=60, dof=.4),
     "ssh-chain": dict(cell=.045, az=-114, el=33, cut=("y", 0, 1), **dict(CUT, tint=.75, glow=.6), exposure=.25, fill=(.88, .82), lens=60, dof=.35),
-    "quadrupole": dict(cell=.045, az=-104, el=44, tint=.6, glow=.2, rough=.06, haze=.4, tone=AMBER, back=2.4, rim=1.5, key=3.2, bed=NIGHT, exposure=.25, fill=(.7, .88), lens=60, dof=.4),
-    "zigzag": dict(cell=.05, az=-110, el=36, cores=(4, .05, 80), **CLEAR, fill=(.86, .78), lens=60, dof=.35),
-    "diamond-chain": dict(cell=.06, az=-108, el=40, cores=(4, .05, 80), **CLEAR, fill=(.82, .84), lens=60, dof=.35),
-    "y-splitter": dict(cell=.05, smooth_nm=50, rounds=40, az=-138, el=37, tint=1.6, glow=1.2, haze=.26, tone=AMBER, back=2.2, rim=1.6, key=2.6, bed=(.01, .013, .025), fill=(.92, .8), lens=50, dof=.5),
     "waveguide-infiltration": dict(cell=.045, smooth_nm=60, rounds=40, az=33, el=28, tint=.45, glow=.55, rough=.1, haze=.36, tone=(1, .46, .08), ground=.82, face=(1, .64, .27), bed=NIGHT, back=3.0, rim=1.7, key=8, side=-38, lift=60, core=.97, fill=(.84, .92), at=(.5, .48), lens=60, dof=.3),   # infiltration.py
-    "box-potential": dict(cell=.05, az=27, el=24, tint=2.6, floor="mirror", lens=60, fill=(.76, .6), back=.42, lift=4),
     "photon-chain": dict(cell=.03, smooth_nm=20, az=-126, el=40, tint=.9, haze=.45, tone=(1, .5, .1), floor="mirror", key=12, back=.15, rim=2.4, lift=4, exposure=.12, fill=(.92, .8), lens=50, dof=.5),
     "cross-grating": dict(cell=.06, smooth_nm=40, az=-62, el=36, tint=1.2, glow=.25, rough=.06, haze=.52, tone=AMBER, back=2.5, rim=1.5, key=3.8, bed=NIGHT, exposure=.22, lift=44, fill=(.8, .84), lens=60, dof=.4),
-    "radial-sine": dict(cell=.06, smooth_nm=130, rounds=80, az=-58, el=41, tint=.7, glow=.2, rough=.32, haze=.5, tone=AMBER, back=2.5, rim=1.8, key=5, side=-85, bed=NIGHT, lift=44, fill=(.8, .84), lens=60, dof=.4),
-    "siemens-star": dict(cell=.04, az=-70, el=42, tint=.7, glow=.3, rough=.06, haze=.32, tone=AMBER, back=2.5, rim=1.5, key=5, light=20, bed=NIGHT, lift=44, fill=(.76, .86), lens=60, dof=.4),
-    "step-block": dict(cell=.045, az=52, el=24, tint=.42, glow=.2, rough=.05, back=2.6, rim=1.4, lift=42, fill=(.7, .66), at=(.5, .47)),
-    "omega-antenna": dict(material="silver", cell=.12, smooth_nm=130, az=-68, el=24, rough=.18, lift=44, key=2.6, rim=1.3, back=2.0, fill=(.84, .7), lens=60),
-    "nickel-dot": dict(material="nickel", cell=.03, smooth_nm=20, az=48, el=24, rough=.2, warm=(1, .96, .92), light=13, key=.7, rim=1.2, back=1.4, fill=(.74, .6)),
 }
-# the hero turns: four helices, each a quarter turn after the last, look the same again after 90 degrees
-PRESETS["hero"] = dict(PRESETS["silver-helices"], id="silver-helices", spin=1, el=9, dof=.7, fill=(.60, .93), at=(.67, .49))
 
 # the previews of the course on the home page (2:1, 960 x 480): the job each module opens with
 PRESETS.update({
@@ -70,6 +53,30 @@ PRESETS["infiltration-base"] = dict(rounds=18, az=34, el=36, lens=70, look=(30, 
     bounces=20, exposure=.45, drop=38, ahead=.85, push=.05, pull=.05, wet=.4, steps=1500,
     inkA=((.01, .07, .85), .93, .07), inkB=((.34, .95, .52), .92, .06))
 PRESETS["infiltration-base-empty"] = dict(PRESETS["infiltration-base"], el=47, az=-56, look=(2, -4, 0), wide=690, lift=70, top=0, near=0, glow=.4, back=2.2, rim=3.0)
+
+# pictures that shape.py draws from the stated sizes. OPAQUE: more matte than clear, so that edges and holes are seen at once
+OPAQUE = dict(tint=1.2, glow=.25, rough=.12, haze=.62, tone=AMBER, back=2.5, rim=1.7, key=5, bed=NIGHT, exposure=.15, lift=44, lens=60, dof=.35)
+TWO = dict(glow=0, slide=.3, bed=(.012, .017, .034), back=2.6, rim=2.4, key=2.4, lens=60, dof=.3, shine=.12, veil=.03, veil_haze=.1)     # a clear block with cores
+DRAWN = {
+    "waveguide-couplers": dict(OPAQUE, az=-62, el=16, fill=(.84, .8), lens=50),
+    "y-splitter": dict(OPAQUE, az=-138, el=37, fill=(.9, .8), lens=50),
+    "zigzag": dict(TWO, az=-62, el=22, fill=(.6, .9)),
+    "diamond-chain": dict(TWO, az=-62, el=24, fill=(.7, .9)),
+    "quadrupole": dict(OPAQUE, az=-104, el=46, fill=(.8, .88)),
+    "silver-helices": dict(material="silver", az=58, el=24, rough=.16, fill=(.66, .86), lens=70),
+    "radial-sine": dict(OPAQUE, az=-45, el=38, fill=(.9, .86), rough=.3, haze=.8, tint=1.4),
+    "siemens-star": dict(OPAQUE, az=-50, el=42, fill=(.88, .86)),
+    "slab-in-woodpile": dict(OPAQUE, az=-42, el=24, fill=(.8, .84)),
+    "chiral-woodpile": dict(OPAQUE, az=24, el=36, fill=(.66, .88), cells=4),
+    "nickel-dot": dict(material="nickel", az=36, el=30, rough=.24, warm=(1, .96, .92), light=13, key=.9, rim=1.2, back=1.4, fill=(.84, .74), lens=60),
+    "omega-antenna": dict(material="silver", az=-90, el=58, lift=9, rough=.3, key=.8, rim=.7, back=.42, fill=(.92, .9), frame=(-600, 530, -120, 120), lens=60, floor="none", dof=0),
+}
+# the hero turns: four helices, each a quarter turn after the last, look the same again after 90 degrees
+DRAWN["hero"] = dict(DRAWN["silver-helices"], az=27, el=9, dof=.5, fill=(.60, .93), at=(.67, .49))
+
+
+def drawn(name):
+    return dict(BASE, id=name, **DRAWN[name])
 
 
 def get(name):

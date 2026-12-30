@@ -1050,6 +1050,12 @@
         // the edge: the last place with polymer on 96 rays from the middle, near the glass
         for (i = 0; i < N; i++) { var a = 2 * Math.PI * (i + 0.5) / N, r = far; while (r > 0 && !(f.sample(r * Math.cos(a), r * Math.sin(a), low) >= 1)) r -= 0.01; edge.push(Math.max(0, r)); }
         var R = Math.min.apply(null, edge); out.R = R; out.round = Math.max.apply(null, edge) - R;
+        // one long spiral in place of rings: going round, the edge moves steadily outwards (or inwards) and jumps back once.
+        // Steadily: from quarter to quarter, because the corners between its points make small waves on it
+        var jump = 0, last = 0, turn = [0, 0, 0, 0];
+        for (i = 0; i < N; i++) { var step = edge[(i + 1) % N] - edge[i]; if (Math.abs(step) > Math.abs(jump)) { jump = step; last = i; } }
+        for (i = 0; i < N; i++) turn[Math.floor(4 * i / N)] += edge[(last + 1 + i) % N] * (jump > 0 ? -1 : 1);
+        out.spiral = out.round > 0.05 && Math.abs(jump) > 0.7 * out.round && turn[1] > turn[0] && turn[2] > turn[1] && turn[3] > turn[2];
         if (R > 1) {
           // the height of the surface on 16 rays, every 0.1 µm of the radius
           var hs = [], uneven = 0, lo = Infinity, hi = -Infinity;
@@ -1076,7 +1082,7 @@
       var fit = out.fit, seen = !!fit, large = seen && out.R >= 4 - 0.05, sine = seen && !out.flat && fit.err <= 0.1 && out.uneven <= 0.3;
       var wave = sine && large && Math.abs(fit.wave - W) <= 0.3 && Math.abs(fit.high - H) <= 0.15;
       return [
-        { ok: out.round <= 0.05 && out.R > 1, text: "The rings are round: the edge is equally far from the middle all round, to 0.05 µm" + (out.R > 0 ? " (now to " + fmt(out.round, 2) + " µm" + (out.round > 0.05 && out.round < 1.6 ? ": raise the number of points" : "") + ")" : "") },
+        { ok: out.round <= 0.05 && out.R > 1, text: "The rings are round: the edge is equally far from the middle all round, to 0.05 µm" + (out.R > 0 ? " (now to " + fmt(out.round, 2) + " µm" + (out.spiral ? ": this is one long spiral, its edge moves outwards all the way round. Close every ring, or write one last ring around it" : out.round > 0.05 && out.round < 1.6 ? ": raise the number of points" : "") + ")" : "") },
         { ok: wave, pending: !seen, text: "The height is a sine of the radius: 4 µm from top to top, 1.2 µm from valley to top" + (!seen ? "" :
           out.flat ? " (now the surface is flat, " + fmt(out.high, 1) + " µm high)" :
           out.uneven > 0.5 && !sine ? " (now the height changes along one and the same ring, by up to " + fmt(out.uneven, 1) + " µm)" :

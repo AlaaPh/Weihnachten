@@ -12,6 +12,7 @@
 <!-- assets/common.js adds the navigation, the theme switch and the footer.
      The page is built by assets/lab/lab.js from assets/lab/lessons.js and waveguide-lessons.js (the lessons),
      group.js, group-waveguides.js and group-others.js (the structures of the group, for free play),
+     pictures/list.js (their small pictures, made by tools/lab/make-pictures.js),
      assets/lab/gwl.js (the language), assets/lab/sim.js (the physics), assets/lab/player.js (the 3D picture) and
      assets/lab/export.js (the files for a real machine). -->
 <header class="site"><a class="home" href="../index.html">Direct <span>Laser</span> Writing</a></header>
@@ -26,7 +27,7 @@
         <span id="forget-said" role="status" aria-live="polite"></span>
       </p>
     </div>
-    <p class="lead">Type a print job, or bring your own with its files, watch the focus write it in 3D and to scale, and see what is left on the glass after development.</p>
+    <p class="lead">Type a print job, or bring your own with its files, watch the focus write it in 3D and to scale, and see what is left on the glass after development. <span class="lab-lead-group">Or <a id="lead-structures" href="#example=honeycomb-block">open a structure of the group</a> and cut it open.</span></p>
     <p class="lab-honest"><b>A teaching simulation, not the machine:</b> its powers and sizes are those of a model, not of a real print. <a href="#about">What it leaves out</a>. Always check on the real machine.</p>
   </div>
 
@@ -41,10 +42,14 @@
         <p class="lab-kicker" id="lesson-kicker">Lesson 1 of 12</p>
         <h2 id="lesson-title">A point and a line</h2>
         <p id="lesson-goal" class="lab-goal"></p>
+        <!-- one column: the picture of a structure of the group stands here, right under its title (lab.js moves it) -->
+        <div class="lab-picture-slot" id="picture-first"></div>
         <div class="lab-actions lab-structure-tools" id="structure-tools" hidden>
           <button type="button" id="structure-card" hidden>About this structure</button>
           <button type="button" id="structure-menu">Choose a structure</button>
-          <button type="button" id="structure-again" title="Loads the structure as it was. Your changes to the job are lost." hidden>Load it again</button>
+          <button type="button" id="structure-again" title="Loads the structure as it was. Your changed job is kept: Back to my job brings it back." hidden>Load it again</button>
+          <button type="button" id="structure-back" title="Brings back the job of your own that stood here before." hidden>Back to my job</button>
+          <span id="structure-said" class="lab-fine" role="status" hidden></span>
         </div>
         <p id="lesson-needs" class="lab-needs" hidden></p>
         <ul id="lesson-steps" class="lab-checks" aria-label="What the lesson asks for"></ul>
@@ -160,7 +165,7 @@
       </section>
       <div class="lab-menu" id="free-examples" hidden>
         <section id="structures-box" aria-labelledby="structures-h">
-          <h3 id="structures-h">Structures of the group</h3>
+          <div class="lab-menu-head"><h3 id="structures-h">Structures of the group</h3><button type="button" id="structures-up">Back to the picture</button></div>
           <p class="lab-fine">What the group of G. von Freymann (RPTU Kaiserslautern-Landau) prints, as small sections with their real sizes. All of these are teaching jobs written for this site from published numbers. They are not files of the group.</p>
           <div id="structures"></div>
         </section>
@@ -254,7 +259,7 @@
         <section class="lab-card wide" aria-labelledby="numbers-h">
           <h3 id="numbers-h">Numbers of the job</h3>
           <dl class="lab-numbers" id="numbers"></dl>
-          <div class="lab-scroll"><table class="lab-lines" id="lines"></table></div>
+          <div class="lab-scroll" tabindex="0" role="region" aria-label="The lines of the job, a table that scrolls"><table class="lab-lines" id="lines"></table></div>
           <p class="lab-fine" id="lines-note"></p>
         </section>
 
@@ -273,7 +278,7 @@
 
         <section class="lab-card" aria-labelledby="vars-h">
           <h3 id="vars-h">Variables and machine state</h3>
-          <div class="lab-scroll"><table class="lab-kv" id="variables"></table></div>
+          <div class="lab-scroll" tabindex="0" role="region" aria-label="The variables of the job, a table that scrolls"><table class="lab-kv" id="variables"></table></div>
           <div class="lab-scroll lab-whole"><table class="lab-kv" id="settings"></table></div>
         </section>
 
@@ -329,7 +334,7 @@
         <details class="lab-model" id="unsupported">
           <summary>Accepted, but not simulated</summary>
           <p class="lab-fine">These are read without an error and counted in the line of routine notes under the editor, but they change nothing in the picture.</p>
-          <ul id="unsupported-list"></ul>
+          <ul id="unsupported-list" tabindex="0" aria-label="Commands that are accepted, but not simulated"></ul>
         </details>
       </div>
     </div>
@@ -348,6 +353,7 @@
 <script src="../assets/lab/group.js"></script>
 <script src="../assets/lab/group-waveguides.js"></script>
 <script src="../assets/lab/group-others.js"></script>
+<script src="../assets/lab/pictures/list.js"></script>
 <script src="../assets/lab/lab.js"></script>
 </body>
 </html>

@@ -115,6 +115,7 @@ or a selector. If it is a `.animation` box the player fills it; any other elemen
 | `field` | a `PrintSim.field` of this very job over its whole `job.fieldBox`, which the page fills anyway: the player uses it and does not work out the same dose twice. It counts for one `load`. When the picture needs an earlier moment of the job, the player makes a field of its own | `null` |
 | `halo` | `false`: the Dose view without the clear shell at half the net dose that hardens | `true` |
 | `labels` | the labels with leaders during the first seconds | `true` |
+| `tags` | words at places of the finished print, at most four: `[{ at: [x, y, z], text: "light goes in here", side: "left" }]`, `at` in µm on the sample. They stand in the Developed picture with a thin leader until the visitor takes hold of the picture or moves the cut, and not in a picture narrower than 420 px. Left out of `load`: the tags of the call before are kept; a page passes `null` for a job without | `null` |
 | `caption` | a line of text below the controls; the note on the simulation follows it | `""` |
 | `openHref` | where the "Open in the print lab" link of the `"open"` control leads | `lab/index.html` of the site, found from the address of `player.js` |
 | `still` | what a visitor who asked for reduced motion sees: `"developed"`, `"write"` or `"dose"`, each at the end of the job | `"developed"` |
@@ -162,6 +163,8 @@ that passes the result of its own `GWL.run` decides this itself.
 | `player.mode` | which view: `"writing"`, `"dose"` or `"developed"` |
 | `player.fraction`, `player.time` | where the writing stands: 0 to 1 of the screen time, and seconds on the job clock |
 | `player.playing` | is it playing? |
+| `player.standing` | `true` when the finished print stands in the picture (the finer cut face may still come). The lab takes its still picture away then |
+| `player.resting` | `false` while the picture is worked out, its cut face gets finer, or the visitor moves it. The lab waits for it with its own long work |
 | `player.speed` | the speed factor; may be set |
 | `player.objective`, `player.resist` | the keys in use |
 | `player.flip` | `true` when the objective is a dip-in one. Only a flag: it does not turn the drawing (see "Which way is up") |
@@ -185,7 +188,8 @@ picture costs to draw on this computer, measured while players run, and whether 
 `PrintLab.link(href, { script, objective, resist })` makes the address of the "Open in the print
 lab" link (`href#gwl=...&objective=...&resist=...`, the script URL-encoded), and
 `PrintLab.readLink(hash)` reads it back: `{ script, objective, resist }`, each `null` when absent.
-The lab page calls `PrintLab.readLink()` to find the job it was opened with.
+The lab page calls `PrintLab.readLink()` to find the job it was opened with. It reads one more part, also behind
+`#example=<id>`: `&cut=y,0.55` (the axis, and the place in µm, which may be left out) opens the picture finished and cut open there.
 
 ## One result for page and picture
 
@@ -477,8 +481,8 @@ interface finder and waiting are shortened on screen) and the link to the lab. O
 the top right, three small buttons zoom in, zoom out and reset the view (in a narrow or low
 picture they lie in a row; a narrow picture has its scale bar at the top right, and the row
 stands 14 px under it, 5 px where the picture is also low and the x/y/z mark needs the room).
-One line of hint lies on the picture, under the key: "drag to turn · wheel or pinch to zoom ·
-double-click to reset"; it goes away when the visitor first takes hold of the picture. While the
+A short hint lies on the picture, on a dark plate beside the zoom buttons (a narrow picture has it under the key): "drag to turn ·
+wheel or pinch to zoom · double-click to reset"; it goes away when the visitor first takes hold of the picture. While the
 picture has the keyboard focus (reached with Tab, or a key pressed in it) it names the keys
 instead: "arrow keys turn · + and − zoom · 0 or Home resets · Space plays and pauses". A
 low picture (under 260 px) has none (it is not part of the caption, which would push a page's
@@ -502,12 +506,14 @@ job, its report, its numbers and its files stay whole, and the caption says so. 
   away, the other half is taken away instead, with a hold of some degrees so that it does not jump back and
   forth. A level cut (`"z"`) always takes away what is above it.
 - **The colours of the cut face** say how strongly each place was written: the highest net dose it reached,
-  as a multiple of the net dose that hardens. One blue from dark (1×) to light, on a logarithmic scale; the
-  key on the picture names both ends. So the stronger cores in a weaker block stand out, and so do the walls
+  as a multiple of the net dose that hardens. One blue from dark (1×) to light, on a logarithmic scale: equal steps of
+  colour are equal factors. The key on the picture names both ends and the dose in the middle of the bar, which is the root of the largest
+  one ("1× 5.5× 30×"), and the line under the picture says it in words. So the stronger cores in a weaker block stand out, and so do the walls
   between channels that got more light than the rest. Over-exposed places keep their own dark marks.
 - **Where the face comes from.** While the slider moves, the face is the layer of the job's dose field at
   that place, between two samples. After the last move (0.2 s) the plane alone is worked out once more on a
-  grid several times finer (at most about 300 000 samples, in slices of 24 ms), so that thin walls have clean
+  finer grid (a sample for every two pixels: 35 nm or half a cell of the job's field at the first look, down to 20 nm when the
+  visitor comes nearer; at most about 300 000 samples, in slices of 24 ms), so that thin walls have clean
   edges. For a job of which only a framed box has a dose field, this plane goes through the whole job. What
   washes away in the developer is left out of the face, as it is of the surface.
 - **In the Writing view** every line shows its own cross-section, coloured by its own net dose. The lines

@@ -71,6 +71,24 @@ const base = 'file://' + require('path').resolve(__dirname, '../..') + '/';
     console.log((good ? 'ok      ' : 'PROBLEM ') + 'order: home page course list ' + list.map(c => c.map(s => s.split(' ')[0]).join(',')).join(' | ') + ' (chapter 2: ' + list[1].map(s => s.split(' ')[1]).join(', ') + ')');
     await p.close();
   }
+  // The home page's ways into the print lab and the showcase: every one names a structure, a lesson or a model that is there,
+  // and the pictures of the pieces are those of their models, with the words of assets/renders/index.js
+  {
+    const p = await ctx.newPage();
+    await p.goto(base + 'index.html');
+    const got = await p.evaluate(() => ({ lab: Array.from(document.querySelectorAll('a[href^="lab/index.html#"]')).map(a => [a.getAttribute('href').split('#')[1], a.textContent.trim()]),
+      go: document.querySelector('.panel a.go').getAttribute('href'), pieces: Array.from(document.querySelectorAll('a.piece')).map(a => [a.hash.replace('#model=', ''), a.querySelector('img').getAttribute('src'), a.querySelector('img').alt]),
+      hero: document.querySelector('#film img').alt }));
+    await p.goto(base + 'showcase/index.html');
+    const there = await p.evaluate(() => ({ models: DLW_SHOWCASE.entries.concat(DLW_SHOWCASE.drawn).map(e => e.id), jobs: DLWGroup.list.map(s => s.id) }));
+    const lessons = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'assets', 'lab', 'lessons.js'), 'utf8');
+    const lost = got.lab.filter(([hash]) => { const [kind, id] = hash.split('='); return !(kind === 'example' ? there.jobs.includes(id) : kind === 'lesson' && lessons.includes('id: "' + id + '"')); });
+    const badPieces = got.pieces.filter(([id, src, alt]) => !there.models.includes(id) || src !== 'assets/renders/' + id + '-1600.webp' || alt.length < 60);
+    const good = got.go === 'lab/index.html#example=honeycomb-block' && got.lab.length === 2 && !lost.length && got.pieces.length === 3 && !badPieces.length && /round, polished silver wires/.test(got.hero);
+    if (!good) bad++;
+    console.log((good ? 'ok      ' : 'PROBLEM ') + 'home page: the button opens a structure of the group in the lab, and every link leads to something' + (good ? '' : ' ' + JSON.stringify([got, lost, badPieces])));
+    await p.close();
+  }
   await ctx.close();
   console.log(bad ? bad + ' problems' : 'navigation with five parts and the course order: no problems');
   await b.close();

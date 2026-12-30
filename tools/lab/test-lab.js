@@ -211,6 +211,11 @@ const STAPLE = (s) => variant(s, [["-3 0 2\n3 0 2\nWrite\n", "-3 0 0\n-3 0 2\n3 
 // one single helix that stands on one point: what lesson 8 built before
 const ONE_HELIX = "InvertZAxis 1\nFindInterfaceAt 0\nLaserPower 50\nScanSpeed 10000\nvar $a = 0\nvar $x = 0\nvar $y = 0\nvar $z = 0\nvar $i = 0\nfor $i = 0 to 144\n  set $a = $i * 0.13089969\n  set $x = 2 * cos($a)\n  set $y = 2 * sin($a)\n  set $z = 0.1 + $i * 0.03125\n  $x $y $z\nend\nWrite\n";
 // [lesson, what is wrong, from, pairs of text or a function, what an open item must say, what else must hold for the items q (and the study)]
+// the surface of "curves" as one long spiral per layer, with n points per turn; last: a closed ring around it
+const SPIRAL = (n, last) => (s) => { const at = s.indexOf("% ring after ring"); assert(at > 0 && s.includes("$n = 48"), "adapt this test");
+  const ring = (r) => "    set $x = $r * cos($a)\n    set $y = $r * sin($a)\n    $x $y $z\n  end\n";
+  return s.slice(0, at).replace("$n = 48", "$n = " + n) + "for $l = 0 to 4\n  for $i = 0 to 25 * $n\n    set $r = 0.1 + 0.2 * $i / $n\n    set $a = 2 * $pi * $r / $wave\n    set $top = $mid - $high / 2 * sin($a)\n    set $z = 0.1 + ($top - 0.1) * $l / 4\n    set $a = 2 * $pi * mod($i, $n) / $n\n" + ring() +
+    (last ? "  for $i = 0 to $n\n    set $a = 2 * $pi * $i / $n\n" + ring() : "") + "  Write\nend\n"; };
 const BASICS_WRONG = [
   ["line", "five points and one Write", "starter", (s) => s + "-3 1 0.2\n0 2.5 0.2\n3 1 0.2\nWrite\n", /two trajectories are needed: now one, with 5 points/, (q) => q[0].ok && q[2].ok && !q[2].pending],
   ["line", "two lines without a corner", "starter", (s) => s + "Write\n-3 1 0.2\n3 1 0.2\nWrite\n", /now none has more than two points/, (q) => q[0].ok && q[2].ok],
@@ -248,6 +253,10 @@ const BASICS_WRONG = [
   // 6 nm apart is refused, and the number printed is the one that is judged
   ["speed", "the fast line 6 nm thinner", "solution", [["LaserPower 65.9", "LaserPower 64.6"]], /^Equal width: 198 nm and 192 nm \(6 nm apart\)$/, (q) => q[0].ok && q[1].ok],
   ["curves", "sixteen points per turn", "solution", [["$n = 48", "$n = 16"]], /^The rings are round: the edge is equally far from the middle all round, to 0\.05 µm \(now to 0\.07 µm: raise the number of points\)$/],
+  // more points do not close a spiral: its edge moves out by one ring per turn, however many there are
+  ["curves", "one long spiral in place of rings", "solution", SPIRAL(48), /^The rings are round: the edge is equally far from the middle all round, to 0\.05 µm \(now to 0\.2 µm: this is one long spiral, its edge moves outwards all the way round\. Close every ring, or write one last ring around it\)$/, (q) => q[1].ok && q[2].ok],
+  ["curves", "a spiral with 24 points per turn", "solution", SPIRAL(24), /: this is one long spiral, /, (q) => q[1].ok],
+  ["curves", "eight points per turn", "solution", [["$n = 48", "$n = 8"]], /\(now to 0\.3\d? µm: raise the number of points\)$/],
   ["curves", "round, but flat", "solution", [["$high / 2 * sin($a)", "0"]], /^The height is a sine of the radius: 4 µm from top to top, 1\.2 µm from valley to top \(now the surface is flat, 1\.7 µm high\)$/],
   ["curves", "the sine without 2 pi", "solution", [["set $a = 2 * $pi * $r / $wave", "set $a = $r / $wave"]], /valley to top \(now (?!4 µm)[\d.]+ µm from top to top/],
   ["curves", "the sine without the wave length", "solution", [["set $a = 2 * $pi * $r / $wave", "set $a = 2 * $pi * $r"]], /^The height is a sine of the radius: 4 µm from top to top, 1\.2 µm from valley to top \(now /],
@@ -282,6 +291,7 @@ const BASICS_RIGHT = [
   ["woodpile", "layers 0.6 µm apart, as its text says", "solution", [["$dz = 0.354", "$dz = 0.6  "]]],
   ["woodpile", "shifted the other way", "solution", [["$c + $pitch / 2", "$c - $pitch / 2"]]],
   ["curves", "24 points per turn", "solution", [["$n = 48", "$n = 24"]]],
+  ["curves", "a spiral with one last ring around it", "solution", SPIRAL(48, true)],
   ["curves", "the wave begins with a cosine", "solution", [["$high / 2 * sin($a)", "$high / 2 * cos($a)"]]],
   ["curves", "the wave upside down", "solution", [["$mid - $high", "$mid + $high"]]],
   ["loop", "twelve lines, counted from the first", "solution", [["$lines = 10", "$lines = 12"], ["$y0 + $i * $period", "$i * $period - 2.75"]]],
@@ -616,6 +626,8 @@ const WRONG = [
   ["wg-helix", "the numbers of the other set, as its next step says", "solution", [["$spacing = 1.4 ", "$spacing = 1.65"], ["$r = 0.49 ", "$r = 0.37 "], ["$turn = 0.89 ", "$turn = 0.36 "], ["$pitch = 85 ", "$pitch = 72 "]], /now 6 channels, 0\.37 µm and 1\.65 µm.*They lean by 0\.066 µm per µm of height \(now 0\.031 µm\)/],
   ["wg-helix", "the angle in degrees", "solution", [["2 * $pi * $z", "360 * $z"]], /now a channel ends or runs into another one/],
   ["wg-helix", "a straight lean, no part of a circle", "solution", [["$turn * cos($f) - $turn", "0"]], /^They follow the helix: the direction turns by about 4 degrees per µm \(now they lean along a straight line\)$/],
+  // the channels then stand 0.89 µm too far along x, and the outer ones are closed by their ring line only
+  ["wg-helix", "the cosine without minus $turn", "solution", [["$turn * cos($f) - $turn", "$turn * cos($f)"]], /^The block is one solid piece, with a wall of at least 0\.3 µm outside every channel \(now only 0\.2 µm: all channels stand too far to one side\. A cosine begins at 1, not at 0: take \$turn away from \$ox\)$/, (q) => q.filter((k) => !k.ok).length === 1],
   ["wg-helix", "every second row leans the other way", "solution", [["($m - $mc) * $dy + $oy", "($m - $mc) * $dy + (1 - 2 * $m) * $oy"]], /All channels lean together, so the walls between them keep their thickness \(now one leaves the way of the others by 0\.1\d µm\)/],
   // the order of writing: a block begun before its grid would be written into liquid
   ["wg-block", "lifted, but nothing below", "solution", s=>{const p=parts(s,[GRID,BLOCK]);return p[0]+p[2];}, /Everything stays on the glass, and nothing is over-exposed \(now the print report says “Nothing stays”: /],
@@ -624,6 +636,7 @@ const WRONG = [
   ["wg-block", "the grid written after the block", "solution", s=>{const p=parts(s,[GRID,BLOCK]);return p[0]+p[2]+"\n"+p[1];}, /^The grid is written before the block \(now the block is begun before its grid is finished\. On the machine it would be written into liquid and drift away; the simulator does not show that\)$/],
   ["wg-block", "a grid only 0.4 µm high", "solution", [["var $grid = 1.6", "var $grid = 0.4"], ["set $z = 0.1 + $l * 0.25", "set $z = 0.1"], ["$grid / 2 + $l * 0.25", "0.3"]], /open below and above, with a way out at least 0\.3 µm wide and high \(now channels 1, 2, 3, 4: /],
   ["wg-block", "a closed wall around the grid", "solution", [[BLOCK,"for $l = 0 to 5\n set $z = 0.1 + $l * $grid / 6\n $x0 $y0 $z\n $x1 $y0 $z\n $x1 $y1 $z\n $x0 $y1 $z\n $x0 $y0 $z\n Write\nend\n"+BLOCK]], /now channels 1, 2, 3, 4: the space under the block has no way out to the side/],
+  ["wg-block", "nine separate posts in place of the bars", "solution", s=>{const p=parts(s,[GRID,BLOCK]);return p[0]+"for $l = 0 to 6\n set $z = 0.1 + $l * 0.25\n for $k = -1 to 1\n for $m = -1 to 1\n for $i = -2 to 2\n set $y = $m * ($y1 - 0.3) + $i * 0.12\n set $a = $k * ($x1 - 0.3) - 0.25\n set $b = $a + 0.5\n $a $y $z\n $b $y $z\n Write\n end\n end\n end\nend\n"+p[2];}, /^Under the block lie bars in both directions, and a liquid can leave to all four sides \(now separate posts stand there: a grid is made of bars that run through from side to side\)$/, (q) => q.filter((k) => !k.ok).length === 1],
   ["wg-block", "too little power", "solution", [["LaserPower 50", "LaserPower 40"]], /bubbles/],
   ["wg-block", "channels too narrow", "solution", [["$r = 0.37 ", "$r = 0.2 "]], /^(?!.*a bar lies under).*now 0\.1\d to 0\.2\d µm/],
   ["wg-block", "one row only", "solution", [["$rows = 2 ", "$rows = 1 "]], /now 2\)/],
@@ -759,7 +772,7 @@ function waveguideChecks() {
   run("both building tracks: a check line that prints a measured number also prints the limits it is judged by", () => {
     const line = (id, i) => { const l = L.lessons.find((q) => q.id === id); return L.grade(l, L.study(l.solution, l.machine)).steps[i].text; };
     const want = [["wg-line", 2, /^0\.8 to 1\.2 µm wide and high, measured above the glass \(now [\d.]+ µm wide and [\d.]+ µm high\)$/], ["wg-bend", 0, /, with a radius of 5 µm \(4\.7 to 5\.3\) \(now 5\.0\d? µm\)$/], ["wg-bend", 2, /, 0\.8 to 1\.3 µm thick both ways \(now 0\.8\d to 1\.1\d? µm and 1(?:\.0\d)? to 1\.\d+ µm\)$/],
-      ["wg-row", 2, /^The channels are round, with a radius of 0\.47 to 0\.57 µm \(now 0\.\d+(?: to 0\.\d+)? µm\)$/], ["feet", 1, /, 2 to 3 µm wide and as high as the ring \(now 2\.4 and 2\.4 µm wide, 1\.8 and 1\.8 µm high\)$/],
+      ["wg-row", 2, /^The channels are round, with a radius of 0\.47 to 0\.57 µm \(now 0\.\d+(?: to 0\.\d+)? µm\)$/], ["feet", 1, /, 2 to 3 µm wide and as high as the ring \(now 2\.5 and 2\.5 µm wide, 1\.8 and 1\.8 µm high\)$/],
       ["wg-channel", 2, /^It is round, with a radius of 0\.45 to 0\.55 µm \(now 0\.\d+ µm, round\)$/], ["wg-stoptip", 1, /^One end is a ramp about 4 µm long: 2\.8 to 5 µm on the print \(now 3\.[56] µm\)$/], ["wg-joint", 2, /reaches 0\.1 to 2 µm into it at every height \(now 1\.3 µm\)$/]];
     for (const [id, i, says] of want) assert(says.test(line(id, i)), id + ": " + line(id, i));
     // the ramp of the stop tip's solution, as each dose field measures it: 3.6 µm on the field of before, 3.5 µm on the common one
@@ -860,6 +873,13 @@ function waveguideChecks() {
     assert(Math.abs(strong.turns * strong.helixPitch - 467.5) < 0.6 && /467\.5 µm high \(5\.5 turns\)/.test(text("wg-helix")) && Math.abs(C.turns * C.helixPitch - 468) < 0.5 && /468 µm/.test(text("wg-block")), "the height of the real block is not the paper's");
     assert(new RegExp("\\$spacing " + C.spacing + ", \\$r " + C.radius + ", \\$turn " + C.helixRadius + " and \\$pitch " + C.helixPitch).test(wg("wg-helix").next), "the second set in the next step is not the paper's: " + wg("wg-helix").next);
     // the walls that the texts name are what is left between two channels
+    // what the real blocks are like stands with its source, and nothing is told about pictures that no source describes
+    assert(!/microscope picture/.test(text("wg-helix")) && /Under the blocks of the group the grid is 20 µm high \(C\. Jörg, doctoral thesis, TU Kaiserslautern, 2019, p\. 40\)/.test(wg("wg-block").physics), "the height of the block or of its grid is told without its source");
+    // the angle of Schulz et al. is that of the zigzag; the light still comes to the second neighbour by way of the first
+    assert(/zigzag chains different angles\. Near 40 degrees the direct link to the second neighbour is zero: light gets there only by way of the first one\./.test(wg("wg-twopower").next) && !/no longer reaches/.test(wg("wg-twopower").next), "the next step of wg-twopower on the angle of the zigzag");
+    // the channels are written with finished sizes, and every file made of such a lesson says so
+    L.lessons.forEach((l) => { const hollow = ["wg-channel", "wg-row", "wg-honeycomb", "wg-helix", "wg-block", "wg-select"].includes(l.id);
+      assert(hollow ? /^These are finished sizes.*does not shrink.*90 % is left sideways and 85 % in height.*1\.2 µm wide in the file \(C\. Jörg, doctoral thesis, TU Kaiserslautern, 2019, p\. 40\)\.$/.test(l.finished || "") : l.finished === undefined, l.id + " on finished sizes: " + l.finished); });
     assert(/walls of only 0\.42 µm/.test(wg("wg-helix").physics) && Math.abs(v("spacing") - 2 * v("r") - 0.42) < 1e-9, "the wall between two channels of the helix lesson");
     // the row of pairs: its numbers, its hints, and what happens when the pairs come closer
     const row = wg("wg-row"), short = 1.42, long = 1.69;
@@ -932,8 +952,8 @@ const BASE_WRONG = [
   ["wg-cross", "a gap beside the bar", "solution", [["$x -1 $z", "$x -1.6 $z"], ["$x 1 $z", "$x 1.6 $z"]], /now the arms do not touch the bar: 2 pieces lie beside it, the nearest about 0\.[4-6] µm away\. Let the arms begin at the bar/],
   ["wg-cross", "the arms written later", "solution", (s) => { const a = s.indexOf("  % the two side arms"), e = s.lastIndexOf("end"); assert(a > 0, "adapt this test"); return s.slice(0, a) + "end\nfor $z = 0.1 to $h step $slice\n  set $tip = $flat + $ramp * (1 - $z / $h)\n  set $low = -$tip\n" + s.slice(a, e) + "end\n"; }, /goes back down to the glass/],
   ["wg-cross", "a ramp on the fourth side too", "solution", [["-6 $y $z", "$low $y $z"]], /now 4\).*a ramp on this side too/],
-  ["feet", "openings too narrow, as its next step says", "solution", [["$open = 1.3", "$open = 0.5"]], /2 to 3 µm wide and as high as the ring \(now 0\.\d and 0\.\d µm wide, 1\.8 and 1\.8 µm high\)$/],
-  ["feet", "openings too wide", "solution", [["$open = 1.3", "$open = 2.2"]], /\(now 4(?:\.\d)? and 4(?:\.\d)? µm wide/],
+  ["feet", "openings too narrow, as its next step says", "solution", [["$open = 1.25", "$open = 0.5"]], /2 to 3 µm wide and as high as the ring \(now 1 and 1 µm wide, 1\.8 and 1\.8 µm high\)$/],
+  ["feet", "openings too wide", "solution", [["$open = 1.25", "$open = 2.2"]], /\(now 4(?:\.\d)? and 4(?:\.\d)? µm wide/],
   ["feet", "one opening only", "solution", [["    if $xi < $open\n", "    if $xi < $open and $y > 0\n"]], /\(now 1 opening\)/],
   ["feet", "openings only in the lowest layer", "solution", [["    if $xi < $open\n", "    if $xi < $open and $z < 0.3\n"]], /now none that counts: lower than 0\.3 µm\).*now the room under the block has no way out to the side/],
   ["feet", "six feet with six gaps, not two openings", "solution", s=>{const a=s.indexOf("% ---- the ring"),b=s.indexOf("% ---- the block");assert(a>0&&b>a,"adapt this test");return s.slice(0,a)+"var $r = 0\nvar $k = 0\nvar $i = 0\nvar $pi = 3.14159265\nfor $z = 0.1 to $room step $slice\n  for $k = 0 to 5\n    for $r = 4.1 to 4.95 step 0.2\n      for $i = 0 to 12\n        set $a = $k * $pi / 3 + 0.12 + $i * ($pi / 3 - 0.24) / 12\n        set $x = $r * cos($a)\n        set $y = $r * sin($a)\n        $x $y $z\n      end\n      Write\n    end\n  end\nend\n"+s.slice(b);}, /\(now 6 openings\)/],
@@ -945,7 +965,7 @@ const BASE_WRONG = [
   ["wg-twobase", "the wall from opening to opening", "solution", [["    if abs($y) < $wall\n      set $a = -$xo\n      $a $y $z\n      $xo $y $z\n      Write\n    elif $xi < $xo", "    -0.4 $y $z\n    0.4 $y $z\n    Write\n    if $xi < $xo"]], /does a wall divide an opening/],
   // the two numbers of the last open line have their names: which opening leads to how many channels
   ["wg-twobase", "the wall under a row of channels", "solution", [["abs($y) < $wall\n", "abs($y - 2) < 0.7\n"]], /now not channels 3, 4: polymer closes the lower end\) \| Each opening leads to at least two channels, and no channel is reached by both liquids \(now the opening at \+y leads to no channel, the one at -y to 2 channels \(1, 2\)\)$/],
-  ["wg-twobase", "no openings", "solution", [["$open = 1.3\n", "$open = 0\n"]], /now 0 openings/],
+  ["wg-twobase", "no openings", "solution", [["$open = 1.25\n", "$open = 0\n"]], /now 0 openings/],
   // openings that exist only in the lowest layer are lower than 0.3 µm and do not count as ways in
   ["wg-twobase", "openings only in the lowest layer", "solution", [["    if $xi < $open\n", "    if $xi < $open and $z < 0.3\n"]], /at least 1\.2 µm wide and 0\.3 µm high \(now 0 openings; 2 more are lower than 0\.3 µm and do not count\)/],
   ["wg-twobase", "a row of channels on the wall, as its next step says", "solution", [["abs($y) - $py\n", "abs($y - 1) - 1\n"]], /now not channels 1, 2: polymer closes the lower end/],
@@ -972,7 +992,9 @@ const BASE_RIGHT = [
   // "higher and wider, as its next step says" is tried on both dose fields in a test of its own, below
   // a ramp that the list prints as 5 µm lies inside "2.8 to 5 µm"
   ["wg-stoptip", "a ramp of 5 µm on the print", "solution", [["$ramp = 4 ", "$ramp = 5.5 "]]],
-  ["feet", "openings a little narrower", "solution", [["$open = 1.3", "$open = 1.2"]]],
+  ["feet", "openings a little narrower", "solution", [["$open = 1.25", "$open = 1.1"]]],
+  // the goal names +y and -y as an example only
+  ["feet", "openings at +x and -x", "solution", [["    if $xi < $open\n      set $xi = $open\n    end\n", ""], ["    if $xi < $xo\n", "    if $xi < $xo and abs($y) > $open\n"]]],
   ["feet", "turned by 90 degrees", "solution", s=>s.replace(/^(\s*)(\$\w+|-?[\d.]+) \$y \$z/gm,"$1$y $2 $z")],
   ["wg-twobase", "turned by 90 degrees", "solution", (s) => s.replace(/^(\s*)(\$\w+|-?[\d.]+) \$y \$z/gm, "$1$y $2 $z")],
   ["wg-twobase", "the wall as a part of its own", "solution", WALL("-4.6", "4.6")],
@@ -1822,7 +1844,7 @@ async function pageChecks() {
       const reopen = async () => { await page.reload(); await page.waitForFunction(() => window.PrintLabPage, null, { timeout: 30000 }); await page.evaluate(() => window.PrintLabPage.ready);
         return page.evaluate(() => { const P = window.PrintLabPage; return { lesson: P.state.lesson, objective: P.study.objective, resist: P.study.resist, script: P.getScript(), done: !!P.state.done.line, free: JSON.stringify(P.state.free), cal: JSON.stringify(P.state.cal) }; }); };
       const again = await reopen(), stored = await page.evaluate(() => JSON.parse(localStorage.getItem("dlw-print-lab")));
-      assert(again.lesson === "free" && again.objective === "25x" && again.resist === "ip-s" && stored.v === 3 && stored.free.objective === "25x" && stored.free.hand.by === "hand", "after a reload: " + JSON.stringify(again).slice(0, 300));
+      assert(again.lesson === "free" && again.objective === "25x" && again.resist === "ip-s" && stored.v === 4 && stored.free.objective === "25x" && stored.free.hand.by === "hand", "after a reload: " + JSON.stringify(again).slice(0, 300));
       // what the page stored before the repair (no machine of free play), then data with broken parts, then no JSON at all
       const put = (value) => page.evaluate((v) => localStorage.setItem("dlw-print-lab", v), value);
       await put(JSON.stringify({ lesson: "free", scripts: { free: TWO }, done: { line: true } }));
@@ -2062,17 +2084,20 @@ async function pageChecks() {
         const P = window.PrintLabPage, t0 = performance.now(), before = P.channels.key;
         const s = await P.openFree(script);
         const at = { ms: Math.round(performance.now() - t0), waiting: P.channels.key === before, skipped: !!P.channels.skipped, n: s.job.segments.length, cost: P.lessons.tools.hollowCost(s), budget: P.lessons.tools.hollowBudget };
-        await new Promise((r) => setTimeout(r, 1500));
-        return Object.assign(at, { later: P.channels.key !== before, tags: P.channels.tags.length, finder: P.channels.ms, skippedLater: !!P.channels.skipped });
+        // The finder waits until the picture rests, and then up to 1.75 s for a moment in which the browser is idle (laterChannels in
+        // lab.js). So its time counts from the rest of the picture. A job that it leaves out is looked at for 1.5 s.
+        const from = performance.now(); let rest = P.player.resting ? from : 0;
+        while (performance.now() - from < (at.skipped ? 1500 : 15000) && (at.skipped || P.channels.key === before)) { await new Promise((r) => setTimeout(r, 50)); if (!rest && P.player.resting) rest = performance.now(); }
+        return Object.assign(at, { later: P.channels.key !== before, afterRest: rest ? Math.round(performance.now() - rest) : -1, tags: P.channels.tags.length, finder: P.channels.ms, skippedLater: !!P.channels.skipped });
       }, script);
       const a = await go(hollow);
-      assert(a.waiting && !a.skipped && a.later && a.tags >= 2, "the hollow block: " + JSON.stringify(a));
+      assert(a.waiting && !a.skipped && a.later && a.tags >= 2 && a.afterRest < 5000, "the hollow block: " + JSON.stringify(a));
       const b = await go(big);
-      assert(b.n === 5000 && b.cost > b.budget && b.skipped && b.tags === 0, "the job of 5000 lines: " + JSON.stringify(b));
+      assert(b.n === 5000 && b.cost > b.budget && b.skipped && b.skippedLater && b.tags === 0, "the job of 5000 lines: " + JSON.stringify(b));
       assert(b.ms < 20000, "the job of 5000 lines took " + b.ms + " ms to its picture and report");
       await ctx.close();
       assert(!errs.length, errs.join("\n"));
-      return "hollow block: " + a.tags + " channels, found in " + a.finder + " ms after the picture; 5000 lines of 100 µm: " + b.ms + " ms, finder left out";
+      return "hollow block: " + a.tags + " channels, found in " + a.finder + " ms, " + a.afterRest + " ms after the picture came to rest; 5000 lines of 100 µm: " + b.ms + " ms, finder left out";
     });
 
     await check("free play: a calibration of the resist is used by report, numbers and picture, is stored and travels in the link; the lessons keep the teaching values", async () => {
@@ -2195,12 +2220,13 @@ async function pageChecks() {
         await page.reload(); await page.waitForFunction(() => window.PrintLabPage, null, { timeout: 30000 }); await page.evaluate(() => window.PrintLabPage.ready); };
       let m = await read();
       assert(m.lesson === "woodpile" && m.job === wood.starter && /InvertZAxis 1/.test(m.job) && m.objective === "63x-dill" && !m.turned, "the kept oil-immersion job is run on the dip-in lesson: " + JSON.stringify(m).slice(0, 400));
-      assert(m.done === "line,wg-cross,woodpile" && m.ticks === 3, "the passed marks did not stay: " + m.done + " (" + m.ticks + " ticks)");
+      // (the woodpile asks for something else since version 4: its mark was earned for another task and goes)
+      assert(m.done === "line,wg-cross" && m.ticks === 2, "the passed marks did not stay: " + m.done + " (" + m.ticks + " ticks)");
       // one sentence: the lessons were revised and are dip-in jobs, the jobs of before were set back, the marks stay
       // (five jobs: the starter of lesson 3, which the visitor never changed, is the starter of today and is not counted)
-      assert(/^The lessons were revised, and all of them are jobs for the dip-in machine now/.test(m.note) && /the jobs this browser kept for 5 lessons were set back to the new starters/.test(m.note) && /the lessons you passed stay passed, and the job of free play is kept\. Close this note$/.test(m.note) &&
+      assert(/^The lessons were revised, and all of them are jobs for the dip-in machine now/.test(m.note) && /the jobs this browser kept for 5 lessons were set back to the new starters/.test(m.note) && /1 lesson that you had passed asks for something else now and waits to be passed again, the other marks stay, and the job of free play is kept\. Close this note$/.test(m.note) &&
         (m.note.replace(/ Close this note$/, "").match(/[.!?](\s|$)/g) || []).length === 1, "the sentence about the jobs of before: " + m.note);
-      assert(m.stored.v === 3 && m.stored.notice && m.stored.notice.moved === 5 && m.stored.scripts.free === mine && !("wg-line" in m.stored.scripts) && !("wg-cross" in m.stored.scripts) && !("zdrive" in m.stored.scripts) && !("line" in m.stored.scripts) && m.given === "",
+      assert(m.stored.v === 4 && m.stored.notice && m.stored.notice.moved === 5 && m.stored.scripts.free === mine && !("wg-line" in m.stored.scripts) && !("wg-cross" in m.stored.scripts) && !("zdrive" in m.stored.scripts) && !("line" in m.stored.scripts) && m.given === "",
         "the store after the move: " + JSON.stringify(m.stored).slice(0, 500) + " | given: " + m.given);
       // the lesson of another track: its kept job is gone too, so the stop cross opens with its starter and is not
       // told "nearly" for a job that passed before the lesson changed; the mark of the passed lesson is still there
@@ -2213,7 +2239,7 @@ async function pageChecks() {
       await page.click("#store-note-close"); m = await read();
       assert(!m.note && !m.stored.notice, "Close did not take the note away");
       await again(); m = await read();
-      assert(!m.note && m.done === "line,wg-cross,woodpile", "the note came back, or the marks went, after it was closed");
+      assert(!m.note && m.done === "line,wg-cross", "the note came back, or the marks went, after it was closed");
       const free = await page.evaluate(async () => { const P = window.PrintLabPage; await P.openFree(); return P.getScript(); });
       assert(free === mine, "the job of free play was not kept");
       // the version between wrote v 2: the same holds, also for the 'Back to my job' copy; one job gives the singular
@@ -2230,7 +2256,7 @@ async function pageChecks() {
       assert(m4.job === byId("speed").starter && !m4.note && m4.done === "line", "an old store that holds only a starter of today: " + JSON.stringify(m4).slice(0, 300));
       // a store of this version is left alone
       const kept = wood.starter + "% my change\n";
-      const now = await open(browser, { store: { v: 3, lesson: "woodpile", scripts: { woodpile: kept, "wg-cross": oldCross }, done: {} } });
+      const now = await open(browser, { store: { v: 4, lesson: "woodpile", scripts: { woodpile: kept, "wg-cross": oldCross }, done: {} } });
       await isDone(now.page, () => window.PrintLabPage.study && window.PrintLabPage.study.done);
       const m3 = await read(now.page);
       await now.ctx.close();
@@ -3134,7 +3160,7 @@ async function pageChecks() {
       await page.click("#forget"); await page.click("#forget-yes"); await isDone(page, () => window.PrintLabPage.study.done); m = await lessonNow(page);
       const store = await page.evaluate(() => { const v = JSON.parse(localStorage.getItem("dlw-print-lab")); return { done: Object.keys(v.done).length, own: Object.keys(v.own).length, free: !!v.free, v: v.v }; });
       assert(m.marks === 0 && m.done === "" && m.script === l.starter && !m.after && !m.next && !m.back && !m.forget && /^Forgotten/.test(m.said), "after forgetting: " + JSON.stringify(m).slice(0, 400));
-      assert(store.done === 0 && store.own === 0 && store.free && store.v === 3, "the store after forgetting: " + JSON.stringify(store));
+      assert(store.done === 0 && store.own === 0 && store.free && store.v === 4, "the store after forgetting: " + JSON.stringify(store));
       await ctx.close();
       assert(!errs.length, errs.join("\n"));
     });

@@ -24,13 +24,13 @@ const SOURCES = {
   "y-splitter": { family: "chip", doi: "10.1063/1.4994806", vars: { long: 25, apart: 10 },
     real: [["1 x 1", "stated"], [10, "stated"], ["33.9, 18.1, 8.8, 4.5", "stated"], ["25, 50, 100, 200", "read"], [50, "stated"]] },
   "chiral-woodpile": { family: "crystals", doi: "10.1002/lpor.202100452", vars: { a: 2.1 },
-    real: [[2.1, "stated"], [45, "stated"], [0.525, "computed"], [1.485, "computed"], [0.2, "stated"], ["0.22 to 0.43", "stated"], [1.05, "computed"], [20, "stated"], [20000, "stated"]] },
+    real: [[2.1, "stated"], [45, "stated"], [0.525, "computed"], [1.485, "computed"], [0.2, "stated"], ["0.22 to 0.45", "stated"], [1.05, "computed"], [20, "stated"], [20000, "stated"]] },
   "slab-in-woodpile": { family: "crystals", doi: "10.1126/sciadv.abk1117", vars: { a: 1 },
     real: [[1, "stated"], ["0.5 x 1.4", "stated"], [0.8, "stated"], [2, "computed"], ["1.4; 4", "stated"], [10, "computed"], [20000, "stated"]] },
   "woodpile-wall": { family: "crystals", doi: null, vars: { d: 0.45, layers: 12, stretch: 1.32 },
-    real: [[0.45, "stated"], [0.425, "stated"], [0.159, "computed"], [32, "stated"], [0.21, "computed"], [12, "stated"], [30, "stated"], [20000, "stated"], [1, "chosen"]] },
-  "photon-box": { family: "potentials", doi: "10.48550/arXiv.2510.21444", vars: { side: 10, high: 0.475, h0: 0.325, cx: 0.00132, cy: 0.639, line: 0.1 },
-    real: [[10, "stated"], [0.475, "stated"], [0.325, "stated"], ["31.4 x 1.4", "computed"], [0.1, "stated"], [100, "stated"], [1.5, "stated"], [3, "chosen"]] },
+    real: [[0.45, "stated"], [0.425, "stated"], [0.159, "computed"], [32, "stated"], [0.21, "computed"], [12, "stated"], [30, "stated"], [20000, "stated"], ["about 10", "read"]] },
+  "photon-paraboloid": { family: "potentials", doi: "10.48550/arXiv.2510.21444", vars: { step: 0.23, high1: 1.5, high2: 1.06, wide1: 70, wide2: 60, line: 0.1 },
+    real: [[0.23, "stated"], ["1.5; 1.06", "read"], ["about 70; 60", "read"], [0.1, "stated"], [100, "stated"], [1.5, "stated"], ["counted from the top", "chosen"]] },
   "photon-double-well": { family: "potentials", doi: "10.48550/arXiv.2510.21444", vars: { r: 0.6, high: 0.6, line: 0.1 },
     real: [[0.6, "stated"], [0.8, "stated"], ["1.5; 2.0", "read"], [0.1, "stated"], [100, "stated"], [1.5, "stated"]] },
   "photon-ssh": { family: "potentials", doi: "10.48550/arXiv.2510.21444", vars: { pairs: 10, r: 0.6, short: 1, long0: 1.6, long1: 1.45, line: 0.1 },
@@ -41,10 +41,10 @@ const SOURCES = {
     real: [[10, "stated"], [3, "stated"], [43, "stated"], [2, "read"], [100, "stated"], ["0.95; 0.91", "stated"], [20000, "stated"]] },
   "siemens-star": { family: "surfaces", doi: "10.1364/OE.26.016609", vars: { half: 20, steps: 16, high: 1 },
     real: [[16, "stated"], [1, "stated"], [11.25, "computed"], [40, "stated"], [4, "stated"], [0.125, "stated"], [0.05, "stated"], ["1 to 2", "stated"]] },
-  "chirp": { family: "surfaces", doi: null, vars: { high: 1 },
-    real: [["5.20; 0.40", "stated"], [1, "stated"], [4, "stated"], [4, "chosen"], [0.125, "stated"], [0.1, "stated"], [20000, "stated"]] },
+  "chirp": { family: "surfaces", doi: null, vars: { high: 1, first: 5.2, last: 0.4, waves: 20 },
+    real: [["5.20; 0.40", "stated"], [1, "stated"], [4, "stated"], [40, "read"], ["about 20", "read"], ["each 0.874 times the one before", "chosen"], [0.125, "stated"], [0.1, "stated"], [20000, "stated"]] },
 };
-const ORDER = ["coupler", "y-splitter", "chiral-woodpile", "slab-in-woodpile", "woodpile-wall", "photon-box", "photon-double-well", "photon-ssh", "cross-grating", "radial-sine", "siemens-star", "chirp"];
+const ORDER = ["coupler", "y-splitter", "chiral-woodpile", "slab-in-woodpile", "woodpile-wall", "photon-paraboloid", "photon-double-well", "photon-ssh", "cross-grating", "radial-sine", "siemens-star", "chirp"];
 
 // ------------------------------------------------------------------ the list
 {
@@ -90,9 +90,17 @@ const steps = (a) => a.slice(1).map((v, i) => v - a[i]);
 const all = (a, want, tol, what) => ok(a.length > 0 && a.every((v) => Math.abs(v - want) <= tol), what + ": " + a.map((v) => v.toFixed(2)).join(" ") + ", wanted " + want + " ± " + tol);
 
 // ------------------------------------------------------------------ what each developed part must look like
+// one upright column of the dose, with a sample every 0.02 µm; and where its polymer begins and ends
+const COLUMNS = new Map();
+function column(job, x, y) {
+  const key = x + "," + y, mine = COLUMNS.get(job) || new Map(); COLUMNS.set(job, mine);
+  if (!mine.has(key)) { const n = 351, f = Sim.field(job, { box: [[x - 0.01, y - 0.01, 0], [x + 0.01, y + 0.01, (n - 1) * 0.02]], cells: [2, 2, n] }); f.addUntil(Infinity, Infinity); mine.set(key, (z) => f.sample(x, y, z)); }
+  return mine.get(key);
+}
+function ends(job, x, y) { const at = column(job, x, y); let a = 0, b = 7; while (a < 7 && at(a) < 1) a += 0.02; while (b > 0 && at(b) < 1) b -= 0.02; return [a, b]; }
 const LOOK = {
   // height 6, foot upright on the glass, guide 1 x 1, closed all the way, air under the arch
-  "coupler"(f) {
+  "coupler"(f, v, s) {
     near(top(f, 5, 0), 6, 0.12, "height of the arch");
     const foot = pieces(f, -2, 3, (s) => [s, 0, 2]);
     ok(foot.length === 1, "one leg at z = 2: " + foot.length);
@@ -102,6 +110,9 @@ const LOOK = {
     near(run(f, [27, 0, 0.5], [0, 1, 0], 2) + run(f, [27, 0, 0.5], [0, -1, 0], 2), 1, 0.12, "width of the guide");
     near(top(f, 27, 0), 1, 0.08, "height of the guide");
     ok(hard(f, 27, 0, 0.05), "the guide lies on the glass");
+    // the same on samples 0.02 µm apart: the picture's own are too far apart to show a gap of 0.1 µm under the guide
+    const [low1, high1] = ends(s.job, 27, 0), [, arch] = ends(s.job, 5, 0);
+    ok(low1 <= 0.02 && high1 > 0.95 && high1 < 1.06 && arch > 5.95 && arch < 6.08, "the guide goes from the glass to 1 µm, the arch to 6 µm: " + [low1, high1, arch].map((q) => q.toFixed(2)).join(", "));
     ok(!hard(f, 10, 0, 1) && !hard(f, 5, 0, 3), "air under the arch");
     let gaps = 0;
     for (let t = 0; t <= 90; t += 1) { const a = t * Math.PI / 180; for (const k of [-0.3, 0, 0.3]) for (const y of [-0.3, 0, 0.3]) if (!hard(f, 5 - (5 + k) * Math.cos(a), y, 0.5 + (5 + k) * Math.sin(a))) gaps++; }
@@ -109,7 +120,7 @@ const LOOK = {
     ok(gaps === 0, "no hole inside the arch and the way down (" + gaps + ")");
   },
   // one guide becomes two, 10 apart; closed at the fork, open behind it
-  "y-splitter"(f) {
+  "y-splitter"(f, v, s) {
     const arm = (x) => 5 * Math.sin(Math.PI * Math.min(Math.max(x, 0), 25) / 50) ** 2;
     const at = (x) => pieces(f, -6, 6, (s) => [x, s, 0.5]);
     ok(at(-1).length === 1, "one guide before the fork"); near(at(-1)[0][1], 1, 0.15, "its width");
@@ -117,6 +128,9 @@ const LOOK = {
     all(lengths(at(26)), 1, 0.15, "their widths"); all(lengths(at(15)), 1.05, 0.2, "and in the middle of the fork");
     near(at(12.5)[1][0], 2.5, 0.1, "sine squared: half way after half the length");
     near(top(f, 26, 5), 1, 0.1, "height of a guide");
+    // no liquid between the lines, right down to the glass (samples 0.02 µm apart)
+    let shut = 0; for (const x of [-1, 20, 26]) for (const o of [-0.44, -0.35, -0.26, -0.09, 0.09, 0.26, 0.35, 0.44]) for (let z = 0; z <= 0.8; z += 0.02) { const y = x < 0 ? 0 : arm(x); if (column(s.job, x, y + o)(z) < 1) shut++; }
+    ok(shut === 0, "the lines close at the glass too (" + shut + " open places)"); const [, high2] = ends(s.job, 26, 5); near(high2, 0.97, 0.07, "height of a guide, finely");
     let gaps = 0;
     for (let x = -2.8; x < 25; x += 0.1) for (const m of [-1, 1]) for (const o of [-0.35, -0.1, 0.1, 0.35]) for (const z of [0.25, 0.5, 0.75]) if (!hard(f, x, m * arm(x) + o, z)) gaps++;
     ok(gaps === 0, "no hole inside the guides and the fork (" + gaps + ")");
@@ -138,16 +152,16 @@ const LOOK = {
     near(top(f, 0, 0), v.layers * 2.1 / 4 + 0.1, 0.25, "height");
     ok(!hard(f, 1.05, 0.4, z(4)), "the crystal is open between the rods");
   },
-  // plate 1 µm, rods 0.5 x 1.4 crossed, gratings 0.8 wide every 2 µm, whole height 10 µm
+  // slab 1 µm, rods 0.5 x 1.4 crossed, gratings 0.8 wide every 2 µm, whole height 10 µm
   "slab-in-woodpile"(f) {
-    near(top(f, 0.5, 1), 10, 0.1, "height of the whole crystal");
-    const p = pieces(f, 5, 7.6, (s) => [0.5, 0.5, s]); near(p[0][1], 1, 0.15, "thickness of the plate"); near(p[0][0], 6.3, 0.08, "its place");
-    ok([-2.5, 0, 2.5].every((x) => [-2.5, -1.2, 0, 2.5].every((y) => hard(f, x, y, 6.3))), "the plate has no hole");
-    const x1 = pieces(f, -3.3, 3.3, (s) => [0.5, s, 5.2]), x2 = pieces(f, -3.3, 3.3, (s) => [s, 0.5, 4.3]);
+    near(top(f, 0.5, 2), 10, 0.1, "height of the whole crystal"); ok(top(f, 0.5, 1) < 8.2, "gaps between the upper bars");
+    const p = pieces(f, 5, 7.6, (s) => [0.5, 0.5, s]); near(p[0][1], 1, 0.15, "thickness of the slab"); near(p[0][0], 6.3, 0.08, "its place");
+    ok([-5.5, -2.5, 0, 2.5, 5.5].every((x) => [-5.5, -2.5, -1.2, 0, 2.5, 5.5].every((y) => hard(f, x, y, 6.3))), "the slab has no hole");
+    const x1 = pieces(f, -6.3, 6.3, (s) => [0.5, s, 5.2]), x2 = pieces(f, -6.3, 6.3, (s) => [s, 0.5, 4.3]);
     all(steps(middles(x2)), 1, 0.05, "rods 1 µm apart"); all(lengths(x2).slice(1, -1), 0.5, 0.08, "rods 0.5 µm wide");
-    ok(x1.length > 3 && x2.length === 7, "seven rods side by side: " + x2.length);
-    const g = pieces(f, -3.5, 3.5, (s) => [0.5, s, 2]); all(steps(middles(g)), 2, 0.05, "bars of the lower grating 2 µm apart"); all(lengths(g), 0.8, 0.08, "bars 0.8 µm wide");
-    const t = pieces(f, -3.5, 3.5, (s) => [0.5, s, 9.8]); all(steps(middles(t)), 2, 0.05, "bars of the upper grating 2 µm apart"); all(lengths(t), 0.8, 0.08, "bars 0.8 µm wide");
+    ok(x1.length > 9 && x2.length === 13, "thirteen rods side by side: " + x2.length);
+    const g = pieces(f, -6.5, 6.5, (s) => [0.5, s, 2]); all(steps(middles(g)), 2, 0.05, "bars of the lower grating 2 µm apart"); all(lengths(g), 0.8, 0.08, "bars 0.8 µm wide");
+    const t = pieces(f, -6.5, 6.5, (s) => [0.5, s, 9.8]); all(steps(middles(t)), 2, 0.05, "bars of the upper grating 2 µm apart"); all(lengths(t), 0.8, 0.08, "bars 0.8 µm wide");
   },
   // rods 0.45 apart, layers crossed, the last two of four moved by half a step, touching; a wall
   "woodpile-wall"(f) {
@@ -163,16 +177,20 @@ const LOOK = {
     ok(none(sh[0]) && none(sh[1]) && half(sh[2]) && half(sh[3]), "half shift of the last two of four layers: " + sh.map((v) => v.toFixed(2)).join(" "));
     const rods = across(11); ok(rods.length >= 11, "single rods are seen in the top layer: " + rods.length); all(steps(middles(rods)), 0.45, 0.04, "0.45 µm apart");
     ok([0, 0.45, 0.9].every((x) => hard(f, x + 0.225, x + 0.225, z(10.5))), "crossed rods touch");
-    const wall = pieces(f, 2.9, 4.5, (s) => [s, 0.1, 1.2]); near(wall[wall.length - 1][0] + wall[wall.length - 1][1] / 2, 4.15 + 0.05, 0.12, "outer side of the wall");
-    ok([0.2, 0.8, 1.6, 2.4].every((h) => hard(f, 3.6, 0, h) && hard(f, 0, -3.6, h)), "the wall is solid"); near(top(f, 3.6, 0), 2.8, 0.25, "height of the wall");
+    const wall = pieces(f, 2.9, 5.5, (s) => [s, 0.1, 1.2]); near(wall[wall.length - 1][0] + wall[wall.length - 1][1] / 2, 5.15 + 0.05, 0.12, "outer side of the wall");
+    ok([0.2, 0.8, 1.6, 2.4].every((h) => [3.4, 4, 4.8].every((d) => hard(f, d, 0, h) && hard(f, 0, -d, h))), "the wall is solid"); near(top(f, 3.6, 0), 2.8, 0.25, "height of the wall");
     ok(top(f, 0, 0) < top(f, 3.6, 0) + 0.02, "the wall is not lower than the crystal");
   },
-  "photon-box"(f) {
-    near(top(f, 0, 0), 0.475, 0.03, "height of the plate"); near(top(f, 4, -4), 0.475, 0.03, "height near a corner");
-    near(run(f, [0, 0, 0.2], [1, 0, 0], 7) + run(f, [0, 0, 0.2], [-1, 0, 0], 7), 10, 0.2, "its length"); near(run(f, [0, 0, 0.2], [0, 1, 0], 7) + run(f, [0, 0, 0.2], [0, -1, 0], 7), 10, 0.2, "its width");
-    for (const x of [0, 5, 10]) near(top(f, x, -8), 0.325 - 0.00132 * x * x, 0.05, "ridge at x = " + x);
-    for (const y of [0.2, 0.4]) near(top(f, 0, -8 + y), 0.325 - 0.639 * y * y, 0.05, "ridge at y = " + y);
-    ok(top(f, 0, -7) === 0 && top(f, 0, -6) === 0, "bare mirror between the two");
+  // two hills 1.5 and 1.06 high: the left one in steps of 0.23 counted from the top, the right one a smooth paraboloid
+  "photon-paraboloid"(f, v) {
+    const n = v.narrow, r1 = 35 / n, r2 = 30 / n, x1 = -r1 - 0.75, x2 = r2 + 0.75;
+    near(top(f, x1, 0), 1.5, 0.05, "height of the hill with steps"); near(top(f, x2, 0), 1.06, 0.07, "height of the smooth hill");      // (the samples are 0.13 µm apart in z here)
+    const at = (k) => r1 * Math.sqrt((k + 0.5) * 0.23 / 1.5);       // the middle of step k: there the paraboloid lies half a step under it
+    for (const k of [1, 2, 3, 4]) for (const a of [0.4, 2, 3.5, 5]) near(top(f, x1 + at(k) * Math.cos(a), at(k) * Math.sin(a)), 1.5 - 0.23 * k, 0.09, "step " + k + " at " + a);
+    let flat = 0, all = 0; for (let x = 0; x < at(2) - 0.15; x += 0.05) { all++; if (Math.min(...[0, 1, 2].map((k) => Math.abs(top(f, x1 + x, 0) - 1.5 + 0.23 * k))) < 0.05) flat++; }
+    ok(flat / all > 0.75, "most of it is flat, at the heights of the steps: " + (flat / all).toFixed(2));
+    for (const q of [0.2, 0.4, 0.6, 0.8]) for (const a of [0.4, 2, 3.5, 5]) near(top(f, x2 + q * r2 * Math.cos(a), q * r2 * Math.sin(a)), 1.06 * (1 - q * q), 0.09, "smooth hill at " + q + " of its radius");
+    ok(top(f, 0, 0) === 0, "bare mirror between the two");
   },
   "photon-double-well"(f) {
     for (const [n, d] of [[-1, 0.8], [0, 1.5], [1, 2]]) {
@@ -221,13 +239,15 @@ const LOOK = {
     for (let i = 0; i < 16; i++) { const a = (i + 0.25) * Math.PI / 8, g = (i + 0.75) * Math.PI / 8; ok(hard(f, 12 * Math.cos(a), 12 * Math.sin(a), 1.6) && !hard(f, 12 * Math.cos(g), 12 * Math.sin(g), 1.6), "wedge " + i + " lies between " + i * 22.5 + " and " + (i * 22.5 + 11.25) + " degrees"); }
   },
   "chirp"(f) {
-    const waves = [5.2, 4, 3, 2.3, 1.75, 1.35, 1, 0.75, 0.55, 0.4]; let x = -10.15; const height = [], valley = [], crest = [];
+    const q = Math.pow(0.4 / 5.2, 1 / 19), waves = []; for (let i = 0; i < 20; i++) waves.push(5.2 * Math.pow(q, i));
+    const long = waves.reduce((a, b) => a + b, 0); let x = -long / 2; const height = [], valley = [], crest = [];
+    near(q, 0.874, 0.0005, "each wave against the one before, as in the table"); near(long, 38.4, 0.05, "length of all waves, as in the table");
     for (const w of waves) { const c = top(f, x + w / 2, 0), v = top(f, x + w, 0); crest.push(c); valley.push(v); height.push(c - v); x += w; }
-    near(x, 10.15, 1e-9, "the row is 20.3 µm long");
     near(crest[0], 1.5, 0.05, "first top"); near(valley[0], 0.5, 0.05, "first valley"); near(height[0], 1, 0.06, "height of the longest wave");
-    ok(height[8] < 0.9 && height[8] > 0.4, "the short waves lose height: " + height.map((h) => h.toFixed(2)).join(" "));
-    ok(valley[8] - valley[0] > (crest[0] - crest[8]) * 1.5, "and more in the valleys than at the tops (thesis, page 110)");
+    ok(height[17] < 0.9 && height[17] > 0.3, "the short waves lose height: " + height.map((h) => h.toFixed(2)).join(" "));
+    ok(valley[17] - valley[0] > (crest[0] - crest[17]) * 1.5, "and more in the valleys than at the tops (thesis, page 110)");
     ok(Math.min(...valley) > 0.4, "no hole under a valley");
+    near(run(f, [-long / 2 + 2.6, 0, 1], [0, 1, 0], 6) + run(f, [-long / 2 + 2.6, 0, 1], [0, -1, 0], 6), 8.1, 0.2, "width of the plate");
   },
 };
 
@@ -252,6 +272,7 @@ for (const id of ORDER) {
   ok(!WORDS.test(texts), say("no promise in the texts")); ok(!/\bum\b|[—–]/.test(texts), say("units and dashes"));
   ok(x.note.length <= 110 && x.title.length <= 40, say("title and note are short"));
   ok(/simulat|chosen|here|not |instead|but |real|thesis/.test(x.section), say("the section says what is different"));
+  if (!/^photon-/.test(id)) ok(/^FindInterfaceAt 0 .*\n% \(for a print 0\.5/m.test(x.script), say("why z starts at the glass and what a print takes"));
   ok(x.view && [x.view.azimuth, x.view.elevation, x.view.zoom].every(Number.isFinite), say("a view"));
   ok(x.cut === null || (["x", "y", "z"].includes(x.cut.axis) && Number.isFinite(x.cut.at)), say("a cut or none"));
 
@@ -272,7 +293,8 @@ for (const id of ORDER) {
   ok(s.report.some((r) => r.level === "good" && /stands/.test(r.title)), say("the print stands"));
   ok(!s.coarse, say("the whole part fits into one picture")); ok(f.dims[0] * f.dims[1] * f.dims[2] <= 1.21e6, say("cells"));
   ok(s.ms < 8000, say("computed in " + s.ms + " ms"));
-  LOOK[id](f, vars);
+  for (const q of x.labels || []) ok(x.labels.length <= 3 && q.text.length <= 24 && /^(left|right)$/.test(q.side) && [-0.3, -0.15, 0, 0.15, 0.3].some((a) => [-0.3, -0.15, 0, 0.15, 0.3].some((b) => [-0.3, -0.15, 0, 0.15, 0.3].some((c) => f.sample(q.at[0] + a, q.at[1] + b, q.at[2] + c) >= 1))), say("the word “" + q.text + "” points at the print"));
+  LOOK[id](f, vars, s);
 
   // -- the values of the real sample run too (only the script: such a job is far too large for a picture)
   if (x.full.length) {

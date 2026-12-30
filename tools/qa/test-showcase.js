@@ -30,6 +30,9 @@ const F = new Map(FACTS.map(p => [p.id, p])), L = new Map(PAPERS.map(p => [p.id,
 const GWL = require(ROOT + 'assets/lab/gwl.js');
 const Sim = require(ROOT + 'assets/lab/sim.js');
 const SHOW = require(ROOT + 'assets/showcase-data.js');
+const LAB = (require(ROOT + 'assets/lab/group-waveguides.js'), require(ROOT + 'assets/lab/group-others.js'), require(ROOT + 'assets/lab/group.js'));
+// the structure of the print lab an entry names, and whether the entry shows the very same job
+const twinOf = e => e.lab ? LAB.get(e.lab) : null, sameJob = e => !!twinOf(e) && !!e.script && e.script.endsWith(twinOf(e).script);
 
 let fails = 0, passes = 0;
 function ok(cond, name, extra) {
@@ -51,6 +54,8 @@ ok(E.length >= 12 && E.length <= 20, 'between 12 and 20 models', E.length);
 eq(new Set(E.map(e => e.id)).size, E.length, 'the ids of the models are unique');
 eq(E.filter(e => !groupsOf(F.get(e.paper)).includes('rptu')).map(e => e.id), [], 'every model redraws a structure from a publication of the group');
 eq(E.map(e => e.kinds.includes('waveguide')).lastIndexOf(true), E.filter(e => e.kinds.includes('waveguide')).length - 1, 'the waveguides come first');
+const RENDERS = (() => { const w = {}; new Function('window', fs.readFileSync(ROOT + 'assets/renders/index.js', 'utf8'))(w); return w.DLW_RENDERS; })();
+for (const e of E) ok(!!RENDERS[e.id] && fs.existsSync(ROOT + RENDERS[e.id].small) && fs.existsSync(ROOT + RENDERS[e.id].large), e.id + ': has its picture');
 const KINDS = new Set(SHOW.kinds.map(k => k[0]));
 for (const k of KINDS) ok(E.some(e => e.kinds.includes(k)), 'kind "' + k + '" has a model');
 const JOBS = new Map(), WHOLE = new Set();
@@ -74,17 +79,24 @@ for (const e of E) {
   for (const key of e.setup) ok(!!(p.setup && p.setup[key] && p.setup[key].quote), e.id + ': setup "' + key + '" is in the data');
   ok(e.chosen.length > 0 && e.chosen.every(c => c.length === 3 && c.every(Boolean)), e.id + ': what was chosen is listed with a reason');
   ok(e.what.length > 60 && e.alt.length > 40 && e.section.length > 10, e.id + ': has a purpose, a text alternative and a note on the scale');
+  // (the chiral woodpile of the print lab is another crystal, of 2022, and its name says so)
+  if (e.lab) ok(!!twinOf(e) && (e.id === 'chiral-woodpile' ? twinOf(e).title.startsWith(e.title) && /The print lab holds another chiral woodpile/.test(e.what) : twinOf(e).title === e.title), e.id + ': the structure of the print lab it names exists and has the same name', twinOf(e) && [twinOf(e).title, e.title]);
+  if (e.shape) { ok(!e.script && !e.sim && !e.lab, e.id + ': a drawn shape has no script'); continue; }      // its sizes are checked below
   ok(!!Sim.objectives[e.sim.objective] && !!Sim.resists[e.sim.resist], e.id + ': the presets exist', e.sim);
-  ok(/% STATED/.test(e.script) && /% CHOSEN/.test(e.script), e.id + ': the script marks STATED and CHOSEN');
+  // a job of the print lab marks its numbers in words (paper, thesis, read, chosen), a script of the showcase with STATED and CHOSEN
+  const own = !sameJob(e);
+  if (e.lab && !own) eq([e.sim.objective, e.sim.resist], [twinOf(e).objective, twinOf(e).resist], e.id + ': the presets are those of the print lab');
+  ok(own ? /% STATED/.test(e.script) && /% CHOSEN/.test(e.script) : /%.*\b(paper|thesis)\b/.test(e.script) && /%.*\bchosen\b/.test(e.script), e.id + ': the script marks what is stated and what is chosen');
   // Every value a script line marks as CHOSEN must stand in the card's table "Chosen for the picture":
   // the number a variable or a command (LaserPower, ScanSpeed, ...) is set to, and every decimal fraction in any other marked line.
   {
     const table = e.chosen.map(c => c.join(' | ')).join('\n').replace(/(\d)[ \u00a0\u202f](?=\d{3}(?!\d))/g, '$1');
     const absent = [];
     for (const line of e.script.split('\n')) {
-      const m = line.match(/^(.*?)%\s*CHOSEN/);
+      const m = line.match(own ? /^(.*?)%\s*CHOSEN/ : /^(.*?\S.*?)%.*\bchosen\b/);
       if (!m) continue;
       const v = m[1].match(/^\s*(?:var \$\w+ =|[A-Z][A-Za-z]+) (\d+(?:\.\d+)?)\s*$/);
+      if (!own && /^InvertZAxis/.test(m[1])) { if (!/dip-in|through the glass/i.test(table + ' ' + e.setup.map(k => p.setup[k].value).join(' '))) absent.push(line.trim()); continue; }   // a switch, not a length: the table says it in words
       const nums = v ? [v[1]] : /^\s*var /.test(m[1]) ? [] : (m[1].replace(/\$\w+/g, ' ').match(/(?<![\w.])\d+\.\d+/g) || []);
       for (const n of nums) if (!new RegExp('(?<![\\d.])' + n.replace('.', '\\.') + '(?!\\d|\\.\\d)').test(table)) absent.push(n + ' of "' + line.trim().slice(0, 50) + '"');
     }
@@ -131,9 +143,6 @@ for (const e of E) {
   const size = (id) => JOBS.get(id) ? JOBS.get(id).segments[0] : { width: NaN, height: NaN };
   const ch = (id) => E.find(e => e.id === id).chosen.map(c => c.join(' | ')).join('\n');
   ok(size('chiral-woodpile').height + 0.4 > 1.1 && /0\.4 µm above the first/.test(E.find(e => e.id === 'chiral-woodpile').script), 'chiral-woodpile: two passes 0.4 µm apart make rods taller than the 1 µm between the layers', size('chiral-woodpile'));
-  ok(size('slab-in-woodpile').width > 0.225 + 0.05 && size('slab-in-woodpile').height > 0.7 + 0.1 && /as if a line were 0\.7 µm high/.test(ch('slab-in-woodpile')), 'slab-in-woodpile: lines wider than 225 nm and taller than the 0.7 µm step, so that they overlap', size('slab-in-woodpile'));
-  ok(size('waveguide-couplers').width > 0.25 + 0.03, 'waveguide-couplers: lines wider than the 250 nm between the trajectories', size('waveguide-couplers'));
-  ok(size('y-splitter').width > 0.25 + 0.01 && /wider than 0\.25 µm, so the lines join/.test(ch('y-splitter')), 'y-splitter: lines wider than the 0.25 µm between them', size('y-splitter'));
   // PrintSim 1.2 with memory "fade" (the default, owner's decision of 2026-12-18): neighbouring lines written milliseconds apart add
   // their net doses. What the cards say about joining is checked against the simulator's field, not only against line widths.
   ok(Sim.model({ objective: '63x', resist: 'ip-dip' }).memory === 'fade', 'the simulator\'s default memory is "fade", as the cards assume');
@@ -189,7 +198,7 @@ for (const e of E) {
     ok(sites.every(([x, mid]) => [0.9, 2, 4, 6].every(h => f.sample(x, mid * sign * swing, h) < 1)), 'ssh-chain: every channel is open from the grid to the top');
     eq(closedVoids(f), 0, 'ssh-chain: no liquid resist is shut in'); eq(entry('ssh-chain').cut, { axis: 'y', at: 0 }, 'ssh-chain: cut open along the row');
   }
-  { // quadrupole: 2 x 2 cells of round and oval channels and the helper; the thinnest wall is the one the card names
+  { // quadrupole: 2 x 2 cells of round and oval channels in a round tower with a strong ring; the thinnest wall is the one the card names
     const e = entry('quadrupole'), f = whole('quadrupole'), [ax, ay] = stated('quadrupole', 0), [r] = stated('quadrupole', 1), [strong, weak] = stated('quadrupole', 2);
     const holes = []; { // the channels are found in the field: round flood of the open places at half height
       const [nx, ny] = f.dims, k = Math.round((3 - f.box[0][2]) / f.cell[2]), seen = new Uint8Array(nx * ny), low = q => f.data[q + nx * ny * k] < 1;
@@ -198,7 +207,16 @@ for (const e of E) {
           for (const w of [q - 1, q + 1, q - nx, q + nx]) if (!seen[w] && low(w)) { seen[w] = 1; st.push(w); } }
         if (!rim) { const n = me.length, x = me.reduce((a, p) => a + p[0], 0) / n, y = me.reduce((a, p) => a + p[1], 0) / n; holes.push({ x, y, area: n * f.cell[0] * f.cell[1] }); } } }
     const oval = holes.filter(h => h.area > 1.6), round = holes.filter(h => h.area <= 1.6);
-    eq([oval.length, round.length], [8, 9], 'quadrupole: eight oval channels, eight round ones and the helper');
+    eq([oval.length, round.length], [8, 8], 'quadrupole: eight oval channels and eight round ones');
+    { // the tower: round, 6.1 µm in radius; above the strong ring the dose is higher than inside; at the foot there are openings
+      const jb = JOBS.get('quadrupole'), rim = edge(f, 0, 0, 3.6, 1).max, powers = [...new Set(jb.segments.map(g => g.power))].sort((p, q) => p - q);
+      const strongAt = Math.min(...jb.segments.filter(g => g.power === powers[1] && Math.min(g.a[2], g.b[2]) > 1.3).map(g => Math.min(Math.hypot(g.a[0], g.a[1]), Math.hypot(g.b[0], g.b[1]))));
+      const out = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map(t => { let q = 7; while (q > 4 && f.sample(q * Math.cos(t * D), q * Math.sin(t * D), 3.6) < 1) q -= 0.01; return q; });
+      ok(out.every(q => Math.abs(q - 6.15) < 0.15), 'quadrupole: the tower is round and 6.1 µm in radius', out.concat(rim));
+      ok(powers.length === 2 && strongAt > 5.4 && ch('quadrupole').includes(powers[0] + ' % in the tower and ' + powers[1] + ' % in the ring'), 'quadrupole: only the ring is written with more power, and the card names both', [powers, strongAt]);
+      let gaps = 0, was = null, first = null; for (let t = 0; t <= 720; t++) { const v = f.sample(5.85 * Math.cos(t / 2 * D), 5.85 * Math.sin(t / 2 * D), 0.6) >= 1; if (first === null) first = v; if (was === true && !v) gaps++; was = v; }
+      eq(gaps, 8, 'quadrupole: eight openings at the foot');
+    }
     ok(oval.every(h => Math.abs(h.area / (Math.PI * ax * ay) - 1) < 0.08) && round.every(h => Math.abs(h.area / (Math.PI * r * r) - 1) < 0.1), 'quadrupole: the channels have the stated half axes and radius', holes.map(h => +h.area.toFixed(2)));
     // each oval channel has a round one at the distance inside a cell and one at the distance between cells (or stands at the rim)
     const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), near = (d) => oval.every(o => round.some(q => Math.abs(dist(o, q) - d) < 0.06));
@@ -209,8 +227,8 @@ for (const e of E) {
     eq(closedVoids(f), 0, 'quadrupole: no liquid resist is shut in');
   }
   // the two models written with two powers: one closed block, and in it cores of the stated radius at the level the page draws
-  for (const [id, sites] of [['zigzag', () => { const [d] = stated('zigzag', 1), [t] = stated('zigzag', 3); return [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5].map((k, i) => [k * d * Math.cos(t * D), (i % 2 ? 1 : -1) * d / 2 * Math.sin(t * D)]); }],
-    ['diamond-chain', () => { const [d] = stated('diamond-chain', 1), h = d / Math.SQRT2; return [[-2 * h, 0], [-h, h], [-h, -h], [0, 0], [h, h], [h, -h], [2 * h, 0]]; }]]) {
+  for (const [id, sites] of [['zigzag', () => { const [d] = stated('zigzag', 1), [t] = stated('zigzag', 3); return [-2, -1, 0, 1, 2].map((k, i) => [k * d * Math.cos(t * D), (i % 2 ? 1 : -1) * d / 2 * Math.sin(t * D)]); }],
+    ['diamond-chain', () => { const [d] = stated('diamond-chain', 1), h = d / Math.SQRT2; return [[-h, 0], [0, h], [0, -h], [h, 0]]; }]]) {
     const e = entry(id), f = whole(id), [r] = stated(id, 0), L4 = e.cores.level, z = 2;
     let at = sites(); if (!at.every(q => f.sample(q[0], q[1], z) > L4)) at = at.map(q => [q[0], -q[1]]);
     const got = at.map(q => edge(f, q[0], q[1], z, L4));
@@ -218,12 +236,13 @@ for (const e of E) {
     // the field away from the edges of the block: cores far above the level, the block between 1 and the level
     const b = f.box; let coreMin = Infinity, blockMin = Infinity, blockMax = 0;
     const jb = JOBS.get(id).bounds;
-    for (let x = jb[0][0] + 0.3; x < jb[1][0] - 0.3; x += 0.11) for (let y = jb[0][1] + 0.3; y < jb[1][1] - 0.3; y += 0.11) for (const h of [0.4, 1.3, 2.2, 3.1]) {
+    for (let x = jb[0][0] + 0.3; x < jb[1][0] - 0.3; x += 0.11) for (let y = jb[0][1] + 0.3; y < jb[1][1] - 0.3; y += 0.11) for (const h of [0.4, 2.2, 4.1, 6.4]) {
       const near = Math.min(...at.map(q => Math.hypot(x - q[0], y - q[1]))), v = f.sample(x, y, h);
       if (near < r - 0.3) coreMin = Math.min(coreMin, v); else if (near > r + 0.3) { blockMin = Math.min(blockMin, v); blockMax = Math.max(blockMax, v); }
     }
     ok(blockMin >= 1 && blockMax < 0.75 * L4 && coreMin > 1.25 * L4, id + ': the block between the cores is solid, and the level lies clearly between block and cores', { blockMin, blockMax, coreMin });
     eq(closedVoids(f), 0, id + ': no liquid resist is shut in');
+    { const tall = JOBS.get(id).bounds[1][2]; ok(tall / (2 * r) > 1.9, id + ': the piece is higher than its cores are thick, so that they look like channels for light and not like coins', tall / (2 * r)); }
     const powers = [...new Set(JOBS.get(id).segments.map(g => g.power))].sort((a, c) => a - c);
     ok(powers.length === 2 && powers[0] < e.cores.power && powers[1] > e.cores.power && ch(id).includes(powers[0] + ' % around the cores and ' + powers[1] + ' % in them'), id + ': two powers, and the card names them', powers);
     ok(/belong to its own laser/.test(ch(id)) && /page draws the block clear/.test(e.materialNote), id + ': the card keeps the powers of the paper apart from those of the simulator');
@@ -234,9 +253,37 @@ for (const e of E) {
     const one = runs(b[0][0] + 2), two = runs(b[1][0] - 1);
     ok(one.length === 1 && two.length === 2 && Math.abs((two[1][0] + two[1][1] - two[0][0] - two[0][1]) / 2 - far) < 0.05, 'y-splitter: one guide becomes two, 10 µm apart', [one, two]);
     ok([one[0], two[0], two[1]].every(q => Math.abs(q[1] - q[0] - 1) < 0.1), 'y-splitter: each guide is about 1 µm wide', [one, two]);
-    eq(closedVoids(f), 0, 'y-splitter: no liquid resist is shut in');
+    { const left = closedVoids(f) * f.cell[0] * f.cell[1] * f.cell[2]; ok(left < 0.005, 'y-splitter: no liquid resist is shut in (at most a few cells of the grid, less than 0.005 µm³)', left); }
     const steep = Math.atan(far / 2 * Math.PI / 2 / 25) / D * 2;
     ok(Math.abs(steep - 35) < 1 && /35° at its steepest/.test(ch('y-splitter')), 'y-splitter: the angle the card names follows from the curve', steep);
+  }
+  { // waveguide-couplers: the arch stands on the glass with its end, and the guide lies on the glass (light goes in through the glass)
+    const f = whole('waveguide-couplers'), [r] = stated('waveguide-couplers', 0), [high] = stated('waveguide-couplers', 1), [way] = stated('waveguide-couplers', 2), job = JOBS.get('waveguide-couplers'), b = job.bounds;
+    const run = x => { const at = []; let on = 0; for (let z = 0.02; z <= 7; z += 0.02) { const v = f.sample(x, 0, z) >= 1; if (v && !on) at.push([z, z]); if (v) at[at.length - 1][1] = z; on = v; } return at; };
+    const foot = run(0), top = run(r), end = run(r + way + 2), half = run(r + way / 2);
+    ok(foot.length === 1 && foot[0][0] < 0.1 && foot[0][1] > 1, 'waveguide-couplers: the end of the arch stands upright on the glass', foot);
+    ok(top.length === 1 && Math.abs(top[0][1] - high) < 0.15 && Math.abs(top[0][1] - top[0][0] - 1) < 0.15, 'waveguide-couplers: the arch is as high as stated, and free below', top);
+    ok(end.length === 1 && end[0][0] < 0.1 && Math.abs(end[0][1] - 1) < 0.15, 'waveguide-couplers: the guide lies on the glass, about 1 µm high', end);
+    ok(half.length === 1 && Math.abs((half[0][0] + half[0][1]) / 2 - 0.5 - r / 2) < 0.1, 'waveguide-couplers: half way down it is at half the height, as a cos² curve is', half);
+    ok(Math.min(...job.segments.map(g => Math.min(g.a[0], g.b[0]))) > -1.6 && Math.max(...job.segments.filter(g => Math.max(g.a[2], g.b[2]) > 4).map(g => Math.min(g.a[0], g.b[0]))) < r + way / 2 + 0.5, 'waveguide-couplers: no end of the guide points up', b);
+    { const left = closedVoids(f) * f.cell[0] * f.cell[1] * f.cell[2]; ok(left < 0.05, 'waveguide-couplers: almost no liquid resist is shut in (less than 0.05 µm³ in all)', left); }
+  }
+  { // slab-in-woodpile: the plate is as thick as stated and lies in the middle; the whole crystal is 10 µm high
+    const f = whole('slab-in-woodpile'), at = []; let on = 0;
+    for (let z = 0.05; z < 11; z += 0.02) { const v = f.sample(0.5, 0.5, z) >= 1; if (v && !on) at.push([z, z]); if (v) at[at.length - 1][1] = z; on = v; }
+    const plate = at.filter(q => q[0] < 6.3 && q[1] > 6.3);
+    ok(plate.length === 1 && Math.abs(plate[0][1] - plate[0][0] - 1) < 0.12, 'slab-in-woodpile: between the rods one meets the closed plate, 1 µm thick', at);
+    const high = Math.max(...JOBS.get('slab-in-woodpile').segments.map(g => Math.max(g.a[2], g.b[2]) + g.height / 2));
+    ok(Math.abs(high - 10) < 0.15 && /10 µm high/.test(ch('slab-in-woodpile')), 'slab-in-woodpile: the crystal is 10 µm high, as the card says', high);
+    const mid = JOBS.get('slab-in-woodpile').segments.filter(g => { const z = (g.a[2] + g.b[2]) / 2; return z > 4.05 && z < 4.55 && Math.abs(g.a[0] - g.b[0]) < 1e-6; }).map(g => Math.round(g.a[0])), rods = new Set(mid).size;
+    ok(rods > 5 && ch('slab-in-woodpile').includes('Size of the model | ' + rods + ' rods wide (') && entry('slab-in-woodpile').section.includes('only ' + rods + ' rods'), 'slab-in-woodpile: the card counts the rods that are there', rods);
+  }
+  { // silver-helices: the wire is round and as thick as stated
+    const [thick] = stated('silver-helices', 3), slope = Math.atan(3 / (3 * Math.PI)), c = [20 - 1.5, 20, 1.6];                    // half a turn up the first helix
+    const f = fieldOf('silver-helices', [[c[0] - 0.8, c[1] - 0.6, c[2] - 0.8], [c[0] + 0.8, c[1] + 0.6, c[2] + 0.8]], [64, 48, 64]), rr = [];
+    for (let k = 0; k < 24; k++) { const u = Math.cos(k * 15 * D), v = Math.sin(k * 15 * D); let q = 0; while (q < 0.7 && f.sample(c[0] + q * u, c[1] + q * v * Math.sin(slope), c[2] + q * v * Math.cos(slope)) >= 1) q += 0.005; rr.push(q); }
+    const mean = rr.reduce((a, b) => a + b) / 24;
+    ok(Math.abs(2 * mean - thick) < 0.06 && Math.max(...rr) / Math.min(...rr) < 1.2, 'silver-helices: the wire is round and about 0.76 µm thick', [thick, 2 * mean, Math.min(...rr), Math.max(...rr)]);
   }
   { // photon-chain: 20 pillars in each row; ten pairs in one, single ends in the other
     const f = whole('photon-chain'), [r] = stated('photon-chain', 1), job = JOBS.get('photon-chain'), b = job.bounds, z = 0.2, rows = new Map();
@@ -275,6 +322,10 @@ for (const e of E) {
     eq(ups, n, 'siemens-star: sixteen raised wedges on a circle around the middle');
     const mid = 360 / n / 4, a = topAt(f, 5 * Math.cos(mid * D), 5 * Math.sin(mid * D)), b = topAt(f, 5 * Math.cos(-mid * D), 5 * Math.sin(-mid * D));
     ok(Math.abs(Math.abs(a - b) - deep) < 0.15, 'siemens-star: a wedge is as high above the floor as stated', [a, b]);
+    // the edges are straight: at every distance from the middle an edge lies on its ray
+    const off = []; for (const q of [6, 9, 12, 15, 18]) for (let k = 0; k < 2 * n; k++) { const t0 = k * 180 / n * D; let best = 9; for (let d = -0.4; d <= 0.4; d += 0.02) { const u = f.sample(q * Math.cos(t0) - d * Math.sin(t0), q * Math.sin(t0) + d * Math.cos(t0), 1.6), v = f.sample(q * Math.cos(t0) - (d + 0.02) * Math.sin(t0), q * Math.sin(t0) + (d + 0.02) * Math.cos(t0), 1.6); if ((u >= 1) !== (v >= 1) && Math.abs(d) < Math.abs(best)) best = d; } off.push(best); }
+    ok(off.every(d => Math.abs(d) < 0.16), 'siemens-star: the edges of the wedges are straight and point to the middle', off.map(d => +d.toFixed(2)));
+    const jb = JOBS.get('siemens-star').bounds; ok(Math.abs(jb[1][0] - jb[0][0] - 40) < 0.5, 'siemens-star: the star is 40 µm wide', jb);
   }
   { // waveguide-block: in the field the channels are open, the walls solid and the radius is the stated one; with 40 % power bubbles stay in the walls, as the card says
     const C = require(ROOT + 'assets/lab/channels.js'), wb = E.find(e => e.id === 'waveguide-block'), d = C.design({ set: 'weak', cols: 4, rows: 3, height: 5 });
@@ -299,6 +350,26 @@ for (const e of E) {
   const nd = JOBS.get('nickel-dot'), top = Math.max(...nd.segments.map(g => Math.max(g.a[2], g.b[2]) + g.height / 2));
   ok(nd.segments[0].height > 0.5 && nd.segments[0].height < 0.6 && top < 0.6, 'nickel-dot: a line a little less than 0.6 µm high, the top a little below 0.6 µm', [nd.segments[0].height, top]);
 }
+// the drawn shape (the antenna on the fibre tip): every stated size stands in its outlines
+{
+  const drawn = E.filter(e => e.shape); eq(drawn.map(e => e.id), ['omega-antenna'], 'one model is drawn from outlines');
+  const e = drawn[0], dims = F.get(e.paper).structures.find(s => s.name === e.structure).dimensions.map(d => (d.value.match(/\d+(?:\.\d+)?/g) || []).map(Number));
+  const part = re => e.shape.parts.filter(q => re.test(q.name)), pts = q => q.outline.flat(), far = (q, x = 0, y = 0) => pts(q).map(v => Math.hypot(v[0] - x, v[1] - y));
+  for (const q of e.shape.parts) for (const o of q.outline) {
+    let left = true, area = 0; for (let i = 0; i < o.length; i++) { const v = o[i], w = o[(i + 1) % o.length]; area += (v[0] * w[1] - w[0] * v[1]) / 2; }
+    if (!(area > 0)) left = false;
+    for (let i = 0; i < o.length; i++) { const a = o[i], b = o[(i + 1) % o.length], c = o[(i + 2) % o.length]; if ((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) < -0.5) left = false; }
+    ok(left && q.z[1] > q.z[0], 'omega-antenna: an outline of "' + q.name + '" is convex and runs counter-clockwise');
+  }
+  const [ring] = part(/^ring/), [strips] = part(/^strips/), [clad] = part(/^cladding/), [core] = part(/^core/), [wires] = part(/wires/), near = (a, b, t) => Math.abs(a - b) <= t;
+  ok(near(2 * Math.max(...far(ring)), dims[0][0], 0.1) && near(2 * Math.min(...far(ring)), dims[0][1], 0.1), 'omega-antenna: the ring has the stated diameters');
+  const low = pts(ring).filter(v => v[1] < 0 && near(Math.hypot(...v), 60, 0.1)).map(v => v[0]);
+  ok(near(Math.min(...low.filter(x => x > 0)) - Math.max(...low.filter(x => x < 0)), dims[1][0], 0.1), 'omega-antenna: the gap has the stated width');
+  const len = k => { const x = strips.outline[k].map(v => Math.abs(v[0])); return Math.max(...x) - Math.min(...x); };
+  ok(near(len(0), dims[2][0], 8) && near(len(1), dims[2][1], 8), 'omega-antenna: the two strips have the stated lengths, within the reading error', [len(0), len(1)]);
+  eq([ring.z, strips.z], [[0, dims[4][0]], [0, dims[4][0]]], 'omega-antenna: the silver is as thick as stated');
+  ok(wires.outline.every(o => { const x = o.map(v => v[0]); return near(Math.max(...x) - Math.min(...x), dims[5][0], 0.1); }) && near(2 * Math.max(...far(clad)), dims[6][0], 0.1) && near(2 * Math.max(...far(core)), dims[6][1], 0.1), 'omega-antenna: wires, cladding and core have the stated diameters');
+}
 // every structure of the data: a model, or a reason
 {
   const shown = new Set(E.map(e => e.paper + '|' + e.structure)), listed = new Map();
@@ -310,6 +381,8 @@ for (const e of E) {
     if (!F.has(it[0]) || !F.get(it[0]).structures.some(s => s.name === it[1])) unknown++;
   }
   eq(dupes, 0, 'no structure is listed twice among the reasons, or listed although it is a model');
+  { const other = SHOW.omitted.find(o => o.reason === 'Made by another group').items.filter(it => (L.get(it[0]) || F.get(it[0])).group === 'RPTU');
+    eq(other, [], 'nothing of the von Freymann group is listed as made by another group'); }
   eq(unknown, 0, 'every structure named among the reasons is in data/facts.json');
   const noReason = [];
   for (const p of FACTS) for (const s of p.structures) {
@@ -343,8 +416,7 @@ eq(SHOW.moved && SHOW.moved['helical-waveguides'], 'helical-block', 'the old bun
 // what must be cut open or drawn clear is
 for (const e of E) {
   if (e.cut) { const b = JOBS.get(e.id).bounds, k = 'xyz'.indexOf(e.cut.axis); ok(k >= 0 && e.cut.at > b[0][k] && e.cut.at < b[1][k], e.id + ': the cut lies inside the model', [e.cut, b]); ok(/cut/i.test(e.alt) && /cut open/.test(e.chosen.map(c => c.join(' | ')).join('\n')), e.id + ': the words of the card say that the picture is cut open'); }
-  const powers = new Set(JOBS.get(e.id).segments.map(g => g.power));
-  if (e.cores) ok(powers.size > 1 && /clear/.test(e.alt) && /amber/.test(e.alt), e.id + ': the words of the card name the clear block and the amber cores');
+  if (e.cores) ok(new Set(JOBS.get(e.id).segments.map(g => g.power)).size > 1 && /clear/.test(e.alt) && /blue/.test(e.alt), e.id + ': the words of the card name the clear block and the blue cores');
 }
 
 /* --------------------------------------------------------------------- 2. and 3. the page --- */
@@ -451,6 +523,17 @@ const expectIds = (kind, q) => ALL.filter(e => {
       const p = F.get(e.paper), s = p.structures.find(x => x.name === e.structure), lib = citeOf(e.paper);
       await page.evaluate(id => { document.getElementById('detail').dataset.live = ''; location.hash = '#model=' + id; }, e.id);
       await model(page, e.id, true);
+      if (e.shape) { // drawn from its outlines: the table of the paper, no script, no link to the print lab
+        const x = await page.evaluate(() => { const det = document.getElementById('detail'); return { title: det.querySelector('#detail-h').textContent, rows: Array.from(det.querySelectorAll('table.stated tbody tr')).map(tr => [+tr.dataset.dim, tr.querySelector('.show-value').textContent]),
+          lab: !!det.querySelector('#show-open-lab, #detail-script, #detail-sim'), text: det.textContent, scale: det.querySelector('.show-scale-note').textContent, stage: document.getElementById('stage').textContent, gl: window.__gl(),
+          words: (document.getElementById(det.querySelector('#stage canvas').getAttribute('aria-describedby')) || {}).textContent, size: document.querySelector('.show-card[data-id="' + det.dataset.id + '"] .show-size').textContent }; });
+        eq([x.title, x.lab, x.gl.live], [e.title, false, 1], e.id + ': opens with its title, without a script and without a link to the print lab');
+        eq(x.rows, e.uses.map(u => [u.dim, s.dimensions[u.dim].value]), e.id + ': the table shows the stated sizes of data/facts.json');
+        const lo = Math.min(...e.shape.parts.filter(q => q.look === 'wire').flatMap(q => q.outline.flat()).map(v => v[0])), hi = Math.max(...e.shape.parts.filter(q => q.look === 'wire').flatMap(q => q.outline.flat()).map(v => v[0]));
+        ok(x.size === 'Model: ' + (hi - lo).toFixed(0) + ' × 200 × 5 µm' && x.scale.includes((hi - lo).toFixed(0) + ' × 200 × 5 µm'), e.id + ': the size on the card is that of its outlines', [x.size, x.scale]);
+        ok(/drawn from the sizes of the paper/.test(x.stage) && /not calculated by the simulator/.test(x.text) && x.words === e.alt && e.chosen.every(c => x.text.includes(c[0])), e.id + ': the card says that it is a drawing', x.stage);
+        continue;
+      }
       const d = await page.evaluate(async (cored) => {
         const P = window.DLW_SHOWCASE_PAGE.player(), det = document.getElementById('detail');
         const opened = P.mode, openPlaying = P.playing, viewNote = det.querySelector('#detail-view') ? { hidden: det.querySelector('#detail-view').hidden, text: det.querySelector('#detail-view').textContent } : null;
@@ -478,7 +561,7 @@ const expectIds = (kind, q) => ALL.filter(e => {
           chosen: Array.from(det.querySelectorAll('table.chosen tbody tr')).map(tr => tr.querySelector('th').textContent),
           setup: Array.from(det.querySelectorAll('.show-setup > div')).map(x => ({ key: x.dataset.setup, value: x.querySelector('.show-value').textContent, quote: x.querySelector('q').textContent })),
           cite: det.querySelector('.show-citation').textContent, links: Array.from(det.querySelectorAll('.show-links a')).map(a => a.getAttribute('href')),
-          lab: det.querySelector('#show-open-lab').getAttribute('href'), script: det.querySelector('#detail-script').textContent,
+          lab: det.querySelector('#show-open-lab').getAttribute('href'), twin: (det.querySelector('#show-open-twin') || { getAttribute() { return null; } }).getAttribute('href'), picture: (det.querySelector('#detail-picture') || {}).textContent || '', script: det.querySelector('#detail-script').textContent,
           what: det.querySelector('.show-what').textContent, alt: det.querySelector('#detail-alt').textContent, scale: det.querySelector('.show-scale-note').textContent,
           problems: !!det.querySelector('#detail-problems'), canvasLabel: (det.querySelector('#stage canvas') || { getAttribute() { return ''; } }).getAttribute('aria-label') || '',
           canvasWords: (document.getElementById((det.querySelector('#stage canvas') || { getAttribute() { return ''; } }).getAttribute('aria-describedby')) || {}).textContent || '',
@@ -490,7 +573,7 @@ const expectIds = (kind, q) => ALL.filter(e => {
           outside: det.querySelector('#detail-outside') ? det.querySelector('#detail-outside').hidden : null,
           section: P.section ? { axis: P.section.axis, at: +P.section.at.toFixed(4) } : null, cutNote: det.querySelector('#detail-cut') ? det.querySelector('#detail-cut').textContent : null,
           cores: det.querySelector('#detail-cores') ? { hidden: det.querySelector('#detail-cores').hidden, text: det.querySelector('#detail-cores').textContent } : null,
-          clear: (() => { const m = P.iso && P.iso.object.material; let inner = 0; if (P.iso && P.iso.object.parent) P.iso.object.parent.traverse(o => { if (o !== P.iso.object && o.visible && o.isMesh && o.position.equals(P.iso.object.position) && o.geometry.drawRange && o.geometry.attributes.position && o.geometry.attributes.position.count > 1000 && o.material.color && o.material.color.getHexString() === 'ff8f1c') inner = Math.max(inner, Math.min(o.geometry.drawRange.count, 1e7)); }); return { block: !!m && m.transparent === true && m.opacity < 0.5, inner }; })(),
+          clear: (() => { const m = P.iso && P.iso.object.material; let inner = 0; if (P.iso && P.iso.object.parent) P.iso.object.parent.traverse(o => { if (o !== P.iso.object && o.visible && o.isMesh && o.position.equals(P.iso.object.position) && o.geometry.drawRange && o.geometry.attributes.position && o.geometry.attributes.position.count > 1000 && o.material.color && o.material.color.getHexString() === '2f7dff') inner = Math.max(inner, Math.min(o.geometry.drawRange.count, 1e7)); }); return { block: !!m && m.transparent === true && m.opacity < 0.5, inner }; })(),
           subBox: !!P.subBox, box: det.querySelector('#detail-box') ? { hidden: det.querySelector('#detail-box').hidden, text: det.querySelector('#detail-box').textContent } : null,
           fieldBox: P.field ? P.field.box : null,
           probe: det.querySelector('#detail-probe') ? det.querySelector('#detail-probe').textContent : null,
@@ -518,8 +601,14 @@ const expectIds = (kind, q) => ALL.filter(e => {
       ok(e.cut ? !!d.cutNote && d.cutNote.includes(e.cut.axis + ' = ') && /Only the picture is cut/.test(d.cutNote) : d.cutNote === null, e.id + ': ' + (e.cut ? 'the card says that only the picture is cut' : 'no word about a cut'), d.cutNote);
       if (e.cores) ok(d.cores && !d.cores.hidden && d.cores.text.includes('more than ' + e.cores.level + ' times') && d.clear.block && d.clear.inner > 1000, e.id + ': the block is clear, the cores are drawn in it, and the card says what the colours mean', [d.cores, d.clear]);
       else ok(!d.clear.block, e.id + ': the polymer is not drawn clear');
-      const m = /^\.\.\/lab\/index\.html#script=([A-Za-z0-9_-]+)&objective=([^&]+)&resist=([^&]+)$/.exec(d.lab);
-      ok(!!m && fromBase64Url(m[1]) === e.script && decodeURIComponent(m[2]) === e.sim.objective && decodeURIComponent(m[3]) === e.sim.resist, e.id + ': the link to the print lab carries the script and the presets');
+      // the print lab: the same job opens there with its card; a script of the showcase travels in the address, with the cut of the picture
+      if (sameJob(e)) eq([d.lab, d.twin], ['../lab/index.html#example=' + e.lab, null], e.id + ': the link opens the same job of the print lab, with its card');
+      else {
+        const m = /^\.\.\/lab\/index\.html#script=([A-Za-z0-9_-]+)&objective=([^&]+)&resist=([^&]+)(?:&cut=([^&]+))?$/.exec(d.lab);
+        ok(!!m && fromBase64Url(m[1]) === e.script && decodeURIComponent(m[2]) === e.sim.objective && decodeURIComponent(m[3]) === e.sim.resist && (m[4] || '') === (e.cut ? e.cut.axis + ',' + e.cut.at : ''), e.id + ': the link to the print lab carries the script, the presets and the cut');
+        eq(d.twin, e.lab ? '../lab/index.html#example=' + e.lab : null, e.id + ': a second link opens the structure of the print lab, where there is one');
+      }
+      eq(d.picture.replace('The picture on the card. ', ''), (RENDERS[e.id] || {}).note || '', e.id + ': what the picture on the card is, where it is not the surface of the simulator');
       eq(d.script, e.script, e.id + ': the script is shown');
       ok(!d.problems && d.report.length === 0, e.id + ': the simulator has no objection', d.report);
       ok(d.kept > 0 && d.washed === 0, e.id + ': the model stands after development, nothing is washed away', [d.kept, d.washed]);
@@ -579,6 +668,11 @@ const expectIds = (kind, q) => ALL.filter(e => {
       await lab.waitForFunction(() => { const t = document.getElementById('ed-text'); return t && t.value.length > 50; }, null, { timeout: 30000 });
       eq(await lab.evaluate(() => document.getElementById('ed-text').value), E[E.length - 1].script, 'the print lab opens with the script of the model');
       eq(labErrs, [], 'the print lab opens without script errors');
+      const job = E.find(sameJob);
+      await lab.goto('about:blank');
+      await lab.goto(new URL('../lab/index.html#example=' + job.lab, URL_).href);
+      await lab.waitForFunction(() => { const t = document.getElementById('ed-text'); return t && t.value.length > 50; }, null, { timeout: 30000 });
+      eq(await lab.evaluate(() => document.getElementById('ed-text').value), twinOf(job).script, 'a link to a structure opens its job in the print lab');
       await lab.close();
     }
     // closing
@@ -673,6 +767,16 @@ const expectIds = (kind, q) => ALL.filter(e => {
     await two.page.evaluate(() => { location.hash = '#model=no-such-model&group=mars&kind=nothing'; });
     await two.page.waitForFunction(() => document.getElementById('detail').hidden);
     eq(await shownIds(two.page), ALL.map(e => e.id), 'an unknown model or kind in the address, and an old group, are ignored');
+    // the address of a model that was taken out: the page says so and leads to the reasons
+    for (const id of ['no-such-model', 'microdisc', 'woodpile-12', 'box-potential', 'step-block']) {
+      if (id !== 'no-such-model') await two.page.evaluate(id => { location.hash = '#model=' + id; }, id);
+      await two.page.waitForFunction(id => !document.getElementById('gone').hidden && document.getElementById('gone-name').textContent === id, id, { timeout: 5000 }).catch(() => {});
+      const g = await two.page.evaluate(() => { const n = document.getElementById('gone'), a = n.querySelector('a'); return { seen: n.getBoundingClientRect().height > 10, text: n.textContent, to: !!document.querySelector(a.getAttribute('href')), open: !document.getElementById('detail').hidden }; });
+      ok(g.seen && g.text.includes(id) && g.to && !g.open, 'the address #model=' + id + ' says that this model is not here, and leads to the reasons', g);
+    }
+    await two.page.evaluate(id => { location.hash = '#model=' + id; }, E[E.length - 1].id);
+    await model(two.page, E[E.length - 1].id, true);
+    ok(await two.page.evaluate(() => document.getElementById('gone').hidden), 'the note goes when a model opens');
     eq(two.errs, [], 'address: no console errors');
     await two.ctx.close();
   }
@@ -731,7 +835,7 @@ const expectIds = (kind, q) => ALL.filter(e => {
   }
 
   /* ---- the layouts: 1280 and 390 px, both themes, a model open ---- */
-  for (const [scheme, width, id] of [['dark', 1280, 'photon-chain'], ['light', 390, 'zigzag'], ['dark', 390, 'helical-block']]) {
+  for (const [scheme, width, id] of [['dark', 1280, 'photon-chain'], ['light', 390, 'zigzag'], ['dark', 390, 'helical-block'], ['light', 390, 'omega-antenna']]) {
     const e = E.find(x => x.id === id);
     const { ctx, page, errs } = await open(browser, { context: { viewport: { width, height: width < 500 ? 800 : 900 }, colorScheme: scheme }, hash: '#model=' + e.id });
     await model(page, e.id, true);
@@ -743,7 +847,7 @@ const expectIds = (kind, q) => ALL.filter(e => {
       document.querySelectorAll('#detail canvas, #detail .show-table-wrap, #detail pre, .show-card, #detail .show-lab').forEach(n => { const r = n.getBoundingClientRect(); if (r.width && (r.left < -1 || r.right > w + 1)) out.push(n.className || n.tagName); });
       // nothing on the card sticks out of the window either, except inside a box that scrolls
       document.querySelectorAll('#detail *').forEach(n => { const r = n.getBoundingClientRect(); if (r.width && r.right > w + 1 && !n.closest('pre, .show-table-wrap, #stage')) out.push((n.className || n.tagName) + ': ' + n.textContent.slice(0, 40)); });
-      const button = getComputedStyle(document.getElementById('show-open-lab')); if (parseFloat(button.paddingLeft) < 14 || parseFloat(button.paddingRight) < 14) out.push('the button to the print lab has no room around its words');
+      const lab = document.getElementById('show-open-lab'), button = lab && getComputedStyle(lab); if (lab && (parseFloat(button.paddingLeft) < 14 || parseFloat(button.paddingRight) < 14)) out.push('the button to the print lab has no room around its words');
       const bg = getComputedStyle(document.body).backgroundColor, still = getComputedStyle(document.querySelector('.show-still')).backgroundImage;
       return { out, bg, still, gl: window.__gl() };
     });
@@ -826,6 +930,10 @@ const expectIds = (kind, q) => ALL.filter(e => {
     await model(page, d.id, false);
     const f = await page.evaluate(() => { const c = document.querySelector('#stage .show-flat canvas'); return { w: c.width, label: c.getAttribute('aria-label'), note: document.querySelector('.show-flat-note').textContent, bar: document.querySelector('#stage .show-scale b').textContent }; });
     ok(f.w > 100 && f.label.includes(d.alt) && /no WebGL/.test(f.note) && / µm$/.test(f.bar), 'infiltration-base without WebGL: a flat drawing with a scale bar', f);
+    await page.evaluate(() => { location.hash = '#model=omega-antenna'; });
+    await model(page, 'omega-antenna', false);
+    const o = await page.evaluate(() => { const c = document.querySelector('#stage .show-flat canvas'); return { w: c.width, label: c.getAttribute('aria-label'), note: document.querySelector('.show-flat-note').textContent, bar: document.querySelector('#stage .show-scale b').textContent }; });
+    ok(o.w > 100 && o.label.includes(E.find(e => e.id === 'omega-antenna').alt) && /no WebGL/.test(o.note) && /^(200|500) µm$/.test(o.bar), 'omega-antenna without WebGL: a flat drawing with a scale bar', o);
     eq(errs, [], 'infiltration-base without WebGL: no console errors');
     await ctx.close();
   }

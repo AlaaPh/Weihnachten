@@ -114,6 +114,13 @@ const MODULES = {
         const dry = await page.waitForFunction(() => /dry: shrunk by 12 %/.test(document.querySelector(".animation .s3d").innerText), null, { timeout: 8000 }).then(() => true, () => false);
         check(where, "after a slider moved the picture shows the dry state at once", dry, await stageText(page));
       }
+      // the words in the picture: one word for one thing (anchored), a dark plate under them, and the two over the cubes clear of the dashed frame
+      if (run.webgl) {
+        const tags = await page.evaluate(() => Array.from(document.querySelectorAll(".animation .s3d-label")).filter((n) => n.textContent && n.offsetParent).map((n) => { const r = n.getBoundingClientRect(), s = document.querySelector(".animation .s3d").getBoundingClientRect(); return { text: n.textContent, plate: getComputedStyle(n).backgroundColor, inside: r.left >= s.left - 1 && r.right <= s.right + 1 && r.top >= s.top - 1 }; }));
+        check(where, "the labels say \"on a grid\" and \"anchored\", stand on a dark plate and inside the picture", tags.some((t) => /^on a grid: 4\.40 µm on every side$/.test(t.text)) && tags.some((t) => /^anchored: top 0\.60 µm too low$/.test(t.text)) && tags.every((t) => /rgba\(8, 11, 24, 0?\.8/.test(t.plate) && t.inside), tags);
+      }
+      const said12 = await page.evaluate(() => document.querySelector("main").textContent.replace(/\s+/g, " "));
+      check(where, "one word for the cube on the glass, and the key points name the group's own two numbers", !/attached/.test(said12) && /The group in Kaiserslautern took 20 % and 32 % \(Hering, p\. 94 and 88\)/.test(said12));
       // what is computed and what is chosen: the width of the anchored top is marked as chosen, beside the number and in the fine print
       const marks = await page.evaluate(() => ({ note: (document.getElementById("r-top-note") || {}).textContent || "", holdsTop: !!(document.getElementById("r-top-note") || document.body).parentNode.querySelector("#r-top"), fine: document.querySelector(".animation .fineprint").textContent }));
       check(where, "the top width of the anchored cube is marked as chosen for the picture, at the number and in the fine print", /chosen for the picture/.test(marks.note) && marks.holdsTop && /top of the anchored cube shrinks fully sideways[^.]*chosen for the picture/.test(marks.fine) && !/Height, base and top[^.]*follow from the shrinkage alone/.test(marks.fine), marks);
@@ -428,7 +435,13 @@ const MODULES = {
       const ids = ["woodpile", "honeycomb-block", "photon-ssh", "radial-sine"];
       for (const i of run.name === "1280 dark" ? [1, 2, 3, 0] : [1, 0]) {
         const id = ids[i], w = where + " " + id;
-        await page.evaluate((i) => document.querySelectorAll(".pick")[i].click(), i);
+        const seen = await page.evaluate((i) => {
+          const b = document.querySelectorAll(".pick")[i]; b.scrollIntoView({ block: "center", behavior: "instant" });
+          const before = document.getElementById("stage").getBoundingClientRect().top; b.click();
+          const after = document.getElementById("stage").getBoundingClientRect().top, bar = document.querySelector("header.site").getBoundingClientRect();
+          return { before: before, after: after, bar: getComputedStyle(document.querySelector("header.site")).position === "static" ? 0 : bar.bottom, high: innerHeight };
+        }, i);
+        check(w, "a card below the picture brings the picture back into sight at once, clear of the bar at the top", seen.after >= seen.bar - 1 && seen.after < seen.high / 3, seen);
         check(w, "the picture is made for this structure", (await loaded()) === id);
         s = await state();
         check(w, "its button, and only it, is pressed", s.pressed === ids.map((x, k) => String(k === i)).join() && s.figure === id, s.pressed);
@@ -440,6 +453,8 @@ const MODULES = {
           check(w, "the lab link opens this structure", s.link === "../../lab/index.html#example=" + id, s.link);
           if (run.webgl) {
             const kept = await page.waitForFunction(() => { const d = window.DLWModule.player.developed; return d && d.stats; }, null, { timeout: 60000 }).then((h) => h.jsonValue(), () => null);
+            const words = await page.evaluate((id) => ({ want: (DLWGroup.get(id).labels || []).map((l) => l.text), got: window.DLWModule.player.tags.length }), id);
+            check(w, "the words that the lab's list has for the picture are put into it", words.got === words.want.length, words);
             check(w, "it is shown developed, nothing is washed away or burnt", s.mode === "developed" && !!kept && kept.keptVolume > 0 && !kept.washedParts && !kept.overVolume, [s.mode, kept]);
           }
         }

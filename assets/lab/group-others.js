@@ -9,7 +9,11 @@
  * need more lines than the paper did. The simulator hardens polymer on glass: it knows no light in the finished
  * part, no mirror, and only one resist of its kind (IP-Dip).
  *
- * Left out, with the reason: the pair of lines of E. H. Waller and G. von Freymann (Polymers 8, 297 (2016)).
+ * Every job of a part on glass says FindInterfaceAt 0, so that z counts from the glass; the comment under it names the
+ * 0.5 that a print takes. The parts on a mirror are thinner than that and stay at 0.
+ *
+ * Left out, with the reason: the box potential of the paper of 2025 (a flat plate, 10 µm wide and 0.5 µm high: its picture
+ * says nothing); the pair of lines of E. H. Waller and G. von Freymann (Polymers 8, 297 (2016)).
  * They measured how a fresh line makes its neighbour wider, over 0.4 to 1 µm. The cause is diffusion, and the
  * simulator has none (assets/lab/MODEL.md, section 6): both lines would come out alike, and the test would show nothing.
  */
@@ -53,6 +57,7 @@ GalvoScanMode
 ContinuousMode
 PowerScaling 1.0
 FindInterfaceAt 0  % z = 0: the glass
+% (for a print 0.5: then it holds better)
 LaserPower 25      % chosen
 ScanSpeed 50       % paper
 
@@ -67,7 +72,7 @@ var $pady = 1.5    % foot pad: chosen
 % lines. Lines are thinner here, so it
 % takes 6 side by side, in 6 layers.
 var $side = 0.165  % side by side: chosen
-var $flat = 0.095  % layers, level part
+var $flat = 0.13   % layers, level part
 var $up = 0.15     % layers, upright part
 
 var $pi = 3.14159265
@@ -110,7 +115,7 @@ for $k = -2.5 to 2.5
       $x $y $z
     end
     % the way down: a cosine squared
-    for $u = 0.5 to $down step 0.5
+    for $u = 0.25 to $down step 0.25
       set $x = $r + $u
       set $a = cos($pi * $u / (2 * $down))
       set $z = $mid + $k * $flat
@@ -125,8 +130,8 @@ for $k = -2.5 to 2.5
 end
 `;
   add({
-    id: "coupler", title: "Light guide with an upright arch", family: "chip",
-    note: "A guide on glass that ends in an arch, so that light can enter from below.",
+    id: "coupler", title: "Out-of-plane coupler", family: "chip",
+    note: "The end of a light guide on glass: an arch that comes down upright, so that light enters from below.",
     what: "A polymer light guide lies on a cover glass. Its end rises into a free arch that comes down upright onto the glass. So light goes in and out from below, through the glass and one lens, and no edge of the chip has to be cut or polished.",
     paper: cite(LANDOWSKI_2017, [LANDOWSKI_2020]),
     real: [
@@ -144,6 +149,7 @@ end
     section: "One whole arch at its true size, with the first 4 µm of the guide behind it. A real guide has an arch at both ends. The paper writes through the cover glass with oil, in the resist EpoClad 50; the simulator does not have this resist, so the job is for dip-in and IP-Dip.",
     full: [{ name: "$bar", value: 50, note: "the shortest long side of the paper's guides; behind it they bend, and this job does not" }],
     script: COUPLER,
+    labels: [{ at: [-1.5, -0.75, 0.2], text: "light enters here", side: "left" }],
     view: { azimuth: 30, elevation: 20, zoom: 1.0 },
   });
 
@@ -163,6 +169,7 @@ GalvoScanMode
 ContinuousMode
 PowerScaling 1.0
 FindInterfaceAt 0  % z = 0: the glass
+% (for a print 0.5: then it holds better)
 LaserPower 32      % chosen
 ScanSpeed 50       % paper
 
@@ -176,8 +183,8 @@ var $out = 2       % guides behind: chosen
 % writes it with 4 thick lines, here it
 % is 5 thin ones side by side, 2 layers.
 var $side = 0.175  % side by side: chosen
-var $low = 0.29    % first layer: chosen
-var $layer = 0.3   % to the next: chosen
+var $low = 0.25    % first layer: chosen
+var $layer = 0.34  % to the next: chosen
 
 var $f = 3.14159265 / 2 / $long
 var $b = 0
@@ -226,9 +233,9 @@ for $l = 0 to 1
 end
 `;
   add({
-    id: "y-splitter", title: "Guide that splits in two", family: "chip",
+    id: "y-splitter", title: "Y-splitter", family: "chip",
     note: "One light guide on glass that becomes two, 10 µm apart.",
-    what: "One polymer guide on glass forks smoothly into two. It shares the light of one guide between two guides: the first part that a network of guides needs. Near the fork the gap between the arms is very narrow, and there the print is most difficult.",
+    what: "One polymer guide on glass forks smoothly into two. It shares the light of one guide between two guides: the first part that a network of guides needs. This is the shortest and steepest of the four forks of the paper. It lost the most light, and one arm got more than the other. The longer ones did better.",
     paper: cite(LANDOWSKI_2017),
     real: [
       row("guide, width x height", "1 x 1", "µm", "stated", "paper, section II.A"),
@@ -240,7 +247,7 @@ end
       row("scan speed", 50, "µm/s", "stated", "paper, section II.B"),
     ],
     section: "The whole shortest fork at its true size, with a short piece of guide before and behind it. In the paper it sits in long guides with an arch at each end. How the lines meet in the real fork is not in the paper: here the inner lines of an arm start where the two arms part. The paper used oil and the resist EpoClad 50; this job is for dip-in and IP-Dip.",
-    full: [{ name: "$long", value: 200, note: "the longest and smoothest fork of the paper" }],
+    full: [{ name: "$long", value: 200, note: "the longest and smoothest fork of the paper; longer than the field of the lens, so a machine writes it in parts, with stage moves, and this job does not" }],
     script: SPLITTER,
     view: { azimuth: -62, elevation: 38, zoom: 1.05 },
   });
@@ -259,6 +266,7 @@ GalvoScanMode
 ContinuousMode
 PowerScaling 1.0
 FindInterfaceAt 0  % z = 0: the glass
+% (for a print 0.5: then it holds better)
 LaserPower 60      % chosen
 ScanSpeed 10000    % paper: 20000
 
@@ -331,7 +339,7 @@ end
   add({
     id: "chiral-woodpile", title: "Chiral woodpile with one thick rod", family: "crystals",
     note: "Rods in layers, each layer turned by 45° against the one below.",
-    what: "The layers of rods turn like a spiral staircase: each one by 45° against the one below. In every fourth layer the rods are thicker. That breaks the symmetry of the crystal, and a double crossing point of its light bands (a charge-2 Weyl point) splits into two single ones.",
+    what: "The layers of rods turn like a spiral staircase: each one by 45° against the one below. In every fourth layer the rods are thicker; here they run along x. That breaks the symmetry of the crystal, and a double crossing point of its light bands (a charge-2 Weyl point) splits into two single ones.",
     paper: cite(JOERG_2022, [VAIDYA_2020]),
     real: [
       row("distance of the rods (lattice constant)", 2.1, "µm", "stated", "paper, figure 1"),
@@ -339,21 +347,22 @@ end
       row("distance of the layers", 0.525, "µm", "computed", "a quarter of 2.1 µm"),
       row("distance of the rods in the diagonal layers", 1.485, "µm", "computed", "2.1 µm divided by the square root of 2"),
       row("width of a normal rod: one line", 0.2, "µm", "stated", "paper, results"),
-      row("width of a thick rod: several lines 0.01 to 0.05 µm apart", "0.22 to 0.43", "µm", "stated", "paper, table I and methods"),
+      row("width of a thick rod: several lines 0.01 to 0.05 µm apart", "0.22 to 0.45", "µm", "stated", "paper, table I and methods"),
       row("height of a rod", 1.05, "µm", "computed", "layers overlap by about half the height of a rod (stated); in the simulator a line is only about 0.68 µm high"),
       row("number of layers", 20, "", "stated", "paper, methods"),
       row("scan speed", 20000, "µm/s", "stated", "paper, methods; 10 000 here"),
       row("power, normal rods", "62 % = 34 mW at the lens", "", "stated", "paper, methods; the simulator's power is its own"),
       row("size of the whole crystal", "1 x 1", "mm", "stated", "paper, methods"),
     ],
-    section: "4 x 4 cells and three turns (12 layers) at true size. The real crystal has 20 layers and is 1 mm wide, written in many fields side by side.",
-    full: [{ name: "$layers", value: 20, note: "" }, { name: "$cells", value: 476, note: "1 mm; the group wrote it in parts, side by side, because it is far larger than the field of the lens" }],
+    section: "4 x 4 cells and three turns (12 layers) at true size. The real crystal has 20 layers and is 1 mm wide, written in many fields side by side. The showcase of this site has an older crystal of the group, of 2020: its rods are 4 µm apart and all alike.",
+    full: [{ name: "$layers", value: 20, note: "all layers of the sample" }, { name: "$cells", value: 476, note: "1 mm; the group wrote it in parts, side by side, because it is far larger than the field of the lens" }],
     script: CHIRAL,
-    view: { azimuth: 32, elevation: 28, zoom: 1.05 },
+    labels: [{ at: [-4.2, -4.2, 2.35], text: "thick rod", side: "left" }],
+    view: { azimuth: 20, elevation: 58, zoom: 1 },
   });
 
   // ================================================================ 11. the plate in a woodpile
-  var SLAB = `% A plate held inside a woodpile, after
+  var SLAB = `% A slab inside a woodpile, after
 % Cerjan, Jörg et al., Science Advances
 % 7 (2021). The full height, 10 µm.
 %
@@ -366,11 +375,12 @@ GalvoScanMode
 ContinuousMode
 PowerScaling 1.0
 FindInterfaceAt 0  % z = 0: the glass
+% (for a print 0.5: then it holds better)
 LaserPower 56      % chosen
 ScanSpeed 10000    % paper: 20000
 
 var $a = 1         % rod to rod: paper
-var $half = 3      % paper: 500
+var $half = 6      % paper: 500
 var $end = $half + 0.4 % rods end: chosen
 
 % one line of this lab, width and height
@@ -405,7 +415,7 @@ for $p = 0 to 6
     set $turn = 1    % 1: rods along y
   end
   if $p == 3
-    % the plate: one very wide rod
+    % the slab: one very wide rod
     set $wide = 2 * $end
     set $high = $a
     set $from = 0
@@ -447,15 +457,15 @@ for $p = 0 to 6
 end
 `;
   add({
-    id: "slab-in-woodpile", title: "Plate held inside a woodpile", family: "crystals",
-    note: "A 1 µm plate between crossed rods, with a grating on top and below.",
-    what: "In the middle is a closed plate, 1 µm thick. Crossed rods hold it from above and below, and wide bars make a grating on top and at the bottom. The plate keeps some light although this light has the energy to leave (a bound state in the continuum). The gratings let the light of the measurement in and out.",
+    id: "slab-in-woodpile", title: "Slab in a woodpile", family: "crystals",
+    note: "A closed slab, 1 µm thick, between crossed rods, with a grating on top and below.",
+    what: "In the middle is a closed slab, 1 µm thick. From the top down come the bars of a grating, two layers of crossed rods, the slab, two more layers of rods, and the tall bars of a second grating. The slab keeps some light although this light has the energy to leave (a bound state in the continuum). The gratings let the light of the measurement in and out.",
     paper: cite(CERJAN_2021),
     real: [
       row("distance of the rods (lattice constant)", 1, "µm", "stated", "paper, results"),
       row("rod, width x height", "0.5 x 1.4", "µm", "stated", "paper, results"),
       row("distance of the layers", 1, "µm", "stated", "paper, results"),
-      row("thickness of the plate", 1, "µm", "stated", "paper, results"),
+      row("thickness of the slab", 1, "µm", "stated", "paper, results"),
       row("width of the grating bars", 0.8, "µm", "stated", "paper, results"),
       row("distance of the grating bars", 2, "µm", "computed", "twice the distance of the rods (stated)"),
       row("height of the grating on top; at the bottom", "1.4; 4", "µm", "stated", "paper, results"),
@@ -465,10 +475,11 @@ end
       row("power", "60 % = about 33 mW at the lens", "", "stated", "paper, methods; the simulator's power is its own"),
       row("place of the grating bars against the rods", "above every second rod", "", "chosen", "not given in the paper"),
     ],
-    section: "The full height at true size, but only 7 rods wide. In the real crystal the resist under the plate can leave only sideways, between the tall bars at the bottom. The simulator does not check that way: it washes out everything that did not harden.",
+    section: "The full height at true size, but only 13 rods wide. In the real crystal the resist under the slab can leave only sideways, between the tall bars at the bottom. The simulator does not check that way: it washes out everything that did not harden.",
     full: [{ name: "$half", value: 500, note: "half of 1 mm. The group wrote it in parts, side by side, because it is far larger than the field of the lens" }],
     script: SLAB,
-    view: { azimuth: 34, elevation: 16, zoom: 1.05 },
+    labels: [{ at: [-6.4, -6.4, 6.3], text: "the slab", side: "left" }],
+    view: { azimuth: 38, elevation: 25, zoom: 1.02 },
   });
 
   // ================================================================ 12. the woodpile in its wall
@@ -478,6 +489,7 @@ end
 %
 % All lengths in µm. After a number:
 %   thesis   stated in the thesis
+%   read     read from its picture
 %   chosen   chosen for this lab
 
 InvertZAxis 1      % dip-in: chosen
@@ -485,13 +497,14 @@ GalvoScanMode
 ContinuousMode
 PowerScaling 1.0
 FindInterfaceAt 0  % z = 0: the glass
+% (for a print 0.5: then it holds better)
 LaserPower 42      % chosen
 ScanSpeed 10000    % thesis: 20000
 
 var $d = 0.45      % rod to rod: thesis
 var $gaps = 14     % thesis: about 66
 var $layers = 12   % thesis
-var $wall = 1      % width: chosen
+var $wall = 2      % read: 10
 % z is written 32 % taller, because the
 % polymer shrinks (thesis)
 var $stretch = 1.32
@@ -560,25 +573,26 @@ end
       row("number of layers", 12, "", "stated", "thesis, page 88"),
       row("side of the crystal", 30, "µm", "stated", "thesis, page 88"),
       row("scan speed", 20000, "µm/s", "stated", "thesis, page 88; 10 000 here"),
-      row("width of the wall", 1, "µm", "chosen", "the thesis has a solid wall and gives no width"),
+      row("width of the wall", "about 10", "µm", "read", "thesis, page 88, figure 5.17: a third of the side of the crystal; 2 µm here"),
     ],
-    section: "All 12 layers with the real distance of the rods, but 6.3 µm wide instead of 30. The thesis used the resist IP-L 780. The simulator does not shrink the part, so it shows the stretched height as it is written.",
+    section: "All 12 layers with the real distance of the rods, but 6.3 µm wide instead of 30, in a wall that is a third as wide as the crystal, as in the thesis. The picture is cut between two rods, so every rod of the other direction shows its end. The thesis used the resist IP-L 780. The simulator does not shrink the part, so it shows the stretched height as it is written.",
     full: [{ name: "$gaps", value: 66, note: "about 30 µm" }],
     script: WOODPILE,
-    cut: { axis: "y", at: 0 },
-    view: { azimuth: 30, elevation: 32, zoom: 1.0 },
+    cut: { axis: "y", at: 0.1125 },
+    view: { azimuth: 30, elevation: 32, zoom: 1.25 },
   });
 
-  // ================================================================ 13. the box and the ridge
-  var BOX = `% Two potentials for a gas of light, side
-% by side: the box of Schulz et al.,
-% arXiv 2510.21444 (2025), and the ridge
-% of Karkihalli Umesh et al., Nature
-% Physics 20 (2024). True size.
+  // ================================================================ 13. the two paraboloids
+  var HILLS = `% A round hill for a gas of light, twice:
+% with the steps of 230 nm that come when
+% it is written dip-in on a mirror, and
+% smooth. After Schulz et al.,
+% arXiv 2510.21444 (2025), figure 4.
+% True height, a seventh of the width.
 %
 % All lengths in µm. After a number:
-%   paper    stated in the papers
-%   computed worked out from the papers
+%   paper    stated in the paper
+%   read     read from its figure 4
 %   chosen   chosen for this lab
 
 InvertZAxis 1      % dip-in: paper
@@ -587,82 +601,105 @@ ContinuousMode
 PowerScaling 1.0
 FindInterfaceAt 1  % z = 1: the mirror
 % 1.5 times the threshold, as in the
-% paper of 2025; there that is 30 %
+% paper; there that is 30 %
 LaserPower 27.5
 ScanSpeed 100      % paper
 
-var $side = 10     % box: paper
-var $high = 0.475  % box: paper
-var $h0 = 0.325    % ridge, top: paper
-var $cx = 0.00132  % ridge: computed
-var $cy = 0.639    % ridge: computed
+var $step = 0.23   % one step: paper
+var $high1 = 1.5   % left hill: read
+var $high2 = 1.06  % right hill: read
+var $wide1 = 70    % left hill: read
+var $wide2 = 60    % right hill: read
+var $narrow = 7    % 1: the true width
+var $gap = 1.5     % between them: chosen
 var $line = 0.1    % line to line: paper
-var $gap = 3       % box to ridge: chosen
 
-% Only the top layer is written (paper).
-% A line ends $t over the focus, so the
-% focus itself may be inside the mirror.
+% The paper writes only the top layer. Here
+% more layers fill the hill under it. The
+% top of a line is $t over the focus.
 var $t = 0.33      % chosen
+var $deep = 0.45   % layers: chosen
 var $w = 0.1       % half a line: chosen
 
-var $b = $side / 2 - $w
-var $s = -$b
-var $n = floor(2 * $b / $line + 0.5)
-var $top = 1 + $high - $t
-var $mid = -$side / 2 - $gap
-var $e = 0
+var $r = 0
 var $h = 0
+var $s = 0
+var $mid = 0
+var $f = 0
+var $l = 0
+var $m = 0
+var $n = 0
 var $x = 0
 var $y = 0
 var $z = 0
 var $i = 0
 var $j = 0
+var $e = 0
+var $on = 0
 
-% ---- the box: a flat plate
-for $i = 0 to $n
-  set $y = $s + $i * 2 * $b / $n
-  $s $y $top
-  $b $y $top
-  Write
-end
-
-% ---- the ridge: the focus follows the
-% surface h0 - cx * x * x - cy * y * y
-for $i = -6 to 6
-  set $y = $i * $line
-  set $h = $h0 - $cy * $y * $y
-  % where the surface is only 0.05 high
-  set $e = sqrt(($h - 0.05) / $cx)
-  set $y = $y + $mid
-  for $j = -20 to 20
-    set $x = $j * $e / 20
-    set $z = $h - $cx * $x * $x
-    set $z = 1 + $z - $t
-    $x $y $z
+for $m = 0 to 1
+  % 0: the hill with steps, 1: the smooth one
+  if $m == 0
+    set $r = $wide1 / 2 / $narrow
+    set $h = $high1
+    set $s = $step
+    set $mid = -$r - $gap / 2
+  else
+    set $r = $wide2 / 2 / $narrow
+    set $h = $high2
+    set $s = 0
+    set $mid = $r + $gap / 2
   end
-  Write
+  set $n = floor(($r - $w) / $line)
+  for $l = 0 to 2
+    for $j = -$n to $n
+      set $y = $j * $line
+      set $e = sqrt(pow($r - $w, 2) - $y * $y)
+      set $on = 0
+      for $x = -$e to $e step 0.1
+        % the hill is a paraboloid
+        set $z = ($x * $x + $y * $y) / $r / $r
+        set $z = $h * (1 - $z)
+        if $s > 0
+          % its steps, counted from the top
+          set $f = floor(($h - $z) / $s)
+          set $z = $h - $f * $s
+        end
+        set $z = 1 + $z - $t - $l * $deep
+        if $z > 0.85
+          set $i = $mid + $x
+          $i $y $z
+          set $on = $on + 1
+        end
+      end
+      if $on > 1
+        Write
+      end
+    end
+  end
 end
 `;
   add({
-    id: "photon-box", title: "Box and ridge for light", family: "potentials",
-    note: "A flat plate and a very flat ridge on a mirror: two traps for a gas of light.",
-    what: "Polymer on a mirror slows light down a little, and that makes a trap: light between two mirrors stays where the polymer is highest. The plate is a box, 10 µm wide and only half a micrometre high. The long ridge is a trap that is wide in one direction and narrow in the other, so the light moves almost in one dimension only. The height is everything here: 0.1 µm more or less changes the trap.",
+    id: "photon-paraboloid", title: "Paraboloid for light, stepped and smooth", family: "potentials",
+    note: "The same round hill twice: with the steps of 230 nm that dip-in makes on a mirror, and smooth.",
+    what: "A round hill of polymer on a mirror holds a gas of light, as a bowl holds water. Written dip-in, the hill gets steps of 230 nm: the mirror sends laser light back into the focus, and there the polymer can end at some heights only. For the smooth hill the group wrote from the other side, through a mirror that was first made thin. For flat potentials the steps are welcome: they keep the height the same everywhere.",
     paper: cite(SCHULZ_2025, [KARKIHALLI_2024]),
     real: [
-      row("box, side", 10, "µm", "stated", "paper of 2025, section 2.1"),
-      row("box, height", 0.475, "µm", "stated", "paper of 2025, section 2.1 (about 475 nm, worked out there from the light)"),
-      row("ridge, highest point", 0.325, "µm", "stated", "paper of 2024, page 4 of the arXiv version"),
-      row("ridge, length and width at the foot", "31.4 x 1.4", "µm", "computed", "from the level distances and the trap ratio 22 (stated)"),
-      row("line distance", 0.1, "µm", "stated", "paper of 2025, methods"),
-      row("layers", "one, the top one", "", "stated", "paper of 2025, methods"),
-      row("scan speed", 100, "µm/s", "stated", "paper of 2025, methods"),
-      row("power against the threshold", 1.5, "times", "stated", "paper of 2025, methods; there 1.5 x 20 % = 30 %"),
-      row("distance of the two parts", 3, "µm", "chosen", "the group printed them on different samples"),
+      row("height of a step", 0.23, "µm", "stated", "paper, section 2.4: about 230 nm"),
+      row("height of the hill, stepped; smooth", "1.5; 1.06", "µm", "read", "paper, figure 4c"),
+      row("width at the foot, stepped; smooth", "about 70; 60", "µm", "read", "paper, figure 4c; 10 and 8.6 here"),
+      row("largest error of the smooth hill", 0.1, "µm", "stated", "paper, section 2.4: about 100 nm"),
+      row("line distance", 0.1, "µm", "stated", "paper, methods"),
+      row("layers", "one, the top one", "", "stated", "paper, methods; here more layers fill the hill"),
+      row("scan speed", 100, "µm/s", "stated", "paper, methods"),
+      row("power against the threshold", 1.5, "times", "stated", "paper, methods; the threshold is 20 % dip-in and 35 % through the mirror, 100 % = 68 mW"),
+      row("place of the steps", "counted from the top", "", "chosen", "in the sample the mirror sets them"),
     ],
-    section: "Both parts are whole and at true size, but they were printed in two different works. The ridge is flatter than one line is high, so its lines run partly inside the glass (the faint stripes) and only their tops harden. The simulator has glass in place of the mirror, and it shows the polymer only, not the light.",
-    full: [],
-    script: BOX,
-    view: { azimuth: 32, elevation: 46, zoom: 0.95 },
+    section: "Both hills have their true height, but only a seventh of their width. In the sample they are about 50 times as wide as high and look flat. The simulator knows no mirror, so the steps do not come by themselves: the job writes them ($step). It writes both hills dip-in; the paper wrote the smooth one in the other way, through the mirror. The simulator shows the polymer only, not the light.",
+    full: [{ name: "$narrow", value: 1, note: "the true width" }],
+    script: HILLS,
+    labels: [{ at: [-10, 0, 0.4], text: "steps of 230 nm", side: "left" }, { at: [8.5, 0, 0.4], text: "smooth", side: "right" }],
+    view: { azimuth: 10, elevation: 28, zoom: 1.15 },
   });
 
   // ================================================================ 14. the double wells
@@ -875,6 +912,7 @@ GalvoScanMode
 ContinuousMode
 PowerScaling 1.0
 FindInterfaceAt 0  % z = 0: the glass
+% (for a print 0.5: then it holds better)
 LaserPower 80      % chosen (thesis: 63)
 ScanSpeed 10000    % thesis: 20000
 
@@ -984,6 +1022,7 @@ GalvoScanMode
 ContinuousMode
 PowerScaling 1.0
 FindInterfaceAt 0  % z = 0: the glass
+% (for a print 0.5: then it holds better)
 LaserPower 80      % chosen (thesis: 63)
 ScanSpeed 10000    % thesis: 20000
 
@@ -1082,10 +1121,9 @@ end
       row("roughness Sa, planned and measured", "0.95; 0.91", "µm", "stated", "thesis, page 95"),
     ],
     section: "The middle 32 x 32 µm of a field of 100 x 100 µm, at true size: the middle, the first ring and the start of the second. Later pictures in the thesis show a wave twice as long; this job keeps the stated 10 µm. The thesis wrote it in the resist IP-S, through the glass; this job is for dip-in and IP-Dip.",
-    full: [{ name: "$half", value: 50, note: "the whole field of 100 µm" }, { name: "$floor", value: 2, note: "" }],
+    full: [{ name: "$half", value: 50, note: "the whole field of 100 µm" }, { name: "$floor", value: 2, note: "read from a curve in the thesis" }],
     script: SINE,
-    cut: { axis: "y", at: 0 },
-    view: { azimuth: 28, elevation: 34, zoom: 1.0 },
+    view: { azimuth: 45, elevation: 42, zoom: 1.0 },
   });
 
   // ================================================================ 18. the Siemens star
@@ -1106,6 +1144,7 @@ GalvoScanMode
 ContinuousMode
 PowerScaling 1.0
 FindInterfaceAt 0  % z = 0: the glass
+% (for a print 0.5: then it holds better)
 LaserPower 80      % chosen
 ScanSpeed 10000    % thesis: 20000
 
@@ -1204,16 +1243,17 @@ end
   });
 
   // ================================================================ 19. the chirp
-  var CHIRP = `% A row of waves, each one shorter than
+  var CHIRP = `% A plate of waves, each one shorter than
 % the one before. It shows down to which
 % wave length a microscope, and a printer,
 % keep the full height. After J. Hering,
 % doctoral thesis, TU Kaiserslautern
 % (2020), and Eifler et al., Optics
-% Express 26 (2018). True size.
+% Express 26 (2018). True length.
 %
 % All lengths in µm. After a number:
 %   thesis   stated in the thesis
+%   read     read from its picture
 %   chosen   chosen for this lab
 
 InvertZAxis 1      % dip-in: chosen
@@ -1221,53 +1261,40 @@ GalvoScanMode
 ContinuousMode
 PowerScaling 1.0
 FindInterfaceAt 0  % z = 0: the glass
+% (for a print 0.5: then it holds better)
 LaserPower 50      % chosen
 ScanSpeed 10000    % thesis: 20000
 
+var $first = 5.2   % longest wave: thesis
+var $last = 0.4    % shortest: thesis
+var $waves = 20    % read: about 20
 var $high = 1      % valley to top: thesis
 var $floor = 0.5   % valley; thesis: 3.5
-var $wide = 4      % of the row: chosen
+var $wide = 8      % plate, along y; read: 40
 var $line = 0.1    % line to line: chosen
 
 % half a line of this lab, high
 var $t = 0.3
 
+% every wave is shorter than the one before
+% by the same factor (chosen)
+var $q = pow($last / $first, 1 / ($waves - 1))
+% length of all waves together: 38.4
+var $sum = $first * (1 - pow($q, $waves))
+set $sum = $sum / (1 - $q)
 var $e = $wide / 2
 var $s = -$e
-var $x0 = -10.15   % the row is 20.3 long
+var $x0 = -$sum / 2
+var $wave = $first
 var $c = 0
 var $x = 0
 var $z = 0
-var $wave = 0
 var $i = 0
 var $j = 0
 var $l = 0
 var $n = 0
 
-for $i = 1 to 10
-  % the first and the last wave are of the
-  % thesis, those between them are chosen
-  if $i == 1
-    set $wave = 5.2
-  elif $i == 2
-    set $wave = 4
-  elif $i == 3
-    set $wave = 3
-  elif $i == 4
-    set $wave = 2.3
-  elif $i == 5
-    set $wave = 1.75
-  elif $i == 6
-    set $wave = 1.35
-  elif $i == 7
-    set $wave = 1
-  elif $i == 8
-    set $wave = 0.75
-  elif $i == 9
-    set $wave = 0.55
-  else
-    set $wave = 0.4
-  end
+for $i = 1 to $waves
   % lines across the wave, laser always on
   set $n = floor($wave / $line + 0.5)
   for $j = 0 to $n - 1
@@ -1289,27 +1316,29 @@ for $i = 1 to 10
     end
   end
   set $x0 = $x0 + $wave
+  set $wave = $wave * $q
 end
 `;
   add({
     id: "chirp", title: "Chirp: shorter and shorter waves", family: "surfaces",
-    note: "A row of waves of the same height; each one is shorter than the one before.",
-    what: "All waves are planned with the same height. In the short ones the valleys fill up, because the lines lie so close together that each one also hardens a little beside itself. So the row shows down to which wave length the full height stays.",
+    note: "A plate with waves of the same height; each one is shorter than the one before.",
+    what: "All waves are planned with the same height. In the short ones the valleys fill up, because the lines lie so close together that each one also hardens a little beside itself. So the plate shows down to which wave length the full height stays.",
     paper: cite(HERING_2020, [EIFLER_2018]),
     real: [
       row("longest and shortest wave", "5.20; 0.40", "µm", "stated", "thesis, page 110"),
       row("height from valley to top", 1, "µm", "stated", "thesis, page 110"),
       row("middle height over the glass", 4, "µm", "stated", "thesis, page 110; 1 µm here"),
-      row("the waves between them", "4, 3, 2.3, 1.75, 1.35, 1, 0.75, 0.55", "µm", "chosen", "not given in the thesis"),
-      row("width of the row", 4, "µm", "chosen", "not given in the thesis"),
+      row("side of the plate", 40, "µm", "read", "thesis, page 111, figure 6.11a; the drawing looks square"),
+      row("number of waves", "about 20", "", "read", "counted in the same drawing"),
+      row("the waves between the longest and the shortest", "each 0.874 times the one before", "", "chosen", "not given in the thesis; 20 such waves are 38.4 µm long together"),
       row("line distance", 0.125, "µm", "stated", "thesis, page 104; 0.1 µm here"),
       row("layer distance", 0.1, "µm", "stated", "thesis, page 104; here the top line lies on the wave itself"),
       row("scan speed", 20000, "µm/s", "stated", "thesis, page 110; 10 000 here"),
     ],
-    section: "The whole row at true length, one wave of each kind, on a lower base. The thesis wrote it in the resist IP-L 780, in flat layers.",
-    full: [{ name: "$floor", value: 3.5, note: "the high base of the thesis" }],
+    section: "All 20 waves at their true length, but only 8 of the 40 µm across, and on a lower base. The thesis wrote it in the resist IP-L 780, in flat layers.",
+    full: [{ name: "$wide", value: 40, note: "the whole plate" }, { name: "$floor", value: 3.5, note: "the high base of the thesis" }],
     script: CHIRP,
-    cut: { axis: "y", at: 0 },
-    view: { azimuth: 22, elevation: 24, zoom: 0.95 },
+    cut: { axis: "y", at: -3 },
+    view: { azimuth: 22, elevation: 32, zoom: 1.0 },
   });
 });

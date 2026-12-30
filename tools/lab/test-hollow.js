@@ -219,13 +219,20 @@ let kept = null;
   }
   {
     // the ring of the base: two openings that every channel is reached from; closed, narrow and low ones
-    const r = (s) => T.rooms(s), f = (v) => r(vary("feet", "var $open = 1.3", "var $open = " + v)), d = r(sol("feet")), shut = r(L.study(les("feet").starter, les("feet").machine));
+    const r = (s) => T.rooms(s), f = (v) => r(vary("feet", "var $open = 1.25", "var $open = " + v)), d = r(sol("feet")), shut = r(L.study(les("feet").starter, les("feet").machine));
     ok(d.openings.length === 2 && d.channels.length === 4 && d.channels.every((c) => c.from.length === 2), "feet: two openings, and each leads to all four channels", d.openings.map((o) => o.wide.toFixed(1) + " × " + o.high.toFixed(1)).join(", "));
     ok(shut.openings.length === 0 && shut.channels.every((c) => !c.from.length), "feet: the ring of the starter is closed, and no channel is reached");
     const flat = vary("feet", "    if $xi < $open\n", "    if $xi < $open and $z < 0.3\n"), q = r(flat), g = L.grade(les("feet"), flat);
     ok(q.openings.length === 0 && q.low === 2 && !g.steps[1].ok && /none that counts: lower than 0\.3 µm/.test(g.steps[1].text), "feet: openings only in the lowest layer are lower than 0.3 µm and do not count", g.steps[1].text);
-    const narrow = f("0.5"), n = L.grade(les("feet"), vary("feet", "var $open = 1.3", "var $open = 0.5"));
-    ok(narrow.openings.length === 2 && narrow.openings.every((o) => o.wide >= T.room && o.wide < 2) && !n.pass && n.steps[2].ok, "feet: an opening of 0.9 µm lets a liquid pass, and the lesson asks for more", n.steps[1].text);
+    // the width in the list is that of the opening itself: measured along x, half way through the ring
+    [["1.25", 2.5], ["0.8", 1.6], ["1.7", 3.4]].forEach(([v, want]) => {
+      const st = vary("feet", "var $open = 1.25", "var $open = " + v), q = r(st), free = (y) => { let a = 0, b = 0; while (st.field.sample(a, y, 1) < 1) a += 0.005; while (st.field.sample(-b, y, 1) < 1) b += 0.005; return a + b; };
+      ok(q.openings.length === 2 && q.openings.every((o) => near(o.wide, (free(4.5) + free(-4.5)) / 2, 0.15) && near(o.wide, want, 0.15)), "feet: paths " + want + " µm apart leave an opening of this width, and the list says so", q.openings.map((o) => o.wide.toFixed(2)).join(" and ") + ", along x " + free(4.5).toFixed(2));
+    });
+    const L2 = les("feet"), hint = L2.hints.join(" "), row = (id) => les(id).sizes.find((z) => z[0] === "Width of an opening");
+    ok(/about 2\.5 µm wide/.test(L2.goal) && row("feet")[2] === 2.5 && row("wg-twobase")[2] === 2.5 && /set \$xi = 1\.25 /.test(hint) && /var \$open = 1\.25\n/.test(L2.solution), "feet: goal, table, hint and solution name one width, 2.5 µm");
+    const narrow = f("0.5"), n = L.grade(les("feet"), vary("feet", "var $open = 1.25", "var $open = 0.5"));
+    ok(narrow.openings.length === 2 && narrow.openings.every((o) => o.wide >= T.room && o.wide < 2) && !n.pass && n.steps[2].ok, "feet: an opening of 1 µm lets a liquid pass, and the lesson asks for more", n.steps[1].text);
   }
   {
     const r = (v) => T.rooms(vary("wg-twobase", "    if $xi < $open\n", "    if $xi < $open and $z < " + v + "\n")), flat = r("0.3"), two = r("0.5"), d = T.rooms(sol("wg-twobase"));

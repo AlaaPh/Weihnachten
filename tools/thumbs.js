@@ -30,7 +30,7 @@ const STAGES = {
   "06-setup": { view: { zoom: 2.1, elevation: 14, target: [-0.6, 0, 2.5] } },
   "07-scanning": { view: { zoom: 2.1, elevation: 34 } },
   "09-immersion": { view: { zoom: 1.6, elevation: 9, target: [0, 0, -40] } },
-  "12-shrinkage": { wait: 9500, view: { zoom: 1.05 } },
+  "12-shrinkage": { wait: 9500, view: { zoom: 1.16, target: [0, 0, 2.9] } },
   "15-stitching": { wait: 15000, view: { zoom: 1.5, elevation: 40 } },
   "16-safety": { page: "06-setup", view: { zoom: 4.2, elevation: 10, azimuth: 38, target: [-6, 0, 1.6] } },
 };
