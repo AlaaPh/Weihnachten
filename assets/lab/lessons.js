@@ -895,35 +895,31 @@
   // 7 ---------------------------------------------------------------------------------------
   lessons.push({
     id: "woodpile", title: "Layers: a woodpile",
-    goal: "This woodpile falls apart: its layers are too far apart to touch, and all but the first wash away. Change $dz (and, if you like, $pitch or the power) until all six layers stay and the lattice is still open.",
-    physics: "A 3D structure is written layer by layer. A line is much taller than wide (about 0.17 × 0.49 µm at this dose), so layers connect when their distance is about the height of a line or less (here up to about 0.55 µm, a little more than one line is tall, because crossing rods add their net doses), and they fuse into a block if it is much less. The woodpile, rods crossing at right angles, is the classic test structure of direct laser writing and a photonic crystal (module 15). This one is its simplest form, a stack of crossed rods: layers of the same direction lie exactly above each other, where the woodpile of a photonic crystal shifts every second one of them by half the pitch. Where rods cross they must overlap, or nearly: a layer follows the one before it within tens of milliseconds, while the resist still remembers most of its net dose, so where the light of both rods reaches, their net doses add up.",
-    module: M("14-structures", "What people build with DLW"),
+    goal: "This stack of crossed rods falls apart: its layers do not touch, and all but the first wash away. Bring them closer together until all eight stay, and then make it a real woodpile: shift every second pair of layers by half the distance of the rods.",
+    physics: "A 3D structure is written layer by layer. A line is much taller than wide (about 0.17 × 0.49 µm at this dose), so layers connect when their distance is about the height of a line. Crossing rods add their net doses, and here they still hold at a distance of about 0.6 µm.\n\nThe woodpile is a photonic crystal: a lattice of rods that stops light of some colours. It repeats after four layers. The first two layers lie along x and along y. The next two lie the same way, but shifted by half the distance of the rods, so each rod lies over a gap. Without that shift it is only a stack of crossed rods.\n\nThe rods here are 1.0 µm apart, as in a crystal of 24 layers that was printed in Karlsruhe (Deubel, von Freymann and others, Nature Materials 3, 444, 2004). The group in Kaiserslautern printed woodpiles with rods 0.45 µm apart in twelve layers, with a solid wall around them so that the lattice is not pulled askew (J. Hering, doctoral thesis, 2020, p. 88 and 89). Yours has eight layers and no wall.",
+    module: M("14-structures", "What people build with DLW"), view: { z: 0.33, axis: "y", at: 0.25 },
     starter: [
       "% Lesson 7: a woodpile",
       HEAD + "LaserPower 46",
       "ScanSpeed 10000",
-      "% a layer has $rods + 1 rods",
-      "var $rods = 4",
-      "var $pitch = 1.25   % between rods, µm",
-      "var $layers = 6",
+      "var $pitch = 1      % between rods, µm",
+      "var $layers = 8",
       "var $dz = 1.1       % between layers, µm",
-      "var $hi = $rods * $pitch / 2",
-      "var $lo = -$hi",
       "var $z = 0",
       "var $c = 0",
       "",
       "for $l = 0 to $layers - 1",
       "  set $z = 0.15 + $l * $dz",
-      "  for $i = 0 to $rods",
-      "    set $c = $lo + $i * $pitch",
+      "  for $i = 0 to 4",
+      "    set $c = ($i - 2) * $pitch",
       "    if mod($l, 2) == 0",
       "      % even layers: rods along x",
-      "      $lo $c $z",
-      "      $hi $c $z",
+      "      -3 $c $z",
+      "      3 $c $z",
       "    else",
       "      % odd layers: rods along y",
-      "      $c $lo $z",
-      "      $c $hi $z",
+      "      $c -3 $z",
+      "      $c 3 $z",
       "    end",
       "    Write",
       "  end",
@@ -932,8 +928,9 @@
     ].join("\n"),
     solution: null, // set below from the starter
     hints: [
-      "In the Developed view only the first layer is left. A rod is about 0.49 µm tall at this power; the layers are 1.1 µm apart.",
-      "Set $dz to about two thirds of the height of a rod. Then the rods of each layer reach well into the next where they cross.",
+      "In the Developed view only the first layer is left. A rod is about 0.49 µm tall at this power, and the layers are 1.1 µm apart. Make $dz smaller than the height of a rod, for example 0.35.",
+      "Now count the layers from 0. Layers 0 and 1 stay as they are, layers 2 and 3 move by half a $pitch, layers 4 and 5 stay, layers 6 and 7 move. That is every layer for which  mod($l, 4) >= 2 .",
+      "Right after the line that sets $c, ask for these layers:  if mod($l, 4) >= 2 , then  set $c = $c + $pitch / 2 , then  end .",
       "If the windows in the sides close (a rod grows into the rod two layers above or below it), $dz is too small or the power too high.",
     ],
     check: function (s) {
@@ -944,14 +941,13 @@
         if (L.length < 2 || !L.every(function (k) { return spacing(L[0], k) != null; })) return false;
         return i === 0 || spacing(L[0], layers[i - 1][0]) == null;
       });
+      // the places of the rods of a layer, across their own direction
+      var offsets = function (L) { var d = dir(L[0]); return distinct(L.map(function (k) { return k.points[0][0] * d[1] - k.points[0][1] * d[0]; }), 1e-4); };
       // pores: between two neighbouring rods of a layer and two of the next, at the height between
       var open = 0, pores = 0;
       if (crossed && s.field && s.fine) {
         for (var i = 0; i + 1 < layers.length; i++) {
-          var A = layers[i], B = layers[i + 1], da = dir(A[0]);
-          var pa = distinct(A.map(function (k) { return k.points[0][0] * da[1] - k.points[0][1] * da[0]; }), 1e-4);
-          var db = dir(B[0]);
-          var pb = distinct(B.map(function (k) { return k.points[0][0] * db[1] - k.points[0][1] * db[0]; }), 1e-4);
+          var A = layers[i], B = layers[i + 1], da = dir(A[0]), db = dir(B[0]), pa = offsets(A), pb = offsets(B);
           var a, b, u, v, x, y;
           for (a = 0; a + 1 < pa.length; a++) for (b = 0; b + 1 < pb.length; b++) {
             u = (pa[a] + pa[a + 1]) / 2; v = (pb[b] + pb[b + 1]) / 2;
@@ -970,142 +966,130 @@
           }
         }
       }
+      // the half shift. Two layers with rods along the same direction: how far are the rods of the upper one from those
+      // of the lower one, in parts of the rod distance (0: exactly above, 0.5: above the gaps)? The next line of the list
+      // then looks into the gaps, in the dose field.
+      var shift = null, wrong = null;
+      if (crossed && layers.length >= 4) {
+        shift = true;
+        for (var j = 0; j + 2 < layers.length && shift; j++) for (var up = 2; up <= 4 && shift; up += 2) if (j + up < layers.length) {
+          var P = layers[j], Q = layers[j + up], p = offsets(P), q = offsets(Q), step = (p[p.length - 1] - p[0]) / (p.length - 1), dp = dir(P[0]), dq = dir(Q[0]);
+          var turn = dp[0] * dq[0] + dp[1] * dq[1] < 0 ? -1 : 1, part = Math.abs(dp[0] * dq[1] - dp[1] * dq[0]) > 1e-3 ? NaN : (turn * q[0] - p[0]) / step, off = Math.abs(part - Math.round(part));
+          if (!(up === 2 ? off > 0.4 : off < 0.1)) { shift = false; wrong = { low: j + 1, high: j + up + 1, off: off * step, up: up, half: step / 2 }; }
+        }
+      }
       var stay = st.length > 0 && st.every(function (k) { return staying(s, k) === true; }) && washedParts(s) === 0;
       // (a rod inside the glass is named as that: it neither washes away nor is it too weak)
       var deep = st.filter(function (k) { return k.glass; }).length, loose = st.filter(function (k) { return !k.glass && staying(s, k) !== true; }).length;
       return [
-        { ok: crossed && layers.length >= 6, text: "Six or more layers of parallel rods, each layer across the one before" + (zs.length ? " (now " + zs.length + " layer" + (zs.length > 1 ? "s" : "") + (crossed ? "" : ", not each across the one before") + ")" : "") },
+        { ok: crossed && layers.length >= 8, text: "Eight or more layers of parallel rods, each layer across the one before" + (zs.length ? " (now " + zs.length + " layer" + (zs.length > 1 ? "s" : "") + (crossed ? "" : ", not each across the one before") + ")" : "") },
         { ok: stay, pending: !st.length, says: "stays", text: stay ? "All layers stay on the glass" : "All layers stay on the glass" + (!st.length ? "" : deep ? " (now " + deep + " of " + st.length + " rods lie in the glass, where nothing hardens" + (loose ? ", and " + loose + " wash away or do not harden)" : ")") : " (now " + loose + " of " + st.length + " rods wash away or do not harden)") },
+        { ok: shift === true, pending: shift == null, text: "A woodpile: every second pair of layers is shifted by half the distance of the rods" + (!wrong ? "" :
+          wrong.up === 4 ? " (now layer " + wrong.high + " does not lie exactly above layer " + wrong.low + ": the pattern repeats after four layers)" :
+          !(wrong.off > 0.02 * wrong.half) ? " (now layer " + wrong.high + " lies exactly above layer " + wrong.low + ")" :
+          wrong.off > 0 ? " (now layer " + wrong.high + " is shifted against layer " + wrong.low + " by " + fmt(wrong.off, 2) + " µm; half the distance is " + fmt(wrong.half, 2) + " µm)" : " (now layers " + wrong.low + " and " + wrong.high + " are not parallel)") },
         // the holes can only be counted in a lattice of crossed layers
         { ok: pores > 0 && open >= 0.9 * pores, pending: !pores, text: pores ? "The lattice is open: " + open + " of " + pores + " holes between the rods are free of polymer" : "The lattice is open: the holes between the rods are free of polymer" },
         { ok: st.length > 0 && nothingBurnt(s), pending: !st.length, text: "Nothing is over-exposed" },
       ];
     },
-    next: "Set $pitch to 0.5: the holes stay open, because the net dose of a rod ends within about " + fmt(netReach(STD, 46, 10000), 2) + " µm of its axis, so rods 0.5 µm apart do not add up. Then lower LaserPower to 42 with the old pitch: the rods get thinner and less tall, but all layers still stay, because where rods cross the net doses of the two layers add up. Now let the job rest after each layer: put a line  Wait 1  before the last end. The layer below has faded to " + LEFT1 + " % when the next comes; the rods still overlap where they cross in their middles, but not at the ends of the rods, where a rod's dose falls off, so the outer rods of the upper layers wash away.",
+    next: "Set $pitch to 0.45, the rod distance of the Kaiserslautern crystals, and $dz to 0.16, so that the proportions stay the same. Now the rods of this model are too tall: they fill the windows in the sides, and the list says so. A smaller lattice needs smaller voxels. That is why the real crystals are so hard to print.",
   });
-  lessons[6].solution = lessons[6].starter.replace("var $dz = 1.1 ", "var $dz = 0.33");
+  lessons[6].solution = lessons[6].starter.replace("var $dz = 1.1  ", "var $dz = 0.354").replace("* $pitch\n", "* $pitch\n    % every second pair of layers:\n    % half a rod distance aside\n    if mod($l, 4) >= 2\n      set $c = $c + $pitch / 2\n    end\n");
 
   // 8 ---------------------------------------------------------------------------------------
   lessons.push({
     id: "curves", title: "Curves with sin and cos",
-    goal: "The loop draws a ring with eight corners, flat on the glass. Make it round (at least 32 points per turn) and then make it a helix: three turns, each rising enough that the turns do not grow together.",
-    physics: "The machine only knows straight pieces between points; a curve is many short ones. With sin and cos a loop computes them (angles are in radians, and GWL has no built-in pi: define it). A trajectory that changes z from point to point rises as it goes. A helix stands on its own first turn, so it must start on the glass. Because a line is three times taller than wide, the turns of a helix need more distance in z than two lines side by side need in the plane.",
-    module: M("07-scanning", "Galvo or piezo: moving the focus"),
+    goal: "The loops draw flat rings with eight corners. Make the rings round, with at least 24 points per turn, and let a sine set the height of each ring, so that a wave runs outwards: 4 µm from top to top, 1.2 µm from valley to top.",
+    physics: "The machine only knows straight pieces between points. A curve is many short pieces. With sin and cos a loop works out the points; the angles are in radians, and GWL has no built-in pi, so the script sets it.\n\nThe same sine can set a height. When the height of a ring goes up and down with its radius, the rings make a wave like the one around a stone that fell into water.\n\nThe group in Kaiserslautern prints this surface to test microscopes: its waves are known, so a microscope that shows other ones is wrong. The real one measures 10 µm from top to top and 3 µm from valley to top (J. Hering, doctoral thesis, 2020, p. 97; Eifler, Hering, von Freymann and Seewig, Optics Express 26, 16609, 2018). They printed it, measured it and corrected it several times until the shape was right. Yours is a small one, 1 : 2.5.",
+    module: M("07-scanning", "Galvo or piezo: moving the focus"), view: { z: 1.4, axis: "y", at: 0 }, look: { azimuth: 30, elevation: 38 },
     starter: [
-      "% Lesson 8: a ring from a loop",
+      "% Lesson 8: rings from loops",
       HEAD + "LaserPower 50",
       "ScanSpeed 10000",
       "var $pi = 3.14159265",
-      "var $r = 1.5        % radius, µm",
       "var $n = 8          % points per turn",
-      "var $a = 0",
-      "var $x = 0",
-      "var $y = 0",
-      "var $z = 0.1",
-      "",
-      "for $i = 0 to $n",
-      "  set $a = 2 * $pi * $i / $n",
-      "  set $x = $r * cos($a)",
-      "  set $y = $r * sin($a)",
-      "  $x $y $z",
-      "end",
-      "Write",
-      "",
-    ].join("\n"),
-    solution: [
-      "% Lesson 8: a helix from a loop",
-      HEAD + "LaserPower 50",
-      "ScanSpeed 10000",
-      "var $pi = 3.14159265",
-      "var $r = 1.5        % radius, µm",
-      "var $n = 48         % points per turn",
-      "var $turns = 3",
-      "var $rise = 1.5     % µm per turn",
+      "var $wave = 4       % top to top, µm",
+      "var $mid = 1.4      % middle height, µm",
+      "var $top = 0",
       "var $a = 0",
       "var $x = 0",
       "var $y = 0",
       "var $z = 0",
       "",
-      "for $i = 0 to $n * $turns",
-      "  set $a = 2 * $pi * $i / $n",
-      "  set $x = $r * cos($a)",
-      "  set $y = $r * sin($a)",
-      "  set $z = 0.1 + $rise * $i / $n",
-      "  $x $y $z",
+      "% ring after ring, 0.2 µm apart",
+      "for $r = 0.1 to 5 step 0.2",
+      "  % the height of this ring",
+      "  set $top = $mid",
+      "  % five turns, from the glass to $top",
+      "  for $l = 0 to 4",
+      "    set $z = 0.1 + ($top - 0.1) * $l / 4",
+      "    for $i = 0 to $n",
+      "      set $a = 2 * $pi * $i / $n",
+      "      set $x = $r * cos($a)",
+      "      set $y = $r * sin($a)",
+      "      $x $y $z",
+      "    end",
+      "    Write",
+      "  end",
       "end",
-      "Write",
       "",
     ].join("\n"),
+    solution: null, // set below from the starter
     hints: [
-      "For a rounder ring raise $n. For more turns let the loop run further: for $i = 0 to $n * 3.",
-      "For the rise add a line inside the loop that sets $z from $i, for example  set $z = 0.1 + 1.5 * $i / $n  (1.5 µm per turn).",
-      "If the turns grow into a tube in the Dose view, the rise per turn is too small. A line here is about 0.56 µm tall, but that much is not enough: the turns are written within milliseconds of each other, so their net doses add up between them (lesson 4). Here they need about 0.8 µm per turn or more.",
+      "For a rounder ring raise $n, the number of points per turn: 8 points give a ring with eight corners. 48 is a good number here.",
+      "The height of a ring is the line  set $top = $mid . It has to change with the radius $r. A sine goes through one whole wave while its angle grows by 2 * $pi, and here that has to happen while $r grows by $wave. So the angle is  2 * $pi * $r / $wave .",
+      "A sine runs from -1 to 1. That is 2 from valley to top. For 1.2 µm multiply it by 0.6.",
+      "The whole line:  set $top = $mid - 0.6 * sin(2 * $pi * $r / $wave) . If your editor line gets too long, work out the angle in a line of its own, with a variable of its own.",
     ],
     check: function (s) {
-      var best = null;
-      s.strokes.forEach(function (k) { if (!best || k.points.length > best.points.length) best = k; });
-      var stays = best ? staying(s, best) : null;
-      var turns = 0, perTurn = 0, rise = 0, mono = true, startsLow = false, lowest = Infinity, apart = false, midDose = NaN, close = Infinity;
-      if (best && best.points.length >= 4) {
-        var P = best.points, cx = 0, cy = 0, i;
-        P.forEach(function (p) { cx += p[0]; cy += p[1]; }); cx /= P.length; cy /= P.length;
-        var total = 0;
-        for (i = 1; i < P.length; i++) {
-          var a0 = Math.atan2(P[i - 1][1] - cy, P[i - 1][0] - cx), a1 = Math.atan2(P[i][1] - cy, P[i][0] - cx), da = a1 - a0;
-          while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
-          total += da;
-          if (P[i][2] < P[i - 1][2] - 1e-9) mono = false;
-        }
-        turns = Math.abs(total) / (2 * Math.PI);
-        perTurn = turns > 0 ? (P.length - 1) / turns : 0;
-        rise = turns > 0 ? (P[P.length - 1][2] - P[0][2]) / turns : 0;
-        startsLow = P[0][2] <= 0.25;
-        P.forEach(function (p) { if (p[2] < lowest) lowest = p[2]; });
-        // Halfway (in height) between one turn and the next, on the helix radius. When a piece of another trajectory
-        // runs between the two turns (a second helix, turned by half a turn), the sample there would be the dose of
-        // that line itself: then the gaps on either side of it are judged, from the turn below up to the lowest such
-        // line and from the highest one up to the next turn. close: the smallest distance of two such neighbours.
-        if (s.field && s.fine && turns >= 1.9 && rise > 0) {
-          var per = Math.round(perTurn), worst = 0, pieces = [];
-          s.strokes.forEach(function (k) { if (k !== best) for (var j = 1; j < k.points.length; j++) pieces.push([k.points[j - 1], k.points[j]]); });
-          var half = function (a, b) { worst = Math.max(worst, s.field.sample((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)); };
-          for (i = 0; i + per < P.length; i += Math.max(1, Math.floor(per / 8))) {
-            var q = P[i], r = P[i + per], lo = null, hi = null;
-            for (var n = 0; n < pieces.length; n++) {
-              // the place on this piece that is nearest to the turn, seen from above
-              var g = pieces[n], ux = g[1][0] - g[0][0], uy = g[1][1] - g[0][1], l2 = ux * ux + uy * uy, t = l2 > 0 ? Math.max(0, Math.min(1, ((q[0] - g[0][0]) * ux + (q[1] - g[0][1]) * uy) / l2)) : 0;
-              var at = [g[0][0] + t * ux, g[0][1] + t * uy, g[0][2] + t * (g[1][2] - g[0][2])];
-              if (Math.hypot(at[0] - q[0], at[1] - q[1]) >= 0.1 || at[2] < q[2] + 0.05 || at[2] > r[2] - 0.05) continue;
-              if (!lo || at[2] < lo[2]) lo = at;
-              if (!hi || at[2] > hi[2]) hi = at;
-            }
-            if (lo) { half(q, lo); half(hi, r); close = Math.min(close, lo[2] - q[2], r[2] - hi[2]); } else half(q, r);
+      var f = s.fine ? s.field : null, W = 4, H = 1.2, out = { round: NaN, flat: true }, i, k;
+      if (f && s.strokes.length) {
+        var b = f.box, far = Math.hypot(b[1][0] - b[0][0], b[1][1] - b[0][1]) / 2, low = 0.5, edge = [], N = 96;
+        var top = function (x, y) { for (var z = b[1][2]; z > 0; z -= 0.02) if (f.sample(x, y, z) >= 1) return z; return 0; };
+        // the edge: the last place with polymer on 96 rays from the middle, near the glass
+        for (i = 0; i < N; i++) { var a = 2 * Math.PI * (i + 0.5) / N, r = far; while (r > 0 && !(f.sample(r * Math.cos(a), r * Math.sin(a), low) >= 1)) r -= 0.01; edge.push(Math.max(0, r)); }
+        var R = Math.min.apply(null, edge); out.R = R; out.round = Math.max.apply(null, edge) - R;
+        if (R > 1) {
+          // the height of the surface on 16 rays, every 0.1 µm of the radius
+          var hs = [], uneven = 0, lo = Infinity, hi = -Infinity;
+          for (var q = 0.3; q <= R - 0.25; q += 0.1) {
+            var sum = 0, l0 = Infinity, h0 = -Infinity;
+            for (i = 0; i < 16; i++) { var g = 2 * Math.PI * (i + 0.25) / 16, h = top(q * Math.cos(g), q * Math.sin(g)); sum += h; l0 = Math.min(l0, h); h0 = Math.max(h0, h); }
+            hs.push([q, sum / 16]); uneven = Math.max(uneven, h0 - l0); lo = Math.min(lo, sum / 16); hi = Math.max(hi, sum / 16);
           }
-          midDose = worst; apart = worst < 1;
+          out.uneven = uneven; out.low = lo; out.high = hi; out.flat = hi - lo < 0.2;
+          // the sine that fits best: h = c + p sin(2 pi r / w) + q cos(2 pi r / w), tried for every wave from 1 to 12 µm
+          var best = null;
+          for (var w = 1; w <= 12.001; w += 0.05) {
+            var m = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+            hs.forEach(function (e) { var v = [1, Math.sin(2 * Math.PI * e[0] / w), Math.cos(2 * Math.PI * e[0] / w), e[1]]; for (var x = 0; x < 3; x++) for (var y = 0; y < 4; y++) m[x][y] += v[x] * v[y]; });
+            for (i = 0; i < 3; i++) for (k = 0; k < 3; k++) if (k !== i) { var t = m[k][i] / m[i][i]; for (var c = i; c < 4; c++) m[k][c] -= t * m[i][c]; }
+            var p = [m[0][3] / m[0][0], m[1][3] / m[1][1], m[2][3] / m[2][2]], err = 0;
+            hs.forEach(function (e) { var d = p[0] + p[1] * Math.sin(2 * Math.PI * e[0] / w) + p[2] * Math.cos(2 * Math.PI * e[0] / w) - e[1]; err += d * d; });
+            err = Math.sqrt(err / hs.length);
+            if (!best || err < best.err) best = { err: err, wave: w, high: 2 * Math.hypot(p[1], p[2]) };
+          }
+          out.fit = best;
         }
       }
+      var fit = out.fit, seen = !!fit, large = seen && out.R >= 4 - 0.05, sine = seen && !out.flat && fit.err <= 0.1 && out.uneven <= 0.3;
+      var wave = sine && large && Math.abs(fit.wave - W) <= 0.3 && Math.abs(fit.high - H) <= 0.15;
       return [
-        { ok: perTurn >= 32 - 1e-6, text: "Round: at least 32 points per turn" + (best ? " (now " + fmt(perTurn, 0) + ")" : "") },
-        { ok: turns >= 3 - 0.02 && mono && rise > 0.05, text: "A helix: three turns in one trajectory, rising all the way" + (best ? " (now " + fmt(turns, 1) + " turn" + (Math.abs(turns - 1) < 0.05 ? "" : "s") + ", " +
-          (rise < -0.005 ? "falling by " + fmt(-rise, 2) + " µm per turn: start on the glass and rise" : fmt(Math.max(0, rise), 2) + " µm per turn" + (rise > 0.05 && !mono ? ", but it goes down again on the way" : "")) + ")" : "") },
-        // only turns that rise have a distance to judge
-        { ok: apart, pending: !isFinite(midDose), text: !isFinite(midDose) ? "The turns stay apart" : isFinite(close) ?
-          "The turns stay apart, also from the other line that runs between them: between two neighbours the net dose is at most " + fmt(midDose, 2) + " × the threshold" + (apart ? "" : " (they grow together: with a line between the turns, neighbours are only " + fmt(close, 2) + " µm apart)") :
-          "The turns stay apart: between two turns the net dose is at most " + fmt(midDose, 2) + " × the threshold" + (apart ? "" : " (they grow together)") },
-        // A helix that does not start on the glass. Where it washes away, the height of its start is the reason. Where
-        // it stays in the end (written from the top down to the glass, or carried by another line), the model and the
-        // print report let it stand, and the list must not say that it cannot hold: what is wrong then is the order
-        // of writing, which the model does not punish (it has no drift), or only what the lesson asks for.
-        { ok: !!best && startsLow && stays === true && washedParts(s) === 0 && nothingBurnt(s), pending: !best, says: "stays", text: "It starts on the glass, and all of it stays" +
-          (!best ? "" : !startsLow ? (stays === false && !(lowest <= 0.25) ? " (now it starts at z = " + fmt(best.points[0][2], 2) + ": too far from the glass to hold, and it washes away)" :
-            stays === false || washedParts(s) ? " (now it starts at z = " + fmt(best.points[0][2], 2) + ", and a part washes away)" :
-            stays === true && lowest <= 0.25 ? " (now it starts at z = " + fmt(best.points[0][2], 2) + " and is written down to the glass. In the model it stands in the end, as the print report says. On the machine the turns that are written first hang in the liquid with nothing under them and drift away; the simulator does not show that. Start on the glass and rise)" :
-              " (now it starts at z = " + fmt(best.points[0][2], 2) + ": the lesson asks for a start on the glass, at z = 0.25 or lower)") :
-            stays === false || washedParts(s) ? " (now a part of it washes away)" : stays !== true ? " (the simulation is too coarse here to tell: make the job smaller)" : nothingBurnt(s) ? "" : " (now a line is over-exposed)") },
+        { ok: out.round <= 0.05 && out.R > 1, text: "The rings are round: the edge is equally far from the middle all round, to 0.05 µm" + (out.R > 0 ? " (now to " + fmt(out.round, 2) + " µm" + (out.round > 0.05 && out.round < 1.6 ? ": raise the number of points" : "") + ")" : "") },
+        { ok: wave, pending: !seen, text: "The height is a sine of the radius: 4 µm from top to top, 1.2 µm from valley to top" + (!seen ? "" :
+          out.flat ? " (now the surface is flat, " + fmt(out.high, 1) + " µm high)" :
+          out.uneven > 0.5 && !sine ? " (now the height changes along one and the same ring, by up to " + fmt(out.uneven, 1) + " µm)" :
+          !sine ? " (now the surface is no even sine: it runs from " + fmt(out.low, 1) + " to " + fmt(out.high, 1) + " µm)" :
+          !large ? " (now the disc is too small to show a whole wave: it ends " + fmt(out.R, 1) + " µm from the middle)" :
+          " (now " + fmt(fit.wave, 1) + " µm from top to top and " + fmt(fit.high, 1) + " µm from valley to top)") },
+        { ok: s.strokes.length > 0 && keeps(s) && washedParts(s) === 0 && nothingBurnt(s), pending: !s.strokes.length, says: "stays", text: "It stands on the glass, and all of it stays" +
+          (!s.strokes.length ? "" : washedParts(s) ? " (now " + washedWords(s) + " away)" : !nothingBurnt(s) ? " (now a line is over-exposed)" : "") },
       ];
     },
-    next: "Let the radius shrink with $i (set $r = 1.5 - $i / 200) for a cone, or write two helices with the second turned by half a turn: its line then runs between the turns of the first, half the rise away from them, and the list says whether these closer neighbours still stay apart.",
+    next: "Set $wave to 2 and leave the heights. The slopes are twice as steep now, and in the upright cut the single rings show as steps. Rings that lie closer together make smaller steps, but the print takes longer. The group began with lines 0.2 µm apart and later took 0.125 µm for a smooth surface (p. 93 and 104 of the thesis).",
   });
+  lessons[7].solution = lessons[7].starter.replace("var $n = 8 ", "var $n = 48").replace("% Lesson 8: rings from loops", "% Lesson 8: a wave from loops").replace("var $top = 0", "var $high = 1.2     % valley to top, µm\nvar $top = 0").replace("  set $top = $mid\n", "  set $a = 2 * $pi * $r / $wave\n  set $top = $mid - $high / 2 * sin($a)\n");
 
   // 9 ---------------------------------------------------------------------------------------
   lessons.push({
@@ -1538,7 +1522,7 @@
   [waves, base].forEach(function (list) { list.forEach(function (l, i) { l.number = i + 1; }); });
   var tracks = [
     { id: "basics", title: "Basics", note: "GWL and the printing model, from the first line on.", lessons: lessons.slice() },
-    { id: "waveguides", title: "Build waveguides", note: "From a straight core to a hollow block with numbered channels.", lessons: waves },
+    { id: "waveguides", title: "Build waveguides", note: "From a straight core to the hollow blocks of the group: write everything except the core.", lessons: waves },
     { id: "base", title: "Build the infiltration base", note: "The parts of the printed base that leads two liquids to different channels, after A. Bayazeed, bachelor thesis, TU Kaiserslautern, 2020.", lessons: base },
   ];
   lessons = lessons.concat(waves, base);
@@ -1707,13 +1691,6 @@
         "for $i = 0 to 4", "  set $power = 30 + $i * 16", "  set $y = ($i - 2) * 1.2", "  LaserPower $power", "  -2.5 $y 0.25", "  2.5 $y 0.25", "  Write", "end", ""].join("\n") },
     { id: "merge", title: "Two lines that merge", note: "Two lines 1 µm apart at one end and 0.1 µm at the other.",
       script: ["% two lines that approach each other", HEAD + "LaserPower 50", "ScanSpeed 10000", "", "-3 0.5 0.2", "3 0.05 0.2", "Write", "", "-3 -0.5 0.2", "3 -0.05 0.2", "Write", ""].join("\n") },
-    { id: "woodpile", title: "A woodpile", note: "Six layers of rods, alternately along x and y.", script: null },
-    { id: "bridge", title: "A bridge and a loose bar", note: "One bar stands on posts, the other was written into the liquid.",
-      script: ["% a bar on two posts, and the same", "% bar with nothing to hold it", HEAD + "LaserPower 50", "ScanSpeed 10000", "",
-        "% the posts: from the glass to z = 1.5", "-2 -1 0", "-2 -1 1.5", "Write", "2 -1 0", "2 -1 1.5", "Write",
-        "% the bar that they carry", "-2.5 -1 1.5", "2.5 -1 1.5", "Write", "",
-        "% the same bar, alone", "-2.5 1 1.5", "2.5 1 1.5", "Write", ""].join("\n") },
-    { id: "helix", title: "A helix", note: "One trajectory of 145 points from sin and cos.", script: null },
     { id: "block", title: "A block: slicing and hatching", note: "Lines 0.2 µm apart in layers 0.3 µm apart, the starting recipe for IP-Dip. Neighbouring lines are written milliseconds apart and each layer soon after the one below, while the resist still remembers their net doses, so they add up and this small block hardens solid (course module 9).",
       // its own FindInterfaceAt, with its own value, takes the place of the one in the header
       script: ["% a block of 3 x 3 x 1.5 µm, filled", "% with lines (hatching) in layers", "% (slicing); the starting recipe:", "% 40 % at 10000 µm/s",
@@ -1721,18 +1698,12 @@
         "var $hatch = 0.2    % between lines, µm", "var $slice = 0.3    % between layers, µm", "var $size = 3", "var $half = $size / 2", "var $lo = -$half",
         "var $y = 0", "var $z = 0", "", "% start 0.3 µm inside the glass,", "% so that the block sticks", "FindInterfaceAt 0.3", "",
         "for $l = 0 to 5", "  set $z = $l * $slice", "  for $i = 0 to $size / $hatch", "    set $y = $lo + $i * $hatch", "    $lo $y $z", "    $half $y $z", "    Write", "  end", "end", ""].join("\n") },
-    { id: "text", title: "A label", note: "WriteText with the simulator's own letters: check on your machine.",
-      script: ["% a label and a frame", HEAD + "LaserPower 50", "ScanSpeed 10000", "", "TextFontSize 3", "TextLaserPower 50", "TextScanSpeed 10000",
-        "TextPositionX -6", "TextPositionY -1.5", "TextPositionZ 0.2", "WriteText \"DLW 1\"", "", "% a frame around it:", "% one closed trajectory", "-8 -3.5 0.2", "8 -3.5 0.2", "8 3.5 0.2", "-8 3.5 0.2", "-8 -3.5 0.2", "Write", ""].join("\n") },
     { id: "dots", title: "Single exposures", note: "PulsedMode: the focus rests at each point. Longer exposure, taller voxel.",
       script: ["% single exposures at rest: a row of", "% voxels with rising exposure time", HEAD.replace("ContinuousMode", "PulsedMode") + "LaserPower 40", "var $t = 0", "var $x = 0", "",
         "for $i = 0 to 5", "  % 0.02 to 0.64 ms", "  set $t = 0.02 * pow(2, $i)", "  set $x = ($i - 2.5) * 1", "  ExposureTime $t", "  $x 0 0.1", "  Write", "end", ""].join("\n") },
   ];
-  examples[2].script = lessons[6].solution.replace("% Lesson 7: a woodpile", "% a woodpile: layers of rods,\n% alternately along x and y");
-  examples[4].script = lessons[7].solution.replace("% Lesson 8: a helix from a loop", "% a helix: one trajectory,\n% computed with sin and cos");
   // the examples written here use the header of the basics, a dip-in job, and open on its machine
   examples.forEach(function (x) { x.objective = BASICS.objective; x.resist = BASICS.resist; });
-  examples = examples.concat(more.examples);
   examples.forEach(function (x) { x.script = declare(x.script); });
 
   return { tracks: tracks, lessons: lessons, tools: more.tools, examples: examples, basePlan: more.plan, begin: begin, finish: finish, study: study, grade: grade, report: report, version: "1.0" };

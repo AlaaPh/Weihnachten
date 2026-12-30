@@ -110,14 +110,14 @@
     <li>A core guides light when its refractive index is higher than that of the cladding.</li>
     <li>A thin core guides only one mode. For a round core the condition is V &lt; 2.405.</li>
     <li>Neighbouring cores exchange light. The coupling falls exponentially with their distance.</li>
-    <li>In GWL an array is one core inside loops. The hollow block is the same pattern turned round: everything is written except the cores.</li>
+    <li>A hollow block is written everywhere except in the cores. In GWL every line of the filling stops at a channel and goes on behind it, and loops put the channels in their places.</li>
     <li>Write weakly near the channels, so that they stay open, and strongly in an outer ring, so that the block keeps its shape.</li>
     <li>An empty channel does not guide. It becomes a waveguide when it is filled with a material of higher index.</li>
   </ul>
 
   <section id="build" aria-labelledby="build-title">
     <h2 id="build-title">Build it in GWL</h2>
-    <p class="intro">A waveguide array is a small program. It starts with one line and grows step by step into the hollow block. Each step below is a complete job. The marked lines are new in that step. The simulator beside the script runs it.</p>
+    <p class="intro">A hollow waveguide block is a small program. It starts with a block that has one empty channel. Step by step it grows into a honeycomb of winding channels on a grid. The last step shows the other way: cores written with more power. Each step is a complete job. The marked lines are new in that step. The simulator beside the script runs it, and the picture is cut open so that you can look inside.</p>
     <div class="steps" id="steps" role="group" aria-label="Steps"></div>
     <div class="bench">
       <div class="code-side">
@@ -139,7 +139,7 @@
     <h3>The lessons “Build waveguides”</h3>
     <p>In the print lab you write the scripts yourself, and the lab checks the result.</p>
     <ol class="lessons" id="lessons"></ol>
-    <p>After these, five lessons build the <a href="../../lab/index.html#lesson=wg-stoptip">infiltration base</a>: the printed part under a block that sends two liquids to different channels.</p>
+    <p style="margin-top:18px">After these, five lessons build the <a href="../../lab/index.html#lesson=wg-stoptip">infiltration base</a>: the printed part under a block that sends two liquids to different channels.</p>
   </section>
 
   <section id="one" aria-labelledby="one-title">
@@ -215,7 +215,7 @@
         <p>
           There is a second route without filling. Core and block are written in one step in the same resist, the core with more
           laser power. The index step is then only 0.006 to 0.008. The cores must be thicker and farther
-          apart, and the sample longer. The table below shows both routes.
+          apart, and the sample longer. <a href="#build" id="to-powers">Step 6</a> writes such cores, and the table below shows both routes.
         </p>
         <p class="links">
           <a class="go" href="#build" id="to-block">Watch the hollow block being written</a>
@@ -224,14 +224,14 @@
       </div>
       <figure>
         <img src="../../assets/renders/waveguide-block-1600.webp" srcset="../../assets/renders/waveguide-block-640.webp 640w, ../../assets/renders/waveguide-block-1600.webp 1600w" sizes="(max-width:860px) 92vw, 560px" alt="A block of clear amber polymer on glass with twelve open channels in a honeycomb pattern, standing on a low grid." loading="lazy">
-        <figcaption>The block of step 7 as a computer picture. Its shape comes from the teaching simulation of this site. It is not a photograph.</figcaption>
+        <figcaption>A hollow block on its grid as a computer picture. Its shape comes from the teaching simulation of this site. It is not a photograph.</figcaption>
       </figure>
     </div>
   </section>
 
   <section id="powers" aria-labelledby="powers-title">
-    <h2 id="powers-title">One block, two laser powers</h2>
-    <p class="intro">A hollow block needs little light near the channels and a firm outside. One power cannot do both. So the block gets two.</p>
+    <h2 id="powers-title">A weak inside and a strong ring</h2>
+    <p class="intro">A hollow block needs little light near the channels and a firm outside. One power cannot do both. So the block gets two. This is not step 6: there the strong places are the cores. Here the cores are empty channels, and the strong place is a ring outside.</p>
     <div class="split">
       <div class="text">
         <p>
@@ -339,6 +339,8 @@
 <script src="../../assets/lab/sim.js"></script>
 <script src="../../assets/lab/player.js"></script>
 <script src="../../assets/lab/channels.js"></script>
+<script src="../../assets/lab/group.js"></script>
+<script src="../../assets/lab/group-waveguides.js"></script>
 <script src="guides.js"></script>
 <script src="steps.js"></script>
 <script src="page.js"></script>

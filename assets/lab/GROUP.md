@@ -1,0 +1,56 @@
+# DLWGroup: the structures of the group in the print lab
+
+`assets/lab/group.js` holds the list and its rules, `group-waveguides.js` and `group-others.js` hold the structures. The print
+lab shows them in the menu of free play ("Structures of the group"), modules 14 and 19 show some of them.
+A structure is a GWL job **written for this site** from published numbers. It is not a file of the group, and no text may call it one.
+
+| Family | Structures |
+| --- | --- |
+| Waveguide blocks | `honeycomb-block` (what a first visit shows), `ssh-chain`, `quadrupole`, `zigzag-cores`, `diamond-chain`, `test-block` |
+| Infiltration base | `infiltration-base` |
+| Waveguides on glass | `coupler`, `y-splitter` |
+| Photonic crystals | `chiral-woodpile`, `slab-in-woodpile`, `woodpile-wall` |
+| Potentials for light | `photon-box`, `photon-double-well`, `photon-ssh` |
+| Calibration surfaces | `cross-grating`, `radial-sine`, `siemens-star`, `chirp` |
+
+## In a page or in node
+
+```js
+DLWGroup.list                       // all, in the order of the families
+DLWGroup.get("ssh-chain")           // one; an old name of a practice piece gives the structure that took its place
+PrintLab.player("box", { script: x.script, objective: x.objective, resist: x.resist, view: x.view, cut: x.cut, phase: "developed" });
+PrintLabPage.openStructure("ssh-chain")            // in the lab; as a link: lab/index.html#example=ssh-chain
+```
+
+In node: `require("./group-waveguides.js"); require("./group-others.js"); require("./group.js").list`.
+
+## Rules of an entry
+
+The fields are described at the top of `group.js`. What a check or the page relies on:
+
+* **The first line of the script is a comment that no other structure has.** The lab knows a structure by it, so the card
+  "About this structure" comes back after a reload, for a copied link and for a changed job.
+* Every number in `real` has a mark (`stated`, `computed`, `read`, `chosen`) and a place in the source. A number that the source
+  does not give stays out, or is marked `chosen`. Where the job uses another value, `where` says so ("10 000 here").
+* The power of a paper stands only with its reference (100 % = how many mW). The percents in the script belong to the simulator.
+* Sources are published papers and published doctoral theses, and the method, the sizes and the success rates of
+  A. Bayazeed's bachelor thesis. Nothing else.
+* All sizes are `$variables` at the top of the script. `full` names the values that lead to the real sample.
+* The job runs without a problem, stands in one piece, burns nowhere, has its holes open, and makes a print file.
+* `cut` opens the picture where the structure can be understood. Without it, it must be clear from outside.
+* The dose field has at most about 1.2 million samples. The six waveguide blocks use nearly all of them; their samples are 0.08 to
+  0.1 µm apart, and the first picture takes 3 to 6 s on a computer without a graphics card.
+
+## Tests
+
+`node tools/lab/test-group-waveguides.js` and `node tools/lab/test-group-others.js` (about half a minute each; a name runs one
+structure): the numbers typed in a second time by hand, and each part measured in the dose field: radius, distance, lean and
+openness of the channels, dose of the cores, shape of the surfaces. `test-group-view.js`: the cut, the menu, the card and the links in
+a browser. `test-agree.js --only structures`: the page says one thing of each. `test-export.js`: the print files.
+
+A new structure needs: an entry, its measurements in one of the two node tests, and a look at its picture at 1280 and 390 px.
+
+## Left out
+
+The pair of lines that are written close together in time (Waller and von Freymann 2016): the simulator knows no diffusion, so both
+lines would come out alike.

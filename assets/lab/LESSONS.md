@@ -5,22 +5,48 @@
 | track | file | lessons (ids) |
 | --- | --- | --- |
 | Basics | `assets/lab/lessons.js` | `line threshold speed proximity support loop woodpile curves array stitching sweep zdrive` |
-| Build waveguides | `assets/lab/waveguide-lessons.js` (loaded first) | `wg-line wg-bend wg-row wg-helix wg-honeycomb wg-channel wg-block wg-select` |
+| Build waveguides | `assets/lab/waveguide-lessons.js` (loaded first) | `wg-line wg-bend wg-channel wg-row wg-honeycomb wg-helix wg-block wg-select wg-twopower` |
 | Build the infiltration base (`base`) | `assets/lab/waveguide-lessons.js` | `wg-stoptip wg-joint wg-cross feet wg-twobase` |
 
 `LabLessons.tracks` holds the tracks, `LabLessons.lessons` all lessons in one list. The fields of a
 lesson are described at the top of `lessons.js`. `needs` names the lessons to do first, `machine`
-the objective and resist it is made for (all 25 lessons are dip-in jobs: `63x-dill`, `ip-dip`),
-`view` the places of the two cuts, `look` the first viewing angle, `note` a marked remark,
+the objective and resist it is made for (all 26 lessons are dip-in jobs: `63x-dill`, `ip-dip`),
+`view` the places of the two cuts, `look` the first viewing angle, `cut` `{ axis, at }` a place where the
+3D picture opens cut open (`wg-helix`, `wg-block`, `wg-twopower`, `wg-twobase`: what they teach lies
+inside), `note` a marked remark,
 `figure` a drawing (`{ panels: [{ title, svg }], caption }`), `sizes` the table that compares the real
 part with the lesson (`[name, real, here, mark, page, unit]`, mark `text`, `figure` or `chosen`).
 `physics` may hold paragraphs, divided by an empty line.
+
+## One idea each
+
+Every lesson starts from a job that runs and shows its problem. The building track follows what the group
+in Kaiserslautern prints. The key idea comes third: write everything except the core.
+
+| lesson | one idea | the real thing behind it |
+| --- | --- | --- |
+| `woodpile` | every second pair of layers stands half a rod distance aside | the woodpile crystal: Deubel, von Freymann et al., Nature Materials 3, 444 (2004); J. Hering, doctoral thesis, 2020 |
+| `curves` | a sine sets the height of round rings | the radial sine surface for the calibration of microscopes: Eifler, Hering et al., Optics Express 26, 16609 (2018); here 1 : 2.5 |
+| `wg-bend` | an upright quarter circle: x and z change along the line | the coupler of Landowski et al., APL Photonics 2 (2017), doi 10.1063/1.4994806, at its real size |
+| `wg-channel` | write everything except the core | the inverse of every hollow waveguide array of the group |
+| `wg-row` | the distances of the channels are the design: short, long, short | the SSH chain of Fedorova, Jörg et al., Light Sci. Appl. 8 (2019), doi 10.1038/s41377-019-0172-8 |
+| `wg-honeycomb` | a lattice is three numbers | the honeycomb of Jörg et al., New J. Phys. 19 (2017), doi 10.1088/1367-2630/aa7c82 |
+| `wg-helix` | all holes move a little from layer to layer | the helices of the same paper: a short piece of one leans, it is no spiral |
+| `wg-block` | the grid is written first, and lets the liquid out to all sides | the grid of crossed bars of the same paper |
+| `wg-select` | a number and a mark name one channel, and it is left out | the blocks with a missing channel at the edge (same paper; C. Jörg, doctoral thesis, 2019) |
+| `wg-twopower` | every place once, with the power it needs | cores and block in one resist: Schulz et al., Optics Express 30, 9869 (2022), doi 10.1364/OE.447921 |
+| `feet` | a room needs a way in and a way out | the ring with two openings of the infiltration base, 1 : 10 |
+
+The ids are older than some of the lessons, and they stay: links, other pages and the saved progress of a
+learner use them. So `feet` is a ring with two openings, and `curves` holds the sine surface.
 
 ## Links
 
 * A lesson: `../../lab/index.html#lesson=wg-block` (from a module page). A bare number, as in
   `#lesson=4`, means a basic lesson.
-* An example: `#example=wg-block`. Others of this track: `wg-bend`, `wg-row`, `wg-helix`, `wg-honeycomb`.
+* An example: `#example=dose-series`. The lessons bring four of them, `LabLessons.examples`: `dose-series`,
+  `merge`, `block` and `dots`, small pieces for practice. The structures of the group are in
+  `assets/lab/group.js` (`DLWGroup`), and the page offers both.
 
 ## How a waveguide lesson is checked
 
@@ -30,27 +56,40 @@ field (1 or more is polymer) is cut into sections (`LabLessons.tools`):
 | tool | finds |
 | --- | --- |
 | `straightCore(study)` | length, width, height, gaps: cuts across the longest direction |
-| `bend(study)` | arc, radius, and how far the middle of the core leaves the circle |
+| `bend(study)` | the upright coupler, seen from the side: does its foot stand on the glass, the radius of its quarter circle, how far the middle of the core leaves it, and the way down behind it |
 | `cores(study, axis)` | how many separate cores, where, how large |
-| `helix(study)` | radius, turns, pitch and evenness of the way of the middle |
-| `hollow(study, opts)` | every channel followed up and down: `open`, `glass`, `closed`, `leak` or `joined`, and below also `tight` (a way out that is too narrow or too low, with the measured `room`); its radius; pieces and enclosed bubbles of the block. `null` when the print is too large for the search (see "The channel search") |
+| `hollow(study, opts)` | every channel followed up and down: `open`, `glass`, `closed`, `leak` or `joined`, and below also `tight` (a way out that is too narrow or too low, with the measured `room`); its radius; the middle of the hole at every height (`way`); pieces and enclosed bubbles of the block. `null` when the print is too large for the search (see "The channel search") |
+| `lean(hollow)` | from these ways: how far the channels go to the side per µm of height, how much this direction turns, and how far one channel leaves the way of the others |
+| `waysOut(study, hollow)` | the sides (+x, -x, +y, -y) to which a liquid can leave from under a block |
+| `strongCores(study)` | places with clearly more net dose than the block around them: number, radius, distance, how many times the dose, and the path written in the cores and around them |
 | `stopTip(study)` | a bar and the ramp at its end: width, height, length (`long`: a ramp longer than half the bar is measured over the whole bar), evenness, overhang |
 | `joint(study)` | two parts written one after the other: slope of the first end, overlap of the lines, gap in the print |
 | `crossing(study)` | the four arms of a cross (ramp, bar, upright, missing), pieces that lie beside the bar without touching it (`apart`), path in the middle, order of the layers |
-| `feet(study)` | the room under a block: the gaps that count as ways out (`ways`), those that are too narrow or too low (`slits`), widths and heights, the liquid that is shut in (`shut`) |
 | `rooms(study)` | openings of the ring, which channels a liquid from each opening reaches (`from`: by a way of 0.3 µm; `seep`: by any way, a slit too), a hole in the wall |
 | `series(study)` | the blocks of a power series: power, frame, label, and what is left of each: `solid` (a closed solid), `stands` (anything of it stays joined to the glass, loose lines of a grating too); `stays` is the old name of `solid` |
 | `drive(study)` | steps and end of the z-drive, own heights of the points |
 | `numbered(channels)`, `markOf(hollow)` | the numbers (along x, then row by row along y) and the corner with a mark: a fin or a missing corner |
+| `missingOf(channels)` | which of the six places of the honeycomb of `wg-select` have no channel, by number, and where they are |
 
 The limits in the checks (a core of 0.8 to 1.2 µm, 0.03 µm off the circle, and so on) are choices of
-the lessons. A line that prints a measured number prints the limits it is judged by as well. Spacing
-1.65 µm, channel radius 0.37 µm, helix 0.36 / 72 µm and 468 µm of height are those of Jörg et al.,
-New J. Phys. 19 (2017), doi 10.1088/1367-2630/aa7c82. The 5 µm radius of `wg-bend` is a teaching
-value, and the lesson says so.
+the lessons. A line that prints a measured number prints the limits it is judged by as well.
 
-A check line may carry `pending: true`: it cannot be judged yet (the helix is in pieces, so its turns
-are not counted; nothing lies under the block, so the order of writing is not asked; there are no two
+The numbers of real samples are those of the papers. Jörg et al. (2017) give two sets: spacing 1.65 µm,
+channel radius 0.37 µm, helix 0.36 / 72 µm (`wg-honeycomb`, `wg-block`, `wg-select`), and spacing 1.4 µm,
+radius 0.49 µm, helix 0.89 / 85 µm (`wg-helix`, because these channels lean twice as much); both are about
+468 µm high. Fedorova et al. (2019): radius 0.52 µm, 1.42 and 1.69 µm apart (`wg-row`). Landowski et al.
+(2017): radius 5 µm, core about 1 µm × 1 µm, way down 20 µm (`wg-bend`). Schulz et al. (2022): cores of 1.3 µm
+radius, 4 µm apart, 75 % and 32 % where 100 % is 55 mW and 30 % the threshold (`wg-twopower`). The heights, the
+number of channels, the bars of the grid and the line distances are chosen for the simulator, and so are all its
+percents: 45 % for a closed block is a number of this model, not of the machine.
+
+A check cannot be passed by the thing that a lesson replaced. Solid cores that stand free in the liquid are
+named as what they are ("write the block around them"), a bend that lies flat on the glass is no coupler, a
+stack of crossed rods is no woodpile, one shut end is no missing channel, and cores written on top of a
+finished block show in the dose. The test tries each of them.
+
+A check line may carry `pending: true`: it cannot be judged yet (the lines of a core do not join, so nothing
+is said about its middle; the channels do not lean as far as they should, so their turning is not asked; nothing lies under the block, so the order of writing is not asked; there are no two
 parts, so no joint; the channel of `wg-channel` is closed at the top, so the liquid in it says nothing
 about the walls). Such a line is never passed. `lesson.check()` hands the mark on; showing it as
 waiting and not as failed is the matter of `LabLessons.grade` and of the page.
@@ -93,19 +132,18 @@ stays, 0 it is not there after development, 2 not known) and `facts.fills`.
 * **No number, then words.** A line prints a measured size only when there is one. Where nothing hardens,
   or what hardens is too flat or too high to be measured, the first line says so; `grade` leaves out a
   remark that still holds a number that could not be worked out.
-* **The order of writing** is a reason of its own. A helix written from the top down to the glass stands
-  in the model, which has no drift, and the report says so; lesson 8 leaves its line open and names the
-  order, not the distance from the glass.
+* **The order of writing** is a reason of its own. A block written before its grid stands in the model, which
+  has no drift, and the report says so; `wg-block` leaves its line open and names the order.
 
 What the simulator does not show, a check may still ask for, and then its line says so: `wg-block`
-wants the feet written before the block, because a block begun before its feet would be written into
+wants the grid written before the block, because a block begun before its grid would be written into
 liquid. Lesson 5 (`support`) asks the same of its bar: "What carries is written before what is
 carried". For that the job is developed once more as it stood when the bar had just been written; one
 post that stands already is enough.
 
 A number that is printed is the number that is judged: the widths of lesson 3 in whole nanometres, the
 length of a ramp (`wg-stoptip`, `wg-cross`) with one decimal. Where a limit has a small tolerance for
-the samples (a gap of `feet` counts from 0.27 µm, the text asks for 0.3), a value in between is
+the samples (a way out counts from 0.27 µm, the text asks for 0.3), a value in between is
 printed with two decimals, so that an open line never shows the limit it asks for.
 
 ## The channel search
@@ -119,9 +157,9 @@ printed with two decimals, so that an open line never shows the limit it asks fo
   0.25 s in node on the test machine; a job just below the budget took about half a second.
   `opts.budget` sets another limit for one call.
 * **A way out for a liquid** is at least 0.3 µm wide and high (`tools.room`): a ball of that size has
-  to pass. The same number holds in `hollow()` (the lower ends of the channels of a block on feet),
-  in `feet()` (the gaps between the feet) and in `rooms()` (the openings of the ring and the ways from
-  them to the channels). The checks print what they measured ("only about 0.1 µm wide or high"). The
+  to pass. The same number holds in `hollow()` (the lower ends of the channels of a lifted block), in
+  `waysOut()` (the ways between the bars of the grid) and in `rooms()` (the openings of the ring and the
+  ways from them to the channels). The checks print what they measured ("only about 0.1 µm wide or high"). The
   0.3 µm are a choice of the lessons: no source gives the smallest way a liquid still takes, and the
   simulator knows no liquids.
 
@@ -144,10 +182,11 @@ printed with two decimals, so that an open line never shows the limit it asks fo
 
 The waveguide and base lessons, `sweep`, `zdrive` and free play show a level and an upright cut through the developed
 field, on the card "Two cuts through the print" (the texts of the lessons call it by that title). The
-channels carry their numbers there. The upright cut stands on the glass, and so does the 3D picture:
+channels carry their numbers there in free play and in the lessons that `lab.js` lists for it
+(`NUMBERED`: `wg-channel`, `wg-row`, `wg-honeycomb`, `wg-helix`, `wg-block`, `feet` and `wg-twobase`; not `wg-select`, where a missing
+channel would shift the numbers of the finder). The upright cut stands on the glass, and so does the 3D picture:
 every job is drawn glass-down, a dip-in job too. `view` gives the places of the cuts (`z`, `axis`,
-`at`); in `feet` the upright cut lies at y = 1.5, where it passes through two feet, because a cut
-through the middle would meet two gaps and show the block without anything under it. In the building
+`at`); in `feet` the upright cut stands across x = 0, where it runs through both openings. In the building
 tracks the level cut of `view` meets polymer of the starter and of the solution (`wg-line`: 0.2 µm,
 because the one layer of its starter is lower than 0.4 µm); the test looks.
 
@@ -155,21 +194,23 @@ because the one layer of its starter is lower than 0.4 µm); the test looks.
 
 Every lesson is studied on the common dose field of the page, the one the picture has too.
 `OLD_FIELD` in `lessons.js` can pin a lesson to the coarser field of before (300 000 samples, at most
-160 a side); the list is empty. `wg-bend`, `wg-cross` and `wg-stoptip` stood in it until their texts,
-solutions and checks were tuned to hold on both fields, and the test still tries every one of their
-scripts on the field the lesson does not have:
+160 a side); the list is empty. `wg-cross` and `wg-stoptip` stood in it until their texts, solutions and
+checks were tuned to hold on both fields, and the test still tries every one of their scripts on the
+field the lesson does not have:
 
 * `wg-cross`: the arms begin at y = 1 and -1, 0.1 µm beside the last line of the bar. From 1.1 the
   common field shows a slit between arm and bar (the end of a line gets less dose than its middle).
   The cross of the next step ($h = 3) is followed and judged on the common field; the field of
   before is too coarse for it, and there it is not judged.
-* `wg-bend`: the next step gives numbers that both fields show (about 0.08, a little more than 0.03,
-  about 0.02 µm for 4, 6 and 8 pieces; below 0.02 µm from 12 pieces on, where the numbers differ by
-  about a hundredth of a micrometre and no longer fall evenly).
 * `wg-stoptip`: the ramp of the solution reads 3.5 µm on the common field and 3.6 µm on the field of
   before. With `$ramp = 1` the length (0.9 µm) is open on both. The line "falls evenly" is ticked
   on the common field and open on the field of before, which reads the steep end as a tip 0.8 µm
   high; the next step therefore speaks of the length alone.
+
+The upright coupler of `wg-bend` is 25 µm long, so its samples lie 0.07 µm apart on the common field; the field of
+before is too coarse for its lines, and says so. The numbers of its next step (about 0.09, 0.04 and 0.02 µm for
+4, 6 and 8 pieces) also hold with 300 000 samples. `woodpile`, `feet`, `wg-twobase` and `wg-twopower` need more
+than 300 000 samples as well.
 
 ## The base track
 
@@ -178,6 +219,8 @@ bachelor thesis, TU Kaiserslautern, 2020 (p. 31 to 40), at 1 : 10. The scripts a
 
 * Every real size comes from `assets/lab/base.js` (see `BASE.md`) with its mark: given in the text,
   read from a figure, or chosen by us. The test compares lessons and drawings with that table.
+* `feet` and `wg-twobase` are one base in two steps: the solution of `feet`, the ring with two opposite openings,
+  is the starter of `wg-twobase`, which adds the wall that keeps two liquids apart.
 * Success rates always come with the remark that the number of samples is not given.
 * Not simulated: the liquids, the wetting, and the shadow that a finished part throws on the focus.
   `wg-joint` says so. It checks the slope, and its drawing shows our own estimate of the shadow:
@@ -190,7 +233,8 @@ bachelor thesis, TU Kaiserslautern, 2020 (p. 31 to 40), at 1 : 10. The scripts a
   asked for, as the list prints it, with one decimal) and its shape in the next. On the print a ramp
   is a little shorter than `$ramp`, because the layers lie at z = 0.1 to 1.9.
 * The needle does not reach single channels. It is far too big and only brings a drop to the end of a
-  tunnel; the base sorts the liquids. `wg-select` closes an end by its number, which is another way.
+  tunnel; the base sorts the liquids. `wg-select` leaves a channel out by its number, as the group did in real
+  samples; it does not shut one end of a channel, because nobody could see that from above.
 * `sweep`: the percent of one machine are not those of another, nor those of the simulator.
 * `zdrive` uses `InvertZAxis 1` with positive steps, as public sources describe it. `InvertZAxis 0`
   with negative steps passes too.
@@ -207,7 +251,7 @@ For the lessons this matters:
 * A solution that leaves nothing on the glass gives no print file in a lesson, only a dose test. In free play without the visitor's
   own numbers that is a question, not a stop.
 * Lessons keep the teaching values. The calibration box exists only in free play: step 2 of the card takes the job there.
-* The waveguide and base lessons are small models. `wg-stoptip`, `wg-joint`, `wg-cross` and `wg-twobase` show the real sizes on the card;
+* The waveguide and base lessons are small models. `wg-stoptip`, `wg-joint`, `wg-cross`, `feet` and `wg-twobase` show the real sizes on the card;
   the others say in one sentence that the part is not the finished part of a device.
 * A power ladder or a dose test opened in the lab is a test: weak steps wash away and strong ones burn. The line above the editor says so,
   because the report below it is full of warnings then.
@@ -225,7 +269,7 @@ solution passes, wrong variants fail with a message that names the fault, other 
 hints lead to a pass, the numbers in the texts agree with paper and model, and the page does the same.
 For the two building tracks it also holds the line lengths of the scripts, the header, the words for
 up and down, the limits in the check lines, the lines that wait, and the budget of the channel search;
-and it tries `wg-bend`, `wg-cross` and `wg-stoptip` on both dose fields (see "Two dose fields").
+and it tries `wg-cross` and `wg-stoptip` on both dose fields (see "Two dose fields").
 
 `node tools/lab/test-hollow.js` (section 7): the budget of the channel search with the measured
-numbers of samples, and what counts as a way out, in `hollow()`, `feet()` and `rooms()`.
+numbers of samples, and what counts as a way out, in `hollow()`, `waysOut()` and `rooms()`.

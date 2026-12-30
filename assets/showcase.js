@@ -1,8 +1,8 @@
 /* The showcase page (showcase/index.html).
  *
  * It shows the models of assets/showcase-data.js: structures that the von Freymann group (RPTU)
- * and the Wegener group (KIT) made by direct laser writing, each redrawn as a GWL script from
- * the dimensions its paper states. This script
+ * made by direct laser writing, each redrawn as a GWL script from the dimensions its paper
+ * states. This script
  *
  *   - joins every entry with its paper in data/papers.js (the citation) and data/facts.js (the
  *     stated dimensions with their quotes, the setup with its quotes);
@@ -13,8 +13,10 @@
  *   - opens ONE model at a time in the 3D player (PrintLab.player). The player of the model
  *     that was open before is disposed first, so the page never holds more than one WebGL
  *     context;
- *   - filters by group, kind and search word, and keeps the state in the address:
- *     #model=<id>&group=kit&kind=waveguide&q=word;
+ *   - opens a model cut open where its entry says so (`cut`), and draws a block that was written with
+ *     two powers clear, with its cores inside (`cores`);
+ *   - filters by kind and search word, and keeps the state in the address:
+ *     #model=<id>&kind=waveguide&q=word (an old id opens the model that took its place: SHOW.moved);
  *   - shows the models of SHOW.drawn between them (the infiltration base): no paper and no script, but a
  *     drawing made from window.DLWBase (assets/lab/base.js), with the source of every size.
  *
@@ -67,7 +69,6 @@
   const factsById = new Map(DATA.facts.papers.map(function (p) { return [p.id, p]; }));
   const papersById = new Map(DATA.papers.papers.map(function (p) { return [p.id, p]; }));
   const KIND_LABEL = new Map(SHOW.kinds);
-  const GROUPS = [["rptu", "von Freymann group, RPTU"], ["kit", "Wegener group, KIT"]];
   const SETUP_LABEL = { machine: "Machine", laser: "Laser", objective: "Objective", configuration: "Configuration", resist: "Resist",
     substrate: "Substrate", scanning: "Scanning", speed: "Speed", power: "Power", hatching_slicing: "Hatching and slicing",
     development: "Development", post: "After development" };
@@ -88,8 +89,7 @@
     const facts = factsById.get(raw.paper), paper = papersById.get(raw.paper) || facts;
     const structure = facts ? facts.structures.filter(function (s) { return s.name === raw.structure; })[0] : null;
     if (!facts || !structure) return null;
-    const groups = facts.group === "both" ? ["rptu", "kit"] : [String(facts.group).toLowerCase()];
-    const e = { raw: raw, id: raw.id, facts: facts, paper: paper, structure: structure, groups: groups, inLibrary: papersById.has(raw.paper),
+    const e = { raw: raw, id: raw.id, facts: facts, paper: paper, structure: structure, inLibrary: papersById.has(raw.paper),
       result: null, job: null, still: null, problems: [], size: null };
     e.search = collapse(fold([raw.title, raw.what, raw.structure, raw.kinds.map(function (k) { return KIND_LABEL.get(k); }).join(" "),
       (paper.authors || []).join(" "), plain(paper.title), paper.venue, paper.year, raw.alt].join(" ")));
@@ -97,7 +97,7 @@
   }).filter(Boolean);
   // the drawn models stand among them; `entries` stays the list of the paper models
   const Base = window.DLWBase, drawnEntries = (Base && SHOW.drawn || []).map(function (raw) {
-    return { raw: raw, id: raw.id, drawn: true, groups: raw.groups, problems: [], size: null,
+    return { raw: raw, id: raw.id, drawn: true, problems: [], size: null,
       search: collapse(fold([raw.title, raw.what, raw.kinds.map(function (k) { return KIND_LABEL.get(k); }).join(" "), raw.citation.names, raw.citation.title, raw.citation.where, raw.alt].join(" "))) };
   });
   const all = entries.slice();
@@ -133,13 +133,87 @@
   }
 
   /* --------------------------------------------------- the still: a flat drawing of a job --- */
-  // An orthographic view of the planned lines, far ones first, each as a stroke with the width
-  // the simulator predicts. It is a drawing of the programmed paths, not of the dose surface.
-  // Like the 3D picture of the player it is drawn glass-down for every objective: the glass at the
-  // bottom, z up, seen from above (a dip-in model too, as the sample is looked at after development).
+  // An orthographic view of the planned lines: each line is a rod with the width and the height the simulator
+  // predicts for it alone, painted into a small depth buffer, so that near rods hide far ones. It is a drawing
+  // of the programmed paths, not of the dose surface. Like the 3D picture of the player it is drawn glass-down
+  // for every objective: the glass at the bottom, z up, seen from above (a dip-in model too, as the sample is
+  // looked at after development).
   function rgb(hex) { const n = parseInt(String(hex || "#ffffff").replace("#", ""), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
-  const C_LIGHT = rgb("#dfe4f0"), C_SHADE = rgb("#7078e8"), C_STAGE = rgb("#0a0d1b");
-  function mix(a, b, t) { return "rgb(" + Math.round(a[0] + (b[0] - a[0]) * t) + "," + Math.round(a[1] + (b[1] - a[1]) * t) + "," + Math.round(a[2] + (b[2] - a[2]) * t) + ")"; }
+  const C_LIGHT = rgb("#eceffa"), C_SHADE = rgb("#3f479f"), C_CORE = rgb("#ffcf85"), C_CORE_SHADE = rgb("#8a4315");
+  const dot3 = function (a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; };
+
+  // rods: { a, b, w, h, open: [at a, at b] (true: this end lies in the plane of a cut) }, places relative to the middle of the picture.
+  // eye: { right, up, away } unit vectors. scale: pixels per µm. Paints { px (RGBA) } of W x H pixels.
+  function paintRods(rods, eye, scale, W, H, ox, oy, light, shade, nearest, farthest) {
+    const px = new Uint8ClampedArray(W * H * 4), deep = new Float32Array(W * H).fill(Infinity);
+    const R = eye.right, U = eye.up, D = eye.away, sun = [0, 1, 2].map(function (i) { return -0.42 * R[i] + 0.62 * U[i] - 0.66 * D[i]; }), range = Math.max(1e-6, farthest - nearest);
+    rods.forEach(function (rod) {
+      const A = rod.a, d = [rod.b[0] - A[0], rod.b[1] - A[1], rod.b[2] - A[2]], L = Math.hypot(d[0], d[1], d[2]) || 1e-9, t = [d[0] / L, d[1] / L, d[2] / L];
+      const flat = Math.hypot(t[0], t[1]), s = flat > 1e-6 ? [-t[1] / flat, t[0] / flat, 0] : [1, 0, 0];
+      const n = [t[1] * s[2] - t[2] * s[1], t[2] * s[0] - t[0] * s[2], t[0] * s[1] - t[1] * s[0]];                 // t x s: across the line, upright for a level line
+      const ha = rod.w / 2, hb = Math.hypot(rod.h * flat, rod.w * t[2]) / 2, e0 = rod.open[0] ? 0 : ha * 0.7, e1 = rod.open[1] ? 0 : ha * 0.7;
+      const Rs = dot3(R, s) / ha, Us = dot3(U, s) / ha, Ds = dot3(D, s) / ha, As = dot3(A, s) / ha, Rn = dot3(R, n) / hb, Un = dot3(U, n) / hb, Dn = dot3(D, n) / hb, An = dot3(A, n) / hb;
+      const Rt = dot3(R, t), Ut = dot3(U, t), Dt = dot3(D, t), At = dot3(A, t), qa = Ds * Ds + Dn * Dn;
+      // the part of the picture this rod can touch: a strip along its middle line, row by row
+      const p0 = [A[0] - e0 * t[0], A[1] - e0 * t[1], A[2] - e0 * t[2]], p1 = [rod.b[0] + e1 * t[0], rod.b[1] + e1 * t[1], rod.b[2] + e1 * t[2]];
+      const x0 = dot3(p0, R), y0 = dot3(p0, U), x1 = dot3(p1, R), y1 = dot3(p1, U);
+      const ex = Math.hypot(ha * dot3(s, R), hb * dot3(n, R)), ey = Math.hypot(ha * dot3(s, U), hb * dot3(n, U));
+      const run = Math.hypot(x1 - x0, y1 - y0), lx = run > 1e-6 ? -(y1 - y0) / run : 0, ly = run > 1e-6 ? (x1 - x0) / run : 0;
+      const across = Math.hypot(ha * (dot3(s, R) * lx + dot3(s, U) * ly), hb * (dot3(n, R) * lx + dot3(n, U) * ly)) + 0.7 / scale;
+      const top = Math.max(0, Math.floor(oy - (Math.max(y0, y1) + ey) * scale)), bottom = Math.min(H - 1, Math.ceil(oy - (Math.min(y0, y1) - ey) * scale));
+      const left = (Math.min(x0, x1) - ex) * scale + ox, right = (Math.max(x0, x1) + ex) * scale + ox;
+      for (let j = top; j <= bottom; j++) {
+        const Y = (oy - j - 0.5) / scale;
+        let from = left, to = right;
+        if (Math.abs(lx) > 0.02) {
+          const c = lx * x0 + ly * (y0 - Y), u = (c - across) / lx, v = (c + across) / lx;
+          from = Math.max(from, Math.min(u, v) * scale + ox); to = Math.min(to, Math.max(u, v) * scale + ox);
+        }
+        from = Math.max(0, Math.floor(from)); to = Math.min(W - 1, Math.ceil(to));
+        for (let i = from; i <= to; i++) {
+          const X = (i + 0.5 - ox) / scale, S = X * Rs + Y * Us - As, N = X * Rn + Y * Un - An;
+          let k, end = 0;
+          if (qa > 1e-9) {
+            const qb = S * Ds + N * Dn, root = qb * qb - qa * (S * S + N * N - 1);
+            if (root < 0) continue;
+            const w = Math.sqrt(root); k = (-qb - w) / qa;
+            const T = X * Rt + Y * Ut - At, at = T + k * Dt;
+            if (at < -e0 || at > L + e1) {                                // the ray may still enter through the end of the rod
+              if (Math.abs(Dt) < 1e-6 || (at < -e0) !== (Dt > 0)) continue;
+              k = ((Dt > 0 ? -e0 : L + e1) - T) / Dt; end = Dt > 0 ? -1 : 1;
+              if (k > (-qb + w) / qa) continue;
+            }
+          } else { if (S * S + N * N > 1) continue; end = Dt > 0 ? -1 : 1; k = ((Dt > 0 ? -e0 : L + e1) - (X * Rt + Y * Ut - At)) / Dt; }
+          const m = j * W + i;
+          if (k >= deep[m] || X * R[2] + Y * U[2] + k * D[2] < 0) continue;      // hidden, or below the glass
+          deep[m] = k;
+          let lit;
+          if (end) lit = end * dot3(t, sun);
+          else {
+            const a = (S + k * Ds) / ha, b = (N + k * Dn) / hb, l = Math.hypot(a, b) || 1;
+            lit = (a * dot3(s, sun) + b * dot3(n, sun)) / l;
+          }
+          const near = 1 - Math.min(1, Math.max(0, (k - nearest) / range)), q = Math.max(0, Math.min(1, (0.1 + 0.95 * Math.max(0, lit)) * (0.6 + 0.4 * near)));
+          px[4 * m] = shade[0] + (light[0] - shade[0]) * q; px[4 * m + 1] = shade[1] + (light[1] - shade[1]) * q; px[4 * m + 2] = shade[2] + (light[2] - shade[2]) * q; px[4 * m + 3] = 255;
+        }
+      }
+    });
+    // a place with nearer rods around it (the inside of a hole) lies in the shade
+    const reach = Math.max(2, Math.round(0.55 * scale)), step = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]].map(function (q) { return [Math.round(q[0] * reach), Math.round(q[1] * reach)]; });
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const m = j * W + i, own = deep[m];
+      if (own === Infinity) continue;
+      let sum = 0;
+      for (let c = 0; c < 8; c++) {
+        const u = i + step[c][0], v = j + step[c][1];
+        if (u < 0 || v < 0 || u >= W || v >= H) continue;
+        const d = own - deep[v * W + u] - 0.45;                                   // µm nearer than this place
+        if (d > 0) sum += Math.min(1, d / 0.7);
+      }
+      if (sum) { const f = 1 - 0.8 * Math.min(1, sum / 5); px[4 * m] *= f; px[4 * m + 1] *= f; px[4 * m + 2] *= f; }
+    }
+    return px;
+  }
 
   function drawStill(canvas, e, cssW, cssH) {
     const job = e.job, ctx = canvas.getContext("2d");
@@ -151,54 +225,67 @@
     const view = e.raw.view || {}, az = (view.azimuth == null ? 30 : view.azimuth) * Math.PI / 180;
     const elv = Math.abs(view.elevation == null ? 22 : view.elevation) * Math.PI / 180;      // the stored angles look from above
     const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(elv), se = Math.sin(elv);
+    const eye = { right: [ca, sa, 0], up: [-sa * se, ca * se, ce], away: [-sa * ce, ca * ce, -se] };
     const b = job.bounds, cx = (b[0][0] + b[1][0]) / 2, cy = (b[0][1] + b[1][1]) / 2;
-    function P(p) {
-      const x = p[0] - cx, y = p[1] - cy, z = Math.max(0, p[2]);
-      const xr = x * ca + y * sa, yr = -x * sa + y * ca;
-      return [xr, z * ce + yr * se, yr * ce - z * se];
-    }
-    const segs = job.segments, n = segs.length, list = new Array(n);
+    const P = function (p) { const q = [p[0] - cx, p[1] - cy, p[2]]; return [dot3(q, eye.right), dot3(q, eye.up), dot3(q, eye.away)]; };
+    // A model that is shown cut open: the half towards the viewer is left out, as in the 3D picture.
+    const cut = e.raw.cut, k = cut ? "xyz".indexOf(cut.axis) : -1, side = k === 0 ? (sa > 0 ? 1 : -1) : k === 1 ? (ca > 0 ? -1 : 1) : 1;
+    // A block written with two powers: its cores are drawn as lines, the weak polymer around them as a clear box.
+    const strong = e.raw.cores ? e.raw.cores.power : 0;
+    const block = strong ? [[Infinity, Infinity, 0], [-Infinity, -Infinity, 0]] : null, rods = [];
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, d0 = Infinity, d1 = -Infinity;
-    for (let i = 0; i < n; i++) {
-      const s = segs[i], a = P(s.a), c = P(s.b);
-      const dx = s.b[0] - s.a[0], dy = s.b[1] - s.a[1], dz = s.b[2] - s.a[2], len = Math.hypot(dx, dy, dz) || 1, up = (dz / len) * (dz / len);
-      const w = s.width || 0.12, h = s.height || 0.3, flat = Math.hypot(h * ce, w * se);
-      const t = flat * (1 - up) + w * up, depth = (a[2] + c[2]) / 2;
-      list[i] = [a[0], a[1], c[0], c[1], depth, t, s.state];
-      const m = t / 2;
-      x0 = Math.min(x0, a[0] - m, c[0] - m); x1 = Math.max(x1, a[0] + m, c[0] + m);
-      y0 = Math.min(y0, a[1] - m, c[1] - m); y1 = Math.max(y1, a[1] + m, c[1] + m);
-      if (depth < d0) d0 = depth; if (depth > d1) d1 = depth;
-    }
+    job.segments.forEach(function (s) {
+      const w = s.width || 0.12, h = s.height || 0.3, ends = [s.a, s.b], open = [false, false];
+      if (block) {
+        ends.forEach(function (p) { for (let i = 0; i < 2; i++) { block[0][i] = Math.min(block[0][i], p[i] - w / 2); block[1][i] = Math.max(block[1][i], p[i] + w / 2); } block[1][2] = Math.max(block[1][2], p[2] + h / 2); });
+        if (!(s.power > strong)) return;
+      }
+      if (cut) {
+        const out = ends.map(function (p) { return side * (p[k] - cut.at) > 0; });
+        if (out[0] && out[1]) return;
+        out.forEach(function (gone, j) {
+          if (!gone) return;
+          const u = (cut.at - s.a[k]) / (s.b[k] - s.a[k]);
+          ends[j] = [0, 1, 2].map(function (i) { return s.a[i] + u * (s.b[i] - s.a[i]); }); open[j] = true;
+        });
+      }
+      ends.forEach(function (p) {
+        const q = P(p), m = Math.max(w, h) / 2;
+        x0 = Math.min(x0, q[0] - m); x1 = Math.max(x1, q[0] + m); y0 = Math.min(y0, q[1] - m); y1 = Math.max(y1, q[1] + m); d0 = Math.min(d0, q[2] - m); d1 = Math.max(d1, q[2] + m);
+      });
+      rods.push({ a: [ends[0][0] - cx, ends[0][1] - cy, ends[0][2]], b: [ends[1][0] - cx, ends[1][1] - cy, ends[1][2]], w: w, h: h, open: open });
+    });
     // the glass: the rectangle of the job on z = 0, with a margin
     const mg = Math.max(b[1][0] - b[0][0], b[1][1] - b[0][1]) * 0.12 + 0.6;
     const glass = [[b[0][0] - mg, b[0][1] - mg, 0], [b[1][0] + mg, b[0][1] - mg, 0], [b[1][0] + mg, b[1][1] + mg, 0], [b[0][0] - mg, b[1][1] + mg, 0]].map(P);
-    glass.forEach(function (g) { x0 = Math.min(x0, g[0]); x1 = Math.max(x1, g[0]); y0 = Math.min(y0, g[1]); y1 = Math.max(y1, g[1]); });
+    const corner = function (i) { return P([block[i & 1][0], block[(i >> 1) & 1][1], block[(i >> 2) & 1][2]]); };
+    glass.concat(block ? [0, 1, 2, 3, 4, 5, 6, 7].map(corner) : []).forEach(function (g) { x0 = Math.min(x0, g[0]); x1 = Math.max(x1, g[0]); y0 = Math.min(y0, g[1]); y1 = Math.max(y1, g[1]); });
     const pad = 14, padB = 30;
     const scale = Math.min((cssW - 2 * pad) / Math.max(1e-6, x1 - x0), (cssH - pad - padB) / Math.max(1e-6, y1 - y0));
     const ox = cssW / 2 - (x0 + x1) / 2 * scale, oy = pad + (cssH - pad - padB) / 2 + (y0 + y1) / 2 * scale;
-    const X = function (x) { return ox + x * scale; }, Y = function (y) { return oy - y * scale; };
-
-    function drawGlass() {
+    function face(corners, fill, stroke) {
       ctx.beginPath();
-      glass.forEach(function (g, i) { if (i) ctx.lineTo(X(g[0]), Y(g[1])); else ctx.moveTo(X(g[0]), Y(g[1])); });
+      corners.forEach(function (g, i) { const X = ox + g[0] * scale, Y = oy - g[1] * scale; if (i) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); });
       ctx.closePath();
-      ctx.fillStyle = "rgba(150,165,255,0.09)"; ctx.fill();
-      ctx.strokeStyle = "rgba(150,165,255,0.38)"; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke();
+    }
+    // the faces of the clear box: those behind the cores before them, those in front of them after them
+    function drawBlock(front) {
+      [[0, 2, 6, 4, -1, 0], [1, 3, 7, 5, 1, 0], [0, 1, 5, 4, 0, -1], [2, 3, 7, 6, 0, 1], [4, 5, 7, 6, 0, 0]].forEach(function (f) {
+        const towards = f[4] || f[5] ? f[4] * sa - f[5] * ca > 0 : true;       // (the top is seen from above)
+        if (towards === front) face(f.slice(0, 4).map(corner), "rgba(200,212,255," + (front ? 0.13 : 0.1) + ")", "rgba(214,222,255," + (front ? 0.75 : 0.35) + ")");
+      });
     }
     // seen from above, the glass lies behind the structure: it is drawn first
-    drawGlass();
-    list.sort(function (p, q) { return q[4] - p[4]; });
-    ctx.lineCap = "round"; ctx.lineJoin = "round";
-    const range = Math.max(1e-6, d1 - d0), edge = "rgba(" + C_STAGE[0] + "," + C_STAGE[1] + "," + C_STAGE[2] + ",0.55)";
-    for (let i = 0; i < n; i++) {
-      const s = list[i], wpx = Math.max(1, s[5] * scale), near = 1 - (s[4] - d0) / range;
-      ctx.beginPath(); ctx.moveTo(X(s[0]), Y(s[1])); ctx.lineTo(X(s[2]), Y(s[3]));
-      if (wpx > 2.2) { ctx.strokeStyle = edge; ctx.lineWidth = wpx + 1.4; ctx.stroke(); }
-      ctx.strokeStyle = mix(C_SHADE, C_LIGHT, 0.12 + 0.88 * near * near);
-      ctx.globalAlpha = s[6] === "under" ? 0.35 : 1;
-      ctx.lineWidth = wpx; ctx.stroke(); ctx.globalAlpha = 1;
-    }
+    face(glass, "rgba(150,165,255,0.09)", "rgba(150,165,255,0.38)");
+    if (block) drawBlock(false);
+    // two samples per pixel in each direction, so that the edges are smooth
+    const F = 2 * dpr, W = Math.round(cssW * F), H = Math.round(cssH * F), sheet = document.createElement("canvas");
+    sheet.width = W; sheet.height = H;
+    sheet.getContext("2d").putImageData(new ImageData(paintRods(rods, eye, scale * F, W, H, ox * F, oy * F, strong ? C_CORE : C_LIGHT, strong ? C_CORE_SHADE : C_SHADE, d0, d1), W, H), 0, 0);
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(sheet, 0, 0, cssW, cssH);
+    if (block) drawBlock(true);
     // the scale bar: a round length near a quarter of the picture
     const want = (cssW * 0.26) / scale, steps = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200];
     let um = steps[0];
@@ -207,23 +294,23 @@
   }
 
   /* ------------------------------------------------------------------------------ state --- */
-  const state = { model: "", group: "", kind: "", q: "" };
+  const state = { model: "", kind: "", q: "" };
   function readHash() {
-    const s = { model: "", group: "", kind: "", q: "" };
+    const s = { model: "", kind: "", q: "" };
     String(location.hash || "").replace(/^#/, "").split("&").forEach(function (part) {
       const i = part.indexOf("="); if (i < 1) return;
       const k = part.slice(0, i); let v = part.slice(i + 1);
       try { v = decodeURIComponent(v.replace(/\+/g, " ")); } catch (err) { /* keep it as it is */ }
       if (k in s) s[k] = v;
     });
+    if (SHOW.moved && Object.prototype.hasOwnProperty.call(SHOW.moved, s.model)) s.model = SHOW.moved[s.model];
     if (!byId.has(s.model)) s.model = "";
-    if (!GROUPS.some(function (g) { return g[0] === s.group; })) s.group = "";
     if (!KIND_LABEL.has(s.kind)) s.kind = "";
     return s;
   }
   function hashOf(s) {
     const parts = [];
-    ["model", "group", "kind", "q"].forEach(function (k) { if (s[k]) parts.push(k + "=" + encodeURIComponent(s[k])); });
+    ["model", "kind", "q"].forEach(function (k) { if (s[k]) parts.push(k + "=" + encodeURIComponent(s[k])); });
     return parts.length ? "#" + parts.join("&") : "";
   }
   function hrefFor(patch) { return hashOf(Object.assign({}, state, patch)) || "#models"; }
@@ -237,7 +324,6 @@
     setTimeout(function () { writing = false; }, 0);
   }
   function matches(e, s, skip) {
-    if (skip !== "group" && s.group && e.groups.indexOf(s.group) < 0) return false;
     if (skip !== "kind" && s.kind && e.raw.kinds.indexOf(s.kind) < 0) return false;
     if (s.q) {
       const words = collapse(fold(s.q)).split(" ").filter(Boolean);
@@ -248,9 +334,7 @@
 
   /* ---------------------------------------------------------------------------- the cards --- */
   const grid = $("grid"), cards = new Map(), stills = new Map();
-  function groupTags(e) {
-    return e.groups.map(function (g) { return el("span", { class: "tag" }, [el("i", { class: "g-" + g }), g === "rptu" ? "von Freymann group" : "Wegener group"]); });
-  }
+  function kindTags(raw) { return raw.kinds.map(function (k) { return el("span", { class: "tag" }, [KIND_LABEL.get(k)]); }); }
   function card(e) {
     const raw = e.raw;
     const canvas = el("canvas", { "aria-hidden": "true" });
@@ -269,7 +353,7 @@
         el("h3", {}, [link]),
         el("p", { class: "show-cite" }, [e.drawn ? raw.cite : shortCite(e.paper) + " · " + (e.paper.venue || "")]),
         size,
-        el("p", { class: "tags" }, groupTags(e).concat(raw.kinds.map(function (k) { return el("span", { class: "tag" }, [KIND_LABEL.get(k)]); }))),
+        el("p", { class: "tags" }, kindTags(raw)),
         el("p", { class: "lib-sr", id: "alt-" + e.id }, ["The model in words: " + raw.alt]),
       ]),
     ]);
@@ -323,12 +407,11 @@
     });
     chipSets[name] = set;
   }
-  chips($("f-group"), "group", GROUPS);
   chips($("f-kind"), "kind", SHOW.kinds);
   const qInput = $("q");
   let typing = 0;
   qInput.addEventListener("input", function () { clearTimeout(typing); typing = setTimeout(function () { change({ q: qInput.value.trim() }); }, 120); });
-  function resetAll() { change({ group: "", kind: "", q: "" }); qInput.focus(); }
+  function resetAll() { change({ kind: "", q: "" }); qInput.focus(); }
   $("reset").addEventListener("click", resetAll);
   $("reset2").addEventListener("click", resetAll);
 
@@ -341,7 +424,7 @@
   function render() {
     // the controls
     if (document.activeElement !== qInput || qInput.value.trim() !== state.q) qInput.value = state.q;
-    ["group", "kind"].forEach(function (name) {
+    ["kind"].forEach(function (name) {
       const set = chipSets[name];
       set.inputs.forEach(function (input, key) {
         input.checked = key === state[name];
@@ -360,7 +443,7 @@
       if (state.model === e.id) c.link.setAttribute("aria-current", "true"); else c.link.removeAttribute("aria-current");
       c.li.classList.toggle("open", state.model === e.id);
     });
-    const filtered = !!(state.group || state.kind || state.q);
+    const filtered = !!(state.kind || state.q);
     $("count").textContent = filtered ? shown + " of " + all.length + " models" : all.length + " models";
     $("reset").hidden = !filtered;
     $("empty").hidden = shown > 0;
@@ -518,26 +601,28 @@
     const close = el("a", { class: "show-close", href: hrefFor({ model: "" }) }, ["Close the model"]);
     const head = el("header", { class: "show-detail-head" }, [
       el("div", {}, [
-        el("p", { class: "tags" }, groupTags(e).concat(raw.kinds.map(function (k) { return el("span", { class: "tag" }, [KIND_LABEL.get(k)]); }))),
+        el("p", { class: "tags" }, kindTags(raw)),
         el("h3", { id: "detail-h" }, [raw.title]),
       ]), close]);
     // the open model stays open when the filters exclude it; this line says so, and leads back
     const outside = el("p", { class: "show-outside", id: "detail-outside", role: "status", hidden: "" }, ["This model is not among the models the filters show. ",
       el("button", { type: "button", id: "detail-reset" }, ["Clear the filters"])]);
-    outside.querySelector("button").addEventListener("click", function () { change({ group: "", kind: "", q: "" }); });
+    outside.querySelector("button").addEventListener("click", function () { change({ kind: "", q: "" }); });
     head.append(outside);
     const left = el("div", { class: "show-view" }, [
       stage,
       el("p", { class: "show-scale-note" }, [el("b", {}, ["Scale. "]), raw.section + " " + (e.size ? "Programmed paths plus one isolated line: " + nice(e.size.x) + " × " + nice(e.size.y) + " × " + nice(e.size.z) +
         " µm (the bounds of the paths, widened by the width and half the height of a line written alone). The picture is to scale and carries a scale bar. " : "") +
         "Not to scale, as in every picture of the simulator: the thickness of the glass, the drop of resist and the brightness of the light."]),
+      raw.cut ? el("p", { class: "show-small", id: "detail-cut" }, ["The picture is cut open at " + raw.cut.axis + " = " + nice(raw.cut.at) + " µm. Only the picture is cut; the script writes the whole model. The button “Cut open” closes it, or cuts it at another place."]) : null,
+      el("p", { class: "show-small", id: "detail-cores", hidden: "" }),
       el("p", { class: "show-small", id: "detail-view", hidden: "" }),
       el("p", { class: "show-small", id: "detail-box", hidden: "" }),
       raw.probe ? el("p", { class: "show-small", id: "detail-probe" }, [probeText(e)]) : null,
       raw.volume ? el("p", { class: "show-small", id: "detail-volume", hidden: "" }) : null,
       el("details", { class: "show-words" }, [el("summary", {}, ["The model in words"]), el("p", { id: "detail-alt" }, [raw.alt])]),
       el("p", { class: "show-actions" }, [
-        el("a", { class: "show-lab", href: labHref(e), id: "open-lab" }, ["Open in the print lab"]),
+        el("a", { class: "show-lab", href: labHref(e), id: "show-open-lab" }, ["Open in the print lab"]),
         el("span", {}, ["The script opens there; change a number and print it again."]),
       ]),
       el("details", { class: "show-script" }, [el("summary", {}, ["The script (" + raw.script.split("\n").length + " lines of GWL)"]), el("pre", { tabindex: "0", "aria-label": "The GWL script of this model" }, [el("code", { id: "detail-script" }, [raw.script])])]),
@@ -565,12 +650,52 @@
       el("p", { class: "show-citation", "data-paper": e.facts.id }, [cite.names + ". ", el("cite", {}, [cite.title]), ". " + cite.where + "."]),
       el("p", { class: "show-links" }, [
         e.inLibrary ? el("a", { href: "../library/index.html#paper=" + e.facts.id }, ["In the library"]) : null,
-        doi ? el("a", { href: "https://doi.org/" + doi, rel: "noopener" }, ["doi:" + doi]) : null,
+        doi ? el("a", { href: "https://doi.org/" + doi, rel: "noopener" }, ["doi:" + doi]) : e.facts.url ? el("a", { href: e.facts.url, rel: "noopener" }, ["The thesis (PDF, in German)"]) : null,
         el("a", { href: "../dashboard/index.html#paper=" + e.facts.id }, ["Everything read from this paper"]),
       ]),
     ]);
     detail.append(head, el("div", { class: "show-detail-grid" }, [left, right]));
     return stage;
+  }
+
+  // A block that was written with two powers is one solid piece; its cores differ from the rest only in how strongly
+  // they were written. So the page draws the block clear, and inside it the surface at the net dose raw.cores.level.
+  // A cut face shows the dose itself: while the picture is cut open, and in the other views, nothing is drawn clear.
+  function clearBlock(p, e, live) {
+    let inner = null, clear = null, core = null, stage = null, seen = "", said = "";
+    const note = $("detail-cores"), level = e.raw.cores.level;
+    function draw() {
+      if (!live() || !p.iso || !p.field || !stage) return;
+      const on = p.mode === "developed" && !p.section, T = stage.THREE;
+      if (on && !clear) {
+        clear = new T.MeshStandardMaterial({ color: new T.Color("#dfe6ff"), roughness: 0.35, metalness: 0, transparent: true, opacity: 0.15, depthWrite: false });
+        // like a clear block: faces looked at from the front are almost gone, faces seen from the side stay as a veil
+        clear.onBeforeCompile = function (sh) {
+          sh.fragmentShader = sh.fragmentShader.replace("#include <opaque_fragment>", "diffuseColor.a = 0.05 + 0.55 * pow( 1.0 - saturate( abs( dot( normal, normalize( vViewPosition ) ) ) ), 2.2 );\n#include <opaque_fragment>");
+        };
+        core = new T.MeshStandardMaterial({ color: new T.Color("#ff8f1c"), roughness: 0.42, metalness: 0 });
+      }
+      if (on) {
+        const key = p.field.time + "|" + p.field.data.length;
+        if (!inner) inner = stage.isosurface(p.field.data, p.field.dims, level, p.field.box, { material: core });
+        else if (key !== seen) inner.update(p.field.data, level);
+        seen = key;
+        inner.object.position.copy(p.iso.object.position);
+        if (p.iso.object.material !== clear) { p.solidLook = p.iso.object.material; p.iso.object.material = clear; p.iso.object.renderOrder = 4; }
+        p.iso.object.castShadow = false;
+      } else if (clear && p.iso.object.material === clear) { p.iso.object.material = p.solidLook; p.iso.object.renderOrder = 0; }
+      if (inner) inner.object.visible = on;
+      const text = on ? "Drawn clear: all polymer that stays. In amber: where the net dose is more than " + level + " times the one that hardens, that is, the cores. “Cut open” shows the dose in colours instead." : "";
+      if (note && text !== said) { said = text; note.textContent = text; note.hidden = !text; }
+    }
+    function hook() {
+      if (!live() || !p.stage || stage === p.stage) return;
+      stage = p.stage; inner = null; clear = null; core = null; seen = "";
+      stage.onDraw(draw);
+      stage.invalidate();
+    }
+    p.on("ready", hook);
+    hook();
   }
 
   function flatFallback(stage, e, why) {
@@ -606,12 +731,13 @@
     const view = Object.assign({}, e.raw.view), calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     PrintLab.player(stage, {
       script: e.raw.script, objective: e.raw.sim.objective, resist: e.raw.sim.resist,
-      height: Math.min(460, Math.round(innerHeight * 0.62)), controls: ["play", "time", "views", "speed"],
-      phase: "developed", autoplay: false, view: view, labels: !calm,
+      height: Math.min(460, Math.round(innerHeight * 0.62)), controls: ["play", "time", "views", "cut", "speed"],
+      phase: "developed", autoplay: false, view: view, labels: !calm, cut: e.raw.cut || null,
       caption: e.raw.title + ", redrawn from " + shortCite(e.paper) + ". Play shows how the script writes it.",
     }).then(function (p) {
       if (mine !== token) { try { p.dispose(); } catch (err) { /* gone */ } return; }
       player = p;
+      if (e.raw.cores) clearBlock(p, e, function () { return mine === token; });
       // Owner's decision F7: a model too large for a fine dose field everywhere opens in the Dose view,
       // because its Developed view would be simulated only inside the framed box; the others open developed.
       const viewNote = $("detail-view");
@@ -697,9 +823,9 @@
     const stage = el("div", { class: "show-stage", id: "stage" });
     const outside = el("p", { class: "show-outside", id: "detail-outside", role: "status", hidden: "" }, ["This model is not among the models the filters show. ",
       el("button", { type: "button", id: "detail-reset" }, ["Clear the filters"])]);
-    outside.querySelector("button").addEventListener("click", function () { change({ group: "", kind: "", q: "" }); });
+    outside.querySelector("button").addEventListener("click", function () { change({ kind: "", q: "" }); });
     const head = el("header", { class: "show-detail-head" }, [
-      el("div", {}, [el("p", { class: "tags" }, groupTags(e).concat(raw.kinds.map(function (k) { return el("span", { class: "tag" }, [KIND_LABEL.get(k)]); }))), el("h3", { id: "detail-h" }, [raw.title])]),
+      el("div", {}, [el("p", { class: "tags" }, kindTags(raw)), el("h3", { id: "detail-h" }, [raw.title])]),
       el("a", { class: "show-close", href: hrefFor({ model: "" }) }, ["Close the model"]), outside]);
     const body = el("tbody"), rows = Base.sizes(raw.version);
     raw.sizes.forEach(function (key) {
@@ -839,8 +965,6 @@
     const n = {
       models: entries.length,
       papers: new Set(entries.map(function (e) { return e.facts.id; })).size,
-      rptu: entries.filter(function (e) { return e.groups.indexOf("rptu") >= 0; }).length,
-      kit: entries.filter(function (e) { return e.groups.indexOf("kit") >= 0; }).length,
       structures: DATA.facts.papers.reduce(function (s, p) { return s + p.structures.length; }, 0),
       read: DATA.facts.papers.length,
     };

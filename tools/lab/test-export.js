@@ -21,7 +21,8 @@
 "use strict";
 const fs = require("fs"), path = require("path"), os = require("os"), { spawnSync } = require("child_process");
 const at = (f) => path.resolve(__dirname, "..", "..", "assets", "lab", f);
-const X = require(at("export.js")), G = require(at("gwl.js")), Sim = require(at("sim.js")), L = require(at("lessons.js"));
+const X = require(at("export.js")), G = require(at("gwl.js")), Sim = require(at("sim.js")), L = require(at("lessons.js")), GROUP = require(at("group.js"));
+["group-waveguides.js", "group-others.js"].forEach((f) => require(at(f)));
 
 let passed = 0, failed = 0;
 function ok(cond, name, extra) {
@@ -139,6 +140,25 @@ TRY.forEach((t) => {
 });
 ok(!wrong.length, TRY.length + " lessons and examples, print file and dose test, InvertZAxis 0 and 1: " + nFiles + " files are the same part for the proof and for the reader of this test", wrong.slice(0, 5).join(" | ") || "largest distance " + worst + " nm");
 ok(worst > 0 && worst <= 2, "the places are kept within 2 nm", worst + " nm");
+// the structures of the group: thousands of lines each. The print file has to be the same part; a dose test of several copies may be
+// refused for its length, but only with a reason
+{
+  const bad = [], refused = []; let far = 0, n = 0;
+  GROUP.list.forEach((x) => {
+    const c = job(x.script, { objective: x.objective, resist: x.resist }, { name: x.id }), truth = ofLab(c.result.events);
+    [0, 1].forEach((z) => {
+      const f = X.print(c, { invertZ: z }); n++;
+      if (!f.ok || !f.proof.same) { bad.push(x.id + " print " + z + ": " + f.why); return; }
+      far = Math.max(far, f.proof.worst);
+      const r = read(f.text, 1), d = r.errors[0] || zBad(r, z, 1) || differ(truth, r.list);
+      if (d) bad.push(x.id + " print " + z + ": " + d);
+    });
+    const s = X.series(c, { invertZ: 1 });
+    if (s.ok) { n++; const r = read(s.text, 1); if (!s.proof.same || r.errors.length || zBad(r, 1, 1)) bad.push(x.id + " dose test: " + (r.errors[0] || s.why)); }
+    else if (!s.why) bad.push(x.id + ": no dose test, and no reason"); else refused.push(x.id);
+  });
+  ok(!bad.length && far <= 2, GROUP.list.length + " structures of the group: " + n + " files are the same part for the proof and for the reader of this test" + (refused.length ? "; no dose test, with the reason: " + refused.join(", ") : ""), bad.slice(0, 5).join(" | ") || "largest distance " + far + " nm");
+}
 
 /* ---------------------------------------------------------------- 2 jobs worked out by hand */
 // expected: strokes [[x, y, height above the glass], ..], power(s), speed or { ms }

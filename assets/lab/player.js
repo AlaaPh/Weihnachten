@@ -148,6 +148,10 @@
     ]);
   }
 
+  // The colours of a cut face (Player.cut): one hue, from dark (just hardened) to light (written most strongly),
+  // evenly spaced on a logarithmic scale from the net dose that hardens (1) to a round number above that of the job.
+  const CUT_RAMP = ["#2f4f7f", "#46699b", "#6485b3", "#88a2c8", "#b0c2dc", "#dde6f1"];
+
   /* --------------------------------------------------------------------- the style --- */
   // Added to the page once, like the rules of the stage: assets/style.css need not know the player.
 
@@ -170,6 +174,8 @@
     ".pl-key .alone{display:none}.pl[data-view=writing] .pl-key .alone{display:inline-flex}",
     ".pl-key .maybe{display:none}.pl[data-view=developed] .pl-key .maybe{display:inline-flex}",
     ".pl-key .maybe::before{content:\"\";width:14px;height:8px;border-radius:2px;background:repeating-conic-gradient(rgba(226,170,98,.9) 0 25%,rgba(226,170,98,0) 0 50%) 0 0/4px 4px}",
+    ".pl-key .cutface{margin-left:-7px;padding:1px 7px;border-radius:6px;background:rgba(10,13,26,.74)}",   // (legible over a print that reaches up to it)
+    ".pl-key .cutface i{width:64px;height:9px;margin:0 -1px;border-radius:2px;background:linear-gradient(90deg," + CUT_RAMP.join(",") + ")}",
     ".pl-key .sunk::before{content:\"\";width:22px;height:0;border-top:2px dotted rgba(140,148,186,.8)}",
     ".pl-narrow .pl-hud{left:12px;top:10px;right:100px;font-size:11.5px}.pl-narrow .pl-hud small{font-size:11px}.pl-narrow .pl-key{font-size:11px;gap:1px 12px}",
     // on the picture: the zoom buttons (top right), the x/y/z mark (bottom right) and the map of the sample (bottom left)
@@ -226,11 +232,15 @@
     ".pl-chips button{min-height:36px;padding:6px 14px;font-size:13.5px}",
     ".pl-chips button[aria-pressed=true]{background:#eceef8;border-color:#eceef8;color:#0a0d1b}",
     ".pl-chips button:disabled{opacity:.45;cursor:default}",
+    ".pl-cutopen[aria-pressed=true]{background:#eceef8;border-color:#eceef8;color:#0a0d1b}",
+    ".pl-cut{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;min-width:0}.pl-cut[hidden]{display:none}",
+    ".pl-cut .pl-chips button{min-width:40px;padding:6px 12px;font-family:var(--mono,ui-monospace,Menlo,Consolas,monospace)}",
+    ".pl-cut .pl-time output{min-width:11ch}",
     ".pl-speed select{padding:5px 8px;font-size:13.5px}",
     // how to turn and zoom: a line on the picture, gone at the first touch (not in the caption: a caption line pushes the page's own result out of the window)
     ".pl-hud small.pl-hint{margin-top:5px;white-space:normal}.pl-hud small.pl-hint:empty{display:none}",
     // (a low picture has no room for it between the key and the status line)
-    ".pl-low .pl-hud small.pl-hint{display:none}",
+    ".pl-low .pl-hud small.pl-hint,.pl-narrow.pl-is-cut .pl-hud small.pl-hint{display:none}",   // (on a phone the words would lie on the cut face)
     ".pl-open{font-size:14px;color:#eceef8;text-decoration:none;border-bottom:1px solid #5a63b8;padding-bottom:1px;white-space:nowrap}",
     ".pl-open:hover{border-color:var(--laser,#ff2e5f)}",
     ".pl-caption{margin:10px 6px 2px;font-size:13.5px;line-height:1.5;color:var(--mute,#9ba2c4);max-width:none}",
@@ -268,6 +278,7 @@
     const P = {
       n: n, A: new Float32Array(3 * n), B: new Float32Array(3 * n), dim: new Float32Array(4 * n), kind: new Float32Array(2 * n),
       t0: new Float64Array(n), t1: new Float64Array(n), org: new Float32Array(2 * n), src: new Array(n), dot: new Uint8Array(n),
+      dose: new Float32Array(n),             // its own net dose over the one that hardens (the colour of a cut face)
       vox: new Float32Array(2 * n),          // width and height of the focus while it writes this exposure
       glass: new Uint8Array(n),              // 1: the exposure lies wholly inside the glass
       seg: new Int32Array(n),                // its number in job.segments; a point exposure: -1 - its number in job.dots
@@ -312,7 +323,7 @@
       P.A[3 * k] = a[0]; P.A[3 * k + 1] = a[1]; P.A[3 * k + 2] = a[2];
       P.B[3 * k] = b[0]; P.B[3 * k + 1] = b[1]; P.B[3 * k + 2] = b[2];
       P.dim[4 * k] = P.dim0[2 * k] = w / 2; P.dim[4 * k + 1] = P.dim0[2 * k + 1] = h / 2;
-      P.kind0[k] = kind;
+      P.kind0[k] = kind; P.dose[k] = s.ratio > 0 ? s.ratio : 1;
       P.kind[2 * k] = kind; P.kind[2 * k + 1] = P.wash0[k] = kind === 1 && !sunk ? 1 : 0;
       P.seg[k] = takeDot ? -j : i - 1;
       P.t0[k] = s.t0; P.t1[k] = s.t1; P.org[2 * k] = o[0]; P.org[2 * k + 1] = o[1];
@@ -478,7 +489,52 @@
       uChar: { value: new T.Color("#2a1710") },
       uGhost: { value: new T.Color("#8c94ba") },
       uSpot: { value: spot },
+      // the cut (Player.cut): what lies beyond the plane dot( uCut.xyz, place ) = uCut.w is taken away
+      uCut: { value: new T.Vector4(1, 0, 0, 1e9) },
+      uCutPush: { value: 0 },                                    // the cut faces of the tubes: a hair behind that of the dose field, or before the tubes themselves
+      uCutTop: { value: 4 },                                     // the net dose at the bright end of the colours of the cut face
+      uCutRamp: { value: CUT_RAMP.map(function (c) { return new T.Color(c); }) },
     };
+  }
+  // ---- the cut ---------------------------------------------------------------------------------------------
+  const CUT_LOOK = [
+    "uniform vec4 uCut; uniform float uCutTop; uniform float uCutPush; uniform vec3 uCutRamp[ " + CUT_RAMP.length + " ];",
+    "vec3 cutColour( float dose ) {",
+    "  float q = clamp( log( max( dose, 1.0 ) ) / log( uCutTop ), 0.0, 1.0 ) * " + (CUT_RAMP.length - 1) + ".0;",
+    "  int i = int( min( floor( q ), " + (CUT_RAMP.length - 2) + ".0 ) );",
+    "  return mix( uCutRamp[ i ], uCutRamp[ i + 1 ], q - float( i ) );",
+    "}",
+  ].join("\n");
+  // What a surface leaves out while the picture is cut (first lines of its fragment shader). (The cut face reaches
+  // half a pixel over its own edge, so that no gap is left between the two.)
+  // (cutPlace is the place of the pixel once more, taken inside the triangle also where the triangle covers only a
+  // corner of the pixel: vPlace may lie beyond the edge there, on the wrong side of the plane, and leave a speck.)
+  const CUT_AWAY = [
+    "#ifdef PL_CUT",
+    "if ( dot( uCut.xyz, cutPlace ) > uCut.w ) discard;",
+    "#endif",
+  ].join("\n");
+  const CUT_PLACE = "#ifdef PL_CUT\ncentroid varying vec3 cutPlace;\n#endif\n";
+  const CUT_SET = "\n#ifdef PL_CUT\ncutPlace = position;\n#endif";
+  // (a sliver of the surface that is too thin to know which way it faces is no far side)
+  const CUT_CRUMB = "#ifdef PL_CUT\nif ( ! gl_FrontFacing && dot( vNormal, vViewPosition ) > 0.0 ) discard;\n#endif";
+  // ... and its far side, seen through the cut: the inside of the polymer has the colour of the edge of the cut face
+  const CUT_BACK = "#ifdef PL_CUT\nif ( ! gl_FrontFacing ) outgoingLight = uCutRamp[ 0 ];\n#endif";
+  // the shaders of a material with the cut and without it: one switch (three.js keeps both programs)
+  function cutSwitch(mat, on) {
+    if (!mat || !!(mat.defines && mat.defines.PL_CUT) === !!on) return;
+    mat.defines = mat.defines || {};
+    if (on) mat.defines.PL_CUT = 1; else delete mat.defines.PL_CUT;
+    mat.needsUpdate = true;
+  }
+  // a surface of the dose field, cut or whole. (Cut, both of its sides are drawn; its shadow is that of its far side, as before.)
+  function cutSurface(stage, mat, on) {
+    if (!mat) return;
+    const T = stage.THREE;
+    if (mat.userData.side === undefined) mat.userData.side = mat.side;
+    mat.shadowSide = T.BackSide;
+    if (on !== !!(mat.defines && mat.defines.PL_CUT)) mat.side = on ? T.DoubleSide : mat.userData.side;
+    cutSwitch(mat, on);
   }
   const FRAGMENT_LOOK = [
     "uniform vec3 uLatent; uniform vec3 uGlow; uniform vec3 uOver; uniform vec3 uChar; uniform vec3 uGhost; uniform float uSolid; uniform float uSpot;",
@@ -492,13 +548,13 @@
       window.Stage3D.shade(shader);
       Object.assign(shader.uniforms, shared);
       shader.vertexShader = shader.vertexShader
-        .replace("void main() {", "uniform vec3 uDevelop;\nvarying float vDeveloped; varying vec3 vPlace;\nvoid main() {")
-        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPlace = position;\nvDeveloped = max( uDevelop.x, smoothstep( uDevelop.y - uDevelop.z, uDevelop.y + uDevelop.z, position.z ) );");
+        .replace("void main() {", "uniform vec3 uDevelop;\nvarying float vDeveloped; varying vec3 vPlace;\n" + CUT_PLACE + "void main() {")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>" + CUT_SET + "\nvPlace = position;\nvDeveloped = max( uDevelop.x, smoothstep( uDevelop.y - uDevelop.z, uDevelop.y + uDevelop.z, position.z ) );");
       shader.fragmentShader = shader.fragmentShader
-        .replace("void main() {", FRAGMENT_LOOK + "\nvoid main() {")
+        .replace("void main() {", FRAGMENT_LOOK + "\n" + CUT_LOOK + "\n" + CUT_PLACE + "void main() {\n" + CUT_AWAY + "\n" + CUT_CRUMB)
         .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb = mix( mix( uLatent, diffuseColor.rgb, uSolid * 0.5 ), diffuseColor.rgb, vDeveloped );")
         .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix( 0.8, roughnessFactor, vDeveloped );")
-        .replace("#include <opaque_fragment>", "outgoingLight = mix( uLatent * ( 0.06 + 1.5 * pow( 1.0 - saturate( abs( dot( normal, normalize( vViewPosition ) ) ) ), 2.0 ) ) + totalDiffuse * 0.42 + totalSpecular * 1.3, outgoingLight, max( vDeveloped, uSolid ) );\n#include <opaque_fragment>");
+        .replace("#include <opaque_fragment>", "outgoingLight = mix( uLatent * ( 0.06 + 1.5 * pow( 1.0 - saturate( abs( dot( normal, normalize( vViewPosition ) ) ) ), 2.0 ) ) + totalDiffuse * 0.42 + totalSpecular * 1.3, outgoingLight, max( vDeveloped, uSolid ) );\n" + CUT_BACK + "\n#include <opaque_fragment>");
     };
     mat.customProgramCacheKey = function () { return "pl-solid"; };
     return mat;
@@ -510,15 +566,164 @@
     mat.onBeforeCompile = function (shader) {
       Object.assign(shader.uniforms, shared);
       shader.vertexShader = shader.vertexShader
-        .replace("void main() {", "varying vec3 vPlace;\nvoid main() {")
-        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPlace = position;");
+        .replace("void main() {", "varying vec3 vPlace;\n" + CUT_PLACE + "void main() {")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPlace = position;" + CUT_SET);
       shader.fragmentShader = shader.fragmentShader
-        .replace("void main() {", "uniform vec3 uOver; uniform vec3 uChar; uniform float uSpot;\nvarying vec3 vPlace;\nvoid main() {")
+        .replace("void main() {", "uniform vec3 uOver; uniform vec3 uChar; uniform float uSpot;\nvarying vec3 vPlace;\n" + CUT_LOOK + "\n" + CUT_PLACE + "void main() {\n" + CUT_AWAY + "\n#ifdef PL_CUT\nif ( ! gl_FrontFacing ) discard;\n#endif")
         .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb = uChar;")
         .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\nvec3 lnQ = vPlace * uSpot;\ntotalEmissiveRadiance += uOver * smoothstep( 0.1, 0.55, sin( lnQ.x ) * sin( lnQ.y + 1.7 ) * sin( lnQ.z + 0.6 ) + 0.25 * sin( lnQ.x * 2.3 + lnQ.z ) );");
     };
     mat.customProgramCacheKey = function () { return "pl-burnt"; };
     return mat;
+  }
+
+  // the shell of the Dose view (half the net dose that hardens): clear, and cut like the rest
+  function haloMaterial(stage, shared) {
+    const T = stage.THREE;
+    const mat = new T.MeshStandardMaterial({ color: new T.Color("#ffe9b8"), roughness: 0.55, metalness: 0, transparent: true, opacity: 0.24, depthWrite: false, side: T.DoubleSide });
+    mat.onBeforeCompile = function (shader) {
+      Object.assign(shader.uniforms, shared);
+      shader.vertexShader = shader.vertexShader.replace("void main() {", CUT_PLACE + "void main() {").replace("#include <begin_vertex>", "#include <begin_vertex>" + CUT_SET);
+      shader.fragmentShader = shader.fragmentShader.replace("void main() {", CUT_PLACE + "uniform vec4 uCut;\nvoid main() {\n" + CUT_AWAY);
+    };
+    mat.customProgramCacheKey = function () { return "pl-halo"; };
+    return mat;
+  }
+  // the shadow of a surface that is cut
+  function cutDepth(stage, shared) {
+    const mat = new stage.THREE.MeshDepthMaterial();
+    mat.onBeforeCompile = function (shader) {
+      Object.assign(shader.uniforms, shared);
+      shader.vertexShader = shader.vertexShader.replace("void main() {", "varying vec3 vPlace;\nvoid main() {").replace("#include <begin_vertex>", "#include <begin_vertex>\nvPlace = position;");
+      shader.fragmentShader = shader.fragmentShader.replace("void main() {", "varying vec3 vPlace; uniform vec4 uCut;\nvoid main() {\nif ( dot( uCut.xyz, vPlace ) > uCut.w ) discard;");
+    };
+    mat.customProgramCacheKey = function () { return "pl-cut-depth"; };
+    return mat;
+  }
+
+  /**
+   * The face of the cut through the dose field: one flat rectangle in the plane of the cut, as large as the box
+   * of the field. Its picture is the field in that plane, taken between the two nearest layers of samples, as the
+   * surface is; every pixel works out from it whether there is polymer (net dose 1 or more) and how strongly it
+   * was written. So the face is closed by construction, whatever the shape, and moving the plane costs one layer
+   * of the field and not a new surface.
+   */
+  class CutFace {
+    constructor(stage, shared) {
+      const T = stage.THREE;
+      this.stage = stage;
+      const g = new T.BufferGeometry();
+      g.setAttribute("position", new T.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], 3));
+      g.setIndex([0, 1, 2, 0, 2, 3]);
+      const own = this.uniforms = Object.assign({
+        tDose: { value: null }, uFrom: { value: new T.Vector3() }, uAlong: { value: new T.Vector3(1, 0, 0) }, uUp: { value: new T.Vector3(0, 1, 0) },
+        uGrid: { value: new T.Vector2(2, 2) }, uClear: { value: 1 },
+      }, shared);
+      const vertex = [
+        "uniform vec3 uFrom; uniform vec3 uAlong; uniform vec3 uUp; uniform vec2 uGrid;",
+        "varying vec2 vUv; varying vec3 vPlace;",
+        "void main() {",
+        "  vPlace = uFrom + position.x * uAlong + position.y * uUp;",
+        "  vUv = ( position.xy * ( uGrid - 1.0 ) + 0.5 ) / uGrid;                // the first and the last sample lie on the edges",
+        "  gl_Position = projectionMatrix * modelViewMatrix * vec4( vPlace, 1.0 );",
+        "}",
+      ].join("\n");
+      const mat = this.material = new T.ShaderMaterial({
+        name: "pl-cut-face", uniforms: own, side: T.DoubleSide, toneMapped: false, vertexShader: vertex, alphaToCoverage: true,
+        fragmentShader: [
+          "uniform sampler2D tDose; uniform float uClear;",
+          FRAGMENT_LOOK.replace("varying float vDeveloped;", ""), CUT_LOOK, "uniform vec3 uDevelop; varying vec2 vUv;",
+          "void main() {",
+          "  vec2 s = texture2D( tDose, vUv ).rg;                                  // the net dose, and whether an over-exposed pass hardened it",
+          "  float a = clamp( ( s.r - 1.0 ) / max( fwidth( s.r ), 1.0e-4 ) + 1.0, 0.0, 1.0 );      // (0.5 would end it exactly at the edge)",
+          "  if ( a < 0.02 || vPlace.z < 0.0 ) discard;",
+          "  vec3 c = cutColour( s.r );",
+          "  vec3 lnQ = vPlace * uSpot;",
+          "  float burn = smoothstep( 0.4, 0.6, s.g );",
+          "  c = mix( c, uChar + uOver * 0.35 * smoothstep( 0.1, 0.55, sin( lnQ.x ) * sin( lnQ.y + 1.7 ) * sin( lnQ.z + 0.6 ) + 0.25 * sin( lnQ.x * 2.3 + lnQ.z ) ), burn );",
+          "  // still in the liquid: fainter, as the surface around it is",
+          "  float done = max( uDevelop.x, smoothstep( uDevelop.y - uDevelop.z, uDevelop.y + uDevelop.z, vPlace.z ) );",
+          "  c *= mix( 0.62, 1.0, max( done, uSolid ) );",
+          "  gl_FragColor = vec4( c * uClear, a * uClear );",
+          "}",
+        ].join("\n"),
+      });
+      const depth = this.depth = new T.MeshDepthMaterial();
+      depth.side = T.DoubleSide;
+      depth.onBeforeCompile = function (shader) {
+        Object.assign(shader.uniforms, own);
+        shader.vertexShader = shader.vertexShader.replace("void main() {", "uniform vec3 uFrom; uniform vec3 uAlong; uniform vec3 uUp; uniform vec2 uGrid; varying vec2 vCutUv; varying float vHigh;\nvoid main() {")
+          .replace("#include <begin_vertex>", "vec3 transformed = uFrom + position.x * uAlong + position.y * uUp;\nvCutUv = ( position.xy * ( uGrid - 1.0 ) + 0.5 ) / uGrid; vHigh = transformed.z;");
+        shader.fragmentShader = shader.fragmentShader.replace("void main() {", "uniform sampler2D tDose; varying vec2 vCutUv; varying float vHigh;\nvoid main() {\nif ( vHigh < 0.0 || texture2D( tDose, vCutUv ).r < 1.0 ) discard;");
+      };
+      depth.customProgramCacheKey = function () { return "pl-cut-face-depth"; };
+      const mesh = this.object = new T.Mesh(g, mat);
+      mesh.customDepthMaterial = depth;
+      mesh.frustumCulled = false; mesh.visible = false; mesh.castShadow = false;
+      stage.scene.add(mesh);
+    }
+    /**
+     * The layer of a field in the plane axis = at. data: the field (x fastest), over: a mask of the same size or null,
+     * gone: the samples that washed away, or null (they are not marked as over-exposed, and the weak dose around them is
+     * left out too: it would leave a thin line where they were). grid: { dims, box, cell }.
+     * Returns the time it took, in ms.
+     */
+    take(data, over, gone, grid, axis, at) {
+      const t0 = now(), d = grid.dims, step = [1, d[0], d[0] * d[1]], lo = grid.box[0], hi = grid.box[1];
+      const a = axis === 0 ? 1 : 0, b = axis === 2 ? 1 : 2, w = d[a], h = d[b];
+      const f = clamp((at - lo[axis]) / grid.cell[axis], 0, d[axis] - 1), i0 = Math.min(d[axis] - 2, Math.floor(f)), q = f - i0;
+      const out = this._room(w, h), base = i0 * step[axis], next = step[axis], sa = step[a], sb = step[b];
+      // is there washed polymer beside this sample, and none that stays?
+      const loose = function (p, i, j) {
+        let any = false;
+        for (let l = 0; l < 2; l++) for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) {
+          if (i + x < 0 || i + x >= w || j + y < 0 || j + y >= h) continue;
+          const m = p + l * next + x * sa + y * sb;
+          if (data[m] >= 1) return false;
+          if (gone[m] > 0) any = true;
+        }
+        return any;
+      };
+      for (let j = 0, o = 0; j < h; j++) {
+        for (let i = 0, p = base + j * sb; i < w; i++, p += sa, o += 4) {
+          let v = data[p] + (data[p + next] - data[p]) * q;
+          if (gone && v > 0.2 && v < 1 && data[p] < 1 && data[p + next] < 1 && loose(p, i, j)) v = 0;
+          out[o] = half(v);
+          if (over) out[o + 1] = (over[p] && !(gone && gone[p] > 0)) || (over[p + next] && !(gone && gone[p + next] > 0)) ? 15360 : 0;      // (15360: 1 as a half float)
+        }
+      }
+      this._place(axis, at, [lo[a], hi[a]], [lo[b], hi[b]], a, b);
+      return now() - t0;
+    }
+    // the picture of the plane, w x h samples: a new texture only when the size changes
+    _room(w, h) {
+      const T = this.stage.THREE, u = this.uniforms;
+      if (!this._data || u.uGrid.value.x !== w || u.uGrid.value.y !== h) {
+        if (this._map) this._map.dispose();
+        this._data = new Uint16Array(4 * w * h);
+        const t = this._map = new T.DataTexture(this._data, w, h, T.RGBAFormat, T.HalfFloatType);
+        // (seen from far away several samples share a pixel: the mean of them, and not one of them, or single lines glitter)
+        t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter || 1008; t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.generateMipmaps = true; t.anisotropy = 4;
+        u.tDose.value = t; u.uGrid.value.set(w, h);
+      }
+      this._map.needsUpdate = true;
+      return this._data;
+    }
+    _place(axis, at, ra, rb, a, b) {
+      const u = this.uniforms, from = [0, 0, 0], along = [0, 0, 0], up = [0, 0, 0];
+      from[axis] = at; from[a] = ra[0]; from[b] = rb[0]; along[a] = ra[1] - ra[0]; up[b] = rb[1] - rb[0];
+      u.uFrom.value.fromArray(from); u.uAlong.value.fromArray(along); u.uUp.value.fromArray(up);
+    }
+    // the stage frees the mesh with the scene; the picture on it is ours
+    free() { if (this._map) this._map.dispose(); this._map = this._data = null; }
+  }
+  // a number from 0 to 65504 as a half float (what the graphics card can smooth between samples everywhere)
+  const HALF_IN = new Float32Array(1), HALF_BITS = new Uint32Array(HALF_IN.buffer);
+  function half(v) {
+    if (!(v > 6.2e-5)) return 0;
+    if (v > 65000) return 31743;
+    HALF_IN[0] = v;
+    return (HALF_BITS[0] >>> 13) - 114688;
   }
 
   /* -------------------------------------------------------------- the line batch --- */
@@ -534,7 +739,7 @@
       // graphics card draws a block of hatch lines in half the time. Which of the two is drawn follows the view
       // (_choose). Above LEAN_SEGMENTS there is only the prism, however near the view goes, and without its ends:
       // 8 triangles (a point exposure has no length and would vanish without them: a job with points keeps them).
-      const pos = [], end = [], index = [];
+      const pos = [], end = [], flat = [], index = [];      // (flat: 1 at the vertices of the prism, see the cut)
       const made = function (sides, rings, from) { return { sides: sides, rings: rings, triangles: (index.length - from) / 3, from: from, count: index.length - from }; };
       // One tube along x, as offsets on a unit sphere: its first half belongs to the start of the segment
       // (aEnd = 0), its second half to the end (aEnd = 1).
@@ -546,7 +751,7 @@
           for (let i = 0; i < sides; i++) {
             const phi = (i / sides) * 2 * Math.PI;
             pos.push(Math.sin(row[0]), Math.cos(row[0]) * Math.cos(phi), Math.cos(row[0]) * Math.sin(phi));
-            end.push(row[1]);
+            end.push(row[1]); flat.push(0, 0, 0);
           }
         });
         for (let r = 0; r < rows.length - 1; r++) {
@@ -561,10 +766,10 @@
       // (WIDE), so that the lines of a hatched fill touch as the tubes do.
       const prism = function (ends) {
         const first = pos.length / 3, from = index.length, WIDE = 0.93;
-        for (let e = 0; e < 2; e++) [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(function (q) { pos.push(0, WIDE * q[0], WIDE * q[1]); end.push(e); });
+        for (let e = 0; e < 2; e++) [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(function (q) { pos.push(0, WIDE * q[0], WIDE * q[1]); end.push(e); flat.push(1, 0, 0); });
         for (let i = 0; i < 4; i++) { const a = first + i, b = first + (i + 1) % 4; index.push(a, b, a + 4, b, b + 4, a + 4); }
         if (ends) {
-          pos.push(-1, 0, 0, 1, 0, 0); end.push(0, 1);
+          pos.push(-1, 0, 0, 1, 0, 0); end.push(0, 1); flat.push(1, 0, 0, 1, 0, 0);
           for (let i = 0; i < 4; i++) { const a = first + i, b = first + (i + 1) % 4; index.push(first + 8, b, a, first + 9, a + 4, b + 4); }
         }
         return made(4, ends ? 1 : 0, from);
@@ -575,7 +780,7 @@
       this.far = n > FAR_SEGMENTS ? prism(points || n <= LEAN_SEGMENTS) : null;
       const g = this.geometry = new T.InstancedBufferGeometry();
       g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
-      g.setAttribute("normal", new T.Float32BufferAttribute(pos, 3));   // replaced in the shader; three.js wants one
+      g.setAttribute("normal", new T.Float32BufferAttribute(flat, 3));   // the normal is worked out in the shader; three.js wants one, and it says which shape this is
       g.setAttribute("aEnd", new T.Float32BufferAttribute(end, 1));
       g.setIndex(index);
       g.setAttribute("aA", new T.InstancedBufferAttribute(P.A, 3));
@@ -583,6 +788,7 @@
       g.setAttribute("aDim", new T.InstancedBufferAttribute(P.dim, 4));
       g.setAttribute("aKind", new T.InstancedBufferAttribute(P.kind, 2));
       g.setAttribute("aTube", new T.InstancedBufferAttribute(P.tube, 1));
+      g.setAttribute("aDose", new T.InstancedBufferAttribute(P.dose, 1));
       g.instanceCount = 0;
       this._dim = P.dim; this._box = P.sample; this._measure();
       this._use(this.near || this.far);
@@ -604,6 +810,10 @@
         "attribute vec3 aA; attribute vec3 aB; attribute vec4 aDim; attribute vec2 aKind; attribute float aEnd; attribute float aTube;",
         "uniform float uNow; uniform float uHot; uniform float uTail; uniform float uTrace; uniform vec3 uDevelop; uniform float uWash; uniform vec3 uDrift; uniform highp float uPart;",
         "varying float vWritten; varying float vRate; varying float vAxis; varying float vDeveloped; varying vec2 vKind; varying float vAlong; varying vec3 vPlace; varying float vTube;",
+        // (the cut: what a pixel has to know of its tube to work out where the line of sight enters it through the plane)
+        "#ifdef PL_CUT",
+        "attribute float aDose; flat varying vec3 vCutA; flat varying vec3 vCutB; flat varying vec3 vCutHalf; flat varying vec3 vCutEye; flat varying vec3 vCutSay; centroid varying vec3 cutPlace;",
+        "#endif",
         "void main() {",
         "  float lnSpan = max( aDim.w - aDim.z, 1.0e-9 );",
         "  float lnShown = clamp( ( uNow - aDim.z ) / lnSpan, 0.0, 1.0 );            // how much of this segment is written",
@@ -632,6 +842,9 @@
         "  vKind = aKind; vAlong = lnRun * lnShown * aEnd; vPlace = lnPlace; vTube = aTube;",
         "  bool lnClear = aKind.y > 1.5 && uWash > 0.5;                              // developed, and not known to be attached: seen through (see leftOut)",
         "  if ( uPart > 0.5 && ( uPart > 1.5 ) != lnClear ) lnPlace = aA;            // not a tube of this pass: no size, nothing to draw",
+        "#ifdef PL_CUT",
+        "  cutPlace = lnPlace; vCutA = lnA; vCutB = lnB; vCutHalf = lnHalf; vCutEye = cameraPosition - modelMatrix[ 3 ].xyz; vCutSay = vec3( normal.x, aDose, projectionMatrix[ 3 ][ 2 ] );",
+        "#endif",
       ].join("\n");
       const cut = [
         "uniform vec3 uBox0; uniform vec3 uBox1; uniform float uBoxOn; uniform float uDash; uniform float uNow; uniform float uWash; uniform highp float uPart;",
@@ -639,11 +852,49 @@
       ].join("\n");
       // how hot this pixel still is, 1 to 0 (see vWritten above)
       const heat = "float lnHeat = vRate > 0.0 ? clamp( 1.0 - ( uNow - vWritten ) * vRate, 0.0, 1.0 ) : 0.0;";
+      // The cut. The near half of a tube is taken away at the plane. Through the opening one sees its far side from
+      // within: such a pixel is drawn where the line of sight crosses the plane, if that place lies inside this tube,
+      // and gets the depth of the plane. So every tube shows a flat, closed face, without a surface of its own.
+      // (Where two tubes share the place, the stronger dose is in front, by a hair, and the face of the
+      // dose field before both. Without that face the cut lies a hair before the tubes, whose sides may touch the
+      // plane: no flicker, and no specks.)
+      const cutHead = [
+        "#ifdef PL_CUT",
+        CUT_LOOK,
+        "flat varying vec3 vCutA; flat varying vec3 vCutB; flat varying vec3 vCutHalf; flat varying vec3 vCutEye; flat varying vec3 vCutSay; centroid varying vec3 cutPlace;",
+        "#endif",
+      ].join("\n");
+      const cutTube = function (behind) {
+        return [
+          "vec3 lnAt = vPlace; float cutDose = -1.0;                                  // where this pixel is; the net dose of a cut face there (-1: no cut face)",
+          "#ifdef PL_CUT",
+          "float cutSlope = fwidth( gl_FragCoord.z ), cutWide = length( fwidth( normalize( vPlace - vCutEye ) ) );      // (the angle that a pixel sees)",
+          "gl_FragDepth = gl_FragCoord.z" + (behind ? " + cutSlope + 2.5e-7" : "") + ";",
+          "if ( gl_FrontFacing ) { if ( dot( uCut.xyz, cutPlace ) > uCut.w ) discard; }",
+          "else {",
+          "  vec3 cutD = cutPlace - vCutEye; float cutN = dot( uCut.xyz, cutD ), cutT = cutN == 0.0 ? -1.0 : ( uCut.w - dot( uCut.xyz, vCutEye ) ) / cutN;",
+          "  if ( cutN >= 0.0 || cutT <= 0.0 || cutT > 1.0 || ( vKind.x > 0.5 && vKind.x < 1.5 ) ) discard;",
+          "  lnAt = vCutEye + cutT * cutD;",
+          "  vec3 q = lnAt / vCutHalf, ab = vCutB - vCutA; float aa = dot( ab, ab );",
+          "  vec3 r = q - vCutA - clamp( dot( q - vCutA, ab ) / max( aa, 1.0e-9 ), 0.0, 1.0 ) * ab;",
+          "  float far = dot( r, r );",
+          "  if ( vCutSay.x > 0.5 && aa > 1.0e-9 ) {                                    // the prism: a square",
+          "    vec3 t = ab / sqrt( aa ), u = abs( t.z ) < 0.9999 ? normalize( cross( vec3( 0.0, 0.0, 1.0 ), t ) ) : vec3( 1.0, 0.0, 0.0 );",
+          "    far = pow( max( max( abs( dot( r, u ) ), abs( dot( r, cross( t, u ) ) ) ), abs( dot( r, t ) ) ) / 0.93, 2.0 );",
+          "  }",
+          "  // (each face reaches half a pixel over its edge, or two neighbours would leave specks between them)",
+          "  if ( far > min( pow( 1.0 + 0.6 * cutWide * cutT * length( cutD ) / min( vCutHalf.x, vCutHalf.z ), 2.0 ), 1.7 ) || lnAt.z < 0.0 ) discard;",
+          "  cutDose = 1.0 + max( vCutSay.y - 1.0, 0.0 ) * ( 1.0 - min( far, 1.0 ) );",
+          "  gl_FragDepth = gl_FragCoord.z + 0.5 * vCutSay.z * gl_FragCoord.w * ( 1.0 / cutT - 1.0 )" + (behind ? " + 1.2e-5" : " + uCutPush - 1.0e-6 * min( cutDose, 8.0 )") + ";",
+          "}",
+          "#endif",
+        ].join("\n");
+      };
       // what is not drawn of a tube (the same in the picture and in the pass for the depth alone)
       const leftOut = [
-        "if ( vPlace.z < 0.0 ) discard;                                            // below the surface is glass: nothing hardens there (see the trace below)",
+        "if ( lnAt.z < 0.0 ) discard;                                            // below the surface is glass: nothing hardens there (see the trace below)",
         heat,
-        "bool lnInside = uBoxOn > 0.5 && vTube < 0.5 && vKind.y < 1.5 && all( greaterThan( vPlace, uBox0 ) ) && all( lessThan( vPlace, uBox1 ) );   // (a line too thin for the dose field stays a tube: its surface cannot show it)",
+        "bool lnInside = uBoxOn > 0.5 && vTube < 0.5 && vKind.y < 1.5 && all( greaterThan( lnAt, uBox0 ) ) && all( lessThan( lnAt, uBox1 ) );   // (a line too thin for the dose field stays a tube: its surface cannot show it)",
         "if ( lnInside && ( uBoxOn < 1.5 || lnHeat < 0.03 ) ) discard;",
         "bool lnMaybe = vKind.y > 1.5 && uWash > 0.5;                              // developed, and not known to be attached: seen through, every second pixel",
         "if ( lnMaybe && uPart < 2.5 && mod( floor( gl_FragCoord.x ) + floor( gl_FragCoord.y ), 2.0 ) > 0.5 ) discard;",
@@ -662,8 +913,8 @@
             .replace("#include <beginnormal_vertex>", "vec3 objectNormal = normalize( lnN / lnHalf );")
             .replace("#include <begin_vertex>", "vec3 transformed = lnPlace;");
           shader.fragmentShader = shader.fragmentShader
-            .replace("void main() {", FRAGMENT_LOOK + "\n" + cut + "\nvoid main() {\n" + [
-              leftOut,
+            .replace("void main() {", FRAGMENT_LOOK + "\n" + cut + "\n" + cutHead + "\nvoid main() {\n" + [
+              cutTube(false), leftOut,
               "vec3 lnQ = vPlace * uSpot;",
               "float lnBurn = lnOver * smoothstep( 0.1, 0.55, sin( lnQ.x ) * sin( lnQ.y + 1.7 ) * sin( lnQ.z + 0.6 ) + 0.25 * sin( lnQ.x * 2.3 + lnQ.z ) );",
             ].join("\n"))
@@ -675,6 +926,9 @@
             .replace("#include <opaque_fragment>", [
               "outgoingLight = mix( uLatent * ( 0.06 + 1.5 * pow( 1.0 - saturate( abs( dot( normal, normalize( vViewPosition ) ) ) ), 2.0 ) ) + totalDiffuse * 0.42 + totalSpecular * 1.3 + totalEmissiveRadiance, outgoingLight, max( vDeveloped, lnOver ) );",
               "if ( lnUnder > 0.5 ) outgoingLight = uGhost * 0.5 + ( uGlow * pow( lnHeat, 4.0 ) + vec3( 4.4, 0.28, 0.75 ) * lnHeat * lnHeat * ( 1.0 - lnHeat ) );",
+              "#ifdef PL_CUT",
+              "if ( cutDose > 0.0 ) outgoingLight = mix( cutColour( cutDose ), uChar, 0.75 * lnOver ) * mix( 0.62, 1.0, vDeveloped );",
+              "#endif",
               "if ( lnMaybe ) outgoingLight = mix( outgoingLight, uGhost * 0.6, 0.45 );",
               "#include <opaque_fragment>",
             ].join("\n"));
@@ -694,9 +948,12 @@
         shader.vertexShader = shader.vertexShader.replace("void main() {", head).replace("#include <begin_vertex>", "vec3 transformed = lnPlace;");
         shader.fragmentShader = shader.fragmentShader
           .replace("void main() {", [
-            "uniform vec3 uBox0; uniform vec3 uBox1; uniform float uBoxOn;",
+            "uniform vec3 uBox0; uniform vec3 uBox1; uniform float uBoxOn; uniform vec4 uCut;",
             "varying float vDeveloped; varying vec2 vKind; varying vec3 vPlace; varying float vTube;",
             "void main() {",
+            "#ifdef PL_CUT",
+            "if ( dot( uCut.xyz, vPlace ) > uCut.w ) discard;",
+            "#endif",
             "if ( vDeveloped < 0.5 || ( vKind.x > 0.5 && vKind.x < 1.5 ) || vKind.y > 1.5 || vPlace.z < 0.0 ) discard;",
             "if ( uBoxOn > 0.5 && vTube < 0.5 && all( greaterThan( vPlace, uBox0 ) ) && all( lessThan( vPlace, uBox1 ) ) ) discard;",
           ].join("\n"));
@@ -723,7 +980,7 @@
           first.onBeforeCompile = function (shader) {
             Object.assign(shader.uniforms, own);
             shader.vertexShader = shader.vertexShader.replace("void main() {", head).replace("#include <begin_vertex>", "vec3 transformed = lnPlace;");
-            shader.fragmentShader = shader.fragmentShader.replace("void main() {", ["varying vec3 vPlace;", cut, "void main() {", leftOut].join("\n"));
+            shader.fragmentShader = shader.fragmentShader.replace("void main() {", ["varying vec3 vPlace;", cut, cutHead, "void main() {", cutTube(true), leftOut].join("\n"));
           };
           first.customProgramCacheKey = function () { return "pl-paths-first"; };
           return first;
@@ -756,9 +1013,12 @@
           shader.vertexShader = shader.vertexShader.replace("void main() {", head).replace("#include <begin_vertex>", "vec3 transformed = lnPlace;");
           shader.fragmentShader = shader.fragmentShader
             .replace("void main() {", [
-              "uniform vec3 uGhost; uniform float uDash; uniform float uNow;",
+              "uniform vec3 uGhost; uniform float uDash; uniform float uNow; uniform vec4 uCut;",
               "varying float vWritten; varying float vRate; varying float vAxis; varying float vAlong; varying vec3 vPlace;",
               "void main() {",
+              "#ifdef PL_CUT",
+              "if ( dot( uCut.xyz, vPlace ) > uCut.w ) discard;",
+              "#endif",
               "if ( vPlace.z >= 0.0 || vAxis >= 0.0 || fract( vAlong / uDash ) > 0.5 ) discard;",
               heat,
             ].join("\n"))
@@ -808,6 +1068,16 @@
       this.uniforms.uPart.value = clear ? 1 : 0;
       this._clear.forEach(function (m) { m.visible = on && clear; });
     }
+    // cut open, or whole again: the shaders of every pass
+    cut(on) {
+      const T = this.stage.THREE, both = [this.material, this._first].concat((this._clear || []).map(function (m) { return m.material; }));
+      both.forEach(function (m) {
+        if (!m) return;
+        m.shadowSide = T.BackSide; m.side = on ? T.DoubleSide : T.FrontSide;
+        cutSwitch(m, on);
+      });
+      cutSwitch(this._depth, on); cutSwitch(this._trace, on);
+    }
     fates() { this.geometry.attributes.aKind.needsUpdate = true; }
     look() { this._measure(); this.geometry.attributes.aKind.needsUpdate = true; this.geometry.attributes.aDim.needsUpdate = true; }
     thin() { this.geometry.attributes.aTube.needsUpdate = true; }
@@ -828,7 +1098,25 @@
     labels: true, caption: "", openHref: null,
     verdict: "auto",               // the page's result line, repeated under the picture when it would be off screen
     still: "developed",            // what is shown under reduced motion: the finished print
+    fine: true,                    // the plane of a cut is worked out once more on a finer grid when it rests
+    field: null,                   // a dose field of this very job that the page works out anyway (PrintSim.field, the whole job): shared, not worked out twice
+    cut: null,                     // { axis: "x" | "y" | "z", at: µm }: the picture is cut open there (Player.cut)
   };
+  const AXES = ["x", "y", "z"];
+  const CUT_REST = 220;          // so long after the last move of the cut (ms) its plane is worked out finely, ...
+  const CUT_SLICE = 24;          // ... in slices of so many ms, ...
+  const CUT_SAMPLES = 300000;    // ... with at most about so many samples, ...
+  const CUT_LONGEST = 12000;     // ... and given up after so many ms of work
+  // the net dose at the bright end of the cut face: the first of these that holds nearly all of the print
+  const CUT_TOPS = [3, 4, 5, 6, 8, 10, 12, 15, 20, 30, 50, 100];
+  // where to cut, as options.cut, player.cut and a link of a page give it: { axis: 0 to 2, at: µm or null }, or null
+  function readCut(v, at) {
+    if (typeof v === "string") v = { axis: v, at: at };
+    if (!v || typeof v !== "object") return null;
+    const axis = typeof v.axis === "number" ? v.axis : AXES.indexOf(String(v.axis).toLowerCase());
+    if (!(axis === 0 || axis === 1 || axis === 2)) return null;
+    return { axis: axis, at: typeof v.at === "number" && isFinite(v.at) ? v.at : null, chosen: null, side: 0 };
+  }
   const MODES = ["writing", "dose", "developed"];
   const MODE_NAMES = { writing: "Writing", dose: "Dose", developed: "Developed" };
   const MODE_HINTS = {
@@ -844,6 +1132,10 @@
   // said once under every dip-in picture
   const DIP_IN_NOTE = "Dip-in: on the machine this hangs under the glass with the objective below it. Drawn here glass-down, as you look at the sample after development.";
   // how to turn and zoom, on the picture until the visitor first takes hold of it
+  // under a picture that is cut open
+  const CUT_NOTE = "Cut open: only the picture is cut. The job, its report and its files stay whole. The colour of the cut face shows how strongly each place was written: its net dose, as a multiple of the dose that hardens (1×).";
+  const CUT_LINES = " Here each line shows its own dose alone.";
+  const CUT_BOXED = " Outside the framed box each line shows its own dose alone.";
   const HINT = "drag to turn · wheel or pinch to zoom · double-click to reset";
   // ... and the same for the keyboard, shown while the picture has the keyboard focus (the keys are those of the stage, and Space of the player)
   const HINT_KEYS = "arrow keys turn · + and − zoom · 0 or Home resets · Space plays and pauses";
@@ -880,6 +1172,7 @@
       this._loadId = 0; this._disposed = false; this._waiters = [];
       this.stage = null; this.result = null; this.job = null; this.report = []; this.developed = null; this.script = null;
       this.outcome = null; this.problem = null; this.stopped = null; this._built = null;
+      this._cut = readCut(this.options.cut);
       this.mode = "writing"; this.writeMode = "writing";
       this.u = 0; this.dev = 0; this.speed = +this.options.speed > 0 ? +this.options.speed : 1;
       this.reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -971,6 +1264,7 @@
           });
         });
       }
+      if (has("cut")) this._cutControls(controls, on);
       if (has("speed")) {
         const label = el("label", "pl-speed", controls);
         el("span", "", label, "Playback");
@@ -1006,6 +1300,31 @@
       }
       on(window, "resize", () => this._fitVerdict());
       this._watchVerdict();
+    }
+
+    // "Cut open": one button; pressed, it opens a line with the direction of the cut and a slider for its place
+    _cutControls(controls, on) {
+      const button = this.cutButton = el("button", "pl-cutopen", controls, "Cut open");
+      button.type = "button"; button.setAttribute("aria-pressed", "false"); button.setAttribute("aria-expanded", "false");
+      button.title = "Take away the near half of the picture and look at the cut. Only the picture is cut: the job stays as it is.";
+      const row = this.cutRow = el("div", "pl-cut", controls), id = "pl-cut-" + (Player.count = (Player.count || 0) + 1);
+      row.id = id; row.hidden = true; button.setAttribute("aria-controls", id);
+      const group = el("span", "pl-chips", row);
+      group.setAttribute("role", "group"); group.setAttribute("aria-label", "Direction of the cut");
+      this.cutAxes = AXES.map((name, i) => {
+        const b = el("button", "", group, name);
+        b.type = "button"; b.setAttribute("aria-pressed", "false"); b.setAttribute("aria-label", "Cut across " + name);
+        b.title = i === 2 ? "A level cut: look down on it from above" : "An upright cut across " + name + ": look along " + name;
+        on(b, "click", () => { if (!this._cut || this._cut.axis !== i) this._cutTo({ axis: i, at: null, chosen: null, side: 0 }, "visitor"); });
+        return b;
+      });
+      const label = el("label", "pl-time", row);
+      el("span", "pl-sr", label, "Place of the cut");
+      const slider = this.cutSlider = el("input", "", label);
+      slider.type = "range"; slider.min = "0"; slider.max = "1"; slider.step = "0.01"; slider.value = "0";
+      this.cutSays = el("output", "", label, "");
+      on(slider, "input", () => { if (this._cut) this._cutMove(+slider.value, "visitor"); });
+      on(button, "click", () => { this._cutTo(this._cut ? null : this._cutLast || { axis: this._cutFacing(), at: null, chosen: null, side: 0 }, "visitor"); });
     }
 
     // the visitor took hold of the picture: the first labels and the hint on it have done their work
@@ -1079,7 +1398,9 @@
       const id = ++this._loadId, o = this.options;
       this.outcome = null;             // what a page found out about the job before (setOutcome) does not hold for this one
       this._built = null;              // (and one given from now on is kept for the picture that is being made)
+      o.field = null;                  // (a field that a page lends belongs to one job)
       if (opts) Object.assign(o, opts);
+      if (opts && opts.cut !== undefined) this._cut = readCut(opts.cut);      // (left out: the picture stays cut as it is, also through a new run)
       await parts();
       if (id !== this._loadId || this._disposed) return this;
       this._teardown(true);
@@ -1202,7 +1523,7 @@
       this.msg.hidden = false;
     }
     _controls(on) {
-      [this.button, this.slider, this.select].concat(this.zoomButtons).forEach(function (c) { if (c) c.disabled = !on; });
+      [this.button, this.slider, this.select, this.cutButton, this.cutSlider].concat(this.zoomButtons, this.cutAxes || []).forEach(function (c) { if (c) c.disabled = !on; });
       MODES.forEach((m) => { if (this.chips[m]) this.chips[m].disabled = !on || (m === "dose" && !this.field); });
     }
 
@@ -1211,6 +1532,7 @@
     // the page for a second or more after every step of a slider.
     _teardown(keep) {
       clearTimeout(this._timer); this._timer = 0;
+      clearTimeout(this._fineTimer); this._fineSeq = (this._fineSeq || 0) + 1;
       const stage = this.stage;
       if (stage && stage.goal) this._view0 = { azimuth: stage.goal.azimuth, elevation: stage.goal.elevation };
       if (stage && keep && stage.webgl) {
@@ -1221,6 +1543,9 @@
         if (stage) { stage.dispose(); this.stage = null; }
       }
       this.field = null; this.iso = null; this.isoWashed = null; this.isoOver = null; this.halo = null; this.frame = null; this.developed = null;
+      if (this.face) { this.face.free(); this.face = null; }
+      this._shown = null; this.washedMat = null; this.haloMat = null; this._cutDepth = null; this._cutTopOf = "";
+      this._isoShows = ""; this.cutFine = null;                                // (nothing of the job before is shown as this one's)
       this.job = null; this.P = null; this.map = null; this.report = [];
       this.substrate = null; this.slab = null; this.glassLabel = null; this.mapRuns = null;
       this.mapBox.hidden = true; this.axes.setAttribute("hidden", "");
@@ -1336,6 +1661,7 @@
       // ---- the region of the dose field
       this._region();
       this._fates();                 // (a page may have given its result for this job already: setOutcome)
+      this._cutStart();
       // ---- the ring of the interface finder
       this.ring = new T.Mesh(new T.RingGeometry(0.84, 1, 72), new T.MeshBasicMaterial({ color: new T.Color(S3.look.glow).multiplyScalar(2.4), transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide }));
       this.ring.visible = false; this.ring.renderOrder = 40;
@@ -1344,7 +1670,7 @@
       // ---- the word "glass" on the edge of the slab, in every view, and the x/y/z mark (see _marks)
       this.glassLabel = stage.label([sc[0], sc[1] - slab.r, -0.3 * slab.thick], "glass", { leader: [-18, -10] });
       this._markAt = null; this._axesAt = ""; this._next = 0;
-      stage.onDraw(() => this._marks());
+      stage.onDraw(() => { this._marks(); this._cutSide(); });
       // ---- labels with leaders, for the first seconds
       this.labels = [];
       if (o.labels !== false && !still && this.u === 0 && n) {
@@ -1370,6 +1696,11 @@
       if (this.open) this.open.href = PrintLab.link(o.openHref || (SELF ? new URL("../../lab/index.html", SELF).href : "#"), { script: this.script, objective: this.objective, resist: this.resist });
       stage.onFrame((t, dt) => this._frame(dt));
       this._built = this.job;
+      // the word "glass" gets its place before the first picture: moved after it, it would cost a second one
+      try {
+        const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+        if (w && h && stage._aim) { stage._aim(w, h); stage.camera.updateMatrixWorld(); this._marks(); }
+      } catch (e) { /* (then it is placed after the picture, as always) */ }
       this._kick();
     }
 
@@ -1510,8 +1841,10 @@
       const large = clamp(+o.maxCells || 1200000, 8000, 2500000), small = Math.min(large, 400000);
       const w0 = job.optics.w0, fine = this.fine = Math.max(P.thin || 0.6 * w0, 0.5 * w0);
       const coarse = function (g) { return Math.max(g.cell[0], g.cell[1]) > fine / 2; };
-      let f;
-      if (Array.isArray(o.box)) f = Sim.field(job, { box: o.box, maxCells: large, maxSide: 400 });
+      let f = Array.isArray(o.box) ? null : this._lent(o.field);
+      this._borrowed = !!f && !coarse(f);
+      if (this._borrowed) { /* the page's own field: the same samples, added up once */ }
+      else if (Array.isArray(o.box)) f = Sim.field(job, { box: o.box, maxCells: large, maxSide: 400 });
       else {
         f = Sim.field(job, { box: job.fieldBox, maxCells: small, maxSide: 400 });
         if (coarse(f) && large > small) f = Sim.field(job, { box: job.fieldBox, maxCells: large, maxSide: 400 });
@@ -1824,7 +2157,12 @@
       if (P.deep > 0) el("span", "sunk", key, "inside the glass: nothing hardens");
       if (this._unknown > 0) el("span", "maybe", key, "not known to be attached");
       if (this.field && this.options.halo !== false) el("span", "halo", key, "shell: half the net dose that hardens");
+      if (this._cut) {
+        const c = el("span", "cutface", key, "cut face, net dose 1×");
+        el("i", "", c); c.appendChild(document.createTextNode((+this.shared.uCutTop.value.toPrecision(2)) + "×"));
+      }
       const notes = [], out = this._outcome(), rough = !!out && !out.pending && out.resolved === false;
+      if (this._cut) notes.push(CUT_NOTE + (!this.field ? CUT_LINES : this.subBox ? CUT_BOXED : ""));
       if (this.subBox) {
         el("span", "frame", key, "detail view: framed box");
         const b = this.field.box;
@@ -1977,6 +2315,234 @@
       if (this.stage) this.stage.setView(v || {}, jump);
       return this;
     }
+    /* ---- the cut ---- */
+    /**
+     * Cut the picture open: cut("y", 1.2) or cut({ axis: "y", at: 1.2 }) takes away the half in front of the plane
+     * y = 1.2 µm (coordinates of the sample; z is the height above the glass) and closes what is left with a flat
+     * face, coloured by the net dose. Without `at` the plane goes through the middle, or, where that shows more, through the emptiest
+     * place near it. cut(null) closes the picture again. It is a matter of the picture alone: job, report, numbers
+     * and files do not change. The cut stays when another job is loaded, unless load() is given a cut of its own.
+     * Event "cut": { axis, at, by } (axis null: closed; by: "page" or "visitor").
+     */
+    cut(axis, at) { this._cutTo(readCut(axis, at), "page"); return this; }
+    /** Where the picture is cut: { axis, at, min, max, top } (top: the net dose at the bright end), or null. */
+    get section() {
+      const c = this._cut, r = c && this.P ? this._cutRange(c.axis) : null;
+      return c ? { axis: AXES[c.axis], at: this._cutAt(), min: r ? r[0] : null, max: r ? r[1] : null, top: this.shared ? this.shared.uCutTop.value : null } : null;
+    }
+    // the lowest and the highest place of what is written, along x, y or z (nothing hardens below the glass)
+    _cutRange(axis) {
+      const S = this.P.sample, lo = axis === 2 ? Math.max(0, S[0][2]) : S[0][axis];
+      return [lo, Math.max(S[1][axis], lo + 1e-3)];
+    }
+    // the place of the cut in use: the one asked for, as long as it lies in the job; else the one chosen for it
+    _cutAt() {
+      const c = this._cut;
+      if (!this.P) return c.at;
+      const r = this._cutRange(c.axis);
+      if (c.at !== null && c.at >= r[0] - 1e-6 && c.at <= r[1] + 1e-6) return c.at;
+      return c.chosen !== null && c.chosen >= r[0] && c.chosen <= r[1] ? c.chosen : (r[0] + r[1]) / 2;
+    }
+    // the upright cut that faces the visitor most
+    _cutFacing() {
+      const g = this.stage && this.stage.goal ? this.stage.goal.azimuth * Math.PI / 180 : 0;
+      return Math.abs(Math.sin(g)) > Math.abs(Math.cos(g)) ? 0 : 1;
+    }
+    _cutTo(c, by) {
+      const was = this._cut;
+      if (was) this._cutLast = was;
+      this._cut = c;
+      if (!!was !== !!c || (c && was.axis !== c.axis)) { if (c) c.side = 0; }
+      if (this.stage && this.stage.webgl && this.P && this._built === this.job) this._cutStart(true);
+      else this._cutWords();
+      const s = this.section;
+      this._emit("cut", { axis: s ? s.axis : null, at: s ? s.at : null, by: by });
+    }
+    // another place along the same axis: what the slider does, for every step of it
+    _cutMove(at, by) {
+      const c = this._cut, r = this._cutRange(c.axis);
+      c.at = clamp(at, r[0], r[1]);
+      this._cutPlane();
+      if (this.face && this._shown) this._cutLayer();
+      this._cutSaid();
+      this._cutDrawn();
+      this._emit("cut", { axis: AXES[c.axis], at: c.at, by: by });
+    }
+    // the picture of a new job, or a cut that was switched on, off or turned
+    _cutStart(again) {
+      const on = !!this._cut, st = this.stage;
+      [this.solid, this.washedMat, this.haloMat, this.isoOver && this.isoOver.material].forEach(function (m) { cutSurface(st, m, on); });
+      this.paths.cut(on);
+      if (this.iso) this.iso.object.customDepthMaterial = on ? this._cutShadow() : undefined;
+      if (on) {
+        if (!this.face) this.face = new CutFace(st, this.shared);
+        this._cutTops();
+        this._cutPlane();
+        if (this._shown) this._cutFill(this.mode === "developed" && this.u >= 1);
+      }
+      this._cutWords();
+      if (again) { this._key2(); this._cutDrawn(); this._apply(0); this._kick(); }
+    }
+    _cutShadow() { return this._cutDepth || (this._cutDepth = cutDepth(this.stage, this.shared)); }
+    // The field in the picture is new, or the cut is: its layer in the plane. (whole: the finished print is shown)
+    _cutFill(whole) {
+      const c = this._cut;
+      if (!this.face || !this._shown || !this.field) return;
+      if (c.at === null || this._cutAt() !== c.at) { if (whole || c.chosen === null) { c.chosen = this._cutBest(c.axis); this._cutSaid(); } }
+      if (whole || this._cutTopOf !== "field") this._cutTops(whole);
+      this._cutPlane();
+      this._cutLayer();
+    }
+    _cutLayer() {
+      const f = this.field, s = this._shown, c = this._cut;
+      this.cutMs = this.face.take(s.data, this._hasOver ? f.over : null, s.gone, f, c.axis, this._cutAt());
+      this.cutFine = null;
+      this._cutRefine(CUT_REST);
+    }
+    // When the cut has come to rest, the net dose in its plane is worked out once more, on a grid several times
+    // finer than that of the job: thin walls then have clean edges, and one sees the single lines. For a job that is
+    // too large for a fine field of the whole, this section goes through all of it, not only through the framed box.
+    // It is done in slices on a timer; the picture is drawn again when it is finished.
+    _cutRefine(wait) {
+      clearTimeout(this._fineTimer);
+      const seq = this._fineSeq = (this._fineSeq || 0) + 1;
+      if (this.options.fine === false) return;
+      this._fineTimer = setTimeout(() => this._cutSlab(seq), wait);
+    }
+    _cutSlab(seq) {
+      const c = this._cut, f = this.field, shown = this._shown, job = this.job, P = this.P;
+      if (seq !== this._fineSeq || !c || !f || !shown || !this.face || !this.stage || this._disposed) return;
+      const later = () => { this._fineTimer = setTimeout(() => this._cutSlab(seq), 120); };
+      if (this.stage.playing || this._pending || this.mode === "writing") { if (this.mode !== "writing") later(); return; }
+      const axis = c.axis, at = this._cutAt(), a = axis === 0 ? 1 : 0, b = axis === 2 ? 1 : 2, w0 = job.optics.w0, zR = job.optics.zR;
+      // the whole job, where nothing of it is in doubt; else what the field in the picture covers
+      const wide = this.subBox && !(this._gone > 0) && !(this._unknown > 0) && !this._none() && !this._open();
+      const from = wide ? job.fieldBox : f.box, box = [from[0].slice(), from[1].slice()];
+      box[0][axis] = at - 5e-4; box[1][axis] = at + 5e-4;
+      const lx = box[1][a] - box[0][a], ly = box[1][b] - box[0][b], own = Math.min(f.cell[a], f.cell[b]);
+      const cell = Math.max(Math.sqrt(lx * ly / CUT_SAMPLES), Math.min(0.02, own / 3), Math.max(lx, ly) / 1600);
+      if (!wide && cell > 0.75 * own) return;                    // (nothing to gain)
+      const cells = [2, 2, 2];
+      cells[a] = Math.max(2, Math.ceil(lx / cell) + 1); cells[b] = Math.max(2, Math.ceil(ly / cell) + 1);
+      // only what is written near the plane can reach it
+      const far = axis === 2 ? 7 * zR : 7 * w0;
+      const near = job.segments.filter(function (s) { return !(Math.min(s.a[axis], s.b[axis]) > at + far || Math.max(s.a[axis], s.b[axis]) < at - far); });
+      const dots = job.dots.filter(function (s) { return Math.abs(s.at[axis] - at) <= far; });
+      const g = window.PrintSim.field(Object.assign({}, job, { segments: near, dots: dots }), { box: box, cells: cells, memory: f.memory });
+      const goal = this._devAt === this._devAt && this.mode === "developed" ? this._devAt : this.map.tOf(this.u);
+      const went = { ms: 0, slices: 0, segments: near.length, dims: cells, cell: cell };
+      const slice = () => {
+        if (seq !== this._fineSeq || this._disposed || !this.face || this._shown !== shown) return;
+        if (this.stage.playing) { this._fineTimer = setTimeout(slice, 120); return; }
+        const t0 = now(), r = g.addUntil(goal, CUT_SLICE);
+        went.ms += now() - t0; went.slices++;
+        if (!r.done) { if (went.ms < CUT_LONGEST) this._fineTimer = setTimeout(slice, 6); return; }      // (a huge job keeps the section of its own field)
+        if (shown.gone) this._cutMask(g, shown.gone, f);
+        this.face.take(g.data, this._hasOver ? g.over : null, null, g, axis, at);
+        this.cutFine = went;
+        this._cutDrawn();
+        if (!this.stage.playing) this._apply(0);
+        this._emit("section", { axis: AXES[axis], at: at, samples: [cells[a], cells[b]] });
+      };
+      slice();
+    }
+    // What washed away, by the field of the job, is taken out of the fine section too: hardened samples that lie at
+    // washed ones and not at polymer that stays (looked for up to two samples of the coarser field away).
+    _cutMask(g, gone, f) {
+      const d = g.dims, D = f.dims, stay = this._shown.data, near = [0, 1, 2].map(function (c) {
+        const out = new Int32Array(d[c]);
+        for (let i = 0; i < d[c]; i++) out[i] = clamp(Math.round((g.box[0][c] + i * g.cell[c] - f.box[0][c]) / f.cell[c]), 0, D[c] - 1);
+        return out;
+      });
+      // 1: polymer that stays, 2: only washed samples, 0: neither
+      const look = function (x, y, z, r) {
+        let washed = false;
+        for (let k = Math.max(0, z - r); k <= Math.min(D[2] - 1, z + r); k++) for (let j = Math.max(0, y - r); j <= Math.min(D[1] - 1, y + r); j++) {
+          for (let i = Math.max(0, x - r), p = i + D[0] * (j + D[1] * k); i <= Math.min(D[0] - 1, x + r); i++, p++) { if (stay[p] >= 1) return 1; if (gone[p] > 0) washed = true; }
+        }
+        return washed ? 2 : 0;
+      };
+      for (let k = 0, p = 0; k < d[2]; k++) for (let j = 0; j < d[1]; j++) for (let i = 0; i < d[0]; i++, p++) {
+        if (!(g.data[p] >= 0.2)) continue;
+        for (let r = 0; r < 3; r++) { const q = look(near[0][i], near[1][j], near[2][k], r); if (q === 2) g.data[p] = 0; if (q) break; }
+      }
+    }
+    // The plane, for every shader. The half towards the visitor is the one that is taken away (side 1: the half at
+    // the larger numbers); a level cut always takes away what is above it.
+    _cutPlane() {
+      const c = this._cut;
+      if (!c.side) c.side = c.axis === 2 || this._cutEye() >= 0 ? 1 : -1;
+      const n = [0, 0, 0];
+      n[c.axis] = c.side;
+      this.shared.uCut.value.set(n[0], n[1], n[2], c.side * this._cutAt());
+    }
+    // how far the eye stands on the side of the larger numbers of the plane, as a share of its distance (where the view is going, not where it glides)
+    _cutEye() {
+      const st = this.stage, c = this._cut, a = st.goal.azimuth * Math.PI / 180, e = st.goal.elevation * Math.PI / 180;
+      const far = st.camera.position.distanceTo(st.view.target) || 1, dir = c.axis === 0 ? Math.sin(a) * Math.cos(e) : -Math.cos(a) * Math.cos(e);
+      const target = c.axis === 0 ? st.goal.target.x + (this._ox || 0) : st.goal.target.y + (this._oy || 0);
+      return (target - this._cutAt()) / far + dir;
+    }
+    // After every picture: where the visitor has turned the job so far that the cut face looks away, the other half
+    // is taken away instead. (With a hold of some degrees, so that it never changes back and forth.)
+    _cutSide() {
+      const c = this._cut;
+      if (!c || c.axis === 2 || !c.side || this._cutEye() * c.side > -0.08) return;
+      c.side = -c.side;
+      this._cutPlane(); this._cutDrawn();
+    }
+    _cutDrawn() { this._cutSeq = (this._cutSeq || 0) + 1; if (this.stage) this.stage.invalidate(); }
+    // The place near the middle where a cut shows most: the emptiest layer of the middle two fifths (it goes through
+    // the channels of a hollow block, not between them), or the middle itself where all layers are alike.
+    _cutBest(axis) {
+      const f = this.field, d = this._shown.data, D = f.dims, step = [1, D[0], D[0] * D[1]], r = this._cutRange(axis);
+      const a = axis === 0 ? 1 : 0, b = axis === 2 ? 1 : 2, mid = (r[0] + r[1]) / 2, wide = r[1] - r[0];
+      const i0 = Math.max(0, Math.ceil((mid - 0.2 * wide - f.box[0][axis]) / f.cell[axis])), i1 = Math.min(D[axis] - 1, Math.floor((mid + 0.2 * wide - f.box[0][axis]) / f.cell[axis]));
+      let best = mid, least = Infinity, most = 0;
+      for (let i = i0; i <= i1; i++) {
+        let n = 0;
+        for (let k = 0; k < D[b]; k++) for (let j = 0, p = i * step[axis] + k * step[b]; j < D[a]; j++, p += step[a]) if (d[p] >= 1) n++;
+        if (n > most) most = n;
+        const at = f.box[0][axis] + i * f.cell[axis], cost = n * (1 + 0.25 * Math.abs(at - mid) / wide);      // (of two alike the one nearer to the middle)
+        if (n > 0 && cost < least) { least = cost; best = at; }
+      }
+      return least < 0.94 * most ? best : mid;
+    }
+    // The bright end of the colours: a round number above nearly all of the net dose in the picture. It belongs to
+    // the job, so it stays the same while the cut moves.
+    _cutTops(whole) {
+      const P = this.P, d = this._shown ? this._shown.data : P.dose, bins = new Uint32Array(200);
+      let n = 0, sum = 0, i;
+      for (i = 0; i < d.length; i++) { const v = d[i]; if (v >= 1) { bins[Math.min(199, (Math.log2(v) * 25) | 0)]++; n++; } }
+      if (!n) return;
+      for (i = 0; i < 199; i++) { sum += bins[i]; if (sum >= 0.99 * n) break; }
+      const high = Math.pow(2, (i + 1) / 25), top = CUT_TOPS.filter(function (t) { return t >= 0.95 * high; })[0] || 100;
+      this._cutTopOf = whole ? "field" : "";
+      if (this.shared.uCutTop.value !== top) { this.shared.uCutTop.value = top; if (this.hudKey) this._key2(); }
+    }
+    // the button, the slider and the words that belong to the cut
+    _cutWords() {
+      const c = this._cut, on = !!c;
+      this.root.classList.toggle("pl-is-cut", on);
+      this._smallSet = false;                                    // (the picture is described anew)
+      if (!this.cutButton) return;
+      this.cutButton.setAttribute("aria-pressed", on ? "true" : "false"); this.cutButton.setAttribute("aria-expanded", on ? "true" : "false");
+      this.cutRow.hidden = !on;
+      if (!on) return;
+      this.cutAxes.forEach(function (b, i) { b.setAttribute("aria-pressed", i === c.axis ? "true" : "false"); });
+      this._cutSaid();
+    }
+    _cutSaid() {
+      const c = this._cut, q = this.cutSlider;
+      if (!q || !c || !this.P) return;
+      const r = this._cutRange(c.axis), step = nice((r[1] - r[0]) / 150), at = this._cutAt();
+      q.step = String(step); q.min = String(+r[0].toFixed(4)); q.max = String(+r[1].toFixed(4));
+      if (document.activeElement !== q || Math.abs(+q.value - at) > step) q.value = String(at);
+      const text = AXES[c.axis] + " = " + (Math.abs(at) < step / 2 ? "0" : String(+at.toFixed(step < 0.1 ? 2 : 1))) + " µm";
+      this.cutSays.textContent = text; q.setAttribute("aria-valuetext", text);
+      q.setAttribute("aria-label", "Place of the cut along " + AXES[c.axis] + (c.axis === 2 ? ", the height above the glass" : ""));
+    }
+
     _mode(mode, animate) {
       const st = this.stage;
       this.mode = mode;
@@ -2036,24 +2602,41 @@
     _settle() { const w = this._waiters; this._waiters = []; w.forEach((fn) => fn(this)); }
 
     /* ---- the dose field: filled a little in every frame ---- */
+    // A field that the page lends (options.field) is used when it covers this job. Both sides may add to it up to the
+    // end of the job, because each addUntil goes on where the last one stopped. Emptying it is another matter: a
+    // picture that needs an earlier moment of the job gets a field of its own (_fill).
+    _lent(f) {
+      const b = f && f.box, j = this.job.fieldBox;
+      if (!b || !j || !f.data || typeof f.addUntil !== "function") return null;
+      for (let c = 0; c < 3; c++) if (Math.abs(b[0][c] - j[0][c]) > 1e-6 || Math.abs(b[1][c] - j[1][c]) > 1e-6) return null;
+      return f;
+    }
     _work(budget) {
       const t0 = now();
       this._fill(budget);
       this._workMs = (this._workMs || 0) + now() - t0;
     }
     _fill(budget) {
-      const f = this.field, st = this.stage;
+      let f = this.field;
+      const st = this.stage;
       if (!f || !st || !st.webgl) { this._pending = false; return; }
       const mode = this.mode, goal = this.map.tOf(this.u), need = mode !== "writing";
       if (!need && !st.playing) { this._pending = false; return; }
-      if (goal < f.time - 1e-9 * (1 + f.time)) { f.reset(); this._isoStale = true; this._devAt = NaN; }
+      if (goal < f.time - 1e-9 * (1 + f.time)) {
+        if (this._borrowed) { f = this.field = window.PrintSim.field(this.job, { box: f.box, cells: f.dims, memory: f.memory }); this._borrowed = false; } else f.reset();
+        this._isoStale = true; this._devAt = NaN;
+      }
       const r = f.addUntil(goal, budget);
       if (r.changed) this._isoStale = true;
       if (mode === "dose") {
         if ((this._isoStale || this._isoShows !== "dose") && (r.done || now() - this._isoAt > Math.max(140, 6 * this._isoCost))) this._surface(f.data, "dose");
         if (this.options.halo !== false && this._haloStale && (r.done ? !this._isoStale : now() - (this._haloAt || 0) > Math.max(500, 12 * (this._haloCost || 0)))) this._shell();
       } else if (mode === "developed" && r.done) {
-        if (this._devAt !== goal) this._develop(goal);
+        // (the page lends its field and is about to say what stays: that is waited for, and the print is worked out and drawn once)
+        const out = this._borrowed && this._devAt !== goal ? this._outcome() : null, soon = !!out && !!out.pending;
+        if (!soon) this._soonAt = 0; else if (!this._soonAt) this._soonAt = now();
+        if (soon && now() - this._soonAt < 5000) { /* (longer than that: the player decides alone) */ }
+        else if (this._devAt !== goal) this._develop(goal);
         else if (!this._devReady) { this._devReady = true; this._key = ""; }      // (a jump to the place where the picture already is)
       }
       const pending = need && (!r.done || (mode === "dose" ? this._isoStale || this._isoShows !== "dose" : this._devAt !== goal));
@@ -2066,8 +2649,11 @@
     _surface(data, what, washed) {
       const f = this.field, st = this.stage, t = now();
       if (!this.iso) {
+        cutSurface(st, this.solid, !!this._cut);
         this.iso = st.isosurface(data, f.dims, 1, f.box, { material: this.solid });
+        if (this._cut) this.iso.object.customDepthMaterial = this._cutShadow();
       } else this.iso.update(data, 1);
+      this._shown = { data: data, gone: washed || null };
       this._isoCost = now() - t; this._isoAt = now(); this._isoStale = false; this._isoShows = what; this._redrawn = (this._redrawn || 0) + 1;
       if (what === "dose") this._haloStale = true;
       // where an over-exposed pass hardened the resist, the surface is marked as damaged
@@ -2082,16 +2668,19 @@
         if (any) {
           if (!this.isoOver) {
             this.isoOver = st.isosurface(b, f.dims, 1, f.box, { material: burntMaterial(st, this.shared), castShadow: false });
+            cutSurface(st, this.isoOver.material, !!this._cut);
           } else this.isoOver.update(b, 1);
         }
       }
       this._hasOver = any;
+      if (this._cut) this._cutFill(what === "developed" && this.u >= 1);
     }
     // the shell at half the net dose that hardens: resist that got light, but not enough to harden
     _shell() {
-      const f = this.field, st = this.stage, T = st.THREE, t = now();
+      const f = this.field, st = this.stage, t = now();
       if (!this.halo) {
-        this.haloMat = new T.MeshStandardMaterial({ color: new T.Color("#ffe9b8"), roughness: 0.55, metalness: 0, transparent: true, opacity: 0.24, depthWrite: false, side: T.DoubleSide });
+        this.haloMat = haloMaterial(st, this.shared);
+        cutSurface(st, this.haloMat, !!this._cut);
         this.halo = st.isosurface(f.data, f.dims, 0.5, f.box, { material: this.haloMat, castShadow: false, receiveShadow: false });
         this.halo.object.renderOrder = 5;
       } else this.halo.update(f.data, 0.5);
@@ -2152,6 +2741,7 @@
         if (!this.isoWashed) {
           this.washedMat = solidMaterial(st, this.shared);
           this.washedMat.transparent = true;
+          cutSurface(st, this.washedMat, !!this._cut);
           this.isoWashed = st.isosurface(w, f.dims, 1, f.box, { material: this.washedMat, castShadow: false });
         } else this.isoWashed.update(w, 1);
         this._hasWashed = true;
@@ -2301,17 +2891,29 @@
       sh.uSolid.value = this.mode === "dose" ? 0.55 : 0;
       const wash = developed ? ease((dev - 0.16) / 0.7) : 0;
       pu.uWash.value = wash;
+      // The colours of a cut face are read against a key: the shade that the stage lays into crevices would change them.
+      st.options.crevices = !this._cut;
       const isoOn = !!this.iso && this.mode !== "writing" && (this.mode === "dose" ? this._isoShows === "dose" : true);
       // (what hardened in a job that the report does not judge is seen through, in the box as outside it)
       const faint = developed && wash > 0.5 && this._open();
       if (this.solid && this.solid.transparent !== faint) { this.solid.transparent = faint; this.solid.opacity = faint ? OPEN_OPACITY : 1; this.solid.needsUpdate = true; }
+      if (this.face) {
+        const face = this.face, on = isoOn && !!this._cut && !!this._shown;
+        this.shared.uCutPush.value = on ? 1e-5 : -4e-6;
+        face.object.visible = on; face.object.castShadow = developed;
+        face.object.position.set(-o[0], -o[1], 0);
+        if (face.material.transparent !== faint) { face.material.transparent = faint; face.material.alphaToCoverage = !faint; face.material.needsUpdate = true; face.uniforms.uClear.value = faint ? OPEN_OPACITY : 1; }
+      }
       const boxOn = this.field && this.mode !== "writing" && this.iso ? (developed && this._isoShows === "developed" ? 1 : 2) : 0;
       pu.uBoxOn.value = boxOn;
       // Where the surface of the dose field shows the whole developed job, every tube lies inside the
       // box and is replaced by it: the batch is skipped in every pass (picture, shadow, mirror image)
       // instead of being sent to the graphics card to be thrown away there. (Its trace inside the
       // glass, a child, stays; so do lines too thin for the field, which are drawn over the surface.)
-      this.paths.show(!(boxOn === 1 && this._whole && !P.tubes), this._unknown > 0 && wash > 0.5);
+      // (A page that lends its dose field has the result in a moment: the glass waits for it empty. The lines would be
+      // gone again at once, and thousands of them cost a computer without a graphics card seconds.)
+      const soon = this._borrowed && developed && !this._devReady && this._isoShows !== "developed";
+      this.paths.show(!soon && !(boxOn === 1 && this._whole && !P.tubes), this._unknown > 0 && wash > 0.5);
       // A page that draws slowly gets no mirror image in the glass: it costs one more picture of the scene.
       if (PACE.slow && this.substrate.mirror) this.substrate.mirror = 0;
       if (this.iso) { this.iso.object.visible = isoOn; this.iso.object.castShadow = developed; }
@@ -2348,7 +2950,7 @@
       if (line !== this._line) { this._line = line; if (line != null) this._emit("line", line); }
       // A new picture only when something in it changed. While a result is being worked out the picture stays as
       // it is (the status says what happens), and one picture of a large job can take seconds without a graphics card.
-      const shows = [u, this._after, this.mode, dev, this._redrawn || 0, this._labelsOn ? 1 : 0, ringOn ? 1 : 0, this._power.toFixed(3), PACE.slow ? 1 : 0, this._ox, this._oy, begun, this._voxelOf].join("|");
+      const shows = [u, this._after, this.mode, dev, this._redrawn || 0, this._labelsOn ? 1 : 0, ringOn ? 1 : 0, this._power.toFixed(3), PACE.slow ? 1 : 0, this._ox, this._oy, begun, this._voxelOf, this._cutSeq || 0].join("|");
       // Where a picture takes long, a result that is on its way is waited for, so that the page draws once and not
       // twice: for a second and a half at most, and for as long as the work takes where one picture costs more than
       // a second. (The objects of the stage that were moved above, and the labels that were shown or hidden, have
@@ -2530,7 +3132,8 @@
         this._smallSet = true;
         this.hudStop.textContent = this.stopped ? "the job stops " + (this.stopped.where ? "at " + this.stopped.where : "early") + ": shown up to there" : "";
         this.hudSmall.textContent = "laser on " + fmtTime(job.writeTime || 0) + (job.length ? " · " + fmtLen(job.length) + " path" : "");
-        st.describe("A 3D view of a print job in two-photon lithography: " + (job.segments.length ? plural(job.segments.length, "line segment") : plural(job.dots.length, "point exposure")) +
+        const c = this.section;
+        st.describe("A 3D view of a print job in two-photon lithography" + (c ? ", cut open at " + c.axis + " = " + num(c.at) + " µm" : "") + ": " + (job.segments.length ? plural(job.segments.length, "line segment") : plural(job.dots.length, "point exposure")) +
           ", written in " + fmtTime(job.duration) + " on the job clock. The glass is at the bottom and z points up from it. Drag to turn it, use the buttons below to play it and to see the dose and the developed print.");
       }
     }
@@ -2539,8 +3142,9 @@
       if (this._disposed) return;
       this._disposed = true;
       this._loadId++;
-      clearTimeout(this._timer);
+      clearTimeout(this._timer); clearTimeout(this._fineTimer);
       if (this.paths) { this.paths.dispose(); this.paths = null; }
+      if (this.face) { this.face.free(); this.face = null; }
       if (this.stage) { this.stage.dispose(); this.stage = null; }
       if (this._ro) this._ro.disconnect();
       if (this._mo) this._mo.disconnect();
@@ -2806,7 +3410,7 @@
   PrintLab.player = function (target, options) {
     const o = options || {};
     const player = new Player(target, o);
-    return player.load(o.script != null ? o.script : o.job, null);
+    return player.load(o.script != null ? o.script : o.job, o.field ? { field: o.field } : null);      // (load() forgets the field of the job before)
   };
   // Every picture is drawn with the glass at the bottom and z pointing up from it, for every
   // objective (pages and tests may read this). player.flip only says "dip-in configuration".

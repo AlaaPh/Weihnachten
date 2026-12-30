@@ -44,7 +44,7 @@
   var order = families.map(function (f) { return f.id; });
   var list = [];
   /* old names of examples that were taken out: a link to them opens the structure that took their place */
-  var aliases = { "woodpile": "woodpile-wall", "helix": "radial-sine", "wg-bend": "coupler", "wg-row": "ssh-chain", "wg-helix": "honeycomb-block", "wg-honeycomb": "honeycomb-block", "wg-block": "honeycomb-block" };
+  var aliases = { "woodpile": "woodpile-wall", "bridge": "coupler", "helix": "radial-sine", "wg-bend": "coupler", "wg-row": "ssh-chain", "wg-helix": "honeycomb-block", "wg-honeycomb": "honeycomb-block", "wg-block": "honeycomb-block" };
 
   function get(id) {
     for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];

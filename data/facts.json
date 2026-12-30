@@ -565,6 +565,11 @@
        "what": "number of sites",
        "value": "20 sites, two per unit cell",
        "quote": "Su-Schrieffer-Heeger (SSH) chain [20,21] consisting of 20 sites (two sites per unit cell),"
+      },
+      {
+       "what": "pillar radius",
+       "value": "0.6 µm",
+       "quote": "The radius of the pillars is chosen at r = 0.6 µm such that only one mode is bound"
       }
      ],
      "how_written": "Dip-in DLW of flat pillars; both a trivial and a non-trivial arrangement were printed.",
@@ -2734,6 +2739,103 @@
    ]
   },
   {
+   "id": "W4308072631",
+   "doi": "10.1038/s41467-022-33894-6",
+   "title": "Photonic quadrupole topological insulator using orbital-induced synthetic flux",
+   "authors": [
+    "Julian Schulz",
+    "Jiho Noh",
+    "Wladimir A. Benalcazar",
+    "Gaurav Bahl",
+    "Georg von Freymann"
+   ],
+   "year": 2022,
+   "venue": "Nature Communications",
+   "group": "RPTU",
+   "teaches": "A square lattice of round and oval waveguides can hold light at its corners. The oval waveguides carry a mode with a plus side and a minus side, which gives one of the four couplings in every cell the needed minus sign. The lattice is printed as a block with empty channels, which are filled with a second resist.",
+   "setup": {
+    "machine": {
+     "value": "Nanoscribe Photonic Professional GT",
+     "quote": "The sample was fabricated using the Nanoscribe Photonic Professional GT"
+    },
+    "resist": {
+     "value": "IP-Dip (Nanoscribe) for the block, SU8-2 (MicroChem) for the waveguides",
+     "quote": "is made out of the resin SU8-2 (Microchem) with a refractive index of ncore = 1.59 and is surrounded by IP-Dip (Nanoscribe)"
+    },
+    "development": {
+     "value": "1 h in PGMEA, then 1 h in isopropanol",
+     "quote": "After the development (1 h in Propylene glycol methyl ether acetate and 1 h in Isopropanol) one is left with the inverse waveguide structure"
+    },
+    "post": {
+     "value": "hotplate at 150 °C for 5 min, heated by 10 K per minute, after the channels were filled with SU8-2",
+     "quote": "A drop of SU8-2 (MicroChem) is then placed on the structure so that the SU8 can diffuse into the channels filled with gamma-butyrolactone. Finally, the sample is slowly heated up (10 K min−1 ) with a hotplate at 150 °C for 5 min to solidify"
+    }
+   },
+   "structures": [
+    {
+     "name": "Square lattice of round and oval waveguides",
+     "purpose": "Hold light at the corners of a lattice (quadrupole topological insulator).",
+     "geometry": "Empty channels in a polymer block, filled afterwards. A square cell holds two round channels and two oval ones, whose long axes are turned by plus and minus 45 degrees; 5 x 5 cells. One more round channel stands beside a corner as a helper to couple light in. In the pictures the lattice stands on its corner.",
+     "dimensions": [
+      {
+       "what": "half axes of the oval waveguides",
+       "value": "1.3 and 0.6 µm",
+       "quote": "are 0.6 µm and 1.3 µm, and the radius of the circular waveguides is 0.5 µm."
+      },
+      {
+       "what": "radius of the round waveguides",
+       "value": "0.5 µm",
+       "quote": "are 0.6 µm and 1.3 µm, and the radius of the circular waveguides is 0.5 µm."
+      },
+      {
+       "what": "distance centre to centre",
+       "value": "1.6 µm (strong coupling) and 2.1 µm (weak coupling)",
+       "quote": "structure are dimerized to be 1.6 µm and 2.1 µm for strong and weak couplings, respectively."
+      },
+      {
+       "what": "length",
+       "value": "1 mm",
+       "quote": "at the input facet of the waveguide array. After the propagation through the 1 mm long"
+      },
+      {
+       "what": "number of cells",
+       "value": "5 x 5",
+       "quote": "Here, the system has 5×5 unit cells as in the experiment."
+      },
+      {
+       "what": "helper waveguide",
+       "value": "2.1 µm from the corner waveguide",
+       "quote": "to the waveguide at the corner is 2.1 µm."
+      }
+     ],
+     "how_written": "The inverse (a block with empty channels) by two-photon lithography in IP-Dip, with a round support grid around it written with more power; developed, soaked in gamma-butyrolactone, filled with SU8-2, baked.",
+     "figure": "Fig. 2(a), Fig. 3(a), Fig. 4(a)"
+    }
+   ],
+   "facts": [
+    {
+     "kind": "material",
+     "statement": "The waveguides have a refractive index of 1.59, the block around them 1.54.",
+     "quote": "index of ncore = 1.59 and is surrounded by IP-Dip (Nanoscribe), which has a refractive index of nclad = 1.54.",
+     "where": "Results"
+    },
+    {
+     "kind": "process",
+     "statement": "A support grid around the lattice is written with more laser power, so that the lattice is distorted less when the resist shrinks during development.",
+     "quote": "A surrounding support grid is rotationally symmetrically designed and written with higher laser power to minimize distortion of the waveguide structure due to shrinkage of the photoresist during development.",
+     "where": "Supplementary Section III"
+    },
+    {
+     "kind": "process",
+     "statement": "Soaking the channels in gamma-butyrolactone first makes it more likely that the thin channels are filled completely.",
+     "quote": "The pre-infiltration with gamma-butyrolactone helps to increase the likelihood that the thin channels will be fully infiltrated",
+     "where": "Supplementary Section III"
+    }
+   ],
+   "models": [],
+   "modules": []
+  },
+  {
    "id": "W4285181267",
    "doi": "10.37188/lam.2022.039",
    "title": "Towards <i>in-situ</i> diagnostics of multi-photon 3D laser printing using optical coherence tomography",
@@ -4104,6 +4206,89 @@
     6,
     1
    ]
+  },
+  {
+   "id": "W3017309022",
+   "doi": "10.1038/s41377-020-00385-6",
+   "title": "Artificial gauge field switching using orbital angular momentum modes in optical waveguides",
+   "authors": [
+    "Christina Jörg",
+    "Gerard Queraltó",
+    "Mark Kremer",
+    "Gerard Pelegrí",
+    "Julian Schulz",
+    "Alexander Szameit",
+    "Georg von Freymann",
+    "Jordi Mompart",
+    "Verònica Ahufinger"
+   ],
+   "year": 2020,
+   "venue": "Light Science & Applications",
+   "group": "RPTU",
+   "teaches": "Waveguides stand in a row of diamonds. A plain light beam spreads along the row; a beam with a twist stays near the waveguide where it started. The twist of the light does here what a magnetic field does for electrons. The waveguides are written in one step: the cores with more laser power than the block around them.",
+   "setup": {
+    "machine": {
+     "value": "commercial Nanoscribe system",
+     "quote": "The waveguide samples were fabricated via direct laser writing (DLW)29, using a commercial Nanoscribe system and the photo-resist IP-Dip."
+    },
+    "resist": {
+     "value": "IP-Dip",
+     "quote": "commercial Nanoscribe system and the photo-resist IP-Dip."
+    },
+    "power": {
+     "value": "60 % inside the waveguides, 35 % around them",
+     "quote": "the inside of waveguides was written with more laser power (60%) than the surrounding material (35%)"
+    },
+    "speed": {
+     "value": "20 mm/s",
+     "quote": "The used scan speed was 20 mm/s."
+    },
+    "development": {
+     "value": "not developed; the top is dabbed with a tissue wetted in isopropanol",
+     "quote": "here, the sample was not developed. Excess resist on the sample output facet was seen to distort the images during measurements. Therefore, this resist was removed by carefully dabbing onto the sample facet with a tissue wetted in isopropanol."
+    }
+   },
+   "structures": [
+    {
+     "name": "Diamond chain of waveguides",
+     "purpose": "Keep a light beam with a twist near the waveguide where it starts.",
+     "geometry": "Upright round waveguides in a row of diamonds that stand on their corners; three waveguides per cell. The cores are written with more laser power inside a block of the same resist.",
+     "dimensions": [
+      {
+       "what": "waveguide radius",
+       "value": "1.9 µm",
+       "quote": "We used a waveguide radius of 𝑅 = 1.9 μm and a center-to-center distance of 𝑑 = 5.5 μm."
+      },
+      {
+       "what": "distance centre to centre",
+       "value": "5.5 µm",
+       "quote": "We used a waveguide radius of 𝑅 = 1.9 μm and a center-to-center distance of 𝑑 = 5.5 μm."
+      },
+      {
+       "what": "number of waveguides",
+       "value": "21 in 7 cells",
+       "quote": "The diamond chain lattice is composed of 7 unit cells, i.e., 21 waveguides with radius"
+      },
+      {
+       "what": "length",
+       "value": "250, 500, 750 and 1000 µm",
+       "quote": "fabricated (each on its own substrate) with different total length corresponding to 𝑧 = 250 μm, 500 μm , 750 μm 1000 μm."
+      }
+     ],
+     "how_written": "One writing step with two laser powers in IP-Dip; no development.",
+     "figure": "Fig. 1, Fig. 3"
+    }
+   ],
+   "facts": [
+    {
+     "kind": "dose",
+     "statement": "More laser power inside the waveguides gives a refractive index that is higher by about 0.008.",
+     "quote": "which results in a refractive index contrast Δ𝑛 of approximately 0.008.",
+     "where": "Materials and Methods"
+    }
+   ],
+   "models": [],
+   "modules": []
   },
   {
    "id": "W2968882160",
@@ -5502,6 +5687,147 @@
    ]
   },
   {
+   "id": "hering2020",
+   "doi": null,
+   "url": "https://kluedo.ub.rptu.de/files/5909/Dissertation.pdf",
+   "title": "Von der STED inspirierten Zwei-Photonen Laserlithographie zur industriellen Metrologie",
+   "authors": [
+    "Julian Hering"
+   ],
+   "year": 2020,
+   "venue": "Doctoral thesis, TU Kaiserslautern",
+   "group": "RPTU",
+   "teaches": "Small printed surfaces of known shape can test a microscope that measures heights: a cross grating for the directions x and y, a round wave for the roughness values, a star of wedges for the finest detail. The thesis (in German) shows how such surfaces are written by two-photon lithography, measured, corrected and written again.",
+   "setup": {
+    "objective": {
+     "value": "63x, focused through the glass (normal configuration)",
+     "quote": "Alle Strukturen in Abb. 6.2 wurden unter Verwendung des 63x Objektivs in Normalkonfiguration"
+    },
+    "resist": {
+     "value": "IP-S",
+     "quote": "im Galvomodus in IP-S hergestellt."
+    },
+    "speed": {
+     "value": "20 000 µm/s",
+     "quote": "Objektivs in Normalkonfiguration mit einer Fabrikationsgeschwindigkeit von 20 000 µm/s im Galvomodus in IP-S hergestellt."
+    },
+    "power": {
+     "value": "63 % of the laser of that machine",
+     "quote": "Bei der verwendeten Anregungslaserleistung von 63 % übersteigt der laterale Durchmesser des Polymerisationsvoxels diesen Abstand"
+    },
+    "hatching_slicing": {
+     "value": "lines 0.2 µm apart",
+     "quote": "Der laterale Abstand der Linien innerhalb einer solchen Ebene, genannt hatching Distanz, betrug für alle Maßverkörperungen 0,2 µm."
+    }
+   },
+   "structures": [
+    {
+     "name": "Cross grating (type ACG)",
+     "purpose": "Check whether a microscope measures x and y correctly and whether its axes are square.",
+     "geometry": "A flat polymer block with a regular field of square pits.",
+     "dimensions": [
+      {
+       "what": "width of a pit",
+       "value": "6 µm",
+       "quote": "Die Vertiefungen messen dabei 3 µm axial und 6 µm lateral, sodass sich bei einer Kantenlänge von 100 µm und einem Abstand von 4 µm eine laterale Periodizität von 10 µm ergibt."
+      },
+      {
+       "what": "depth of a pit",
+       "value": "3 µm",
+       "quote": "Die Vertiefungen messen dabei 3 µm axial und 6 µm lateral, sodass sich bei einer Kantenlänge von 100 µm und einem Abstand von 4 µm eine laterale Periodizität von 10 µm ergibt."
+      },
+      {
+       "what": "wall between two pits",
+       "value": "4 µm",
+       "quote": "Die Vertiefungen messen dabei 3 µm axial und 6 µm lateral, sodass sich bei einer Kantenlänge von 100 µm und einem Abstand von 4 µm eine laterale Periodizität von 10 µm ergibt."
+      },
+      {
+       "what": "distance from pit to pit",
+       "value": "10 µm",
+       "quote": "Die Vertiefungen messen dabei 3 µm axial und 6 µm lateral, sodass sich bei einer Kantenlänge von 100 µm und einem Abstand von 4 µm eine laterale Periodizität von 10 µm ergibt."
+      },
+      {
+       "what": "side of the field",
+       "value": "100 µm",
+       "quote": "Die Vertiefungen messen dabei 3 µm axial und 6 µm lateral, sodass sich bei einer Kantenlänge von 100 µm und einem Abstand von 4 µm eine laterale Periodizität von 10 µm ergibt."
+      }
+     ],
+     "how_written": "Flat layers of parallel lines, laser off over the pits; 63x objective through the glass.",
+     "figure": "Fig. 6.2, Fig. 6.4"
+    },
+    {
+     "name": "Radial sine wave (type ARS)",
+     "purpose": "Check the roughness values Sa and Sq of a microscope.",
+     "geometry": "A surface of round waves around one point, on a solid block.",
+     "dimensions": [
+      {
+       "what": "distance from ring to ring",
+       "value": "10 µm",
+       "quote": "Struktur beträgt die Periodenlänge 10 µm bei einer Amplitude von 3 µm."
+      },
+      {
+       "what": "height from valley to top",
+       "value": "3 µm",
+       "quote": "Struktur beträgt die Periodenlänge 10 µm bei einer Amplitude von 3 µm."
+      },
+      {
+       "what": "steepest slope",
+       "value": "about 43 degrees",
+       "quote": "chenden Amplitude von 3 µm, ergibt sich ein maximaler Steigungswinkel von αmax ≈ 43"
+      }
+     ],
+     "how_written": "Layers of parallel lines, closer together where the surface is steep; 63x objective through the glass.",
+     "figure": "Fig. 6.3, Fig. 6.4"
+    },
+    {
+     "name": "Siemens star (type ASG)",
+     "purpose": "Find the finest detail a microscope can show: the place where the wedges melt into each other.",
+     "geometry": "Raised wedges that meet in one point, with equally wide gaps between them, on a solid base.",
+     "dimensions": [
+      {
+       "what": "number of raised wedges",
+       "value": "16",
+       "quote": "Dabei wurden 16 mögliche Auswertungsstufen mit einer gut abzubildenden Amplitude von 1 µm radialsymmetrisch angeordnet."
+      },
+      {
+       "what": "height of a wedge",
+       "value": "1 µm",
+       "quote": "Dabei wurden 16 mögliche Auswertungsstufen mit einer gut abzubildenden Amplitude von 1 µm radialsymmetrisch angeordnet."
+      },
+      {
+       "what": "base below the finest star",
+       "value": "4 µm",
+       "quote": "mit einer Stufenhöhe von 1 µm auf einem 4 µm hohen Sockel"
+      }
+     ],
+     "how_written": "Flat layers of parallel lines; 63x objective.",
+     "figure": "Fig. 6.2, Fig. 6.4, Fig. 6.10"
+    }
+   ],
+   "facts": [
+    {
+     "kind": "process",
+     "statement": "The sizes were chosen so that copies made 2, 4 and 8 times wider fit the fields of view of the usual microscope objectives; the height stays the same.",
+     "quote": "gewählt, dass die lateralen Skalierungen der Normale um die Faktoren zwei, vier und acht die Bildfelder der typischen Messobjektivvergrößerungen von 5x bis 100x bedienen.",
+     "where": "p. 98"
+    },
+    {
+     "kind": "process",
+     "statement": "Shapes with steps, the cross grating and the star, were written in layers 0.5 µm apart; curved shapes in layers 0.1 to 0.5 µm apart.",
+     "quote": "Oberflächen, wie z.B. beim Typ ACG (Kreuzgitter) oder ASG (Siemensstern), wurden mit einem Ebenenabstand, genannt slicing Distanz, von 0,5 µm gefertigt, wohingegen gewölbte Topographien mit einer adaptiven slicing Distanz zwischen 0,5 µm und 0,1 µm strukturiert wurden.",
+     "where": "p. 93"
+    },
+    {
+     "kind": "material",
+     "statement": "The finest star was written in the resist IP-L 780.",
+     "quote": "ASG Maßverkörperung in dem hochauflösenden Photolack IP-L 780 mit einer Stufenhöhe von 1 µm auf einem 4 µm hohen Sockel",
+     "where": "p. 108"
+    }
+   ],
+   "models": [],
+   "modules": []
+  },
+  {
    "id": "W2917736247",
    "doi": "10.1002/adma.201808110",
    "title": "3D Scaffolds to Study Basic Cell Biology",
@@ -6013,6 +6339,92 @@
     14,
     13
    ]
+  },
+  {
+   "id": "W2961306854",
+   "doi": "10.1038/s41377-019-0172-8",
+   "title": "Limits of topological protection under local periodic driving",
+   "authors": [
+    "Zlata Fedorova",
+    "Christina Jörg",
+    "Christoph Dauer",
+    "Fabian Letscher",
+    "Michael Fleischhauer",
+    "Sebastian Eggert",
+    "Stefan Linden",
+    "Georg von Freymann"
+   ],
+   "year": 2019,
+   "venue": "Light Science & Applications",
+   "group": "RPTU",
+   "teaches": "A chain of waveguides whose distances are long, short, long, short holds light at a place where two long distances meet. The paper asks what happens when this one waveguide swings: for some speeds of the swing the light leaves it quickly. The polymer sample is printed as a block with empty channels, which are filled with a second resist afterwards; a second experiment uses metal waveguides on glass.",
+   "setup": {
+    "resist": {
+     "value": "IP-Dip (Nanoscribe) for the block, SU8-2 (MicroChem) for the waveguides",
+     "quote": "Dip, Nanoscribe). After development, the hollow structure was then infiltrated with SU8-2 (MicroChem) to create the waveguides."
+    },
+    "post": {
+     "value": "baked on a hotplate at 150 °C for 3 minutes, heated by 10 °C per minute",
+     "quote": "Baking the sample on a hotplate at 150 °C for 3 minutes, after ramping up the temperature at 10°C per minute, the SU8 was solidified."
+    }
+   },
+   "structures": [
+    {
+     "name": "Chain of waveguides with a swinging middle guide (SSH chain)",
+     "purpose": "Hold light at one waveguide and test how fast this waveguide may swing before the light leaves it.",
+     "geometry": "Empty channels in a polymer block, filled afterwards. The centres stand in a row with long and short distances in turns; the middle channel has the long distance on both sides and swings like a slow wave, out of the line of the row. Five such chains with different wave lengths stand in one block.",
+     "dimensions": [
+      {
+       "what": "waveguide radius",
+       "value": "0.52 µm (± 0.03)",
+       "quote": "r=(0.52 ± 0.03) µm, d1=(1.42 ± 0.02) µm and d2=(1.69 ± 0.01) µm."
+      },
+      {
+       "what": "short distance d1",
+       "value": "1.42 µm (± 0.02)",
+       "quote": "r=(0.52 ± 0.03) µm, d1=(1.42 ± 0.02) µm and d2=(1.69 ± 0.01) µm."
+      },
+      {
+       "what": "long distance d2",
+       "value": "1.69 µm (± 0.01)",
+       "quote": "r=(0.52 ± 0.03) µm, d1=(1.42 ± 0.02) µm and d2=(1.69 ± 0.01) µm."
+      },
+      {
+       "what": "swing of the middle waveguide A",
+       "value": "1.36 µm (± 0.04)",
+       "quote": "The amplitude of modulation was fixed to be A=(1.36 ± 0.04) µm."
+      },
+      {
+       "what": "length of one wave of the five middle waveguides",
+       "value": "979, 783, 588, 392 and 200 µm",
+       "quote": "(2P=(979 ± 14) µm, (783 ± 11) µm, (588 ± 11) µm, (392 ± 6) µm, (200 ± 3) µm) were fabricated in one sample."
+      },
+      {
+       "what": "height of the block",
+       "value": "833 µm",
+       "quote": "This corresponds to a propagation of 833 µm in z or"
+      }
+     ],
+     "how_written": "The inverse (a block with empty channels) by two-photon lithography in IP-Dip, developed, then filled with SU8-2 and baked.",
+     "figure": "Fig. 7(b), (c)"
+    }
+   ],
+   "facts": [
+    {
+     "kind": "material",
+     "statement": "The refractive index of the printed block is 1.54, that of the filled waveguides 1.59.",
+     "quote": "n0=1.54 and ncore=1.59, respectively.",
+     "where": "Methods, Dielectric waveguides"
+    },
+    {
+     "kind": "process",
+     "statement": "Radius and distances were measured with an electron microscope.",
+     "quote": "The radius of the waveguides r as well as the small distance d1 and large distance d2 were measured by scanning electron microscopy.",
+     "where": "Methods, Dielectric waveguides"
+    }
+   ],
+   "models": [],
+   "modules": []
   },
   {
    "id": "W2911971520",
@@ -7251,6 +7663,16 @@
        "what": "splitting angles",
        "value": "33.9, 18.1, 8.8, 4.5 degrees",
        "quote": "θ = 33.9◦ , 18.1◦ , 8.8◦ , 4.5◦ ."
+      },
+      {
+       "what": "final distance of the two arms",
+       "value": "10 µm",
+       "quote": "the splitted waveguides separate to the final distance d = 10 µm"
+      },
+      {
+       "what": "cross section of a guide",
+       "value": "about 1 µm x 1 µm",
+       "quote": "to have an almost rectangular cross section of approximately 1 µm × 1 µm"
       }
      ],
      "how_written": "Five copies of the set were written and measured.",

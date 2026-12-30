@@ -2,7 +2,8 @@
  *
  * Needs, in this order: common.js, plot.js, stage3d.js, lab/gwl.js, lab/sim.js, lab/player.js,
  * lab/waveguide-lessons.js, lab/lessons.js, lab/export.js (without the last one the page runs, but makes no files for
- * a real machine). Everything works from file://; nothing is fetched and nothing is sent.
+ * a real machine), lab/group.js, lab/group-waveguides.js, lab/group-others.js (the structures of the group; without
+ * them the menu of free play holds the practice pieces only). Everything works from file://; nothing is fetched and nothing is sent.
  *
  * One run of the job:
  *   LabLessons.begin(script)        GWL.run and PrintSim.plan: problems, variables, log at once
@@ -28,12 +29,13 @@
  *   .ready (a promise)  .run({ play }) -> promise of the study  .setScript(text)  .getScript()
  *   .study  .grade  .state  .player  .openLesson(id or number)  .openFree(script, machine)  .link()
  *   .shown  .stale  .held  .choice  .channels  .outcome  .addFiles({ name: text })  .removeFile(name)
+ *   .openStructure(id)  .structure (the structure of the group that the job in free play came from, or null)
  *   .real { made: the last file that was made, settle() -> promise of the study of the text in the editor }
  */
 (function () {
   "use strict";
   const $ = function (id) { return document.getElementById(id); };
-  const G = window.GWL, Sim = window.PrintSim, L = window.LabLessons, PL = window.PrintLab;
+  const G = window.GWL, Sim = window.PrintSim, L = window.LabLessons, PL = window.PrintLab, GROUP = window.DLWGroup || null;
   if (!G || !Sim || !L || !PL || !PL.player) { const m = $("lab-missing"); if (m) m.hidden = false; return; }
 
   function el(tag, cls, parent, text) {
@@ -907,7 +909,7 @@
       // an objective that holds against the job: chosen in the menu, or named by a link or an example
       why = m.by;
       text = m.by === "hand" ? "You chose the objective (" + name + "). " :
-        ({ link: "The link", example: "The example", file: "The file you look at", job: "The lesson" })[m.by] + " names the machine (" + name + " with " + Sim.resists[state.resist].name + "): it holds for this visit and is not stored as yours. ";
+        ({ link: "The link", example: "The example", structure: "The structure", file: "The file you look at", job: "The lesson" })[m.by] + " names the machine (" + name + " with " + Sim.resists[state.resist].name + "): it holds for this visit and is not stored as yours. ";
       text += pair ? (m.by === "hand" ? "It" : "The objective") + " stays until the InvertZAxis line of the job changes." : (m.by === "hand" ? "It" : "The objective") + " stays until you choose another: a job chooses only between the two 63× objectives.";
       if (inv && inv.value !== null && study.result.axisTurned) text += " With it x and z of this job are turned: see the note under the editor.";
       if (moved && moved.text !== ed.value) moved = null;
@@ -1096,7 +1098,8 @@
     playerMade = PL.player($("stage"), {
       job: job, objective: state.objective, resist: state.resist, view: takeLook(), maxCells: (study && study.cells) || 1200000, caption: study ? captionOf(study) : "",
       height: Math.round(Math.min(700, Math.max(440, window.innerHeight - 330))),   // as large as leaves its controls on the first screen
-      controls: ["play", "time", "views", "speed"], autoplay: !!play, phase: "write",
+      controls: ["play", "time", "views", "speed", "cut"], cut: takeCut() || null, autoplay: play === true, phase: play === "developed" ? "developed" : "write",
+      field: (play === "developed" && study && study.field) || null,
     }).then(function (p) {
       player = p;
       // the line that is being written; not while the picture is that of the last job that ran (its lines are not those of the editor)
@@ -1109,6 +1112,10 @@
   // where a lesson wants to be looked at from: used once, when it opens; after that the visitor's own angle stays
   let look = null;
   function takeLook() { const v = look; look = null; return v; }
+  // Where the picture is cut open when a job opens: { axis, at }, or null for the whole part. undefined: another run of
+  // the same job, which leaves the cut as the visitor has it.
+  let cutNext;
+  function takeCut() { const v = cutNext; cutNext = undefined; return v; }
   // The picture of a study. A job that stopped before its end is drawn up to there (the player says where it stops);
   // only a script that wrote nothing before its error has no picture of its own. The picture's own dose field gets
   // no more samples than the study's, and when only the first exposures of a job are studied the caption says so.
@@ -1141,9 +1148,11 @@
     if (!playerMade) return makePlayer(job, play);
     lastPlayerLoad = playerMade.then(function (p) {
       if (id !== runId) return p;
-      const mode = p.mode;
-      const loaded = p.load(job, { objective: s.objective, resist: s.resist, autoplay: !!play, view: takeLook(), maxCells: s.cells || 1200000, caption: captionOf(s),
-        phase: play ? "write" : mode === "developed" ? "developed" : mode === "dose" ? "dose" : "write" });
+      const mode = p.mode, finished = play === "developed";
+      if (finished) play = false;
+      const loaded = p.load(job, { objective: s.objective, resist: s.resist, autoplay: !!play, view: takeLook(), cut: takeCut(), maxCells: s.cells || 1200000, caption: captionOf(s),
+        field: (finished && s.field) || null,                // (the dose field of the study: worked out once for both)
+        phase: play ? "write" : finished ? "developed" : mode === "developed" ? "developed" : mode === "dose" ? "dose" : "write" });
       if (outcomeNow) p.setOutcome(outcomeNow);            // load() forgot the result of the job before; this one is for the new job
       return loaded.then(function () {
         if (id !== runId || !p.job) return p;
@@ -1343,7 +1352,8 @@
   const MANY_DRAWN = 3000;
 
   /** Run the job in the editor. Resolves with the study when everything is on the page.
-      options.play: true, false or "auto"; options.begun: a study of LabLessons.begin for this very text (autoRun);
+      options.play: true, false, "auto" (plays, but not for a visitor who asked for reduced motion) or "developed" (the
+      finished print stands there; Play shows how it is written); options.begun: a study of LabLessons.begin for this very text (autoRun);
       options.said: true when the run line has said already that a long job is read (autoRun). */
   function run(opts) {
     opts = opts || {};
@@ -1385,7 +1395,7 @@
     if (many) runState.dataset.working = "picture";
     showReport(s, true); showNumbers(s, true);
     outcomeNow = s.field ? { job: s.job, pending: true } : null;           // the picture waits for the study with its verdict
-    const play = opts.play === "auto" ? !calm : !!opts.play;
+    const play = opts.play === "developed" ? "developed" : opts.play === "auto" ? !calm : !!opts.play;
     return many ? afterPaint().then(function () { return id === runId ? drawAndStudy(s, id, t0, play) : s; }) : drawAndStudy(s, id, t0, play);
   }
   // the second half of a run: the picture of the job, and beside it the dose field, the development and the cards
@@ -2237,7 +2247,7 @@
     const k = s.job.glass && s.job.glass.sunk;
     return k && k.all && o && o.keptVolume > 0 ? " Every line of this job is centred below the surface of the glass, and at most the top " + len(k.above) + " of it stands in the resist: in the upright cut that is a thin strip on the glass, and the level cut starts at the height where it is." : "";
   }
-  const NUMBERED = { "wg-channel": 1, "wg-twobase": 1 };
+  const NUMBERED = { "wg-channel": 1, "wg-row": 1, "wg-honeycomb": 1, "wg-helix": 1, "wg-block": 1, "wg-twobase": 1, "feet": 1 };
   const SECTIONS_FIELD = "The cuts come from the dose field of the job.";
   function showSections(s) {
     if (s && s.done && s.field && s.dev && !$("sections").hidden) {
@@ -2530,11 +2540,11 @@
     });
   }
   function renderBrief() {
-    const l = lessonNow(), free = !l;
-    $("lesson-kicker").textContent = free ? "No task, no check" : trackOf(l).title + ", lesson " + l.number + " of " + trackOf(l).lessons.length;
-    $("lesson-title").textContent = free ? "Free play" : l.title;
-    $("lesson-goal").textContent = free ? "Write a job of your own, or paste one from your machine: a line the simulator does not know is skipped with a warning, and the files a job includes go under the editor. " +
-      "Or load an example, change it, break it, and read what the report says. The job is kept in this browser, and Copy link under the editor makes an address that opens it anywhere." : l.goal;
+    const l = lessonNow(), free = !l, x = free ? about : null;
+    $("lesson-kicker").textContent = x ? "Free play: a structure of the group" : free ? "No task, no check" : trackOf(l).title + ", lesson " + l.number + " of " + trackOf(l).lessons.length;
+    $("lesson-title").textContent = x ? x.title : free ? "Free play" : l.title;
+    $("lesson-goal").textContent = x ? x.note + " This is a teaching job written for this site, not a file of the group. Change it, break it, and read what the report says." : free ? "Write a job of your own, or paste one from your machine: a line the simulator does not know is skipped with a warning, and the files a job includes go under the editor. " +
+      "Or load a structure of the group or a practice piece, change it, break it, and read what the report says. The job is kept in this browser, and Copy link under the editor makes an address that opens it anywhere." : l.goal;
     $("lesson-physics").textContent = free ? "Good questions to ask the simulator: what is the thinnest line that still stays? How close can two of them be? What is the steepest overhang that holds? How much power does a dense block need, compared with a single line? Its answers are those of a simplified model; the questions are the ones to take to the real machine." : l.physics;
     const mod = $("lesson-module"); mod.textContent = "";
     if (!free && l.module) { mod.append("The course module that teaches this: "); const a = el("a", "", mod, l.module.title); a.href = "../" + l.module.href; mod.append("."); }
@@ -2543,6 +2553,7 @@
     $("physics-h").textContent = free ? "What to ask the simulator" : l.track !== "basics" ? "Why it is built this way" : "The physics of this lesson";
     $("sections").hidden = !(free || l.track !== "basics" || l.view); sec.touched = {};
     $("free-examples").hidden = !free;
+    renderAbout();
     $("lesson-steps").hidden = free; $("lesson-actions").hidden = free;
     foldHints();
     $("lesson-next").hidden = true; $("lesson-back").hidden = true; $("lesson-after").hidden = true;
@@ -2699,7 +2710,7 @@
   function openLesson(which, script) {
     const l = L.lessons.filter(function (x) { return x.id === which || String(x.number) === String(which); })[0];
     if (!l) return Promise.resolve(null);
-    state.lesson = l.id; look = l.look || null;
+    state.lesson = l.id; look = l.look || null; cutNext = l.cut || null; about = null;
     shown = null; setStale(null);                     // the job of another lesson is not "the last job that ran" of this one
     setMachine(l.machine.objective, l.machine.resist);
     showChoice(); showFiles(null); showReal(true);
@@ -2720,12 +2731,12 @@
     shown = null; setStale(null);
     // (another job takes the place of what was looked at: the look ends; looking: the text of lookAt itself)
     if (typeof script === "string" && !looking) endLook();
-    const f = state.free, text = typeof script === "string" ? script : typeof state.scripts.free === "string" ? state.scripts.free : L.examples[0].script;
+    const f = state.free, text = typeof script === "string" ? script : typeof state.scripts.free === "string" ? state.scripts.free : firstJob();
     if (machine) {
       // the machine that the link or the example names holds for this visit; it is not written into free play's own (state.free)
       const named = typeof machine.objective === "string" && !!Sim.objectives[machine.objective];
       visit = { objective: named ? machine.objective : FREE.objective, resist: typeof machine.resist === "string" && Sim.resists[machine.resist] ? machine.resist : FREE.resist,
-        sticky: named, invert: "none", by: machine.by === "example" ? "example" : "link" };
+        sticky: named, invert: "none", by: machine.by === "example" || machine.by === "structure" ? machine.by : "link" };
       moved = null;
       // a calibration that a link carries is used for this visit and is not stored over the visitor's own (calFromLink);
       // the files that it carries come with it
@@ -2740,22 +2751,140 @@
     state.objective = m.objective; state.resist = m.resist;
     filesSaid = "";
     machineNote();
+    about = structureOf(text);
+    look = about && about.view || null; cutNext = about && about.cut || null;
     renderSteps(); renderBrief();
     ed.set(text);
-    return run({ play: "auto" });
+    showEdited();
+    return run({ play: about ? "developed" : "auto" });      // (a structure stands there finished and cut open; Play shows how it is written)
   }
-  // the examples of free play
+
+  /* ----------------------------------------------------- the structures of the group --- */
+  /* The menu of free play has two lists: the structures of the group (window.DLWGroup, assets/lab/group.js), by family,
+     and the practice pieces (LabLessons.examples). A structure that is open has a card, "About this structure".
+     Which structure a job came from is read from the job itself: every one begins with a comment line of its own, its
+     title. So the card is there again after a reload, for a copied link and for a job that was changed, and it goes when
+     that line goes. */
+  let about = null;
+  const FIRST = "honeycomb-block";      // what a first visit to free play opens
+  const titleLine = function (text) { const m = /^\s*(%[^\r\n]*)/.exec(String(text)); return m ? m[1].trim() : ""; };
+  const structures = function () { return GROUP ? GROUP.list : []; };
+  function structureOf(text) {
+    const t = titleLine(text);
+    return t.length > 3 ? structures().filter(function (x) { return titleLine(x.script) === t; })[0] || null : null;
+  }
+  function firstJob() { const x = GROUP && GROUP.get(FIRST); return x ? x.script : L.examples[0].script; }
+  /** Open a structure of the group by its id (or by the old name of an example that it replaced). Returns the promise
+      of the study, or null when there is no such structure. */
+  function openStructure(id) {
+    const x = GROUP ? GROUP.get(String(id)) : null;
+    return x ? openFree(x.script, { objective: x.objective, resist: x.resist, by: "structure" }) : Promise.resolve(null);
+  }
+  function openPiece(x) { return openFree(x.script, { objective: x.objective, resist: x.resist, by: "example" }); }
+  const ORIGIN = { stated: "stated", computed: "computed", read: "read from a picture", chosen: "chosen here" };
+  const HOW = {
+    holes: "The channels are holes. After the print a second liquid resist fills them and is hardened: that is the light guide. The simulator shows the printed block. It hardens polymer and knows no refractive index, so it cannot show where the light goes.",
+    cores: "The light guides are written with more power inside a weaker block. The cut shows them by their stronger dose. The simulator hardens polymer and knows no refractive index, so it cannot show where the light goes.",
+    solid: "The part is used as it is printed. The simulator shows its shape; it does not know what light does in it.",
+  };
+  // one source: names, "title", venue, year, with its link
+  function citeIn(p, c) {
+    p.append(c.names + ": ");
+    if (c.url && /^https?:/.test(c.url)) { const a = el("a", "", p, c.title); a.href = c.url; a.rel = "noopener"; } else el("i", "", p, c.title);
+    p.append(". " + c.venue + (String(c.venue).indexOf(String(c.year)) >= 0 ? "" : " (" + c.year + ")") + ".");
+  }
+  function tableIn(box, caption, heads, rows) {
+    const table = el("table", "", el("div", "lab-scroll lab-whole", box)), tr = el("tr", "", el("thead", "", table)), body = el("tbody", "", table);
+    table.setAttribute("aria-label", caption);
+    heads.forEach(function (t) { el("th", "", tr, t).scope = "col"; });
+    rows.forEach(function (r) {
+      const row = el("tr", "", body);
+      r.forEach(function (c, i) { const td = el(i ? "td" : "th", "", row); if (!i) td.scope = "row"; if (typeof c === "function") c(td); else td.textContent = c; });
+    });
+    return table;
+  }
+  // (a number of a source with all the digits it was given with: 467.5 stays 467.5)
+  const amount = function (v) { return typeof v === "number" ? num(v, Math.min(6, (String(v).split(".")[1] || "").length)) : String(v); };
+  function renderAbout() {
+    const box = $("about-structure"), x = isFree() ? about : null;
+    markMenu();
+    if (!box) return;
+    box.hidden = !x; $("structure-tools").hidden = !isFree() || !structures().length;
+    $("structure-card").hidden = !x; $("structure-again").hidden = true;
+    box.dataset.structure = x ? x.id : "";
+    const inner = $("about-structure-text"); inner.textContent = "";
+    if (!x) return;
+    el("p", "", inner, x.what);
+    el("p", "", inner, HOW[x.how] || HOW.solid);
+    const src = el("p", "lab-source", inner); el("b", "", src, "From: "); citeIn(src, x.paper);
+    (x.paper.more || []).forEach(function (c) { const p = el("p", "lab-source", inner); el("b", "", p, "Also: "); citeIn(p, c); });
+    el("h4", "", inner, "Sizes of the real sample");
+    tableIn(inner, "Sizes of the real sample", ["", "Real sample", "This number is"], x.real.map(function (r) {
+      return [r.what, amount(r.value) + (r.unit ? " " + r.unit : ""), function (td) {
+        el("span", "", td, ORIGIN[r.mark] || r.mark).dataset.mark = r.mark;
+        if (r.where) td.append(": " + r.where);
+      }];
+    }));
+    el("h4", "", inner, "What this job writes");
+    el("p", "", inner, x.section);
+    if (x.full.length) {
+      el("h4", "", inner, "From this job to the real size");
+      el("p", "", inner, "Every size stands at the top of the job. These values lead to the real sample. It is often too large for this page, which then shows only the first part of it.");
+      tableIn(inner, "Values that lead to the real size", ["In the job", "Set it to", ""], x.full.map(function (f) { return [function (td) { el("code", "", td, f.name); }, amount(f.value), f.note || ""]; }));
+    }
+    el("p", "lab-fine", inner, "This is a teaching job, written for this site from the published numbers above. It is not a file of the group. The powers in it are those of the simulator, not of a machine.");
+  }
+  // the job was changed: one click loads it again. The title line went: the card goes with it.
+  function showEdited() {
+    if (!isFree()) return;
+    const x = structureOf(ed.value);
+    if (x !== about) { about = x; renderBrief(); }
+    $("structure-again").hidden = !x || ed.value.trim() === x.script.trim();
+  }
+  function markMenu() {
+    document.querySelectorAll("#structures button").forEach(function (b) { if (isFree() && about && b.dataset.structure === about.id) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
+  }
+  // after a click in the menu, which stands far below: the picture comes into view, and the title of what is open has the focus
+  function toBench() {
+    const left = document.querySelector(".lab-left"), title = $("lesson-title");
+    if (oneColumn && oneColumn.matches) $("lessons").scrollIntoView({ block: "start" });
+    else { $("picture-far").scrollIntoView({ block: "start" }); left.scrollTop = 0; }
+    title.tabIndex = -1; title.focus({ preventScroll: true });
+  }
+  (function () {
+    const box = $("structures");
+    if (!box) return;
+    $("structures-box").hidden = !structures().length;
+    if (GROUP) GROUP.families.forEach(function (f) {
+      const list = structures().filter(function (x) { return x.family === f.id; });
+      if (!list.length) return;
+      const part = el("section", "lab-family", box), h = el("h4", "", part, f.title); h.id = "family-" + f.id; part.setAttribute("aria-labelledby", h.id);
+      el("p", "", part, f.note);
+      const ul = el("ul", "lab-examples", part);
+      list.forEach(function (x) {
+        const b = el("button", "", el("li", "", ul)); b.type = "button"; b.dataset.structure = x.id;
+        const t = el("b", "", b, x.title); t.append(" "); el("small", "", t, String(x.paper.year)); el("span", "", b, x.note);
+        b.addEventListener("click", function () { openStructure(x.id); toBench(); });
+      });
+    });
+    const go = function (id) { return function () { const h = $(id); h.scrollIntoView({ block: "start" }); h.tabIndex = -1; h.focus({ preventScroll: true }); }; };
+    $("structure-card").addEventListener("click", go("about-structure-h"));
+    $("structure-menu").addEventListener("click", go("structures-h"));
+    $("structure-again").addEventListener("click", function () { if (about) { openStructure(about.id); $("structure-card").focus({ preventScroll: true }); } });
+    ed.on("input", showEdited);
+  })();
+  // the practice pieces of free play
   (function () {
     const ul = $("examples");
     L.examples.forEach(function (x) {
       const b = el("button", "", el("li", "", ul)); b.type = "button"; b.dataset.example = x.id;
       el("b", "", b, x.title); el("span", "", b, x.note);
-      b.addEventListener("click", function () { openFree(x.script, { objective: x.objective, resist: x.resist, by: "example" }); $("editor").scrollIntoView({ block: "nearest" }); });
+      b.addEventListener("click", function () { openPiece(x); $("editor").scrollIntoView({ block: "nearest" }); });
     });
   })();
 
   /* --------------------------------------------------------------------------- links --- */
-  // #lesson=4 (a basic lesson)   #lesson=wg-block (any lesson by its id)   #lesson=free (free play)   #example=woodpile   #script=<base64url of the UTF-8 text>   (and the player's #gwl=<url-encoded text>)
+  // #lesson=4 (a basic lesson)   #lesson=wg-block (any lesson by its id)   #lesson=free (free play)   #example=dose-series (a structure of the group or a practice piece by its id; the old names that DLWGroup.aliases knows; any other name opens what a first visit shows)   #script=<base64url of the UTF-8 text>   (and the player's #gwl=<url-encoded text>)
   // A job link may add: &objective=  &resist=  &threshold=  &damage= (a calibration, percent)  &files=<base64url of the JSON { name: text }>.
   // A link that names an objective keeps it; one that names none lets the job choose.
   function toBase64Url(textValue) {
@@ -2781,10 +2910,12 @@
     if (q.files) { try { machine.files = plain(JSON.parse(fromBase64Url(q.files))); } catch (e) { machine.files = null; } }
     if (q.lesson) return { lesson: dec(q.lesson) };
     if (q.example) {
-      const x = L.examples.filter(function (e) { return e.id === dec(q.example); })[0];
+      const id = dec(q.example), byId = function (e) { return e.id === id; };
+      // (an old link to a practice piece that is gone and that no structure took the place of: what a first visit shows)
+      const group = structures().filter(byId)[0] || (L.examples.some(byId) ? null : GROUP && (GROUP.get(id) || GROUP.get(FIRST))), x = group || L.examples.filter(byId)[0];
       if (!x) return null;
       const own = !!(machine.objective && Sim.objectives[machine.objective]);
-      return { script: x.script, machine: Object.assign(machine, { objective: own ? machine.objective : x.objective, resist: machine.resist || x.resist, by: own ? "link" : "example" }) };
+      return { script: x.script, machine: Object.assign(machine, { objective: own ? machine.objective : x.objective, resist: machine.resist || x.resist, by: own ? "link" : group ? "structure" : "example" }) };
     }
     if (q.script) { const t = fromBase64Url(q.script); if (t != null) return { script: t, machine: machine }; return null; }
     if (q.gwl != null) return { script: dec(q.gwl), machine: machine };
@@ -2804,7 +2935,9 @@
     // (free play: the objective is named only when it holds against the job; an objective that the job chose for this
     // run is chosen again where the link opens, with the sentence that says why)
     const named = !isFree() || machineOf(ed.value).sticky;
-    let url = location.href.replace(/#.*$/, "") + "#script=" + toBase64Url(ed.value) + (named ? "&objective=" + encodeURIComponent(state.objective) : "") + "&resist=" + encodeURIComponent(state.resist);
+    // (a structure of the group as it is: its name is enough, and it names its machine)
+    const whole = isFree() && about && ed.value.trim() === about.script.trim(), same = whole && state.objective === about.objective && state.resist === about.resist;
+    let url = location.href.replace(/#.*$/, "") + (whole ? "#example=" + about.id : "#script=" + toBase64Url(ed.value)) + (same ? "" : (named ? "&objective=" + encodeURIComponent(state.objective) : "") + "&resist=" + encodeURIComponent(state.resist));
     link.files = { carried: 0, left: 0, size: 0 };
     if (!isFree()) return url;
     const f = state.free, names = Object.keys(f.files);
@@ -2859,7 +2992,7 @@
   // a name for the files: that of the lesson or the example the job came from, or that of the made file
   function jobName() {
     if (isFree() && state.look && state.look.kind === "file") return state.look.name.replace(/\.[a-z]+$/i, "") + (state.look.edited ? "-changed" : "");
-    const l = lessonNow(), from = state.look && state.look.kind === "job" ? state.look.back.lesson : null, x = l || from ? null : L.examples.filter(function (e) { return e.script.trim() === ed.value.trim(); })[0];
+    const l = lessonNow(), from = state.look && state.look.kind === "job" ? state.look.back.lesson : null, x = l || from ? null : L.examples.concat(structures()).filter(function (e) { return e.script.trim() === ed.value.trim(); })[0];
     return (l ? l.id : from || (x ? x.id : "my-part")).replace(/[^A-Za-z0-9_-]+/g, "-");
   }
   const isDip = function (objective) { return Sim.objectives[objective].immersion === "dip-in"; };
@@ -3260,7 +3393,8 @@
     // (a text that a program hands in is not the learner's own when it is the stored solution: see showGrade)
     setScript: function (t) { const l = lessonNow(); if (l) { if (String(t).trim() === l.solution.trim()) state.given[l.id] = true; else delete state.given[l.id]; } ed.set(String(t)); },
     getScript: function () { return ed.value; },
-    openLesson: openLesson, openFree: openFree, link: link,
+    openLesson: openLesson, openFree: openFree, openStructure: openStructure, link: link,
+    get structure() { return isFree() && about ? about : null; },
     addFiles: addFiles, removeFile: removeFile,
     real: { settle: settle, get made() { return lastMade; } },
     lessons: L,

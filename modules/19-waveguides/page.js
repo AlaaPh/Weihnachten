@@ -279,8 +279,8 @@
     const steps = window.WaveguideSteps, code = $("code"), LAB = "../../lab/index.html";
     const MACHINE = { objective: DLWChannels.objective, resist: DLWChannels.resist };
     // the lessons of the print lab (assets/lab/waveguide-lessons.js), with their titles there
-    const LESSONS = [["wg-line", "A straight core", "a bundle of lines"], ["wg-bend", "A smooth bend", "a curve from many points"], ["wg-row", "A row of cores", "one loop sets the spacing"], ["wg-helix", "A helical core", "sin and cos along z"],
-      ["wg-honeycomb", "A honeycomb array", "two loops and a zigzag"], ["wg-channel", "The inverse: a channel", "write all but the core"], ["wg-block", "A hollow block on feet", "channels open at both ends"], ["wg-select", "Tell the channels apart", "a number for every channel"]];
+    const LESSONS = [["wg-line", "A straight core", "a bundle of lines"], ["wg-bend", "A coupler: the upright bend", "a curve from many points"], ["wg-channel", "The inverse: a channel", "write all but the core"], ["wg-row", "A row of channels", "short and long distance in turn"],
+      ["wg-honeycomb", "A honeycomb of channels", "two loops and a zigzag"], ["wg-helix", "Channels that lean", "each layer moves a little"], ["wg-block", "A hollow block on a grid", "channels open at both ends"], ["wg-select", "Tell the channels apart", "a number for every channel"], ["wg-twopower", "Two powers, one resist", "stronger cores, nothing to fill"]];
     LESSONS.forEach(function (l, i) { const a = make("a", { href: LAB + "#lesson=" + l[0], textContent: (i + 1) + ". " + l[1] }, make("li", {}, $("lessons"))); make("small", { textContent: l[2] }, a); });
     $("two-powers").href = PrintLab.link(LAB, Object.assign({ script: steps.twoPowers }, MACHINE));
     let now = 0, edited = false, player = null, making = null, rows = [], lit = null;
@@ -289,9 +289,13 @@
     });
     // a text with its $variables in the face of the code
     const sentence = (node, text) => { node.textContent = ""; text.split(/(\$[a-z]+\w*(?: = [\d.]+)?|LaserPower \d+)/i).forEach((t, i) => (i % 2 ? make("code", { textContent: t }, node) : node.append(t))); };
-    const VIEW = { azimuth: 34, elevation: 14 }, INTO = { azimuth: 34, elevation: 38 };   // from above, glass down. INTO: into the open ends of the channels
-    const viewOf = (s) => (s.id === "inverse" || s.id === "block" ? INTO : VIEW);
-    const scriptOf = (s) => s.script || DLWChannels.script();
+    const INTO = { azimuth: 24, elevation: 32 }, ACROSS = { azimuth: 24, elevation: 52 };   // INTO: on the cut face and into the open ends of the channels. ACROSS: on a cut across them
+    const BLOCK = window.DLWGroup && DLWGroup.get("honeycomb-block");                         // the finished block, written for the print lab (assets/lab/group-waveguides.js)
+    const viewOf = (s) => (s.id === "powers" ? ACROSS : BLOCK && s.id === "block" && BLOCK.view || INTO);
+    const cutOf = (s) => (s.id === "block" && BLOCK && BLOCK.cut || s.cut);
+    const scriptOf = (s) => s.script || (BLOCK ? BLOCK.script : DLWChannels.script());
+    // the finished block opens as the structure of the lab, with its card; every other step as a script
+    const labLink = (s, options) => (s.id === "block" && BLOCK ? LAB + "#example=" + BLOCK.id : PrintLab.link(LAB, options));
     const current = () => { const s = steps[now], text = scriptOf(s); return edited && s.change ? text.replace(s.change.from, s.change.to) : text; };
 
     function paint(keep) {
@@ -318,12 +322,12 @@
     function run() {
       const s = steps[now], options = Object.assign({ script: current() }, MACHINE);
       page.script = options.script;
-      $("open-lab").href = PrintLab.link(LAB, options);
+      $("open-lab").href = labLink(s, options);
       if (!making) return;
       making = making.then(function (p) {
         if (options.script !== page.script) return p;                      // another step was chosen meanwhile
         light(null); p.setCaption(caption(s));
-        return p.load(options.script, { phase: "write", view: viewOf(s) }).then(function () { if (!still) p.play(); page.loaded = options.script; return p; });
+        return p.load(options.script, { phase: "write", view: viewOf(s), cut: cutOf(s) }).then(function () { if (!still) p.play(); page.loaded = options.script; return p; });
       });
       page.running = making;
     }
@@ -335,7 +339,7 @@
       buttons.forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
       $("step-title").textContent = (i + 1) + ". " + s.title;
       $("why").textContent = ""; s.why.forEach((w) => sentence(make("p", {}, $("why")), w));
-      $("legend-text").textContent = s.script ? (i ? "new or changed against step " + i : "the three lines that matter; the lines above them set up the machine") : "the full script, " + scriptOf(s).split("\n").length + " lines; scroll to read it";
+      $("legend-text").textContent = s.script ? (i ? "new or changed against step " + (s.id === "powers" ? 4 : i) : "the lines that keep the channel empty; the others write a plain block") : "the full script, " + scriptOf(s).split("\n").length + " lines; scroll to read it";
       $("legend-text").previousElementSibling.style.display = s.script ? "" : "none";
       $("open-lesson").href = LAB + "#lesson=" + s.lesson;
       $("open-lesson").textContent = "Do the lesson “" + LESSONS.find((l) => l[0] === s.lesson)[1] + "”";
@@ -343,7 +347,7 @@
       if (s.change) { $("try-what").textContent = s.change.to; $("try").textContent = "Make this change"; $("try").setAttribute("aria-pressed", "false"); sentence($("try-say"), "The script has " + s.change.from + "."); }
       $("prev-step").disabled = i === 0; $("next-step").disabled = i === steps.length - 1;
       page.step = s.id;
-      paint(); if (!quiet) run(); else { page.script = current(); $("open-lab").href = PrintLab.link(LAB, Object.assign({ script: page.script }, MACHINE)); }
+      paint(); if (!quiet) run(); else { page.script = current(); $("open-lab").href = labLink(s, Object.assign({ script: page.script }, MACHINE)); }
     }
     $("try").addEventListener("click", function () {
       const c = steps[now].change; edited = !edited;
@@ -353,13 +357,13 @@
     });
     $("prev-step").addEventListener("click", () => show(Math.max(0, now - 1)));
     $("next-step").addEventListener("click", () => show(Math.min(steps.length - 1, now + 1)));
-    $("to-block").addEventListener("click", () => show(steps.length - 1));
+    [["to-block", "block"], ["to-powers", "powers"]].forEach((x) => $(x[0]).addEventListener("click", () => show(steps.findIndex((s) => s.id === x[1]))));
     show(0, true);
     // the player is made when the section comes near: it is the second 3D picture of the page
     function start() {
       if (making) return;
       const wanted = current(); page.script = wanted;
-      making = PrintLab.player("job", Object.assign({ script: wanted, height: 430, controls: ["play", "time", "views"], openHref: LAB, view: viewOf(steps[now]), caption: caption(steps[now]) }, MACHINE)).then(function (p) {
+      making = PrintLab.player("job", Object.assign({ script: wanted, height: 430, controls: ["play", "time", "views", "cut"], openHref: LAB, view: viewOf(steps[now]), cut: cutOf(steps[now]), caption: caption(steps[now]) }, MACHINE)).then(function (p) {
         player = page.player = p; page.loaded = wanted; p.on("line", light); p.on("phase", () => light(null)); return p;
       });
       page.running = making;

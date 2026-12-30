@@ -23,15 +23,40 @@ window.DLW_RENDERS = {
     "small": "assets/renders/waveguide-couplers-640.webp",
     "alt": "Computed picture: a slim amber bar lies on dark glass and curls upward at both ends in a quarter circle; light runs along its edges."
   },
-  "helical-waveguides": {
-    "large": "assets/renders/helical-waveguides-1600.webp",
-    "small": "assets/renders/helical-waveguides-640.webp",
-    "alt": "Computed picture: twenty-four tall posts on dark glass, each a bundle of seven fine amber lines, all leaning and bending slightly the same way; light from below makes them glow."
+  "helical-block": {
+    "large": "assets/renders/helical-block-1600.webp",
+    "small": "assets/renders/helical-block-640.webp",
+    "alt": "Computed picture: a clear amber block, cut open along a row of channels. Long open channels run from the top down to a grid of crossed bars; all lean the same way. On top one sees the round mouths of the channels behind the cut."
   },
   "waveguide-block": {
     "large": "assets/renders/waveguide-block-1600.webp",
     "small": "assets/renders/waveguide-block-640.webp",
     "alt": "Computed picture: a clear amber block with twelve round open channels, arranged in hexagons, stands on a low grid of crossed bars on dark glass."
+  },
+  "ssh-chain": {
+    "large": "assets/renders/ssh-chain-1600.webp",
+    "small": "assets/renders/ssh-chain-640.webp",
+    "alt": "Computed picture: a flat long amber block, cut open along a row of upright channels. Four open channels show on each side of the cut face; in the middle the face is closed, because the middle channel stands off the row."
+  },
+  "quadrupole": {
+    "large": "assets/renders/quadrupole-1600.webp",
+    "small": "assets/renders/quadrupole-640.webp",
+    "alt": "Computed picture: a flat amber block seen from above. Round holes and long oval holes form a pattern that stands on its corner; one single round hole stands beside the left corner."
+  },
+  "zigzag": {
+    "large": "assets/renders/zigzag-1600.webp",
+    "small": "assets/renders/zigzag-640.webp",
+    "alt": "Computed picture: an almost clear block on dark glass with six thick amber cylinders in it, upright, in a zigzag row."
+  },
+  "diamond-chain": {
+    "large": "assets/renders/diamond-chain-1600.webp",
+    "small": "assets/renders/diamond-chain-640.webp",
+    "alt": "Computed picture: an almost clear block on dark glass with seven thick amber cylinders in it, which form two diamonds that share one corner."
+  },
+  "y-splitter": {
+    "large": "assets/renders/y-splitter-1600.webp",
+    "small": "assets/renders/y-splitter-640.webp",
+    "alt": "Computed picture: a thin amber bar lies on dark glass and forks into two bars, which bend apart and then run on side by side."
   },
   "waveguide-infiltration": {
     "large": "assets/renders/waveguide-infiltration-1600.webp",
@@ -55,10 +80,25 @@ window.DLW_RENDERS = {
     "small": "assets/renders/box-potential-640.webp",
     "alt": "Computed picture: a thin, perfectly flat square plate of amber polymer lies on a softly lit mirror."
   },
-  "double-well": {
-    "large": "assets/renders/double-well-1600.webp",
-    "small": "assets/renders/double-well-640.webp",
-    "alt": "Computed picture: two round amber pillars stand close together on a mirror; fine concentric rings from the writing path cover their tops."
+  "photon-chain": {
+    "large": "assets/renders/photon-chain-1600.webp",
+    "small": "assets/renders/photon-chain-640.webp",
+    "alt": "Computed picture: two rows of flat round amber pillars on a mirror. In one row the pillars stand in ten pairs; in the other the first and the last pillar stand alone and the rest form nine pairs."
+  },
+  "cross-grating": {
+    "large": "assets/renders/cross-grating-1600.webp",
+    "small": "assets/renders/cross-grating-640.webp",
+    "alt": "Computed picture: a flat amber block with four square pits, two by two, on dark glass."
+  },
+  "radial-sine": {
+    "large": "assets/renders/radial-sine-1600.webp",
+    "small": "assets/renders/radial-sine-640.webp",
+    "alt": "Computed picture: a square amber block whose top is a round wave: a small tip in the middle, a ring-shaped valley around it, then a high ring that falls towards the corners."
+  },
+  "siemens-star": {
+    "large": "assets/renders/siemens-star-1600.webp",
+    "small": "assets/renders/siemens-star-640.webp",
+    "alt": "Computed picture: a flat amber plate with sixteen raised wedges that point to its middle like the rays of a star."
   },
   "step-block": {
     "large": "assets/renders/step-block-1600.webp",
@@ -74,36 +114,6 @@ window.DLW_RENDERS = {
     "large": "assets/renders/nickel-dot-1600.webp",
     "small": "assets/renders/nickel-dot-640.webp",
     "alt": "Computed picture: a flat round disc of grey nickel on black glass; the parallel lines it was written with show on its top and make its edge toothed."
-  },
-  "woodpile-12": {
-    "large": "assets/renders/woodpile-12-1600.webp",
-    "small": "assets/renders/woodpile-12-640.webp",
-    "alt": "Computed picture: a low square stack of twelve layers of very fine amber rods, crossing at right angles, with light caught in the lattice."
-  },
-  "microdisc": {
-    "large": "assets/renders/microdisc-1600.webp",
-    "small": "assets/renders/microdisc-640.webp",
-    "alt": "Computed picture: a thin amber disc rests like a table top on a round stem half as wide; ribs left by the writing lines run around its rim."
-  },
-  "hatching-blocks": {
-    "large": "assets/renders/hatching-blocks-1600.webp",
-    "small": "assets/renders/hatching-blocks-640.webp",
-    "alt": "Computed picture: two clear amber blocks side by side on dark glass; fine lines from the writing path run over their tops, in one direction on one block and crossed on the other."
-  },
-  "test-cube": {
-    "large": "assets/renders/test-cube-1600.webp",
-    "small": "assets/renders/test-cube-640.webp",
-    "alt": "Computed picture: a clear amber cube on dark glass, lit from below; the layers it was written in show as fine horizontal bands."
-  },
-  "line-grating": {
-    "large": "assets/renders/line-grating-1600.webp",
-    "small": "assets/renders/line-grating-640.webp",
-    "alt": "Computed picture: thirteen thin parallel amber lines lie side by side on dark glass without touching."
-  },
-  "twisted-waveguide": {
-    "large": "assets/renders/twisted-waveguide-1600.webp",
-    "small": "assets/renders/twisted-waveguide-640.webp",
-    "alt": "Computed picture: a long amber ribbon spans between two small blocks above dark glass; along its length it turns slowly from standing on edge to lying flat."
   },
   "hero": {
     "large": "assets/renders/hero-2400.webp",

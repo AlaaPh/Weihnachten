@@ -55,7 +55,7 @@
     ["11-development", "Development", 3, "Watch the unwritten resist wash away and the structure stand."],
     ["12-shrinkage", "Shrinkage and distortion", 3, "Why written structures shrink and distort while developing and drying."],
     ["13-resolution", "Resolution: how small can DLW go?", 4, "Play with wavelength and numerical aperture, then go below the focus size."],
-    ["14-structures", "What people build with DLW", 4, "Woodpile crystals, micro-lenses, metamaterials and cell scaffolds, slowly turning."],
+    ["14-structures", "What people build with DLW", 4, "A photonic crystal, a waveguide block, a trap for light and a calibration surface, each as a print job."],
     ["19-waveguides", "Waveguides", 4, "Light held inside a core: arrays of channels, printed as the inverse, for photonics experiments."],
     ["20-infiltration", "Infiltration: filling hollow channels", 4, "A liquid is drawn into the printed channels and hardened. A printed base sorts two liquids."],
     ["15-stitching", "Stitching", 4, "How structures bigger than the writing field are written block by block, and how parts are joined."],

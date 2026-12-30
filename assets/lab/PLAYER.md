@@ -100,7 +100,7 @@ or a selector. If it is a `.animation` box the player fills it; any other elemen
 | `resist` | a key of `PrintSim.resists`: `"ip-dip"`, `"ip-s"` | the one that belongs to the objective |
 | `referencePowerMw` | the laser power that `LaserPower 100` stands for | 50 |
 | `height` | of the picture in CSS pixels (never more than 96 % of the window width; in a window lower than 640 px, `assets/style.css` caps it at the window height less 170 px, at least 180 px, so that the result line fits under it) | `420` |
-| `controls` | which controls to show, in this fixed order: `"play"`, `"time"`, `"views"`, `"speed"` (shown under the name "Playback"), `"open"`. `[]` shows none. The zoom buttons on the picture are always there | `["play", "time", "views"]` |
+| `controls` | which controls to show, in this fixed order: `"play"`, `"time"`, `"views"`, `"cut"` (the button "Cut open", see "Cut open" below), `"speed"` (shown under the name "Playback"), `"open"`. `[]` shows none. The zoom buttons on the picture are always there | `["play", "time", "views"]` |
 | `view` | `{ azimuth, elevation, zoom, target, size }` as in `Stage3D.create`. The angles are in the glass-down frame of the picture, for every objective: a positive elevation looks from above. A negative elevation (a page written when the dip-in picture still hung from the glass) is taken as the same angle from above | fitted to the job, azimuth 34°, elevation 19° |
 | `phase` | where to start: `"write"`, `"dose"` or `"developed"` (the last starts at the end of the job) | `"write"` |
 | `autoplay` | start playing as soon as the player is in view | `true` |
@@ -110,6 +110,9 @@ or a selector. If it is a `.animation` box the player fills it; any other elemen
 | `speed` | factor on the playback speed (the Playback control sets it too) | `1` |
 | `box` | where the real dose field is computed: `"auto"`, a box `[[x0, y0, z0], [x1, y1, z1]]` in µm on the sample, or `false` for none (tubes only, no Dose view) | `"auto"` |
 | `maxCells` | the most samples the dose field may have. The player takes 400 000 where they are enough for the job and goes up to this number only where the lines need it (see "Large jobs") | `1200000` |
+| `cut` | cut the picture open: `"x"`, `"y"`, `"z"`, or `{ axis: "y", at: 1.2 }` with the place in µm on the sample; `null`: not cut. Without `at` the player takes the place near the middle where most is hollow. Left out of `load`: the picture stays cut as it is. See "Cut open" | `null` |
+| `fine` | `false`: the plane of a cut keeps the samples of the job's dose field and is not worked out again on a finer grid | `true` |
+| `field` | a `PrintSim.field` of this very job over its whole `job.fieldBox`, which the page fills anyway: the player uses it and does not work out the same dose twice. It counts for one `load`. When the picture needs an earlier moment of the job, the player makes a field of its own | `null` |
 | `halo` | `false`: the Dose view without the clear shell at half the net dose that hardens | `true` |
 | `labels` | the labels with leaders during the first seconds | `true` |
 | `caption` | a line of text below the controls; the note on the simulation follows it | `""` |
@@ -139,6 +142,7 @@ that passes the result of its own `GWL.run` decides this itself.
 | `player.setCaption(text)` | Replaces the `caption` line below the controls, at once and for later loads: for a page whose sliders change what the picture shows (module 3: "a voxel hardens" against "nothing hardens"). |
 | `player.setPhase(name)` | `"write"` (the path being written), `"dose"` (the dose surface) or `"developed"`. Returns a promise that resolves when the picture is up to date; for `"developed"` that is when the result is known, while the liquid is still draining on screen. |
 | `player.setView(view, jump)` | `stage.setView`: any of `{ azimuth, elevation, zoom, target, size }`. |
+| `player.cut(axis, at)` | Cuts the picture open across `"x"`, `"y"` or `"z"` at the place `at` (µm on the sample; without it the player chooses). `player.cut(null)` closes it. Returns the player. |
 | `player.on(name, fn)`, `player.off(name, fn)` | Events, see below. |
 | `player.dispose()` | Frees everything and removes what the player put into the page. |
 
@@ -151,6 +155,7 @@ that passes the result of its own `GWL.run` decides this itself.
 | `player.stopped` | `{ line, file, where, code, level, message }` when the job in the picture stopped before its end, else `null` |
 | `player.report` | of `PrintSim.inspect`; renewed after every development (`"report"` event) |
 | `player.developed` | of `PrintSim.develop` (`stats.keptVolume`, `washedParts` ...), once the Developed view was shown |
+| `player.section` | `{ axis, at, min, max, top }` while the picture is cut: the place of the cut, the range of its slider, and the net dose at the bright end of the colours; else `null` |
 | `player.field` | the dose field of `PrintSim.field`, or `null` (`box: false`) |
 | `player.stage` | the `Stage3D` stage |
 | `player.phase` | `"write"` or `"developed"` |
@@ -174,6 +179,8 @@ picture costs to draw on this computer, measured while players run, and whether 
 | `"ready"` | the player, after every successful `load` |
 | `"error"` | the first error of the script, as `GWL.run` gives it: `{ level, line, file, message, hint }`. Also sent when the job stopped at a late line and is drawn up to there |
 | `"report"` | the new `player.report` after a development |
+| `"cut"` | `{ axis, at, by }` when the picture is cut open, the cut is moved, turned or closed (`axis` is then `null`); `by`: `"visitor"` or `"page"` |
+| `"section"` | `{ axis, at, samples }` when the plane of a resting cut was worked out on its fine grid |
 
 `PrintLab.link(href, { script, objective, resist })` makes the address of the "Open in the print
 lab" link (`href#gwl=...&objective=...&resist=...`, the script URL-encoded), and
@@ -484,6 +491,34 @@ player adds the report of the job in words; nothing is written to the console.
 
 An **error in the script** is shown in place of the picture only when nothing was exposed
 before it; a job that stops at a late line is drawn up to there. See "Problems".
+
+### Cut open
+
+`player.cut("y")`, the option `cut`, or the button "Cut open" (control `"cut"`) takes away the half of
+the part that faces the visitor and shows the plane between the halves. **Only the picture is cut.** The
+job, its report, its numbers and its files stay whole, and the caption says so. Off unless a page asks.
+
+- **Which half goes.** The one towards the visitor. When the picture is turned until the cut would look
+  away, the other half is taken away instead, with a hold of some degrees so that it does not jump back and
+  forth. A level cut (`"z"`) always takes away what is above it.
+- **The colours of the cut face** say how strongly each place was written: the highest net dose it reached,
+  as a multiple of the net dose that hardens. One blue from dark (1×) to light, on a logarithmic scale; the
+  key on the picture names both ends. So the stronger cores in a weaker block stand out, and so do the walls
+  between channels that got more light than the rest. Over-exposed places keep their own dark marks.
+- **Where the face comes from.** While the slider moves, the face is the layer of the job's dose field at
+  that place, between two samples. After the last move (0.2 s) the plane alone is worked out once more on a
+  grid several times finer (at most about 300 000 samples, in slices of 24 ms), so that thin walls have clean
+  edges. For a job of which only a framed box has a dose field, this plane goes through the whole job. What
+  washes away in the developer is left out of the face, as it is of the surface.
+- **In the Writing view** every line shows its own cross-section, coloured by its own net dose. The lines
+  are not added up there: that is what the Dose and Developed views do.
+- **How it is drawn.** Every surface leaves out the pixels beyond the plane, and one flat face lies in it: no
+  geometry is rebuilt, so a step of the slider costs about a millisecond of work and one picture. The shadow is that of the cut part. The stage's extra shade in crevices is off while the part is
+  cut (stage option `crevices`), because it would change colours that are read against a key.
+- **What stays.** `load` keeps the cut and its place for a new run of a job; `load(job, { cut: null })` closes it.
+  A place outside the new job is replaced by one the player chooses.
+- **Keyboard and screen reader.** The button is a switch (`aria-pressed`) that opens a line with three buttons
+  for the direction and a slider with the place in µm as its text; the description of the picture says where it is cut.
 
 ## What is simplified
 

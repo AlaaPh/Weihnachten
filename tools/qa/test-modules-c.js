@@ -54,6 +54,7 @@ async function labJob(page) {
       const b64 = (q.script || "").replace(/-/g, "+").replace(/_/g, "/"), bin = atob(b64 + "===".slice((b64.length + 3) % 4));
       script = new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
     } catch (e) { script = null; }
+    if (q.gwl !== undefined) script = PrintLab.readLink("#" + hash).script;   // the player's own kind of link: the text, URL-encoded
     const out = { href: a.getAttribute("href"), script, objective: q.objective, resist: q.resist, ok: false, errors: [], paths: 0 };
     if (script == null) return out;
     const run = GWL.run(script);
@@ -61,7 +62,7 @@ async function labJob(page) {
     out.errors = (run.problems || []).filter((p) => p.level === "error").map((p) => p.message);
     out.paths = run.events.filter((e) => e.type === "path").length;
     out.knownMachine = !!PrintSim.objectives[q.objective] && !!PrintSim.resists[q.resist];
-    out.lab = /^\.\.\/\.\.\/lab\/index\.html#script=/.test(out.href);
+    out.lab = /^\.\.\/\.\.\/lab\/index\.html#(script|gwl)=/.test(out.href);
     return out;
   });
 }
@@ -387,94 +388,71 @@ const MODULES = {
     },
   },
 
-  /* ---- 14: four structures (hand-made scenes; the woodpile is a real job with a link to the lab) ---- */
+  /* ---- 14: four structures, each a print job in the player: the woodpile of the page, and three of the lab's list DLWGroup ---- */
   "14-structures": {
-    result: "note",
+    result: "note", player: true,
     async controls(page, where, run) {
+      const loaded = () => page.evaluate(async () => { await window.DLWModule.running; return document.getElementById("stage").dataset.figure || ""; });
       const state = () => page.evaluate(() => ({
-        pressed: Array.from(document.querySelectorAll(".pick")).map((b) => b.getAttribute("aria-pressed")).join(),
-        figure: document.getElementById("readout").dataset.figure, drawn: document.querySelector(".animation canvas").dataset.figure,
-        link: !document.getElementById("lab-link").hidden && document.getElementById("lab-link").offsetParent !== null,
-        pull: !document.getElementById("pull-label").hidden && document.getElementById("pull-label").offsetParent !== null,
-        numbers: Array.from(document.querySelectorAll("#readout b")).reduce((o, b) => { o[b.dataset.key] = b.textContent; return o; }, {}),
-        note: document.getElementById("note").textContent, fine: document.getElementById("fineprint").textContent, name: document.querySelector(".animation canvas").getAttribute("aria-label") || "",
+        pressed: Array.from(document.querySelectorAll(".pick")).map((b) => b.getAttribute("aria-pressed")).join(), shown: Array.from(document.querySelectorAll(".pick")).every((b) => b.offsetParent !== null),
+        figure: document.getElementById("about").dataset.figure, title: document.getElementById("name").textContent, note: document.getElementById("note").textContent, fine: document.getElementById("fineprint").textContent,
+        paper: { text: document.getElementById("paper").textContent, href: (document.querySelector("#paper a") || {}).href || "" }, link: document.getElementById("lab-link").getAttribute("href"),
+        rows: Array.from(document.querySelectorAll("#sizes b")).map((b) => [b.previousElementSibling.firstChild.textContent, b.textContent, b.previousElementSibling.querySelector("i").textContent]),
+        script: window.DLWModule.player && window.DLWModule.player.script, mode: window.DLWModule.player && window.DLWModule.player.mode,
       }));
-      const drawn = (id) => page.waitForFunction((id) => document.querySelector(".animation canvas").dataset.figure === id, id, { timeout: 20000 }).then(() => true, () => false);
-      // ---- the woodpile is there at the start, and it is a real job
+      // ---- the woodpile is there at the start: the crystal of 2004, checked against the paper's numbers, not the page's
+      check(where, "the first job is loaded", (await loaded()) === "woodpile");
       let s = await state();
-      check(where, "starts with the woodpile, its link shown, the pull slider hidden", s.pressed === "true,false,false,false" && s.figure === "woodpile" && s.link && !s.pull, s);
+      check(where, "four buttons, the woodpile first", s.shown && s.pressed === "true,false,false,false" && s.figure === "woodpile", s);
       const link = await labJob(page);
-      check(where, "the lab link decodes to a script GWL.run accepts", link.ok && !link.errors.length && link.paths > 0 && link.knownMachine && link.lab, link);
-      const sim = await page.evaluate(() => {
-        const a = document.getElementById("lab-link"), q = {};
-        a.getAttribute("href").split("#")[1].split("&").forEach((part) => { const i = part.indexOf("="); q[part.slice(0, i)] = part.slice(i + 1); });
-        const b64 = q.script.replace(/-/g, "+").replace(/_/g, "/"), bin = atob(b64 + "===".slice((b64.length + 3) % 4));
-        const job = PrintSim.plan(GWL.run(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)))).events, { objective: q.objective, resist: q.resist });
+      check(where, "the lab link decodes to a script GWL.run accepts, the one in the picture", link.ok && !link.errors.length && link.paths > 0 && link.knownMachine && link.lab && link.script === s.script, link.href);
+      const sim = await page.evaluate((script) => {
+        const job = PrintSim.plan(GWL.run(script).events, { objective: "63x", resist: "ip-dip" });
         const g = job.segments, zs = Array.from(new Set(g.map((x) => x.a[2].toFixed(4)))).map(Number).sort((a, b) => a - b);
         const f = PrintSim.field(job, { box: job.fieldBox, maxCells: 400000, maxSide: 400 });
         f.addUntil(Infinity, 1e9);
         const along = (x) => Math.abs(x.b[0] - x.a[0]) > Math.abs(x.b[1] - x.a[1]) ? "x" : "y";
         const layer = (z) => g.filter((x) => Math.abs(x.a[2] - z) < 1e-6);
-        return { rods: g.length, layers: zs.length, width: g[0].width * 1000, height: g[0].height * 1000, length: job.length, writeTime: job.writeTime * 1000,
-          dz: zs[1] - zs[0], turned: zs.every((z, i) => layer(z).every((x) => along(x) === (i % 2 ? "y" : "x"))),
+        return { rods: g.length, layers: zs.length, width: g[0].width * 1000, height: g[0].height * 1000, dz: zs[1] - zs[0], turned: zs.every((z, i) => layer(z).every((x) => along(x) === (i % 2 ? "y" : "x"))),
           shifted: Math.abs(Math.abs(layer(zs[2])[0].a[1] - layer(zs[0])[0].a[1]) - 0.5) < 1e-6,
           pitch: Math.abs(layer(zs[0])[1].a[1] - layer(zs[0])[0].a[1]), warnings: job.findings.filter((x) => x.level !== "note").map((x) => x.message), stats: PrintSim.develop(f).stats };
-      });
-      check(where, "rods and layers shown = the job of PrintSim", num(s.numbers.Rods) === sim.rods && num(s.numbers.Rods.split("in")[1]) === sim.layers, [s.numbers.Rods, sim.rods, sim.layers]);
-      const rod = s.numbers["One rod, from the simulator"];
-      check(where, "rod width and height shown = PrintSim's line", near(num(rod), sim.width, 0.51) && near(num(rod.split(",")[1]), sim.height, 0.51), [rod, sim.width, sim.height]);
-      check(where, "path and laser-on time shown = the job of PrintSim", near(num(s.numbers.Path), sim.length, 0.051) && near(num(s.numbers["Laser on for"]), sim.writeTime, 0.051), [s.numbers, sim.length, sim.writeTime]);
-      check(where, "the job is the woodpile of the text: layers turned by 90 degrees, every second pair shifted by half the rod distance", sim.turned && sim.shifted && near(sim.pitch, 1, 1e-9), sim);
-      check(where, "each layer reaches into the next (layer distance below the height of a rod), no warnings", sim.dz * 1000 < sim.height && sim.warnings.length === 0, [sim.dz, sim.height, sim.warnings]);
-      check(where, "developed in PrintSim the whole woodpile stays on the glass", sim.stats.keptVolume > 0 && sim.stats.washedParts === 0 && sim.stats.overVolume === 0, sim.stats);
+      }, link.script);
       check(where, "the note says what the job is", s.note.indexOf(sim.rods + " rods in " + sim.layers + " layers") >= 0, s.note);
-      if (run.webgl && !run.reduced) {
-        const writes = await page.waitForFunction(() => /writing rod \d+ of \d+/.test(document.querySelector(".animation .s3d").innerText), null, { timeout: 8000 }).then(() => true, () => false);
-        check(where, "the woodpile is written rod by rod", writes, await stageText(page));
-      }
-      if (run.webgl && run.reduced) check(where, "reduced motion: the still picture is the developed woodpile", /developed/.test(await stageText(page)), await stageText(page));
+      check(where, "rod width and height in the fine print = PrintSim's line", near(num((s.fine.match(/One rod is (\d+) nm wide/) || [])[1]), sim.width, 0.51) && near(num((s.fine.match(/(\d+) nm tall/) || [])[1]), sim.height, 0.51), [s.fine, sim.width, sim.height]);
+      check(where, "the job is the crystal of Deubel et al. 2004: rods 1.0 µm apart, layers turned by 90 degrees, every second pair shifted by half, four layers = 1.414 rod distances", sim.turned && sim.shifted && near(sim.pitch, 1, 1e-9) && near(4 * sim.dz, Math.SQRT2 * sim.pitch, 0.003), sim);
+      check(where, "each layer reaches into the next, no warnings, and developed the whole woodpile stays", sim.dz * 1000 < sim.height && !sim.warnings.length && sim.stats.keptVolume > 0 && !sim.stats.washedParts && !sim.stats.overVolume, sim);
+      check(where, "the paper is named and linked", /Deubel, G\. von Freymann/.test(s.paper.text) && s.paper.href === "https://doi.org/10.1038/nmat1155", s.paper);
+      if (run.webgl && !run.reduced) check(where, "the woodpile is written, then developed", await page.waitForFunction(() => window.DLWModule.player.mode === "developed", null, { timeout: 40000 }).then(() => true, () => false));
 
-      // ---- the four buttons
-      const expect = { woodpile: /woodpile/i, lens: /lens/i, metamaterial: /lattice/i, scaffold: /scaffold|cells/i };
-      const ids = Object.keys(expect);
-      for (const i of [1, 2, 3, 0, 2]) {
+      // ---- the four buttons: job, words, sizes and link are those of the lab's list
+      const ids = ["woodpile", "honeycomb-block", "photon-ssh", "radial-sine"];
+      for (const i of run.name === "1280 dark" ? [1, 2, 3, 0] : [1, 0]) {
         const id = ids[i], w = where + " " + id;
         await page.evaluate((i) => document.querySelectorAll(".pick")[i].click(), i);
-        check(w, "the picture is made for this structure", await drawn(id));
+        check(w, "the picture is made for this structure", (await loaded()) === id);
         s = await state();
-        check(w, "its button, and only it, is pressed", s.pressed === ids.map((x, k) => String(k === i)).join(), s.pressed);
-        check(w, "note, numbers and picture name are about it", s.figure === id && expect[id].test(s.note) && expect[id].test(s.name) && Object.keys(s.numbers).length >= 2 && s.fine.length > 40, s);
-        check(w, "the lab link shows for the woodpile only, the pull slider for the lattice only", s.link === (id === "woodpile") && s.pull === (id === "metamaterial"), [s.link, s.pull]);
-        if (id !== "woodpile") check(w, "sizes that have no source are called chosen for the picture", /chosen for the picture/.test(s.fine), s.fine);
+        check(w, "its button, and only it, is pressed", s.pressed === ids.map((x, k) => String(k === i)).join() && s.figure === id, s.pressed);
+        check(w, "every size shown carries its mark", s.rows.length >= 3 && s.rows.every((r) => r[0] && r[1] && /^(stated|computed from stated numbers|read from a picture|chosen for this site)(: \S|$)/.test(r[2])), s.rows);
+        if (i) {
+          const g = await page.evaluate((id) => { const x = DLWGroup.get(id), r = GWL.run(x.script, { machine: { referencePowerMw: 50, configuration: PrintSim.objectives[x.objective].immersion === "dip-in" ? "dip-in" : "oil" } }); return { id: x.id, title: x.title, what: x.what, section: x.section, url: x.paper.url, script: x.script, ok: r.ok, loud: r.problems.filter((p) => p.level !== "note").length }; }, id);
+          check(w, "script, title, words, what is left out and paper come from the lab's list", g.id === id && s.script === g.script && s.title === g.title && s.note === g.what && s.fine === g.section && s.paper.href === g.url, [g.title, s.title, g.url, s.paper.href]);
+          check(w, "the job runs without an error or a warning", g.ok && !g.loud, g.loud);
+          check(w, "the lab link opens this structure", s.link === "../../lab/index.html#example=" + id, s.link);
+          if (run.webgl) {
+            const kept = await page.waitForFunction(() => { const d = window.DLWModule.player.developed; return d && d.stats; }, null, { timeout: 60000 }).then((h) => h.jsonValue(), () => null);
+            check(w, "it is shown developed, nothing is washed away or burnt", s.mode === "developed" && !!kept && kept.keptVolume > 0 && !kept.washedParts && !kept.overVolume, [s.mode, kept]);
+          }
+        }
         if (run.webgl) {
           const scale = await page.evaluate(() => (document.querySelector(".animation .s3d-bar") || {}).innerText || "");
           check(w, "the picture carries a scale bar", /\d+\s*(nm|µm|mm)/.test(scale), scale);
         }
       }
-      // ---- printing in place removes assembly, not the need to centre on the fibre core (astra-6, finding 13)
+      // quick changes end with the last one
+      check(where, "quick changes end with the last one", await page.evaluate(async () => { const M = window.DLWModule; M.choose(1); M.choose(2); M.choose(0); await M.running; return M.player.script === M.woodpile && document.getElementById("stage").dataset.figure === "woodpile"; }));
+      if (run.webgl) check(where, "the last picture comes to rest, developed", await page.waitForFunction(() => window.DLWModule.player.mode === "developed" && window.DLWModule.player.developed && !window.DLWModule.player.playing, null, { timeout: 40000 }).then(() => true, () => false));
       const words14 = await page.evaluate(() => document.querySelector("main").textContent.replace(/\s+/g, " "));
-      check(where, "the text never says a printed fibre lens needs no alignment, and says it is centred on the core", !/no alignment/i.test(words14) && /core is found first, and the lens is written centred on it/.test(words14) &&
-        /must still be centred on the fibre core/.test(await page.evaluate(() => document.querySelector(".keypoints").textContent)), words14.match(/Micro-optics[^]*?core[^.]*\./));
-      // ---- the pull slider of the lattice (the last button pressed)
-      const w = where + " lattice";
-      await keyboard(page, w, "pull", "pull-val");
-      const size = async (p) => { await slide(page, "pull", p); const t = await state(); return { p, width: num(t.numbers.Width), height: num(t.numbers.Height), note: t.note, shown: num(await text(page, "pull-val")) }; };
-      const rest = await size(0), out = [await size(-6), await size(-3), rest, await size(3), await size(6)];
-      check(w, "at rest the note says so", /at rest/.test(rest.note), rest.note);
-      for (const m of out) {
-        check(w + " " + m.p + " %", "the slider shows its number and the width follows it: rest width x (1 + pull)", near(m.shown, m.p, 1e-9) && near(m.width, rest.width * (1 + m.p / 100), 0.0051), m);
-        if (m.p === 0) continue;
-        const wide = (m.width / rest.width - 1) * 100, tall = (m.height / rest.height - 1) * 100;
-        check(w + " " + m.p + " %", "auxetic: wider means taller, narrower means shorter", tall * m.p > 0, m);
-        const said = (m.note.match(/[\d.]+(?= %)/g) || []).map(Number);
-        check(w + " " + m.p + " %", "the percentages of the note are those of the two sizes shown", said.length === 2 && near(said[0], Math.abs(wide), 0.11) && near(said[1], Math.abs(tall), 0.11), [m.note, wide, tall]);
-      }
-      check(w, "the height grows all the way with the pull", out.every((m, i) => i === 0 || m.height > out[i - 1].height), out.map((m) => m.height));
-      if (run.webgl) {
-        await named(page, w, "pulled 6.0 % wider");
-        const said = await page.waitForFunction(() => /wider and taller/.test(document.querySelector(".animation .s3d").innerText), null, { timeout: 8000 }).then(() => true, () => false);
-        check(w, "the status line of the picture says what the pull does", said, await stageText(page));
-      }
+      check(where, "the text names the paper of every part it explains, and no polymer woodpile gets a complete band gap", /Deubel et al\./.test(words14) && /Bückmann et al\. 2012/.test(words14) && /A complete band gap, for all directions at once, needs a material of much higher refractive index/.test(words14));
     },
   },
 

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Showcase · Direct laser writing</title>
-<meta name="description" content="Structures made by direct laser writing in the groups of Georg von Freymann (RPTU) and Martin Wegener (KIT), redrawn as 3D models from the dimensions their papers state. Each model can be turned, comes with its quotes and its citation, and opens as a print job in the print lab.">
+<title>Structures of the group · Showcase · Direct laser writing</title>
+<meta name="description" content="Structures from publications of the group of Georg von Freymann (RPTU), made by direct laser writing: waveguides, photonic crystals, test surfaces and metal structures. Each one is redrawn as a 3D model from the dimensions its paper states, with quotes and citation, and opens as a print job in the print lab.">
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="stylesheet" href="../assets/library.css">
 <link rel="stylesheet" href="../assets/showcase.css">
@@ -22,15 +22,15 @@
 <body>
 <header class="site"><a class="home" href="../index.html">Direct <span>Laser</span> Writing</a></header>
 <section class="show-top" aria-labelledby="show-h">
-  <div class="show-top-pic"><img src="../assets/renders/chiral-woodpile-1600.webp" srcset="../assets/renders/chiral-woodpile-640.webp 640w, ../assets/renders/chiral-woodpile-1600.webp 1600w" sizes="(max-width:820px) 150vw, 82vw" width="1600" height="900" fetchpriority="high" alt="Computed picture: eight layers of clear amber rods stacked on dark glass, each layer turned by 45 degrees against the one below, so that the stack winds upward like a screw."></div>
+  <div class="show-top-pic"><img src="../assets/renders/waveguide-block-1600.webp" srcset="../assets/renders/waveguide-block-640.webp 640w, ../assets/renders/waveguide-block-1600.webp 1600w" sizes="(max-width:820px) 150vw, 82vw" width="1600" height="900" fetchpriority="high" alt="Computed picture: a clear amber block stands on a grid of crossed bars on dark glass. Twelve round channels run through the block from top to bottom."></div>
   <div class="show-top-in">
     <div>
-      <h1 id="show-h">Showcase</h1>
-      <p class="lead">Structures that two groups have made by direct laser writing: Georg von Freymann's at RPTU Kaiserslautern-Landau and Martin Wegener's at KIT. Each one is redrawn here as a 3D model from the dimensions its paper states. One more model, the <a href="#model=infiltration-base">infiltration base</a>, is drawn after a bachelor thesis. Turn it, read what it is for, and open it as a print job.</p>
-      <p class="show-top-links"><a class="show-top-go" href="#model=chiral-woodpile">Turn this one in 3D</a><a href="#models">All models</a></p>
+      <h1 id="show-h">Structures of the group</h1>
+      <p class="lead">These structures come from publications of the group of Georg von Freymann (RPTU Kaiserslautern-Landau, before 2023 TU Kaiserslautern) and its partners. All were made by direct laser writing. Each one is redrawn here as a 3D model from the sizes its paper states. Turn it, cut it open, read what it is for, and open it as a print job.</p>
+      <p class="show-top-links"><a class="show-top-go" href="#model=waveguide-block">Turn this one in 3D</a><a href="#models">All models</a></p>
     </div>
   </div>
-  <p class="show-top-what">Chiral woodpile, after Vaidya et al. (2020). Computed, not a photograph: the shape comes from this site's dose model, the light is path-traced in Blender, and the smooth surface is idealised.</p>
+  <p class="show-top-what">Hollow waveguide block, after Jörg et al. (2017). Computed, not a photograph: the shape comes from this site's dose model, the light is path-traced in Blender, and the smooth surface is idealised.</p>
 </section>
 <main class="library show">
 
@@ -47,7 +47,6 @@
         </label>
       </div>
       <div class="show-filters" id="filters" aria-label="Filters">
-        <fieldset><legend>Group</legend><div class="lib-chips" id="f-group"></div></fieldset>
         <fieldset><legend>Kind of structure</legend><div class="lib-chips" id="f-kind"></div></fieldset>
       </div>
       <div class="lib-bar-row lib-bar-status">
@@ -70,27 +69,28 @@
   <div class="lib-about">
     <div>
       <h2>What is in it</h2>
-      <p><b data-n="models">16</b> models from <b data-n="papers">15</b> papers: <b data-n="rptu">10</b> of structures from the von Freymann group and <b data-n="kit">6</b> from the Wegener group. Every model is a script in the teaching language of the <a href="../lab/index.html">print lab</a>, so you can change it and print it again. The model you open is the script in the 3D simulator.</p>
-      <p>One model more, the <a href="#model=infiltration-base">infiltration base</a>, comes from a bachelor thesis of the von Freymann group (A.&nbsp;Bayazeed, TU Kaiserslautern, 2020). It is a new drawing after the text and the figures, not the original file and not a run of the simulator. Its table says for every size where it comes from.</p>
+      <p><b data-n="models">19</b> models from <b data-n="papers">14</b> publications of the group. The waveguides come first. Every model is a script in the teaching language of the <a href="../lab/index.html">print lab</a>, so you can change it and print it again. The model you open is the script in the 3D simulator.</p>
+      <p>The waveguides are made in two ways. Some are <i>channels</i>: the block is printed with open holes, and the holes are filled later with a second polymer. Such a block is shown empty, and some are cut open. Others are <i>cores</i>: one block, written with little power, and in it the guides, written with more power. Such a block is drawn clear, so that you see the cores.</p>
+      <p>One model more, the <a href="#model=infiltration-base">infiltration base</a>, comes from a bachelor thesis of the group (A.&nbsp;Bayazeed, TU Kaiserslautern, 2020). It is a new drawing after the text and the figures, not the original file and not a run of the simulator. Its table says for every size where it comes from.</p>
     </div>
     <div>
       <h2>What the pictures are</h2>
-      <p>Computed pictures, not photographs. The shape is the surface on which the dose of the site's simulator hardens the resist; the light is path-traced in Blender, with the measured optical constants of silver and nickel and a refractive index of 1.52 for polymer and glass. The smooth surface is idealised: real silver and nickel are grainier and reflect less. The amber is much stronger than the almost clear polymer, and its strength is chosen for each picture, so do not read a thickness or a material from the colour. The pictures are in perspective and carry no scale bar: the size stands beside each one, next to a flat drawing of the lines the script writes, which has one.</p>
+      <p>Computed pictures, not photographs. The shape is the surface on which the dose of the site's simulator hardens the resist; the light is path-traced in Blender, with the measured optical constants of silver and nickel and a refractive index of 1.52 for polymer and glass. The clear block around the cores of the zigzag and the diamond chain is drawn with 1.07, so that the cores do not look broken. Many blocks and all cut faces are drawn a little matte, so that holes are easy to see. The smooth surface is idealised: real silver and nickel are grainier and reflect less. The amber is much stronger than the almost clear polymer, and its strength is chosen for each picture, so do not read a thickness or a material from the colour. The pictures are in perspective and carry no scale bar: the size stands beside each one, next to a flat drawing of the lines the script writes, which has one.</p>
     </div>
     <div>
       <h2>How a model is made</h2>
-      <p>From numbers. A reader took the dimensions of <b data-n="structures">102</b> structures from the full text of <b data-n="read">52</b> papers, each with the sentence it stands in (see <a href="../dashboard/index.html">Data</a>). A model uses these stated dimensions and, for the layout, the reader's description of the structure. Every other length, and every power, is marked <i>chosen for the picture</i>, on the card and in the script. Where a real structure is too large to simulate, the model shows a section and says so. A model that is still too large for the simulator to develop in full opens in the Dose view; the others open developed.</p>
+      <p>From numbers. A reader took the dimensions of <b data-n="structures">108</b> structures from the full text of <b data-n="read">56</b> papers and theses, each with the sentence it stands in (see <a href="../dashboard/index.html">Data</a>). A model uses these stated dimensions and, for the layout, the reader's description of the structure. Every other length, and every power, is marked <i>chosen for the picture</i>, on the card and in the script. Where a real structure is too large to simulate, the model shows a section and says so. A model that is still too large for the simulator to develop in full opens in the Dose view; the others open developed.</p>
     </div>
     <div>
       <h2>What it is not</h2>
-      <p>These are redrawings, simulated by a teaching model. They are not photographs, not the authors' design files and not their recipes, and no figure of a paper is copied. Only <b data-n="models">16</b> of the <b data-n="structures">102</b> structures could be modelled honestly; <a href="#missing">the reasons for the rest</a> are at the end of the page. No person has compared the models with the papers yet. Found a mistake? Please <a href="https://github.com/AlaaPh/Weihnachten/issues">open an issue in the repository</a>.</p>
+      <p>These are redrawings, simulated by a teaching model. They are not photographs, not the authors' design files and not their recipes, and no figure of a paper is copied. Only <b data-n="models">19</b> of the <b data-n="structures">108</b> structures have a model here; <a href="#missing">the reasons for the rest</a> are at the end of the page. No person has compared the models with the papers yet. Found a mistake? Please <a href="https://github.com/AlaaPh/Weihnachten/issues">open an issue in the repository</a>.</p>
     </div>
   </div>
   </section>
 
   <section class="show-why" id="missing" aria-labelledby="missing-h">
     <h2 id="missing-h">Why the other structures have no model</h2>
-    <p class="lib-rule" id="missing-lead">A model is only shown when the dimensions a paper states fix its shape well enough. The structures below were read from the papers too, but are not redrawn.</p>
+    <p class="lib-rule" id="missing-lead">A model is only shown when it comes from the group and when the dimensions its paper states fix its shape well enough. The structures below were read from the papers too, but are not redrawn.</p>
     <div id="missing-list"></div>
   </section>
 </main>

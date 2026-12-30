@@ -1,13 +1,16 @@
 // node tools/qa/test-showcase.js [--quick]   (run from anywhere; needs playwright)
 // Tests of showcase/index.html from file://.
 //
-//  1. the data: every entry of assets/showcase-data.js names a paper of data/papers.json and a
-//     structure of data/facts.json; every script runs in GWL.run without errors and PrintSim.plan
+//  1. the data: every entry of assets/showcase-data.js names a paper of the group and a structure
+//     of it in data/facts.json (the citation comes from data/papers.json, or from data/facts.json for
+//     a thesis or a paper the library does not list); every script runs in GWL.run without errors and PrintSim.plan
 //     reports no error-level finding; every structure of the data is either a model or has a
-//     reason why it is none;
+//     reason why it is none. The new models are measured in the simulator's field: open channels of
+//     the stated radius, cores of the stated radius in a closed block, pits, waves and wedges;
 //  2. the page: every "stated" value and quote on a card equals the entry in data/facts.json (by
 //     paper id, structure and dimension), every setup value and quote too; the link to the print
-//     lab carries the script; filters and the address round-trip; the search folds accents;
+//     lab carries the script; filters and the address round-trip; the search folds accents; a block
+//     with channels opens cut open, a block with stronger cores opens clear, with its cores;
 //  3. the frame: no console errors at 1280 and 390 px in both themes and without WebGL; at most
 //     one live WebGL context; keyboard, focus, reduced motion, text alternatives;
 //  4. unless --quick: node tools/qa/pages.js and python3 tools/check.py showcase.
@@ -37,6 +40,8 @@ function ok(cond, name, extra) {
 function eq(a, b, name) { ok(JSON.stringify(a) === JSON.stringify(b), name, 'got ' + JSON.stringify(a) + ', expected ' + JSON.stringify(b)); }
 const noAccent = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const groupsOf = p => p.group === 'both' ? ['rptu', 'kit'] : [p.group.toLowerCase()];
+// the record a citation is made of: the one of the library, or the one of the facts
+const citeOf = id => L.get(id) || F.get(id);
 const fromBase64Url = code => Buffer.from(code.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8');
 const dipIn = key => /dip/i.test(String(Sim.objectives[key].immersion));
 
@@ -44,13 +49,13 @@ const dipIn = key => /dip/i.test(String(Sim.objectives[key].immersion));
 const E = SHOW.entries;
 ok(E.length >= 12 && E.length <= 20, 'between 12 and 20 models', E.length);
 eq(new Set(E.map(e => e.id)).size, E.length, 'the ids of the models are unique');
-ok(E.some(e => groupsOf(F.get(e.paper)).includes('rptu')) && E.some(e => groupsOf(F.get(e.paper)).includes('kit')), 'models from both groups');
+eq(E.filter(e => !groupsOf(F.get(e.paper)).includes('rptu')).map(e => e.id), [], 'every model redraws a structure from a publication of the group');
+eq(E.map(e => e.kinds.includes('waveguide')).lastIndexOf(true), E.filter(e => e.kinds.includes('waveguide')).length - 1, 'the waveguides come first');
 const KINDS = new Set(SHOW.kinds.map(k => k[0]));
 for (const k of KINDS) ok(E.some(e => e.kinds.includes(k)), 'kind "' + k + '" has a model');
 const JOBS = new Map(), WHOLE = new Set();
 for (const e of E) {
   const p = F.get(e.paper);
-  ok(L.has(e.paper), e.id + ': the paper is in data/papers.json', e.paper);
   ok(!!p, e.id + ': the paper is in data/facts.json', e.paper);
   if (!p) continue;
   const s = p.structures.find(x => x.name === e.structure);
@@ -85,7 +90,10 @@ for (const e of E) {
     }
     ok(absent.length === 0, e.id + ': every number of a CHOSEN line of the script is in the table of what was chosen', absent);
   }
-  ok(e.script.split('\n')[0].includes('doi:' + L.get(e.paper).doi) && e.script.split('\n')[0].includes(L.get(e.paper).authors[0].split(' ').pop() + ' et al. (' + L.get(e.paper).year + ')'), e.id + ': the first line of the script names the paper as data/papers.json does', e.script.split('\n')[0]);
+  { // the first line of the script names its source: the authors, the year, and the DOI or (a thesis) the address
+    const c = citeOf(e.paper), one = e.script.split('\n')[0], who = c.authors[0].split(' ').pop() + (c.authors.length > 1 ? ' et al. (' : ' (') + c.year + ')';
+    ok(one.includes(who) && (c.doi ? one.includes('doi:' + c.doi) : !!c.url && c.url.includes(one.split(', ').pop())), e.id + ': the first line of the script names its source as the data does', one);
+  }
   // Variable names are not case sensitive in GWL: two spellings of one name would be one variable.
   const names = new Map(); let clash = null;
   (e.script.match(/\$[A-Za-z_][A-Za-z0-9_]*/g) || []).forEach(n => { const k = n.toLowerCase(); if (names.has(k) && names.get(k) !== n) clash = [names.get(k), n]; names.set(k, n); });
@@ -111,7 +119,7 @@ for (const e of E) {
   // the whole job developed on a fine grid, where the grid can resolve its lines (the player
   // simulates large jobs only in a framed box, which is no verdict on the whole model)
   const f = Sim.field(job, { box: job.fieldBox, maxCells: 2500000, maxSide: 600 });
-  if (f.resolved !== false && job.segments.length <= 10000) {
+  if (f.resolved !== false && job.segments.length <= 20000) {
     f.addUntil(Infinity);
     const dev = Sim.develop(f);
     ok(dev.stats.keptVolume > 0 && dev.stats.washedParts === 0, e.id + ': the whole model, developed on a fine grid, stands and nothing is washed away', [dev.stats.keptVolume, dev.stats.washedParts, f.cell]);
@@ -125,26 +133,149 @@ for (const e of E) {
   ok(size('chiral-woodpile').height + 0.4 > 1.1 && /0\.4 µm above the first/.test(E.find(e => e.id === 'chiral-woodpile').script), 'chiral-woodpile: two passes 0.4 µm apart make rods taller than the 1 µm between the layers', size('chiral-woodpile'));
   ok(size('slab-in-woodpile').width > 0.225 + 0.05 && size('slab-in-woodpile').height > 0.7 + 0.1 && /as if a line were 0\.7 µm high/.test(ch('slab-in-woodpile')), 'slab-in-woodpile: lines wider than 225 nm and taller than the 0.7 µm step, so that they overlap', size('slab-in-woodpile'));
   ok(size('waveguide-couplers').width > 0.25 + 0.03, 'waveguide-couplers: lines wider than the 250 nm between the trajectories', size('waveguide-couplers'));
-  ok(size('microdisc').width > 0.25 + 0.01, 'microdisc: lines wider than the 0.25 µm hatching', size('microdisc'));
-  ok(size('test-cube').width > 0.2 + 0.01, 'test-cube: lines wider than the 0.2 µm hatching, so the cube is solid', size('test-cube'));
-  ok(size('twisted-waveguide').width > 0.3 + 0.01, 'twisted-waveguide: lines wider than the 0.3 µm between them', size('twisted-waveguide'));
-  ok(Math.max(...JOBS.get('helical-waveguides').segments.map(g => g.width)) < 0.36 && /seven thin strands/.test(ch('helical-waveguides')), 'helical-waveguides: the card says that the lines stay separate strands, and they do', size('helical-waveguides'));
+  ok(size('y-splitter').width > 0.25 + 0.01 && /wider than 0\.25 µm, so the lines join/.test(ch('y-splitter')), 'y-splitter: lines wider than the 0.25 µm between them', size('y-splitter'));
   // PrintSim 1.2 with memory "fade" (the default, owner's decision of 2026-12-18): neighbouring lines written milliseconds apart add
   // their net doses. What the cards say about joining is checked against the simulator's field, not only against line widths.
   ok(Sim.model({ objective: '63x', resist: 'ip-dip' }).memory === 'fade', 'the simulator\'s default memory is "fade", as the cards assume');
   const fieldOf = (id, box, cells) => { const f = Sim.field(JOBS.get(id), { box, cells }); f.addUntil(Infinity); return f; };
-  { // hatching-blocks: each line alone is narrower than the 0.2 µm hatching, yet the middle of both blocks is solid
-    const hb = E.find(e => e.id === 'hatching-blocks');
-    const lows = [-4.5, 4.5].map(cx => { const f = fieldOf('hatching-blocks', [[cx - 0.5, -0.5, 0.1], [cx + 0.5, 0.5, 1.9]], [21, 21, 37]); return Math.min(...f.data); });
-    ok(size('hatching-blocks').width < 0.2 && /each line of the simulator alone is narrower/.test(hb.simNote) && /both blocks harden solid/.test(hb.simNote) && lows.every(v => v >= 1),
-      'hatching-blocks: the card says that lines narrower than the hatching add up into solid blocks, and in the field they do', [size('hatching-blocks').width, lows]); }
-  { // helical-waveguides: the seven lines of a waveguide stay separate strands, between them the net dose is 0
-    const job = JOBS.get('helical-waveguides'), ev = [...new Set(job.segments.map(g => g.event))].slice(0, 7), z = 5;
-    const at = ev.map(k => { const g = job.segments.find(q => q.event === k && Math.min(q.a[2], q.b[2]) <= z && Math.max(q.a[2], q.b[2]) >= z); const u = (z - g.a[2]) / (g.b[2] - g.a[2]); return [g.a[0] + u * (g.b[0] - g.a[0]), g.a[1] + u * (g.b[1] - g.a[1])]; });
-    const [cx, cy] = at[0], f = fieldOf('helical-waveguides', [[cx - 0.7, cy - 0.7, z - 0.2], [cx + 0.7, cy + 0.7, z + 0.2]], [57, 57, 5]);
-    const mids = at.slice(1).map(p => f.sample((p[0] + cx) / 2, (p[1] + cy) / 2, z)).concat(at.slice(1).map((p, i) => { const q = at[1 + (i + 1) % 6]; return f.sample((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, z); }));
-    ok(f.sample(cx, cy, z) >= 1 && Math.max(...mids) < 1 && /seven thin strands/.test(ch('helical-waveguides')) && /net dose of each ends before it reaches its neighbours/.test(ch('helical-waveguides')),
-      'helical-waveguides: in the field the seven lines of a waveguide stay separate strands, as the card says', mids.map(v => +v.toFixed(3))); }
+  const entry = id => E.find(e => e.id === id), D = Math.PI / 180;
+  // the numbers of a stated value: "ax,ay = 1.3 and 0.6 µm" -> [1.3, 0.6]
+  const stated = (id, dim) => { const e = entry(id); return (F.get(e.paper).structures.find(s => s.name === e.structure).dimensions[dim].value.replace(/(\d),(\d)/g, '$1.$2').match(/\d+(?:\.\d+)?/g) || []).map(Number); };
+  // the whole job in one field, as fine as the player draws it at best
+  const FIELDS = new Map();
+  const whole = id => { if (!FIELDS.has(id)) { const job = JOBS.get(id), f = Sim.field(job, { box: job.fieldBox, maxCells: 2500000, maxSide: 600 }); f.addUntil(Infinity); FIELDS.set(id, f); } return FIELDS.get(id); };
+  // from (x, y) outwards: the mean distance at which the net dose crosses `level`, at the height z; `sx`, `sy` stretch the circle, `turn` turns it
+  const edge = (f, x, y, z, level, o) => {
+    const up = f.sample(x, y, z) >= level, s = Object.assign({ sx: 1, sy: 1, turn: 0 }, o), all = [];
+    for (let k = 0; k < 36; k++) {
+      const u = s.sx * Math.cos(k * 10 * D), v = s.sy * Math.sin(k * 10 * D), c = Math.cos(s.turn * D), n = Math.sin(s.turn * D), dx = u * c - v * n, dy = u * n + v * c;
+      let r = 0; while (r < 4 && (f.sample(x + r * dx, y + r * dy, z) >= level) === up) r += 0.01;
+      all.push(r);
+    }
+    return { mean: all.reduce((a, b) => a + b) / 36, min: Math.min(...all), max: Math.max(...all) };
+  };
+  // no resist left liquid inside: every place below the threshold is joined to the outside
+  const closedVoids = f => {
+    const [nx, ny, nz] = f.dims, n = nx * ny * nz, seen = new Uint8Array(n), stack = [];
+    const put = i => { if (!seen[i] && f.data[i] < 1) { seen[i] = 1; stack.push(i); } };
+    for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (!i || !j || i === nx - 1 || j === ny - 1 || k === nz - 1) put(i + nx * (j + ny * k));
+    while (stack.length) { const q = stack.pop(), i = q % nx, j = (q / nx | 0) % ny, k = q / nx / ny | 0; if (i) put(q - 1); if (i < nx - 1) put(q + 1); if (j) put(q - nx); if (j < ny - 1) put(q + nx); if (k) put(q - nx * ny); if (k < nz - 1) put(q + nx * ny); }
+    let left = 0; for (let q = 0; q < n; q++) if (f.data[q] < 1 && !seen[q]) left++;
+    return left;
+  };
+  { // helical-block: open channels of the stated radius in one solid block; what the card says about turn and lean
+    const C = require(ROOT + 'assets/lab/channels.js'), e = entry('helical-block'), d = C.design({ set: 'strong', cols: 4, rows: 4, height: 11 });
+    const [a, R, Z, r] = stated('helical-block', 0);
+    eq([a, R, Z, r], [1.4, 0.89, 85, 0.49], 'helical-block: the sizes the paper states');
+    ok(e.script === d.script() && d.count === 16, 'helical-block: the script is the one of the block writer, with 16 channels');
+    const s = C.simulate(d); s.field.addUntil(Infinity);
+    const look = C.check(d, s.field);
+    ok(look.ok && look.channels.length === 16 && Math.abs(look.radius.mean - r) < 0.012, 'helical-block: sixteen open channels of the stated radius in one solid block', look.radius);
+    // the channels turn from the top of the grid to the top of the block, 11 µm: 360° · height / pitch
+    const at = z => d.channels[0].at(z), low = at(d.block[0][2]), high = at(d.block[1][2]), lean = Math.hypot(high[0] - low[0], high[1] - low[1]);
+    ok(Math.abs(360 * 11 / Z - 47) < 1 && /turns by 47°/.test(ch('helical-block')) && Math.abs(lean - 0.7) < 0.06 && /leans by about 0\.7 µm/.test(ch('helical-block')), 'helical-block: turn and lean are as the card says', [360 * 11 / Z, lean]);
+    const near = Math.min(...d.channels.slice(1).map(q => Math.hypot(q.at(5)[0] - d.channels[0].at(5)[0], q.at(5)[1] - d.channels[0].at(5)[1])));
+    ok(Math.abs(near - a) < 1e-6 && /distance between nearest neighbours/.test(ch('helical-block')), 'helical-block: the nearest channel is a = 1.40 µm away', near);
+    // the first cut runs through a channel: somewhere on the plane x = 0.55 there is a channel's axis
+    ok(e.cut.axis === 'x' && d.channels.some(q => Math.abs(q.at(5.5)[0] - e.cut.at) < 0.3), 'helical-block: the cut goes through a row of channels', e.cut);
+  }
+  { // ssh-chain: nine open channels, long and short distances in turn, the middle one off the line by the stated swing
+    const f = whole('ssh-chain'), [r] = stated('ssh-chain', 0), [short] = stated('ssh-chain', 1), [long] = stated('ssh-chain', 2), [swing] = stated('ssh-chain', 3), z = 4;
+    const xs = [0]; for (let i = 1; i <= 4; i++) xs.push(xs[i - 1] + (i % 2 ? long : short));
+    const sites = xs.slice(1).map(x => -x).reverse().concat(xs).map(x => [x, x === 0 ? 1 : 0]);
+    const sign = f.sample(0, swing, z) < 1 ? 1 : -1, got = sites.map(([x, mid]) => edge(f, x, mid * sign * swing, z, 1));
+    ok(got.every(g => Math.abs(g.mean - r) < 0.03 && g.max < r + 0.12), 'ssh-chain: nine channels of the stated radius, at the stated distances', got.map(g => +g.mean.toFixed(3)));
+    ok(f.sample(0, 0, z) >= 1, 'ssh-chain: the place on the line of the row, where the middle channel is not, is solid', f.sample(0, 0, z));
+    ok(sites.every(([x, mid]) => [0.9, 2, 4, 6].every(h => f.sample(x, mid * sign * swing, h) < 1)), 'ssh-chain: every channel is open from the grid to the top');
+    eq(closedVoids(f), 0, 'ssh-chain: no liquid resist is shut in'); eq(entry('ssh-chain').cut, { axis: 'y', at: 0 }, 'ssh-chain: cut open along the row');
+  }
+  { // quadrupole: 2 x 2 cells of round and oval channels and the helper; the thinnest wall is the one the card names
+    const e = entry('quadrupole'), f = whole('quadrupole'), [ax, ay] = stated('quadrupole', 0), [r] = stated('quadrupole', 1), [strong, weak] = stated('quadrupole', 2);
+    const holes = []; { // the channels are found in the field: round flood of the open places at half height
+      const [nx, ny] = f.dims, k = Math.round((3 - f.box[0][2]) / f.cell[2]), seen = new Uint8Array(nx * ny), low = q => f.data[q + nx * ny * k] < 1;
+      for (let q0 = 0; q0 < nx * ny; q0++) { if (seen[q0] || !low(q0)) continue; const st = [q0], me = []; seen[q0] = 1; let rim = false;
+        while (st.length) { const q = st.pop(), i = q % nx, j = q / nx | 0; me.push([f.box[0][0] + i * f.cell[0], f.box[0][1] + j * f.cell[1]]); if (!i || !j || i === nx - 1 || j === ny - 1) { rim = true; continue; }
+          for (const w of [q - 1, q + 1, q - nx, q + nx]) if (!seen[w] && low(w)) { seen[w] = 1; st.push(w); } }
+        if (!rim) { const n = me.length, x = me.reduce((a, p) => a + p[0], 0) / n, y = me.reduce((a, p) => a + p[1], 0) / n; holes.push({ x, y, area: n * f.cell[0] * f.cell[1] }); } } }
+    const oval = holes.filter(h => h.area > 1.6), round = holes.filter(h => h.area <= 1.6);
+    eq([oval.length, round.length], [8, 9], 'quadrupole: eight oval channels, eight round ones and the helper');
+    ok(oval.every(h => Math.abs(h.area / (Math.PI * ax * ay) - 1) < 0.08) && round.every(h => Math.abs(h.area / (Math.PI * r * r) - 1) < 0.1), 'quadrupole: the channels have the stated half axes and radius', holes.map(h => +h.area.toFixed(2)));
+    // each oval channel has a round one at the distance inside a cell and one at the distance between cells (or stands at the rim)
+    const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), near = (d) => oval.every(o => round.some(q => Math.abs(dist(o, q) - d) < 0.06));
+    ok(near(weak) && oval.filter(o => round.some(q => Math.abs(dist(o, q) - strong) < 0.06)).length >= 4, 'quadrupole: 2.1 µm inside a cell, 1.6 µm between two cells');
+    // the wall between a round and an oval channel that is 1.6 µm away, across the short axis or at 45°: from the stated sizes
+    let wall = Infinity; for (const turn of [0, 90, 45]) for (let k = 0; k < 720; k++) { const u = ax * Math.cos(k / 2 * D), v = ay * Math.sin(k / 2 * D), c = Math.cos(turn * D), n = Math.sin(turn * D); if (turn === 45) wall = Math.min(wall, Math.hypot(u * c - v * n - strong, u * n + v * c) - r); }
+    ok(Math.abs(wall - 0.23) < 0.03 && /only 0\.23 µm \(computed from the stated sizes\)/.test(e.materialNote), 'quadrupole: the thinnest wall is the one the card names', wall);
+    eq(closedVoids(f), 0, 'quadrupole: no liquid resist is shut in');
+  }
+  // the two models written with two powers: one closed block, and in it cores of the stated radius at the level the page draws
+  for (const [id, sites] of [['zigzag', () => { const [d] = stated('zigzag', 1), [t] = stated('zigzag', 3); return [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5].map((k, i) => [k * d * Math.cos(t * D), (i % 2 ? 1 : -1) * d / 2 * Math.sin(t * D)]); }],
+    ['diamond-chain', () => { const [d] = stated('diamond-chain', 1), h = d / Math.SQRT2; return [[-2 * h, 0], [-h, h], [-h, -h], [0, 0], [h, h], [h, -h], [2 * h, 0]]; }]]) {
+    const e = entry(id), f = whole(id), [r] = stated(id, 0), L4 = e.cores.level, z = 2;
+    let at = sites(); if (!at.every(q => f.sample(q[0], q[1], z) > L4)) at = at.map(q => [q[0], -q[1]]);
+    const got = at.map(q => edge(f, q[0], q[1], z, L4));
+    ok(got.every(g => Math.abs(g.mean - r) < 0.05), id + ': every core has the stated radius ' + r + ' µm at the level the page draws', got.map(g => +g.mean.toFixed(3)));
+    // the field away from the edges of the block: cores far above the level, the block between 1 and the level
+    const b = f.box; let coreMin = Infinity, blockMin = Infinity, blockMax = 0;
+    const jb = JOBS.get(id).bounds;
+    for (let x = jb[0][0] + 0.3; x < jb[1][0] - 0.3; x += 0.11) for (let y = jb[0][1] + 0.3; y < jb[1][1] - 0.3; y += 0.11) for (const h of [0.4, 1.3, 2.2, 3.1]) {
+      const near = Math.min(...at.map(q => Math.hypot(x - q[0], y - q[1]))), v = f.sample(x, y, h);
+      if (near < r - 0.3) coreMin = Math.min(coreMin, v); else if (near > r + 0.3) { blockMin = Math.min(blockMin, v); blockMax = Math.max(blockMax, v); }
+    }
+    ok(blockMin >= 1 && blockMax < 0.75 * L4 && coreMin > 1.25 * L4, id + ': the block between the cores is solid, and the level lies clearly between block and cores', { blockMin, blockMax, coreMin });
+    eq(closedVoids(f), 0, id + ': no liquid resist is shut in');
+    const powers = [...new Set(JOBS.get(id).segments.map(g => g.power))].sort((a, c) => a - c);
+    ok(powers.length === 2 && powers[0] < e.cores.power && powers[1] > e.cores.power && ch(id).includes(powers[0] + ' % around the cores and ' + powers[1] + ' % in them'), id + ': two powers, and the card names them', powers);
+    ok(/belong to its own laser/.test(ch(id)) && /page draws the block clear/.test(e.materialNote), id + ': the card keeps the powers of the paper apart from those of the simulator');
+  }
+  { // y-splitter: the arms end 10 µm apart, one guide before the fork, nothing shut in, the steepest angle as the card says
+    const e = entry('y-splitter'), f = whole('y-splitter'), [far] = stated('y-splitter', 1), b = JOBS.get('y-splitter').bounds, z = 0.4;
+    const runs = x => { const at = []; let on = 0; for (let y = b[0][1] - 0.5; y <= b[1][1] + 0.5; y += 0.02) { const v = f.sample(x, y, z) >= 1; if (v && !on) at.push([y, y]); if (v) at[at.length - 1][1] = y; on = v; } return at; };
+    const one = runs(b[0][0] + 2), two = runs(b[1][0] - 1);
+    ok(one.length === 1 && two.length === 2 && Math.abs((two[1][0] + two[1][1] - two[0][0] - two[0][1]) / 2 - far) < 0.05, 'y-splitter: one guide becomes two, 10 µm apart', [one, two]);
+    ok([one[0], two[0], two[1]].every(q => Math.abs(q[1] - q[0] - 1) < 0.1), 'y-splitter: each guide is about 1 µm wide', [one, two]);
+    eq(closedVoids(f), 0, 'y-splitter: no liquid resist is shut in');
+    const steep = Math.atan(far / 2 * Math.PI / 2 / 25) / D * 2;
+    ok(Math.abs(steep - 35) < 1 && /35° at its steepest/.test(ch('y-splitter')), 'y-splitter: the angle the card names follows from the curve', steep);
+  }
+  { // photon-chain: 20 pillars in each row; ten pairs in one, single ends in the other
+    const f = whole('photon-chain'), [r] = stated('photon-chain', 1), job = JOBS.get('photon-chain'), b = job.bounds, z = 0.2, rows = new Map();
+    for (const g of job.segments) for (const q of [g.a, g.b]) { const k = q[1] < (b[0][1] + b[1][1]) / 2 ? 0 : 1, w = rows.get(k) || [Infinity, -Infinity]; w[0] = Math.min(w[0], q[1]); w[1] = Math.max(w[1], q[1]); rows.set(k, w); }
+    const cy = [0, 1].map(k => (rows.get(k)[0] + rows.get(k)[1]) / 2), x0 = b[0][0] - 0.13 + r;
+    // the pillars touch in a pair: count the pieces along the middle of a row, and how long each is
+    const pieces = cy.map(y => { const at = []; let on = 0; for (let x = b[0][0] - 1; x <= b[1][0] + 1; x += 0.01) { const v = f.sample(x, y, z) >= 1; if (v && !on) at.push([x, x]); if (v) at[at.length - 1][1] = x; on = v; } return at.map(q => q[1] - q[0]); });
+    const pairs = pieces.find(q => q.length === 10), ends = pieces.find(q => q.length === 11);
+    ok(!!pairs && pairs.every(w => Math.abs(w - 1 - 2 * r) < 0.1), 'photon-chain: one row has ten pairs, 1.0 µm from middle to middle', pieces.map(q => q.length));
+    ok(!!ends && [0, 10].every(k => Math.abs(ends[k] - 2 * r) < 0.1) && ends.slice(1, 10).every(w => Math.abs(w - 1 - 2 * r) < 0.1), 'photon-chain: the other row has one single pillar at each end and nine pairs', ends);
+    const one = edge(f, x0, cy[pieces.indexOf(ends)], z, 1);
+    ok(Math.abs(one.mean - r) < 0.02, 'photon-chain: a pillar has the stated radius', one);
+    ok(/read from a picture/.test(ch('photon-chain')) && /± 0\.15 µm/.test(ch('photon-chain')) && Math.abs(x0 - 20) < 1, 'photon-chain: the card says that the distances are read from a picture');
+  }
+  // the three test surfaces: the height of the hardened polymer at a place, read in the field
+  const topAt = (f, x, y) => { let z = f.box[1][2]; while (z > 0 && f.sample(x, y, z) < 1) z -= 0.01; return z; };
+  { // cross-grating: a pit is as wide and as deep as stated, and the walls between are as wide as stated
+    const f = whole('cross-grating'), [pit] = stated('cross-grating', 0), [deep] = stated('cross-grating', 1), [wall] = stated('cross-grating', 2);
+    const high = topAt(f, 0, 0), floor = topAt(f, 5, 5);
+    ok(Math.abs(high - floor - deep) < 0.1 && Math.abs(high - 4) < 0.1, 'cross-grating: the pits are as deep as stated', [high, floor]);
+    const half = (dx, dy) => { let r = 0; while (r < 6 && f.sample(5 + r * dx, 5 + r * dy, 2.5) < 1) r += 0.01; return r; };
+    ok(Math.abs(half(1, 0) + half(-1, 0) - pit) < 0.16 && Math.abs(half(0, 1) + half(0, -1) - pit) < 0.16, 'cross-grating: a pit is 6 µm wide, along x and along y', [half(1, 0) + half(-1, 0), half(0, 1) + half(0, -1)]);
+    ok(Math.abs(10 - pit - wall) < 1e-9 && [[5, 5], [-5, 5], [5, -5], [-5, -5]].every(q => f.sample(q[0], q[1], 2.5) < 1) && f.sample(0, 5, 2.5) >= 1, 'cross-grating: four pits, a wall between them');
+    eq(closedVoids(f), 0, 'cross-grating: no liquid resist is shut in');
+  }
+  { // radial-sine: a tip of half the height in the middle, a valley at a quarter of a period, the ring at three quarters
+    const f = whole('radial-sine'), [period] = stated('radial-sine', 0), [deep] = stated('radial-sine', 1);
+    const h = [0, period / 4, period / 2, 3 * period / 4].map(r => topAt(f, r, 0)), want = [2.5, 1, 2.5, 4];
+    ok(h.every((v, k) => Math.abs(v - want[k]) < 0.2) && Math.abs(want[3] - want[1] - deep) < 1e-9, 'radial-sine: the surface follows the stated wave', h);
+    ok(Math.abs(Math.atan(Math.PI * deep / period) / D - 43.3) < 0.2, 'radial-sine: the steepest slope follows from the two sizes', Math.atan(Math.PI * deep / period) / D);
+    eq(closedVoids(f), 0, 'radial-sine: no liquid resist is shut in');
+  }
+  { // siemens-star: sixteen wedges around the middle, as high as stated
+    const f = whole('siemens-star'), [n] = stated('siemens-star', 0), [deep] = stated('siemens-star', 1); let ups = 0, was = null, first = null;
+    for (let k = 0; k <= 1440; k++) { const v = f.sample(5 * Math.cos(k / 4 * D), 5 * Math.sin(k / 4 * D), 1.6) >= 1; if (first === null) first = v; if (was === false && v) ups++; was = v; }
+    eq(ups, n, 'siemens-star: sixteen raised wedges on a circle around the middle');
+    const mid = 360 / n / 4, a = topAt(f, 5 * Math.cos(mid * D), 5 * Math.sin(mid * D)), b = topAt(f, 5 * Math.cos(-mid * D), 5 * Math.sin(-mid * D));
+    ok(Math.abs(Math.abs(a - b) - deep) < 0.15, 'siemens-star: a wedge is as high above the floor as stated', [a, b]);
+  }
   { // waveguide-block: in the field the channels are open, the walls solid and the radius is the stated one; with 40 % power bubbles stay in the walls, as the card says
     const C = require(ROOT + 'assets/lab/channels.js'), wb = E.find(e => e.id === 'waveguide-block'), d = C.design({ set: 'weak', cols: 4, rows: 3, height: 5 });
     const look = (design) => { const s = C.simulate(design); s.field.addUntil(Infinity); return C.check(design, s.field); };
@@ -206,15 +337,14 @@ for (const e of E) {
   ok(hi > 0, e.id + ': the probe line meets hardened resist');
   PROBES.set(e.id, { lo: lo > 0 ? cross(lo - 1, lo) : 0, hi: cross(hi, hi + 1) });
 }
-ok(PROBES.has('microdisc') && PROBES.get('microdisc').hi - PROBES.get('microdisc').lo > 1, 'the microdisc probe finds the disc', PROBES.get('microdisc'));
-{
-  const tw = E.find(e => e.id === 'twisted-waveguide'), facts = F.get(tw.paper).facts;
-  ok((tw.results || []).length === 3 && tw.results.every(r => facts.filter(f => f.quote.includes(r.has)).length === 1), 'twisted-waveguide: each measured result names one fact of the paper');
-  ok(/designed/.test(tw.what) && /measured/.test(tw.what), 'twisted-waveguide: 90° is the design, the efficiency was measured');
-  ok((tw.usesOther || []).some(u => /3 um, width 1\.2 um/.test(F.get(tw.paper).structures.find(s => s.name === u.structure).dimensions[u.dim].value)), 'twisted-waveguide: the second quote with 3 and 1.2 is on the card');
-  ok(/in place of the paper's own resist/.test(E.find(e => e.id === 'woodpile-12').simNote) && /chosen distance between the layers/.test(E.find(e => e.id === 'woodpile-12').section), 'woodpile-12: height from a chosen layer distance, resist substituted');
-  ok(/ribbed rim of the disc comes from the simulation/.test(E.find(e => e.id === 'microdisc').simNote) && !/patch|framed box/.test(E.find(e => e.id === 'microdisc').simNote),
-    'microdisc: the ribbed rim is named as a simulation artefact, and no patch or framed box (the whole disc is simulated now)');
+// the links to models that were taken out lead to the model that took their place
+for (const [old, now] of Object.entries(SHOW.moved || {})) ok(!E.some(e => e.id === old) && E.some(e => e.id === now), 'the old address of "' + old + '" leads to a model that exists', now);
+eq(SHOW.moved && SHOW.moved['helical-waveguides'], 'helical-block', 'the old bundles of lines lead to the block with the channels');
+// what must be cut open or drawn clear is
+for (const e of E) {
+  if (e.cut) { const b = JOBS.get(e.id).bounds, k = 'xyz'.indexOf(e.cut.axis); ok(k >= 0 && e.cut.at > b[0][k] && e.cut.at < b[1][k], e.id + ': the cut lies inside the model', [e.cut, b]); ok(/cut/i.test(e.alt) && /cut open/.test(e.chosen.map(c => c.join(' | ')).join('\n')), e.id + ': the words of the card say that the picture is cut open'); }
+  const powers = new Set(JOBS.get(e.id).segments.map(g => g.power));
+  if (e.cores) ok(powers.size > 1 && /clear/.test(e.alt) && /amber/.test(e.alt), e.id + ': the words of the card name the clear block and the amber cores');
 }
 
 /* --------------------------------------------------------------------- 2. and 3. the page --- */
@@ -253,11 +383,10 @@ const shownIds = page => page.evaluate(() => Array.from(document.querySelectorAl
 // the drawn models (SHOW.drawn, no paper and no script) stand among the paper models, each behind its neighbour
 const DRAWN = SHOW.drawn, ALL = E.slice();
 DRAWN.forEach(d => ALL.splice(ALL.findIndex(e => e.id === d.after) + 1, 0, d));
-const expectIds = (group, kind, q) => ALL.filter(e => {
-  if (e.version) return (!group || e.groups.includes(group)) && (!kind || e.kinds.includes(kind)) && (!q || noAccent(q).split(/\s+/).every(w =>
+const expectIds = (kind, q) => ALL.filter(e => {
+  if (e.version) return (!kind || e.kinds.includes(kind)) && (!q || noAccent(q).split(/\s+/).every(w =>
     noAccent([e.title, e.what, e.alt, e.citation.names, e.citation.title, e.citation.where, e.kinds.map(k => SHOW.kinds.find(x => x[0] === k)[1]).join(' ')].join(' ')).includes(w)));
-  const p = F.get(e.paper), lib = L.get(e.paper);
-  if (group && !groupsOf(p).includes(group)) return false;
+  const lib = citeOf(e.paper);
   if (kind && !e.kinds.includes(kind)) return false;
   if (q) {
     const text = noAccent([e.title, e.what, e.structure, e.kinds.map(k => SHOW.kinds.find(x => x[0] === k)[1]).join(' '), lib.authors.join(' '), lib.title.replace(/<[^>]+>/g, ''), lib.venue, lib.year, e.alt].join(' '));
@@ -276,8 +405,13 @@ const expectIds = (group, kind, q) => ALL.filter(e => {
     eq(await page.textContent('#count'), E.length + DRAWN.length + ' models', 'the count');
     const intro = await page.evaluate(() => Object.fromEntries(Array.from(document.querySelectorAll('[data-n]')).map(n => [n.dataset.n, n.textContent])));
     eq(intro, { models: String(E.length), papers: String(new Set(E.map(e => e.paper)).size),
-      rptu: String(E.filter(e => groupsOf(F.get(e.paper)).includes('rptu')).length), kit: String(E.filter(e => groupsOf(F.get(e.paper)).includes('kit')).length),
       structures: String(ALL_STRUCTURES), read: String(FACTS.length) }, 'the numbers of the introduction come from the data');
+    { // the numbers written into the page itself, shown before the scripts ran, are the same
+      const html = fs.readFileSync(ROOT + 'showcase/index.html', 'utf8'), typed = {};
+      for (const m of html.matchAll(/data-n="(\w+)">(\d+)</g)) (typed[m[1]] = typed[m[1]] || new Set()).add(m[2]);
+      eq(Object.fromEntries(Object.entries(typed).map(([k, v]) => [k, [...v].join()])), intro, 'the numbers typed into the page are the ones of the data');
+    }
+    eq(await page.textContent('h1'), 'Structures of the group', 'the title of the page');
     eq(await page.evaluate(() => +document.getElementById('missing-list').dataset.total), ALL_STRUCTURES - E.length, 'every structure without a model stands under a reason');
     eq((await page.evaluate(() => window.__gl())).made, 0, 'the list alone makes no WebGL context');
     const cards = await page.evaluate(() => Array.from(document.querySelectorAll('.show-card')).map(c => {
@@ -314,10 +448,10 @@ const expectIds = (group, kind, q) => ALL.filter(e => {
       }
     }
     for (const e of E) {
-      const p = F.get(e.paper), s = p.structures.find(x => x.name === e.structure), lib = L.get(e.paper);
+      const p = F.get(e.paper), s = p.structures.find(x => x.name === e.structure), lib = citeOf(e.paper);
       await page.evaluate(id => { document.getElementById('detail').dataset.live = ''; location.hash = '#model=' + id; }, e.id);
       await model(page, e.id, true);
-      const d = await page.evaluate(async () => {
+      const d = await page.evaluate(async (cored) => {
         const P = window.DLW_SHOWCASE_PAGE.player(), det = document.getElementById('detail');
         const opened = P.mode, openPlaying = P.playing, viewNote = det.querySelector('#detail-view') ? { hidden: det.querySelector('#detail-view').hidden, text: det.querySelector('#detail-view').textContent } : null;
         // decision F7: what the Dose view of a model with a framed box draws. The computed dose surface must lie inside the box,
@@ -334,6 +468,8 @@ const expectIds = (group, kind, q) => ALL.filter(e => {
             boxOn: P.paths.uniforms.uBoxOn.value, tubes: P.paths.object.visible, frame: !!P.frame && P.frame.visible, outside: outside, of: segs.length, lo, hi, box: b };
         }
         await P.setPhase('developed');
+        // (the clear block is put on with the next picture)
+        for (let k = 0; k < 100 && det.querySelector('#detail-cores') && P.iso && document.querySelector('#detail-cores').hidden && cored; k++) await new Promise(r => setTimeout(r, 100));
         return {
           opened: opened, openPlaying: openPlaying, viewNote: viewNote, drawn: drawn,
           title: det.querySelector('#detail-h').textContent,
@@ -342,7 +478,7 @@ const expectIds = (group, kind, q) => ALL.filter(e => {
           chosen: Array.from(det.querySelectorAll('table.chosen tbody tr')).map(tr => tr.querySelector('th').textContent),
           setup: Array.from(det.querySelectorAll('.show-setup > div')).map(x => ({ key: x.dataset.setup, value: x.querySelector('.show-value').textContent, quote: x.querySelector('q').textContent })),
           cite: det.querySelector('.show-citation').textContent, links: Array.from(det.querySelectorAll('.show-links a')).map(a => a.getAttribute('href')),
-          lab: det.querySelector('#open-lab').getAttribute('href'), script: det.querySelector('#detail-script').textContent,
+          lab: det.querySelector('#show-open-lab').getAttribute('href'), script: det.querySelector('#detail-script').textContent,
           what: det.querySelector('.show-what').textContent, alt: det.querySelector('#detail-alt').textContent, scale: det.querySelector('.show-scale-note').textContent,
           problems: !!det.querySelector('#detail-problems'), canvasLabel: (det.querySelector('#stage canvas') || { getAttribute() { return ''; } }).getAttribute('aria-label') || '',
           canvasWords: (document.getElementById((det.querySelector('#stage canvas') || { getAttribute() { return ''; } }).getAttribute('aria-describedby')) || {}).textContent || '',
@@ -352,13 +488,16 @@ const expectIds = (group, kind, q) => ALL.filter(e => {
           current: Array.from(document.querySelectorAll('a.show-open[aria-current]')).map(a => a.closest('.show-card').dataset.id),
           caption: det.querySelector('#stage').textContent, sim: det.querySelector('#detail-sim').textContent,
           outside: det.querySelector('#detail-outside') ? det.querySelector('#detail-outside').hidden : null,
+          section: P.section ? { axis: P.section.axis, at: +P.section.at.toFixed(4) } : null, cutNote: det.querySelector('#detail-cut') ? det.querySelector('#detail-cut').textContent : null,
+          cores: det.querySelector('#detail-cores') ? { hidden: det.querySelector('#detail-cores').hidden, text: det.querySelector('#detail-cores').textContent } : null,
+          clear: (() => { const m = P.iso && P.iso.object.material; let inner = 0; if (P.iso && P.iso.object.parent) P.iso.object.parent.traverse(o => { if (o !== P.iso.object && o.visible && o.isMesh && o.position.equals(P.iso.object.position) && o.geometry.drawRange && o.geometry.attributes.position && o.geometry.attributes.position.count > 1000 && o.material.color && o.material.color.getHexString() === 'ff8f1c') inner = Math.max(inner, Math.min(o.geometry.drawRange.count, 1e7)); }); return { block: !!m && m.transparent === true && m.opacity < 0.5, inner }; })(),
           subBox: !!P.subBox, box: det.querySelector('#detail-box') ? { hidden: det.querySelector('#detail-box').hidden, text: det.querySelector('#detail-box').textContent } : null,
           fieldBox: P.field ? P.field.box : null,
           probe: det.querySelector('#detail-probe') ? det.querySelector('#detail-probe').textContent : null,
           volume: det.querySelector('#detail-volume') ? { hidden: det.querySelector('#detail-volume').hidden, text: det.querySelector('#detail-volume').textContent } : null,
           results: Array.from(det.querySelectorAll('.show-results li')).map(li => ({ fact: +li.dataset.fact, statement: li.querySelector('.show-result').textContent.trim(), quote: li.querySelector('q').textContent })),
         };
-      });
+      }, !!e.cores);
       eq(d.title, e.title, e.id + ': opens with its title');
       // stated values and quotes: equal to data/facts.json, by paper, structure and dimension
       const wantRows = e.uses.map(u => [p.structures.indexOf(s), u.dim]).concat((e.usesOther || []).map(u => [p.structures.findIndex(x => x.name === u.structure), u.dim]));
@@ -373,7 +512,12 @@ const expectIds = (group, kind, q) => ALL.filter(e => {
       eq(d.chosen, e.chosen.map(c => c[0]), e.id + ': what was chosen is on the card');
       ok(d.what === e.what && d.alt === e.alt && d.scale.includes(e.section) && /scale bar/.test(d.scale), e.id + ': purpose, words and scale are on the card');
       ok(d.cite.includes(lib.title.replace(/<[^>]+>/g, '')) && d.cite.includes(String(lib.year)) && d.cite.includes(lib.authors[0]), e.id + ': the citation is the one of data/papers.json', d.cite);
-      eq(d.links, ['../library/index.html#paper=' + e.paper, 'https://doi.org/' + lib.doi, '../dashboard/index.html#paper=' + e.paper], e.id + ': links to the library, the DOI and the data page');
+      eq(d.links, [L.has(e.paper) && '../library/index.html#paper=' + e.paper, lib.doi ? 'https://doi.org/' + lib.doi : p.url, '../dashboard/index.html#paper=' + e.paper].filter(Boolean), e.id + ': links to the library (if it lists the paper), the DOI or the thesis, and the data page');
+      // the first view: cut open where there are channels to see, clear with its cores where two powers were used
+      eq(d.section, e.cut || null, e.id + ': the picture opens ' + (e.cut ? 'cut open at the place the entry names' : 'whole'));
+      ok(e.cut ? !!d.cutNote && d.cutNote.includes(e.cut.axis + ' = ') && /Only the picture is cut/.test(d.cutNote) : d.cutNote === null, e.id + ': ' + (e.cut ? 'the card says that only the picture is cut' : 'no word about a cut'), d.cutNote);
+      if (e.cores) ok(d.cores && !d.cores.hidden && d.cores.text.includes('more than ' + e.cores.level + ' times') && d.clear.block && d.clear.inner > 1000, e.id + ': the block is clear, the cores are drawn in it, and the card says what the colours mean', [d.cores, d.clear]);
+      else ok(!d.clear.block, e.id + ': the polymer is not drawn clear');
       const m = /^\.\.\/lab\/index\.html#script=([A-Za-z0-9_-]+)&objective=([^&]+)&resist=([^&]+)$/.exec(d.lab);
       ok(!!m && fromBase64Url(m[1]) === e.script && decodeURIComponent(m[2]) === e.sim.objective && decodeURIComponent(m[3]) === e.sim.resist, e.id + ': the link to the print lab carries the script and the presets');
       eq(d.script, e.script, e.id + ': the script is shown');
@@ -429,7 +573,7 @@ const expectIds = (group, kind, q) => ALL.filter(e => {
     }
     // the print lab accepts the link (one model is enough: the lab has its own tests)
     {
-      const href = await page.getAttribute('#open-lab', 'href'), lab = await ctx.newPage(), labErrs = [];
+      const href = await page.getAttribute('#show-open-lab', 'href'), lab = await ctx.newPage(), labErrs = [];
       lab.on('pageerror', x => labErrs.push(String(x)));
       await lab.goto(new URL(href, URL_).href);
       await lab.waitForFunction(() => { const t = document.getElementById('ed-text'); return t && t.value.length > 50; }, null, { timeout: 30000 });
@@ -451,29 +595,25 @@ const expectIds = (group, kind, q) => ALL.filter(e => {
   {
     const { ctx, page, errs } = await open(browser, { context: { colorScheme: 'dark' } });
     const chip = (name, value) => page.evaluate(([name, value]) => { const i = document.querySelector('input[name="show-' + name + '"][value="' + value + '"]'); i.click(); }, [name, value]);
-    for (const g of ['rptu', 'kit']) {
-      await chip('group', g);
-      eq(await shownIds(page), expectIds(g, '', ''), 'group ' + g + ': the right models');
-      eq(await page.evaluate(() => location.hash), '#group=' + g, 'group ' + g + ': in the address');
-    }
-    await chip('group', '');
+    eq(await page.evaluate(() => document.querySelectorAll('input[name="show-group"]').length), 0, 'all models are from the group, so there is no filter for it');
     for (const k of KINDS) {
       await chip('kind', k);
-      eq(await shownIds(page), expectIds('', k, ''), 'kind ' + k + ': the right models');
-      eq(+(await page.evaluate(k => document.querySelector('input[name="show-kind"][value="' + k + '"]').parentNode.querySelector('.n').textContent, k)), expectIds('', k, '').length, 'kind ' + k + ': the number on the chip');
+      eq(await shownIds(page), expectIds(k, ''), 'kind ' + k + ': the right models');
+      eq(await page.evaluate(() => location.hash), '#kind=' + k, 'kind ' + k + ': in the address');
+      eq(+(await page.evaluate(k => document.querySelector('input[name="show-kind"][value="' + k + '"]').parentNode.querySelector('.n').textContent, k)), expectIds(k, '').length, 'kind ' + k + ': the number on the chip');
     }
     await chip('kind', '');
     eq(await page.evaluate(() => location.hash), '', 'no filter: the address is clean again');
     const search = async q => { await page.fill('#q', q); await page.waitForTimeout(260); return shownIds(page); };
-    const jorg = E.filter(e => L.get(e.paper).authors.some(a => /Jörg/.test(a))).map(e => e.id);
+    const jorg = E.filter(e => citeOf(e.paper).authors.some(a => /Jörg/.test(a))).map(e => e.id);
     ok(jorg.length > 0, 'a model has an author called Jörg');
-    eq(await search('Jorg'), expectIds('', '', 'Jorg'), 'search "Jorg" finds "Jörg"');
-    ok(jorg.every(id => expectIds('', '', 'Jorg').includes(id)), 'the expected list for "Jorg" holds the models of Jörg');
-    eq(await search('JÖRG'), expectIds('', '', 'Jorg'), 'search "JÖRG" finds the same');
-    eq(await search('joerg'), expectIds('', '', 'Jorg'), 'search "joerg" finds the same');
-    eq(await search('woodpile'), expectIds('', '', 'woodpile'), 'search "woodpile"');
+    eq(await search('Jorg'), expectIds('', 'Jorg'), 'search "Jorg" finds "Jörg"');
+    ok(jorg.every(id => expectIds('', 'Jorg').includes(id)), 'the expected list for "Jorg" holds the models of Jörg');
+    eq(await search('JÖRG'), expectIds('', 'Jorg'), 'search "JÖRG" finds the same');
+    eq(await search('joerg'), expectIds('', 'Jorg'), 'search "joerg" finds the same');
+    eq(await search('woodpile'), expectIds('', 'woodpile'), 'search "woodpile"');
     eq(await page.evaluate(() => location.hash), '#q=woodpile', 'the search word is in the address');
-    eq(await page.textContent('#count'), expectIds('', '', 'woodpile').length + ' of ' + ALL.length + ' models', 'the count names the part');
+    eq(await page.textContent('#count'), expectIds('', 'woodpile').length + ' of ' + ALL.length + ' models', 'the count names the part');
     eq(await search('xyzzy nothing'), [], 'a word that fits nothing: no model');
     ok(await page.isVisible('#empty') && !(await page.isVisible('#grid')), 'the empty list says so');
     await page.click('#reset2');
@@ -482,16 +622,16 @@ const expectIds = (group, kind, q) => ALL.filter(e => {
     await ctx.close();
 
     // the address round-trip: a full address opens the same state, and the state writes the same address
-    const want = E.find(e => groupsOf(F.get(e.paper)).includes('kit') && e.kinds.includes('waveguide')) || E[0];
-    const hash = '#model=' + want.id + '&group=kit&kind=' + want.kinds[0] + '&q=wave';
+    const want = E.find(e => e.id === 'waveguide-couplers');
+    const hash = '#model=' + want.id + '&kind=' + want.kinds[0] + '&q=wave';
     const two = await open(browser, { hash });
     await model(two.page, want.id, true);
     const st = await two.page.evaluate(() => ({ state: Object.assign({}, window.DLW_SHOWCASE_PAGE.state), q: document.getElementById('q').value,
-      group: document.querySelector('input[name="show-group"]:checked').value, kind: document.querySelector('input[name="show-kind"]:checked').value, hash: location.hash }));
-    eq(st, { state: { model: want.id, group: 'kit', kind: want.kinds[0], q: 'wave' }, q: 'wave', group: 'kit', kind: want.kinds[0], hash }, 'the address sets model, group, kind and search');
-    eq(await shownIds(two.page), expectIds('kit', want.kinds[0], 'wave'), 'the address filters the list');
-    await two.page.evaluate(() => document.querySelector('input[name="show-group"][value=""]').click());
-    eq(await two.page.evaluate(() => location.hash), '#model=' + want.id + '&kind=' + want.kinds[0] + '&q=wave', 'a changed filter rewrites the address and keeps the model');
+      kind: document.querySelector('input[name="show-kind"]:checked').value, hash: location.hash }));
+    eq(st, { state: { model: want.id, kind: want.kinds[0], q: 'wave' }, q: 'wave', kind: want.kinds[0], hash }, 'the address sets model, kind and search');
+    eq(await shownIds(two.page), expectIds(want.kinds[0], 'wave'), 'the address filters the list');
+    await two.page.evaluate(() => document.querySelector('input[name="show-kind"][value=""]').click());
+    eq(await two.page.evaluate(() => location.hash), '#model=' + want.id + '&q=wave', 'a changed filter rewrites the address and keeps the model');
     ok(await two.page.evaluate(() => !!window.DLW_SHOWCASE_PAGE.player() && !document.getElementById('detail').hidden), 'changing a filter keeps the open model alive');
     eq((await two.page.evaluate(() => window.__gl())).live, 1, 'changing a filter makes no second WebGL context');
     const again = await two.page.evaluate(() => location.hash);
@@ -507,28 +647,53 @@ const expectIds = (group, kind, q) => ALL.filter(e => {
     eq((await two.page.evaluate(() => window.__gl())).shown, 1, 'going back swaps the model: still one WebGL context');
     // an open model that the filters exclude stays open, and the card says so and leads back
     {
-      const kitOnly = E.find(e => !groupsOf(F.get(e.paper)).includes('rptu'));
-      await two.page.evaluate(id => { location.hash = '#model=' + id + '&group=rptu'; }, kitOnly.id);
-      await model(two.page, kitOnly.id, true);
+      const other = E.find(e => !e.kinds.includes('waveguide'));
+      await two.page.evaluate(id => { location.hash = '#model=' + id + '&kind=waveguide'; }, other.id);
+      await model(two.page, other.id, true);
       const out = () => two.page.evaluate(() => { const n = document.getElementById('detail-outside'); return { hidden: n.hidden, text: n.textContent, card: document.querySelector('.show-card[data-id="' + document.getElementById('detail').dataset.id + '"]').hidden, count: document.getElementById('count').textContent }; });
       const a = await out();
       ok(a.hidden === false && a.card === true && /not among the models the filters show/.test(a.text) && / of /.test(a.count), 'an open model outside the filters says that it is not in the filter', a);
       await two.page.click('#detail-reset');
       const b = await out();
       ok(b.hidden === true && b.card === false && !/ of /.test(b.count), 'its button clears the filters and the note goes', b);
-      eq(await two.page.evaluate(() => location.hash), '#model=' + kitOnly.id, 'clearing the filters keeps the model open');
+      eq(await two.page.evaluate(() => location.hash), '#model=' + other.id, 'clearing the filters keeps the model open');
       // the same when a filter is clicked while the model is open
-      await two.page.evaluate(() => document.querySelector('input[name="show-group"][value="rptu"]').click());
+      await two.page.evaluate(() => document.querySelector('input[name="show-kind"][value="waveguide"]').click());
       ok((await out()).hidden === false, 'clicking a filter that excludes the open model shows the note');
-      await two.page.evaluate(() => document.querySelector('input[name="show-group"][value=""]').click());
+      await two.page.evaluate(() => document.querySelector('input[name="show-kind"][value=""]').click());
       ok((await out()).hidden === true, 'and it goes when the filter is taken back');
     }
-    // a wrong address does no harm
+    // links to models that were taken out open the model that took their place
+    for (const [old, now] of Object.entries(SHOW.moved)) {
+      await two.page.evaluate(id => { location.hash = '#model=' + id; }, old);
+      await model(two.page, now, true);
+      eq(await two.page.evaluate(() => document.getElementById('detail').dataset.id), now, 'the old address #model=' + old + ' opens ' + now);
+    }
+    // a wrong address does no harm (an old address with a group in it either)
     await two.page.evaluate(() => { location.hash = '#model=no-such-model&group=mars&kind=nothing'; });
     await two.page.waitForFunction(() => document.getElementById('detail').hidden);
-    eq(await shownIds(two.page), ALL.map(e => e.id), 'an unknown model, group or kind in the address is ignored');
+    eq(await shownIds(two.page), ALL.map(e => e.id), 'an unknown model or kind in the address, and an old group, are ignored');
     eq(two.errs, [], 'address: no console errors');
     await two.ctx.close();
+  }
+
+  /* ---- the clear block: "Cut open" shows the dose instead, and the views change nothing ---- */
+  {
+    const e = E.find(x => x.cores), { ctx, page, errs } = await open(browser, { hash: '#model=' + e.id });
+    await model(page, e.id, true);
+    await page.waitForFunction(() => !document.getElementById('detail-cores').hidden, null, { timeout: 30000 });
+    const look = () => page.evaluate(async () => { const P = window.DLW_SHOWCASE_PAGE.player(); await new Promise(r => setTimeout(r, 400)); return { clear: P.iso.object.material.transparent && P.iso.object.material.opacity < 0.5, note: !document.getElementById('detail-cores').hidden, section: !!P.section }; });
+    eq(await look(), { clear: true, note: true, section: false }, e.id + ': opens clear');
+    await page.evaluate(() => { const P = window.DLW_SHOWCASE_PAGE.player(); P.cut('y', 0); P.stage.invalidate(); });
+    eq(await look(), { clear: false, note: false, section: true }, e.id + ': cut open, the block is solid again and its cut face shows the dose');
+    await page.evaluate(() => { const P = window.DLW_SHOWCASE_PAGE.player(); P.cut(null); P.stage.invalidate(); });
+    eq(await look(), { clear: true, note: true, section: false }, e.id + ': closed again, it is clear again');
+    await page.evaluate(() => window.DLW_SHOWCASE_PAGE.player().setPhase('dose'));
+    ok((await look()).clear === false, e.id + ': the Dose view is not drawn clear');
+    await page.evaluate(() => window.DLW_SHOWCASE_PAGE.player().setPhase('developed'));
+    ok((await look()).clear === true, e.id + ': back in the Developed view it is clear');
+    eq(errs, [], e.id + ': no console errors');
+    await ctx.close();
   }
 
   /* ---- keyboard and focus ---- */
@@ -566,8 +731,8 @@ const expectIds = (group, kind, q) => ALL.filter(e => {
   }
 
   /* ---- the layouts: 1280 and 390 px, both themes, a model open ---- */
-  for (const [scheme, width] of [['dark', 1280], ['light', 390], ['dark', 390]]) {
-    const e = E[(width + scheme.length) % E.length];
+  for (const [scheme, width, id] of [['dark', 1280, 'photon-chain'], ['light', 390, 'zigzag'], ['dark', 390, 'helical-block']]) {
+    const e = E.find(x => x.id === id);
     const { ctx, page, errs } = await open(browser, { context: { viewport: { width, height: width < 500 ? 800 : 900 }, colorScheme: scheme }, hash: '#model=' + e.id });
     await model(page, e.id, true);
     await page.waitForTimeout(400);
@@ -576,6 +741,9 @@ const expectIds = (group, kind, q) => ALL.filter(e => {
     const fit = await page.evaluate(() => {
       const w = document.documentElement.clientWidth, out = [];
       document.querySelectorAll('#detail canvas, #detail .show-table-wrap, #detail pre, .show-card, #detail .show-lab').forEach(n => { const r = n.getBoundingClientRect(); if (r.width && (r.left < -1 || r.right > w + 1)) out.push(n.className || n.tagName); });
+      // nothing on the card sticks out of the window either, except inside a box that scrolls
+      document.querySelectorAll('#detail *').forEach(n => { const r = n.getBoundingClientRect(); if (r.width && r.right > w + 1 && !n.closest('pre, .show-table-wrap, #stage')) out.push((n.className || n.tagName) + ': ' + n.textContent.slice(0, 40)); });
+      const button = getComputedStyle(document.getElementById('show-open-lab')); if (parseFloat(button.paddingLeft) < 14 || parseFloat(button.paddingRight) < 14) out.push('the button to the print lab has no room around its words');
       const bg = getComputedStyle(document.body).backgroundColor, still = getComputedStyle(document.querySelector('.show-still')).backgroundImage;
       return { out, bg, still, gl: window.__gl() };
     });

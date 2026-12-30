@@ -78,9 +78,9 @@ const labJob = (page) => page.evaluate(() => {
     segments: job.segments.length, dots: job.dots.length, shownScript: (document.getElementById("gwl") || {}).textContent,
     first: job.segments[0] ? { power: job.segments[0].power, speed: job.segments[0].speed } : job.dots[0] ? { power: job.dots[0].power, exposure: job.dots[0].exposure } : null };
 });
-async function checkLab(page, label) {
+async function checkLab(page, label, objective = OBJECTIVE) {
   const lab = await labJob(page);
-  check(label + ": the lab link leads to lab/index.html with objective and resist", /lab\/index\.html$/.test(lab.path) && fs.existsSync(path.join(ROOT, "lab", "index.html")) && lab.objective === OBJECTIVE && lab.resist === RESIST, lab.path);
+  check(label + ": the lab link leads to lab/index.html with objective and resist", /lab\/index\.html$/.test(lab.path) && fs.existsSync(path.join(ROOT, "lab", "index.html")) && lab.objective === objective && lab.resist === RESIST, lab.path);
   check(label + ": the script of the lab link runs in GWL.run without errors or warnings", lab.ok && lab.problems.length === 0 && lab.segments + lab.dots > 0, lab.problems);
   check(label + ": the script shown on the page is the script of the link", lab.shownScript === lab.script);
   return lab;
@@ -163,19 +163,23 @@ async function noWebgl(browser) {
   }
 }
 
-/* -------------------------------------------------------------------- module 1: the helix --- */
+/* -------------------------------------------------------------------- module 1: a hollow block --- */
 async function module01(browser) {
-  const v = await open(browser, "m01"), page = v.page;
-  const lab = await checkLab(page, "m01");
-  // the numbers, against the geometry of the script (computed here) and against PrintSim
-  const read = (name) => num(lab.script, new RegExp("var \\$" + name + " = ([-0-9.eE]+)"));
-  const r = read("r"), turns = read("turns"), rise = read("rise"), steps = read("steps"), twoPi = read("twoPi"), speed = num(lab.script, /ScanSpeed ([0-9.]+)/);
-  let length = 0, last = null;
-  for (let i = 0; i <= steps; i++) {
-    const phi = twoPi * turns * i / steps, p = [r * Math.cos(phi), r * Math.sin(phi), 0.1 + rise * turns * i / steps];
-    if (last) length += Math.hypot(p[0] - last[0], p[1] - last[1], p[2] - last[2]);
-    last = p;
-  }
+  const OBJECTIVE = "63x-dill", v = await open(browser, "m01"), page = v.page;       // dip-in, as the block of the group
+  const lab = await checkLab(page, "m01", OBJECTIVE);
+  // the block: twelve open channels of the published sample, on a grid, in one piece (assets/lab/channels.js measures them)
+  const GWL = require("../../assets/lab/gwl.js"), Channels = require("../../assets/lab/channels.js"), paper = { set: "strong", cols: 4, rows: 3, height: 5 };
+  const run = GWL.run(lab.script, { machine: { configuration: "dip-in" } }), read = (name) => num(lab.script, new RegExp("var \\$" + name + " = ([-0-9.eE]+)"));
+  check("m01: the job runs without an error, a warning or a note", run.ok && run.problems.length === 0, run.problems);
+  check("m01: distance, radius and winding are those of the published block", read("spacing") === 1.4 && read("radius") === 0.49 && read("helixR") === 0.89 && read("pitch") === 85 && read("cols") * read("rows") === 12);
+  check("m01: no fin is written beside the block", !/marker/.test(lab.script) && Math.min.apply(null, run.events.filter((e) => e.type === "path").map((e) => Math.min.apply(null, e.points.map((q) => q[0])))) >= Channels.design(paper).block[0][0] - 1e-3);
+  const plan = Channels.design(paper), print = Channels.simulate(Object.assign({}, plan, { script: () => lab.script })); print.field.addUntil(Infinity, 1e9);
+  const hollow = Channels.check(plan, print.field);
+  check("m01: all twelve channels are open from end to end, about 0.49 µm in radius, and the block is one piece", hollow.ok && hollow.channels.length === 12 && near(hollow.radius.mean, 0.49, 0.02), hollow.radius);
+  // the numbers, against the points of the script (added up here) and against PrintSim
+  const speed = num(lab.script, /ScanSpeed ([0-9.]+)/);
+  let length = 0;
+  run.events.forEach((e) => { if (e.type === "path") e.points.forEach((q, i) => { if (i) { const o = e.points[i - 1]; length += Math.hypot(q[0] - o[0], q[1] - o[1], q[2] - o[2]); } }); });
   const sim = await page.evaluate(([objective, resist, script]) => {
     const job = window.PrintSim.plan(window.GWL.run(script).events, { objective, resist }), o = window.PrintSim.objectives[objective];
     const widths = job.segments.map((s) => s.width), heights = job.segments.map((s) => s.height);
@@ -183,12 +187,14 @@ async function module01(browser) {
   }, [OBJECTIVE, RESIST, lab.script]);
   const numbers = await text(page, "numbers");
   check("m01: the cone angle shown is asin(NA / n) of the objective", num(numbers, /light cone ±(\d+)°/) === Math.round(Math.asin(sim.na / sim.n) * 180 / Math.PI) && num(numbers, /NA ([0-9.]+)/) === sim.na, numbers);
-  check("m01: the path length shown is the length of the helix of the script", near(num(numbers, /path ([0-9.]+) µm/), length, 0.051), [numbers, length]);
-  check("m01: the writing time shown is path length / scan speed", near(num(numbers, /written in ([0-9.]+) ms/), length / speed * 1000, 0.051), [numbers, length / speed * 1000]);
+  check("m01: the path length shown is the length of all lines of the script", near(num(numbers, /path ([0-9.]+) mm/) * 1000, length, 5.1), [numbers, length]);
+  check("m01: the time with the laser on is path length / scan speed", near(num(numbers, /laser on for ([0-9.]+) ms/), length / speed * 1000, 0.51), [numbers, length / speed * 1000]);
   const w = num(numbers, /line (\d+) nm wide/), h = num(numbers, /(\d+) nm tall/);
-  check("m01: the line size shown is what PrintSim plans for the helix", w >= Math.floor(sim.wMin * 1000) && w <= Math.ceil(sim.wMax * 1000) && h >= Math.floor(sim.hMin * 1000) && h <= Math.ceil(sim.hMax * 1000) && h > w && sim.under === 0 && sim.over === 0, [numbers, sim]);
+  check("m01: the line size shown is what PrintSim plans for the lines", w >= Math.floor(sim.wMin * 1000) && w <= Math.ceil(sim.wMax * 1000) && h >= Math.floor(sim.hMin * 1000) && h <= Math.ceil(sim.hMax * 1000) && h > w && sim.under === 0 && sim.over === 0, [numbers, sim]);
 
-  // the three views
+  // the three views, with the film at rest: it goes by the clock, and a busy machine could reach its end (which shows
+  // Developed) between the press on a button and the look at what it did
+  await page.evaluate(() => window.DLWModule.player.pause());
   for (const view of ["dose", "developed", "writing"]) {
     await page.click('#stage button[data-view="' + view + '"]');
     // (Read in the moment the view is shown. The film goes by the clock: pressed near its end, the chosen view is

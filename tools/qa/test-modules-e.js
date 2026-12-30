@@ -14,6 +14,8 @@ const path = require("path");
 const ROOT = path.resolve(__dirname, "..", ".."), at = (...p) => path.join(ROOT, ...p);
 const M = require(at("modules", "19-waveguides", "guides.js")), STEPS = require(at("modules", "19-waveguides", "steps.js"));
 const GWL = require(at("assets", "lab", "gwl.js")), Sim = require(at("assets", "lab", "sim.js")), Channels = require(at("assets", "lab", "channels.js"));
+const Group = require(at("assets", "lab", "group.js")); require(at("assets", "lab", "group-waveguides.js"));
+const BLOCK = Group.get("honeycomb-block");
 let passed = 0, failed = 0;
 function check(name, ok, detail) {
   if (ok) { passed++; console.log("ok    " + name); }
@@ -69,16 +71,17 @@ function print(script, cells) {
   const field = Sim.field(job, { box: job.fieldBox, maxCells: cells || 400000 }); field.addUntil(Infinity, 1e9);
   const dev = Sim.develop(field), hard = (x, y, z) => field.sample(x, y, z) >= 1;
   const reach = (x, y, z, dx, dy, want) => { let d = 0; while (d < 3 && hard(x + d * dx, y + d * dy, z) === want) d += 0.005; return d; };
-  return { run: run, job: job, stats: dev.stats, hard: hard, reach: reach };
+  return { run: run, job: job, stats: dev.stats, field: field, hard: hard, reach: reach };
 }
 function scripts() {
-  check("steps: seven steps, each with a lesson", STEPS.length === 7 && STEPS.every((s) => /^wg-/.test(s.lesson) && s.why.length));
+  check("steps: six steps, each with a lesson", STEPS.map((s) => s.id).join() === "channel,row,honeycomb,helix,block,powers" && STEPS.every((s) => /^wg-/.test(s.lesson) && s.why.length));
+  check("steps: every picture is cut open where the channels are, the two powers across the cores", STEPS.every((s) => s.cut && s.cut.axis === (s.id === "powers" ? "z" : "y")));
   const by = {};
   STEPS.filter((s) => s.script).forEach(function (s, k, list) {
-    const p = by[s.id] = print(s.script), lines = s.script.split("\n");
+    const p = by[s.id] = print(s.script, 700000), lines = s.script.split("\n");
     check(s.id + ": runs without an error, a warning or a note", p.run.ok && !p.run.problems.length, p.run.problems.map((x) => x.line + ": " + x.message));
     check(s.id + ": everything stays on the glass and nothing is over-exposed", p.stats.keptVolume > 0 && !p.stats.washedParts && !p.stats.overVolume, p.stats);
-    check(s.id + ": at most 52 lines of at most 100 characters", lines.length <= 52 && lines.every((l) => l.length <= 100), [lines.length, Math.max(...lines.map((l) => l.length))]);
+    check(s.id + ": at most 80 lines of at most 96 characters", lines.length <= 81 && lines.every((l) => l.length <= 96), [lines.length, Math.max(...lines.map((l) => l.length))]);
     if (k) {                                                                 // the marks are honest: an unmarked line stood in the step before
       const old = new Set(list[k - 1].script.split("\n").map((l) => l.replace(/%.*/, "").trim()));
       const bad = lines.map((l, i) => [i + 1, l]).filter(([n, l]) => l.trim() && s.changed.indexOf(n) < 0 && !/^%/.test(l) && !old.has(l.replace(/%.*/, "").trim()));
@@ -86,41 +89,43 @@ function scripts() {
     }
     check(s.id + ": the edit to try fits one place of the script", s.script.split(s.change.from).length === 2);
   });
-  const w = by.core.reach(0, 0, 3, 1, 0, true) * 2;
-  check("core: the line is about 0.27 µm wide, as the page says", near(w, 0.27, 0.015), w);
-  const r = [[1, 0], [0, 1], [-1, 0], [Math.SQRT1_2, Math.SQRT1_2]].map((d) => by.thick.reach(0, 0, 3, d[0], d[1], true));
-  check("thick: the core has a radius of about 0.37 µm", r.every((x) => near(x, 0.37, 0.03)), r);
-  const xs = [-2.475, -0.825, 0.825, 2.475];
-  check("row: four separate cores 1.65 µm apart", xs.every((x) => by.row.hard(x, 0, 3)) && !by.row.hard(0, 0, 3) && !by.row.hard(1.65, 0, 3));
-  const d = Channels.design({ height: 6 });
-  check("honeycomb: a core stands at each of the twelve places of the hollow block", d.channels.every(function (c, i) {
-    const k = i % 4, m = Math.floor(i / 4), x = (k - 1.5) * 1.65 * Math.sqrt(3) / 2, y = (m - 1) * 2.475 + (1 - 2 * ((k + m) % 2)) * 1.65 / 4;
-    return by.honeycomb.hard(x, y, 3) && near(c.x, x, 0.02) && near(c.y, y, 0.02);
-  }));
-  check("helix: a core has moved to the other side after half a turn", (function () {
-    const x = -1.5 * 1.65 * Math.sqrt(3) / 2, y = -2.475 + 1.65 / 4;
-    return by.helix.hard(x + 0.36, y, 0.3) && by.helix.hard(x - 0.36, y, 3) && by.helix.hard(x + 0.36, y, 5.8) && !by.helix.hard(x + 0.3, y, 3);
-  })());
-  const hole = [0.7, 1.75, 2.8].map((z) => [[1, 0], [0, 1], [-1, 0], [0, -1]].map((e) => by.inverse.reach(0, 0, z, e[0], e[1], false)));
-  check("inverse: the channel is open and has a radius of about 0.37 µm", hole.flat().every((x) => near(x, 0.37, 0.05)), hole);
-  check("inverse: the block around it is solid", [0.65, 0.9, 1.1].every((x) => [0.7, 1.75, 2.8].every((z) => by.inverse.hard(x, 0.05, z) && by.inverse.hard(-0.05, x, z))));
+  // the places are worked out here once more, from the numbers of the papers and not from the scripts
+  const FOUR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  const round = (p, x, y, z) => FOUR.map((e) => p.reach(x, y, z, e[0], e[1], false));
+  const open = (p, places, z, want, tol) => places.map((c) => round(p, c[0], c[1], z)).every((h) => near(h.reduce((a, b) => a + b, 0) / 4, want, tol) && h.every((x) => near(x, want, 0.08)));
+  const hole = [0.7, 3, 5.4].map((z) => round(by.channel, 0, 0, z));
+  check("channel: open, with the stated radius of 0.49 µm", hole.flat().every((x) => near(x, 0.49, 0.05)), hole);
+  check("channel: the block around it is solid", [0.75, 1, 1.35].every((x) => [0.7, 3, 5.4].every((z) => by.channel.hard(x, 0.05, z) && by.channel.hard(-0.05, x, z))));
+  const row = [0, 1.42, 3.11, 4.53, 6.22, 7.64].map((x) => [x - 3.82, 0]);   // 1.42 and 1.69 in turn, centred
+  check("row: six channels, 1.42 and 1.69 µm apart in turn, radius 0.52 µm", open(by.row, row, 3, 0.52, 0.04), row.map((c) => round(by.row, c[0], 0, 3)));
+  check("row: between two channels stands a wall", row.slice(1).every((c, i) => by.row.hard((c[0] + row[i][0]) / 2, 0, 3)));
+  const comb = [-1, 0, 1].flatMap((m) => [-1.5, -0.5, 0.5, 1.5].map((k) => [k * 1.4 * Math.sqrt(3) / 2, m * 2.1 + ((k + 1.5 + m + 1) % 2 ? -1 : 1) * 0.35]));
+  check("honeycomb: twelve channels of radius 0.49 µm", open(by.honeycomb, comb, 3, 0.49, 0.04), comb.map((c) => round(by.honeycomb, c[0], c[1], 3)));
+  const next = comb.map((a) => comb.filter((b) => a !== b && Math.hypot(a[0] - b[0], a[1] - b[1]) < 1.42).length);
+  check("honeycomb: nearest neighbours stand 1.4 µm apart, at most three", Math.max(...next) === 3 && Math.min(...next) >= 1, next);
+  const move = (z) => { const f = 2 * Math.PI * (z - 4.5) / 85; return [0.89 * Math.sin(f), 0.89 * (1 - Math.cos(f))]; };
+  check("helix: every channel follows a circle of radius 0.89 µm, one turn in 85 µm", [0.7, 4.6, 8.5].every(function (z) { const d = move(z); return open(by.helix, comb.map((c) => [c[0] + d[0], c[1] + d[1]]), z, 0.49, 0.05); }));
+  check("helix: over the 9 µm a channel leans by about 0.6 µm, as the page says", near(move(9)[0] - move(0)[0], 0.58, 0.02));
+  const cores = [-1, 0, 1].map((k) => [k * 4 * Math.cos(40 * Math.PI / 180), (k ? -0.5 : 0.5) * 4 * Math.sin(40 * Math.PI / 180)]);
+  const dose = (x, y, z) => by.powers.field.sample(x, y, z);
+  check("powers: nothing is empty, and the cores got clearly more than the block", cores.every((c) => [0.8, 1.5, 2.2].every((z) => dose(c[0], c[1], z) > 1.8 * dose(c[0], -c[1] * 1.9, z) && dose(c[0], -c[1] * 1.9, z) >= 1)), cores.map((c) => [dose(c[0], c[1], 1.5), dose(c[0], -c[1] * 1.9, 1.5)]));
+  check("powers: the cores stand 4 µm apart in a zigzag", near(Math.hypot(cores[1][0] - cores[0][0], cores[1][1] - cores[0][1]), 4, 1e-9));
   // the edits to try
-  const edit = (id) => { const s = STEPS.find((x) => x.id === id); return print(s.script.replace(s.change.from, s.change.to)); };
-  check("try, core: nothing is left at 25 %", edit("core").stats.keptVolume === 0);
-  const t2 = edit("thick"); check("try, thick: the outer lines stand apart from the middle one", t2.hard(0, 0, 3) && !t2.hard(0.33, 0, 3) && t2.hard(0.67, 0, 3) && !t2.hard(0.67 * Math.cos(Math.PI / 8), 0.67 * Math.sin(Math.PI / 8), 3));
-  const t3 = edit("row"); check("try, row: the cores grow into one wall", [-1, -0.7, -0.35, 0, 0.35, 0.7, 1].every((x) => t3.hard(x, 0, 3)));
-  check("try, honeycomb: eight cores", edit("honeycomb").job.segments.length === 8 * 9);
-  const t5 = edit("helix"), hx = -1.5 * 1.65 * Math.sqrt(3) / 2, hy = -2.475 + 1.65 / 4;
-  check("try, helix: the cores are straight", [0.3, 1.5, 3, 4.5, 5.8].every((z) => t5.hard(hx + 0.24, hy, z) && !t5.hard(hx - 0.5, hy, z)));
-  const t6 = edit("inverse").reach(0, 0, 1.75, 1, 0, false); check("try, inverse: the channel is too narrow", t6 < 0.3 && t6 > 0.1, t6);
-  const block = GWL.run(Channels.script(), { machine: { configuration: "dip-in" } });
+  const edit = (id) => { const s = STEPS.find((x) => x.id === id); return print(s.script.replace(s.change.from, s.change.to), 700000); };
+  const t1 = round(edit("channel"), 0, 0, 3); check("try, channel: too narrow", t1.every((x) => x < 0.42 && x > 0.2), t1);
+  const even = [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5].map((k) => [k * 1.42, 0]); check("try, row: an even row", open(edit("row"), even, 3, 0.52, 0.04));
+  const eight = [-0.5, 0.5].flatMap((m) => [-1.5, -0.5, 0.5, 1.5].map((k) => [k * 1.4 * Math.sqrt(3) / 2, m * 2.1 + ((k + 1.5 + m + 0.5) % 2 ? -1 : 1) * 0.35]));
+  check("try, honeycomb: eight channels", open(edit("honeycomb"), eight, 3, 0.49, 0.04));
+  const t4 = edit("helix"); check("try, helix: the channels are straight", [0.7, 4.6, 8.5].every((z) => open(t4, comb, z, 0.49, 0.04)));
+  const t6 = edit("powers"); check("try, powers: solid, and no core in it", !t6.stats.washedParts && cores.every((c) => t6.field.sample(c[0], c[1], 1.5) < 1.4 * t6.field.sample(c[0], -c[1] * 1.9, 1.5)));
+  // the block of the lab's list
+  check("block: step 5 shows the structure of the print lab", !!BLOCK && !STEPS[4].script && BLOCK.objective === "63x-dill" && BLOCK.resist === "ip-dip");
+  const block = GWL.run(BLOCK.script, { machine: { referencePowerMw: 50, configuration: "dip-in" } });
   const two = print(STEPS.twoPowers, 600000), powers = Array.from(new Set(two.job.segments.map((s) => s.power)));
   check("two powers: the script runs, and the ring gets 1.25 times the power", two.run.ok && !two.run.problems.length && /\$inside = 38 /.test(STEPS.twoPowers) && /\$frame = 1\.25 /.test(STEPS.twoPowers), [two.run.problems, powers]);
   const wall = [0, 1, 2, 3].map((k) => two.reach(0, 0, 1.5, Math.cos(k * Math.PI / 2), Math.sin(k * Math.PI / 2), false));
   check("two powers: the channel is open, the block around it is solid", wall.every((x) => near(x, 0.4, 0.04)) && !two.stats.washedParts && [0.7, 1.2, 1.8, 2.3].every((x) => [0.6, 1.5, 2.4].every((z) => two.hard(x, 0, z))), wall);
   check("block: the full script runs", block.ok && !block.problems.some((x) => x.level !== "note"));
-  const five = Channels.design().channels[0], p = five.at(1.6), q = five.at(6.6);
-  check("block: over its height a channel leans by about 0.16 µm", p && near(Math.hypot(p[0] - q[0], p[1] - q[1]), 0.16, 0.01), [p, q]);
 }
 
 /* ---------------------------------------------------------------- 3. the page */
@@ -185,31 +190,33 @@ async function desktop(browser) {
 
   // build it in GWL
   await running(page);
-  check("build: the player runs step 1", await page.evaluate(() => DLWModule.player.job.segments.length === 1 && DLWModule.player.objective === "63x-dill"));
+  check("build: the player runs step 1", await page.evaluate(() => DLWModule.player.job.segments.length > 100 && DLWModule.player.objective === "63x-dill"));
   const steps = page.locator("#steps button");
-  for (let i = 1; i < 7; i++) {
+  for (let i = 1; i < 6; i++) {
     await steps.nth(i).focus(); await page.keyboard.press("Enter"); await page.evaluate(() => DLWModule.running);
     const got = await page.evaluate((i) => {
-      const s = DLWModule.steps[i], link = PrintLab.readLink(document.getElementById("open-lab").hash), shown = Array.from(document.querySelectorAll("#code .t")).map((t) => t.textContent.trimEnd()).join("\n");
+      const s = DLWModule.steps[i], href = document.getElementById("open-lab").getAttribute("href"), link = s.id === "block" ? { script: DLWGroup.get(href.split("#example=")[1]).script, objective: "63x-dill", resist: "ip-dip" } : PrintLab.readLink(document.getElementById("open-lab").hash), shown = Array.from(document.querySelectorAll("#code .t")).map((t) => t.textContent.trimEnd()).join("\n");
       return { same: link.script === DLWModule.script && DLWModule.loaded === DLWModule.script && shown.trim() === DLWModule.script.split("\n").map((l) => l.trimEnd()).join("\n").trim(), machine: link.objective + " " + link.resist, job: !!DLWModule.player.job,
         marks: Array.from(document.querySelectorAll("#code > div")).map((r, k) => (r.classList.contains("new") ? k + 1 : 0)).filter(Boolean).join() === (s.changed || []).join(), lesson: document.getElementById("open-lesson").hash, want: "#lesson=" + s.lesson };
     }, i);
     check("build: step " + (i + 1) + " is shown, marked, run and linked", got.same && got.job && got.marks && got.machine === "63x-dill ip-dip" && got.lesson === got.want, got);
   }
   check("build: the last step has no next step", await page.isDisabled("#next-step"));
-  await steps.nth(5).click(); await page.click("#try"); await page.evaluate(() => DLWModule.running);
+  await steps.nth(0).click(); await page.click("#try"); await page.evaluate(() => DLWModule.running);
   check("build: the edit to try is run and marked", await page.evaluate(() => /\$grow = 0 /.test(DLWModule.loaded) && document.querySelectorAll("#code .edited").length === 1) && /too narrow/.test(await text(page, "try-say")));
   await page.click("#try"); await page.evaluate(() => DLWModule.running);
-  check("build: and undone", await page.evaluate(() => DLWModule.loaded === DLWModule.steps[5].script));
+  check("build: and undone", await page.evaluate(() => DLWModule.loaded === DLWModule.steps[0].script));
   await page.evaluate(() => { DLWModule.show(1); DLWModule.show(2); DLWModule.show(3); return DLWModule.running; });
   check("build: quick changes end with the last step", await page.evaluate(() => DLWModule.loaded === DLWModule.steps[3].script));
-  await page.click("#to-block"); check("inverse: its link shows step 7", (await page.evaluate(() => DLWModule.step)) === "block");
+  await page.click("#to-block"); check("page: the link to the hollow block shows step 5", (await page.evaluate(() => DLWModule.step)) === "block");
+  await page.click("#to-powers"); check("page: the link to the cores of one resist shows step 6", (await page.evaluate(() => DLWModule.step)) === "powers");
   const ids = await page.evaluate(() => Array.from(document.querySelectorAll("#lessons a")).map((a) => a.hash.replace("#lesson=", "")));
-  check("build: the eight lessons are linked", ids.join() === "wg-line,wg-bend,wg-row,wg-helix,wg-honeycomb,wg-channel,wg-block,wg-select", ids);
+  check("build: every step's lesson is in the list of lessons", STEPS.every((x) => ids.includes(x.lesson)), ids);
   const fs = require("fs"), file = at("assets", "lab", "waveguide-lessons.js");
   if (fs.existsSync(file)) {
     const src = fs.readFileSync(file, "utf8"), shown = await page.evaluate(() => Array.from(document.querySelectorAll("#lessons a")).map((a) => a.firstChild.textContent.replace(/^\d\. /, "")));
-    check("build: the lessons exist with these titles", ids.every((id, i) => src.includes(`id: "${id}", title: "${shown[i]}"`)), shown);
+    const at = ids.map((id, i) => src.indexOf(`id: "${id}", title: "${shown[i]}"`));
+    check("build: the lessons exist with these titles, in this order", ids.length >= 8 && at.every((x, i) => x >= 0 && (!i || x > at[i - 1])), shown.filter((x, i) => at[i] < 0));
   }
   check("page: 1280 dark, no errors and no sideways scroll", !log.length && (await sideways(page)) <= 0, log);
   const words = await page.evaluate(() => document.querySelector("main").textContent);

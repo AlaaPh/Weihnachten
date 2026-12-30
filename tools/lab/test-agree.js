@@ -44,7 +44,8 @@ for (let i = 2; i < process.argv.length; i++) {
 }
 const ROOT = path.resolve(typeof arg.root === "string" ? arg.root : path.join(__dirname, "..", ".."));
 const PAGE = "file://" + path.join(ROOT, "lab", "index.html");
-const L = require(path.join(ROOT, "assets", "lab", "lessons.js"));
+const L = require(path.join(ROOT, "assets", "lab", "lessons.js")), GROUP = require(path.join(ROOT, "assets", "lab", "group.js"));
+["group-waveguides.js", "group-others.js"].forEach((f) => require(path.join(ROOT, "assets", "lab", f)));
 
 /* ------------------------------------------------------------------------ the jobs --- */
 const HEAD = "InvertZAxis 1\nGalvoScanMode\nContinuousMode\nPowerScaling 1.0\nFindInterfaceAt 0\n";
@@ -171,8 +172,9 @@ function writeJobs() {
   job("beginner", "a label", HEAD + at(50) + "TextFontSize 4\nTextLaserPower 50\nTextScanSpeed 10000\nTextPositionX -6\nTextPositionY 0\nTextPositionZ 0.2\nWriteText \"LAB\"\n" + line([-7, -2, 0.2], [7, -2, 0.2]));
   job("machines", "a plate with the 25x objective and IP-S", "InvertZAxis 1\nFindInterfaceAt 0\n" + plate({ x: 40, hatch: 0.6, layer: 1.2, n: 4, power: 70, z: 0.8, speed: 40000 }), { machine: { objective: "25x", resist: "ip-s" } });
   job("machines", "a grating with oil immersion", "InvertZAxis 0\nFindInterfaceAt 0\n" + lines(6, [[-2, 50], [0, 50], [2, 30]]), { machine: { objective: "63x", resist: "ip-dip" } });
-  /* the page's own examples and lessons */
+  /* the page's own examples, the structures of the group, and the lessons */
   L.examples.forEach((x) => job("examples", x.id, x.script, { machine: { objective: x.objective, resist: x.resist, by: "example" } }));
+  GROUP.list.forEach((x) => job("structures", x.id, x.script, { machine: { objective: x.objective, resist: x.resist, by: "structure" } }));
   L.lessons.forEach((l) => {
     job("starters", l.id, l.starter, { lesson: l.id });
     job("solutions", l.id, l.solution, { lesson: l.id, passes: true });

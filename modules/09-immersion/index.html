@@ -36,7 +36,7 @@
       <span id="numbers"></span>
       <span id="scale-note"></span>
       <details id="more" style="flex-basis:100%;font-size:13.5px;color:var(--mute)"><summary>What is chosen for the picture</summary><p id="chosen" style="margin:8px 0 0"></p></details>
-      <a id="open-lab" href="../../lab/index.html">Open a 250 µm tall line in the print lab</a>
+      <a id="open-lab" href="../../lab/index.html">Open a 250 µm tall test line in the print lab</a>
     </div>
   </div>
 
@@ -59,7 +59,10 @@
     <b>Dip-in writing (DiLL).</b> The objective is lowered until its tip dips straight into the
     liquid resist, which then <i>is</i> the immersion medium. No glass window is needed, so opaque
     substrates work, and when the structure grows the lens backs away with it. The working
-    distance then no longer limits the height, but other limits remain. The piezo stage of a
+    distance then no longer limits the height. This is why the group in Kaiserslautern writes its hollow
+    waveguide blocks dip-in: they are about 470&nbsp;µm tall
+    (<a href="https://doi.org/10.1088/1367-2630/aa7c82">Jörg et al. 2017</a>), more than twice the
+    working distance of 0.2&nbsp;mm. Other limits remain. The piezo stage of a
     Photonic Professional GT moves about <span id="piezo">300&nbsp;µm</span> in z; taller parts
     are written in blocks stacked with the microscope z-drive, with stitching where the blocks
     meet. The drop of resist must still reach the lens, and the substrate and its holder must
@@ -172,6 +175,8 @@
       dip ? "% oil-immersion objective. This job is set up for the dip-in objective: run it and read the report."
         : "% oil-immersion objective. Run it and read the report. Then write InvertZAxis 1 below:",
       dip ? "" : "% the print lab changes to the dip-in objective, and the warning about the working distance goes away.",
+      "% This line only shows the working distance. It is no real part: so tall and so thin, it would not stand.",
+      "% What is really this tall is a solid block, for example a waveguide block of about 470 µm.",
       "InvertZAxis " + (dip ? 1 : 0) + "     % " + (dip ? "dip-in" : "oil immersion"),
       "GalvoScanMode", "ContinuousMode",
       "LaserPower 40", "ScanSpeed 10000", "0 0 0", "0 0 250", "Write"].filter((line) => line !== "").join("\n");
@@ -262,7 +267,7 @@
     reached.dataset.height = h;
     numbers.textContent = c.numbers;
     link.href = "../../lab/index.html#script=" + base64Url(scriptOf(config)) + "&objective=" + c.objective + "&resist=ip-dip";
-    link.textContent = "Open a 250 µm tall line in the print lab, with the " + (config === "dip" ? "dip-in" : "oil-immersion") + " objective";
+    link.textContent = "Open a 250 µm tall test line in the print lab, with the " + (config === "dip" ? "dip-in" : "oil-immersion") + " objective";
     stage.describe(c.describe + " The slider asks for " + want + " micrometres; " + h + " are written.");
   }
   function choose(name, jump) {

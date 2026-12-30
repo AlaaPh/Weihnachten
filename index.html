@@ -77,7 +77,6 @@
 .piece:first-child{grid-column:1/-1}
 .piece:hover{color:var(--ink)}
 .piece span.pic{display:block;overflow:hidden;border-radius:18px;background:#02051a;aspect-ratio:16/9}
-.piece:first-child span.pic{aspect-ratio:2/1}
 .piece img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .9s cubic-bezier(.2,.7,.2,1)}
 .piece:hover img{transform:scale(1.025)}
 .piece b{display:block;margin:12px 0 2px;font-size:18px;line-height:1.3;letter-spacing:-.01em}
@@ -88,7 +87,7 @@
 .shows-foot .go:hover{background:var(--mute);color:var(--bg)}
 .shows-foot .what{color:var(--mute)}
 .shows-foot .what a:hover{color:var(--ink)}
-@media (max-width:560px){.shows-grid{grid-template-columns:minmax(0,1fr)}.piece:first-child span.pic{aspect-ratio:16/9}}
+@media (max-width:560px){.shows-grid{grid-template-columns:minmax(0,1fr)}}
 
 main{padding-top:clamp(40px,6vw,72px);scroll-margin-top:60px}
 .course-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 32px;margin-bottom:28px}
@@ -190,7 +189,7 @@ main{padding-top:clamp(40px,6vw,72px);scroll-margin-top:60px}
   <div class="panel-in">
     <h2 class="big" id="lab-h">Write one yourself</h2>
     <div>
-      <p class="say">In the print lab you type a print job, watch the focus write it to scale, and see what is left on the glass after development. Short lessons lead from the first line to stitching. The next ones build waveguides, up to a hollow block with numbered channels. The last ones build a printed base that sends two liquids to different channels.</p>
+      <p class="say">In the print lab you open a structure of the group, watch the focus write it to scale, and cut it open. Or you type a print job yourself and see what is left on the glass after development. Short lessons lead from the first line to stitching. The next ones build waveguides, up to a hollow block with numbered channels. The last ones build a printed base that sends two liquids to different channels.</p>
       <a class="go" href="lab/index.html">Open the print lab <span aria-hidden="true">→</span></a>
       <p class="what">Computed picture, not a photograph. The rods, the place of the focus and the cone of ±67° come from the simulator. That the infrared beam can be seen, the strong amber colour and the clear edges in the liquid are added so that you can follow what happens.</p>
     </div>
@@ -199,20 +198,20 @@ main{padding-top:clamp(40px,6vw,72px);scroll-margin-top:60px}
 
 <section class="shows" aria-labelledby="shows-h">
   <div class="shows-head">
-    <h2 class="big" id="shows-h">What people have built with it</h2>
-    <p class="say">Seventeen structures from the groups in Kaiserslautern and Karlsruhe, redrawn from the dimensions their papers state. An eighteenth, the <a href="showcase/index.html#model=infiltration-base">infiltration base</a>, is drawn after a bachelor thesis. Open one to turn it in 3D.</p>
+    <h2 class="big" id="shows-h">What the group has built with it</h2>
+    <p class="say">Structures from the papers of Georg von Freymann’s group in Kaiserslautern and its partners, redrawn from the sizes the papers state. The infiltration base is drawn after a bachelor thesis. Open one to turn it in 3D.</p>
   </div>
   <div class="shows-grid">
-    <a class="piece" href="showcase/index.html#model=microdisc"><span class="pic"><img src="assets/renders/microdisc-1600.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Computed picture: a thin amber disc rests like a table top on a round stem half as wide; ribs left by the writing lines run around its rim."></span>
-      <b>Microdisc resonator on a stem</b><small>after Schell et al., Scientific Reports (2013)</small></a>
+    <a class="piece" href="showcase/index.html#model=infiltration-base"><span class="pic"><img src="assets/renders/infiltration-base-1600.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Computed picture: the printed base with two liquids, seen from the side on dark glass. A clear amber block, cut in half, stands on a ring in the middle of a large cross. A deep blue liquid runs from a round drop through one open tunnel into its half of the ring and up its channels; a pale green liquid does the same from the other side."></span>
+      <b>Infiltration base</b><small>drawn after A. Bayazeed, bachelor thesis, TU Kaiserslautern (2020). It leads two liquids to different channels of the block above it.</small></a>
+    <a class="piece" href="showcase/index.html#model=waveguide-block"><span class="pic"><img src="assets/renders/waveguide-block-1600.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Computed picture: a block of clear amber polymer on dark glass with twelve round open channels in a honeycomb pattern, standing on a low grid of bars."></span>
+      <b>Hollow waveguide block</b><small>after Jörg et al., New Journal of Physics (2017). Filled with a second polymer, every channel guides light.</small></a>
     <a class="piece" href="showcase/index.html#model=chiral-woodpile"><span class="pic"><img src="assets/renders/chiral-woodpile-1600.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Computed picture: eight layers of clear amber rods stacked on dark glass, each layer turned by 45 degrees against the one below, so that the stack winds upward like a screw."></span>
       <b>Chiral woodpile</b><small>after Vaidya et al., Physical Review Letters (2020)</small></a>
-    <a class="piece" href="showcase/index.html#model=nickel-dot"><span class="pic"><img src="assets/renders/nickel-dot-1600.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Computed picture: a flat round disc of grey nickel on black glass; the parallel lines it was written with show on its top and make its edge toothed."></span>
-      <b>Nickel microdot</b><small>after Kühl et al., ACS Applied Materials &amp; Interfaces (2026)</small></a>
   </div>
   <div class="shows-foot">
-    <a class="go" href="showcase/index.html">See all eighteen <span aria-hidden="true">→</span></a>
-    <p class="what">Computed pictures, not photographs: the shape is the dose model's, the light is path-traced in Blender. Surfaces are smoother than real ones, and the amber is much stronger than the almost clear polymer.</p>
+    <a class="go" href="showcase/index.html">See all structures <span aria-hidden="true">→</span></a>
+    <p class="what">Computed pictures, not photographs: the light is path-traced in Blender. The shapes come from the dose model; the infiltration base is drawn, with some sizes read from figures or chosen by us. Surfaces are smoother than real ones, and the amber is much stronger than the almost clear polymer.</p>
   </div>
 </section>
 
@@ -228,7 +227,7 @@ main{padding-top:clamp(40px,6vw,72px);scroll-margin-top:60px}
     </div>
   </div>
   <div id="chapters"></div>
-  <p class="what previews">The preview pictures are computed, none is a photograph. Those of modules 2, 5 to 8, 10 and 16 show the 3D scenes of the course; the others are shapes from the dose model, path-traced in Blender, with surfaces smoother than in reality. The amber is stronger than in reality in all of them.</p>
+  <p class="what previews">The preview pictures are computed, none is a photograph. Those of modules 1, 2, 5 to 8, 10, 13 and 18 show the 3D scenes of the course; the others are shapes from the dose model, path-traced in Blender, with surfaces smoother than in reality. The amber is stronger than in reality in all of them.</p>
   <noscript><p class="none">This course is made of animations and needs JavaScript. The modules are in the folder <a href="modules/">modules/</a>.</p></noscript>
 
   <section class="lib" id="library">
@@ -238,8 +237,8 @@ main{padding-top:clamp(40px,6vw,72px);scroll-margin-top:60px}
       <p><a href="library/index.html">Open the library</a><a href="library/index.html#group=rptu">The von Freymann group's papers</a></p>
     </div>
     <dl>
-      <div><dt>348</dt><dd>papers, 2004 to 2026</dd></div>
-      <div><dt>131</dt><dd>with the von Freymann group</dd></div>
+      <div><dt>352</dt><dd>papers, 2004 to 2026</dd></div>
+      <div><dt>135</dt><dd>with the von Freymann group</dd></div>
       <div><dt>262</dt><dd>with the Wegener group at KIT</dd></div>
     </dl>
   </section>
@@ -247,7 +246,7 @@ main{padding-top:clamp(40px,6vw,72px);scroll-margin-top:60px}
   <section class="sources" id="sources">
     <div>
       <h2>Where the numbers come from</h2>
-      <p>The modules were written by coding agents in a workshop. On 17 December 2026 every text, and every formula behind an animation, was checked against the papers listed here and against the data sheets of the machines; what did not hold was corrected. Modules 16 and 17 were checked in the same way on 23 December 2026; they list all their sources themselves. On the same day facts from theses were added, each with its page. An expert has not proofread the course yet: <a href="https://github.com/AlaaPh/Weihnachten/issues">corrections are welcome</a>.</p>
+      <p>The modules were written by coding agents in a workshop. On 17 December 2026 every text, and every formula behind an animation, was checked against the papers listed here and against the data sheets of the machines; what did not hold was corrected. Modules 16 and 17 were checked in the same way on 23 December 2026; they list all their sources themselves. On the same day facts from theses were added, each with its page. On 30 December 2026 the examples in modules 1, 13, 15 and 16 were redrawn after structures of the group. An expert has not proofread the course yet: <a href="https://github.com/AlaaPh/Weihnachten/issues">corrections are welcome</a>.</p>
       <p class="unchecked">Named earlier, not checked against a quote, and no number in the course rests on them: C. N. LaFratta, T. Baldacchini, Micromachines 8, 101 (2017), <a href="https://doi.org/10.3390/mi8040101">doi:10.3390/mi8040101</a>; Y. Liu et al., Nanomaterials 8, 498 (2018), <a href="https://doi.org/10.3390/nano8070498">doi:10.3390/nano8070498</a>.</p>
     </div>
     <ol>
@@ -258,15 +257,16 @@ main{padding-top:clamp(40px,6vw,72px);scroll-margin-top:60px}
       <li>J. Serbin et al., <b>Femtosecond laser-induced two-photon polymerization of inorganic–organic hybrid materials for applications in photonics</b>, Opt. Lett. 28, 301 (2003). <a href="https://doi.org/10.1364/OL.28.000301">doi:10.1364/OL.28.000301</a><span>how the voxel grows with dose (module 3)</span></li>
       <li>M. Deubel et al., <b>Direct laser writing of three-dimensional photonic-crystal templates for telecommunications</b>, Nat. Mater. 3, 444 (2004). <a href="https://doi.org/10.1038/nmat1155">doi:10.1038/nmat1155</a><span>woodpiles, rod spacings (module 15)</span></li>
       <li>N. Tétreault et al., <b>New route to three-dimensional photonic bandgap materials: silicon double inversion of polymer templates</b>, Adv. Mater. 18, 457 (2006). <a href="https://doi.org/10.1002/adma.200501674">doi:10.1002/adma.200501674</a><span>why a polymer woodpile has no complete band gap (module 15)</span></li>
-      <li>T. Bückmann et al., <b>Tailored 3D mechanical metamaterials made by dip-in direct-laser-writing optical lithography</b>, Adv. Mater. 24, 2710 (2012). <a href="https://doi.org/10.1002/adma.201200584">doi:10.1002/adma.201200584</a><span>dip-in writing, auxetic lattices (modules 10, 15)</span></li>
+      <li>T. Bückmann et al., <b>Tailored 3D mechanical metamaterials made by dip-in direct-laser-writing optical lithography</b>, Adv. Mater. 24, 2710 (2012). <a href="https://doi.org/10.1002/adma.201200584">doi:10.1002/adma.201200584</a><span>dip-in writing, lattices that get wider when pulled (modules 10, 15)</span></li>
       <li>J. Fischer, M. Wegener, <b>Three-dimensional optical laser lithography beyond the diffraction limit</b>, Laser Photonics Rev. 7, 22 (2013). <a href="https://doi.org/10.1002/lpor.201100046">doi:10.1002/lpor.201100046</a><span>feature size, resolution, dose (modules 4, 11, 14)</span></li>
       <li>J. B. Mueller et al., <b>In-situ local temperature measurement during three-dimensional direct laser writing</b>, Appl. Phys. Lett. 103, 123107 (2013). <a href="https://doi.org/10.1063/1.4821556">doi:10.1063/1.4821556</a><span>heat during writing (module 11)</span></li>
       <li>E. H. Waller, G. von Freymann, <b>Spatio-temporal proximity characteristics in 3D μ-printing via multi-photon absorption</b>, Polymers 8, 297 (2016). <a href="https://doi.org/10.3390/polym8080297">doi:10.3390/polym8080297</a><span>the proximity effect in time (module 11); the print lab's memory time of 300 ms is a teaching value chosen inside their "several hundreds of milliseconds" (modules 9, 11, 14)</span></li>
-      <li>C. Jörg, F. Letscher, M. Fleischhauer, G. von Freymann, <b>Dynamic defects in photonic Floquet topological insulators</b>, New J. Phys. 19, 083003 (2017). <a href="https://doi.org/10.1088/1367-2630/aa7c82">doi:10.1088/1367-2630/aa7c82</a><span>the hollow block, its filling and its sizes, refractive indices, coupling (modules 16, 17, the print lab)</span></li>
+      <li>C. Jörg, F. Letscher, M. Fleischhauer, G. von Freymann, <b>Dynamic defects in photonic Floquet topological insulators</b>, New J. Phys. 19, 083003 (2017). <a href="https://doi.org/10.1088/1367-2630/aa7c82">doi:10.1088/1367-2630/aa7c82</a><span>the hollow block, its filling and its sizes, refractive indices, coupling (modules 1, 10, 15, 16, 17, the print lab)</span></li>
       <li>J. Qu, M. Kadic, A. Naber, M. Wegener, <b>Micro-structured two-component 3D metamaterials with negative thermal-expansion coefficient from positive constituents</b>, Sci. Rep. 7, 40643 (2017). <a href="https://doi.org/10.1038/srep40643">doi:10.1038/srep40643</a><span>shrinkage changes with the dose (module 13)</span></li>
       <li>J. Fischer, <b>Three-dimensional optical lithography beyond the diffraction limit</b>, dissertation, KIT (2012). <a href="https://publikationen.bibliothek.kit.edu/1000028704">KITopen 1000028704</a><span>how much a design is stretched, and why (module 13)</span></li>
-      <li>J. Hering, <b>Von der STED inspirierten Zwei-Photonen Laserlithographie zur industriellen Metrologie</b>, dissertation, TU Kaiserslautern. <a href="https://kluedo.ub.rptu.de/files/5909/Dissertation.pdf">PDF at KLUEDO</a><span>the field of the galvo mirrors, overlap, stretched designs (modules 8, 9, 13, 18)</span></li>
-      <li>C. Jörg, <b>Interfaces and defects in topological model systems of 3D micro-printed waveguides</b>, dissertation, TU Kaiserslautern (2019). <a href="https://kluedo.ub.rptu.de/frontdoor/index/index/docId/5764">KLUEDO 5764</a><span>writing speed, development of hollow blocks (modules 9, 12)</span></li>
+      <li>J. Hering, <b>Von der STED inspirierten Zwei-Photonen Laserlithographie zur industriellen Metrologie</b>, dissertation, TU Kaiserslautern. <a href="https://kluedo.ub.rptu.de/files/5909/Dissertation.pdf">PDF at KLUEDO</a><span>the field of the galvo mirrors, overlap, stretched designs, calibration surfaces (modules 8, 9, 13, 15, 18)</span></li>
+      <li>M. Eifler, J. Hering, G. von Freymann, J. Seewig, <b>Calibration sample for arbitrary metrological characteristics of optical topography measuring instruments</b>, Opt. Express 26, 16609 (2018). <a href="https://doi.org/10.1364/OE.26.016609">doi:10.1364/OE.26.016609</a><span>the calibration surfaces (module 15, the print lab)</span></li>
+      <li>C. Jörg, <b>Interfaces and defects in topological model systems of 3D micro-printed waveguides</b>, dissertation, TU Kaiserslautern (2019). <a href="https://kluedo.ub.rptu.de/frontdoor/index/index/docId/5764">KLUEDO 5764</a><span>writing speed, development of hollow blocks, the grid under them (modules 9, 12, 13)</span></li>
       <li id="source-bayazeed">A. Bayazeed, <b>Erste Schritte zur Herstellung eines nicht-hermiteschen Systems gekoppelter Wellenleiter durch selektive Infiltration</b>, bachelor thesis, TU Kaiserslautern (2020).<span>the infiltration base, slanted joints, two powers in one block (modules 12, 13, 16, 17, 18, the print lab, the showcase)</span></li>
       <li>J. Schulz, <b>Physik nicht-trivialer Kopplungen in dielektrischen Wellenleiterstrukturen</b>, dissertation, RPTU (2025). <a href="https://kluedo.ub.rptu.de/files/9017/finaleDissertation_JulianSchulz_PDF_KLUEDO-1.pdf">PDF at KLUEDO</a><span>development of hollow blocks (module 12)</span></li>
       <li>D. Gräfe et al., <b>Adding chemically selective subtraction to multi-material 3D additive manufacturing</b>, Nat. Commun. 9, 2788 (2018). <a href="https://doi.org/10.1038/s41467-018-05234-0">doi:10.1038/s41467-018-05234-0</a><span>shrinkage of a woodpile (module 13)</span></li>
@@ -276,7 +276,7 @@ main{padding-top:clamp(40px,6vw,72px);scroll-margin-top:60px}
       <li>T. Frenzel et al., <b>Large characteristic lengths in 3D chiral elastic metamaterials</b>, Commun. Mater. 2, 4 (2021). <a href="https://doi.org/10.1038/s43246-020-00107-w">doi:10.1038/s43246-020-00107-w</a><span>shrinkage of IP-Dip (module 13, the print lab)</span></li>
       <li>L.-Y. Hsu et al., <b>A facile approach for 4D microprinting of multi-photoresponsive actuators</b>, Adv. Mater. Technol. 8, 2200801 (2022). <a href="https://doi.org/10.1002/admt.202200801">doi:10.1002/admt.202200801</a><span>shrinkage of a liquid-crystal ink (module 13)</span></li>
       <li>J. Schulz et al., <b>Photonic quadrupole topological insulator using orbital-induced synthetic flux</b>, Nat. Commun. 13, 6597 (2022). <a href="https://doi.org/10.1038/s41467-022-33894-6">doi:10.1038/s41467-022-33894-6</a><span>coupled waveguides, filling with a solvent first (modules 16, 17)</span></li>
-      <li>J. Schulz et al., <b>3D micro-printing: an enabling technique for arbitrary potential landscapes for photonic quantum-gases</b>, arXiv:2510.21444 (2025). <a href="https://doi.org/10.48550/arXiv.2510.21444">arXiv:2510.21444</a><span>threshold of IP-Dip, working distance of a 63×/1.4 oil objective (modules 4, 10, the print lab)</span></li>
+      <li>J. Schulz et al., <b>3D micro-printing: an enabling technique for arbitrary potential landscapes for photonic quantum-gases</b>, arXiv:2510.21444 (2025). <a href="https://doi.org/10.48550/arXiv.2510.21444">arXiv:2510.21444</a><span>threshold of IP-Dip, working distance of a 63×/1.4 oil objective, potentials for light (modules 4, 10, 15, the print lab)</span></li>
       <li>P. B. Johnson, R. W. Christy, <b>Optical constants of the noble metals</b>, Phys. Rev. B 6, 4370 (1972), <a href="https://doi.org/10.1103/PhysRevB.6.4370">doi:10.1103/PhysRevB.6.4370</a>, and <b>Optical constants of transition metals</b>, Phys. Rev. B 9, 5056 (1974). <a href="https://doi.org/10.1103/PhysRevB.9.5056">doi:10.1103/PhysRevB.9.5056</a><span>how silver and nickel reflect in the computed pictures; read from refractiveindex.info</span></li>
     </ol>
   </section>

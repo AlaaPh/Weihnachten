@@ -1,6 +1,6 @@
 {
  "made": "tools/lit (OpenAlex, Crossref) and readers' own-words entries",
- "count": 348,
+ "count": 352,
  "papers": [
   {
    "id": "W7133854924",
@@ -4370,6 +4370,48 @@
    "second_reader": "checked"
   },
   {
+   "id": "W4308072631",
+   "doi": "10.1038/s41467-022-33894-6",
+   "title": "Photonic quadrupole topological insulator using orbital-induced synthetic flux",
+   "authors": [
+    "Julian Schulz",
+    "Jiho Noh",
+    "Wladimir A. Benalcazar",
+    "Gaurav Bahl",
+    "Georg von Freymann"
+   ],
+   "year": 2022,
+   "venue": "Nature Communications",
+   "volume": "13",
+   "issue": "1",
+   "pages": "6597",
+   "type": "article",
+   "group": "RPTU",
+   "cited_by": 90,
+   "open_access": "https://www.nature.com/articles/s41467-022-33894-6.pdf",
+   "arxiv": null,
+   "checked": "crossref",
+   "relevance": "made-with",
+   "topics": [
+    "topological photonics and waveguides"
+   ],
+   "modules": [
+    14,
+    19,
+    20
+   ],
+   "summary": "A printed lattice of round and oval waveguides holds light in its corners. The oval guides carry a mode with a plus and a minus side, and this gives one link in every cell the opposite sign.",
+   "learn": "Read this to learn how the shape of a waveguide sets the sign of a coupling, and how such a block is printed and filled.",
+   "structure": {
+    "name": "square lattice of round and oval channels",
+    "what": "A hollow block with round and oval channels, filled with a second resist after printing.",
+    "dimensions": null
+   },
+   "numbers": [],
+   "basis": "full text",
+   "second_reader": "checked"
+  },
+  {
    "id": "W4307250263",
    "doi": "10.1002/macp.202200318",
    "title": "Synergistic, Orthogonal, and Antagonistic Photochemistry for Light‐Induced 3D Printing",
@@ -5846,6 +5888,51 @@
    "second_reader": "checked"
   },
   {
+   "id": "W3017309022",
+   "doi": "10.1038/s41377-020-00385-6",
+   "title": "Artificial gauge field switching using orbital angular momentum modes in optical waveguides",
+   "authors": [
+    "Christina Jörg",
+    "Gerard Queraltó",
+    "Mark Kremer",
+    "Gerard Pelegrí",
+    "Julian Schulz",
+    "Alexander Szameit",
+    "Georg von Freymann",
+    "Jordi Mompart",
+    "Verònica Ahufinger"
+   ],
+   "year": 2020,
+   "venue": "Light Science & Applications",
+   "volume": "9",
+   "issue": "1",
+   "pages": "150",
+   "type": "article",
+   "group": "RPTU",
+   "cited_by": 68,
+   "open_access": "https://www.nature.com/articles/s41377-020-00385-6.pdf",
+   "arxiv": null,
+   "checked": "crossref",
+   "relevance": "made-with",
+   "topics": [
+    "topological photonics and waveguides"
+   ],
+   "modules": [
+    14,
+    19
+   ],
+   "summary": "Thick waveguides stand in a row of diamonds. A plain light beam spreads along the row, a beam with a twist stays near its start. The cores and the block around them are written in one step with two laser powers.",
+   "learn": "Read this to learn how waveguides are made with two laser powers, without filling, and what twisted light does in them.",
+   "structure": {
+    "name": "diamond chain of waveguides",
+    "what": "Thick upright cores in a solid block, three per cell, written with more power than the block.",
+    "dimensions": null
+   },
+   "numbers": [],
+   "basis": "full text",
+   "second_reader": "checked"
+  },
+  {
    "id": "W3084645958",
    "doi": "10.1364/cleo_at.2020.jth2b.22",
    "title": "Broadband fiber-to-chip coupling in different wavelength regimes realized by 3D-structures",
@@ -6583,6 +6670,45 @@
    "second_reader": "checked"
   },
   {
+   "id": "hering2020",
+   "doi": null,
+   "url": "https://kluedo.ub.rptu.de/files/5909/Dissertation.pdf",
+   "title": "Von der STED inspirierten Zwei-Photonen Laserlithographie zur industriellen Metrologie",
+   "authors": [
+    "Julian Hering"
+   ],
+   "year": 2020,
+   "venue": "Doctoral thesis, TU Kaiserslautern",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "type": "dissertation",
+   "group": "RPTU",
+   "cited_by": null,
+   "open_access": "https://kluedo.ub.rptu.de/files/5909/Dissertation.pdf",
+   "arxiv": null,
+   "checked": "title page",
+   "relevance": "core",
+   "topics": [
+    "metrology, accuracy and calibration",
+    "resolution and STED"
+   ],
+   "modules": [
+    13,
+    14
+   ],
+   "summary": "A doctoral thesis in German. It brings ideas of STED microscopy into two-photon lithography and prints small surfaces of known shape, with which one can test a microscope that measures heights.",
+   "learn": "Read this to learn how a test surface is written, measured, corrected and written again.",
+   "structure": {
+    "name": "test surfaces for height microscopes",
+    "what": "Among others a cross grating, a round sine wave and a star of sixteen wedges.",
+    "dimensions": null
+   },
+   "numbers": [],
+   "basis": "full text",
+   "second_reader": "checked"
+  },
+  {
    "id": "W2978189622",
    "doi": "10.1364/opn.30.10.000028",
    "title": "3-D Laser Nanoprinting",
@@ -6898,6 +7024,51 @@
    "numbers": [],
    "basis": "abstract",
    "second_reader": "corrected"
+  },
+  {
+   "id": "W2961306854",
+   "doi": "10.1038/s41377-019-0172-8",
+   "title": "Limits of topological protection under local periodic driving",
+   "authors": [
+    "Zlata Fedorova",
+    "Christina Jörg",
+    "Christoph Dauer",
+    "Fabian Letscher",
+    "Michael Fleischhauer",
+    "Sebastian Eggert",
+    "Stefan Linden",
+    "Georg von Freymann"
+   ],
+   "year": 2019,
+   "venue": "Light Science & Applications",
+   "volume": "8",
+   "issue": "1",
+   "pages": "63",
+   "type": "article",
+   "group": "RPTU",
+   "cited_by": 53,
+   "open_access": "https://www.nature.com/articles/s41377-019-0172-8.pdf",
+   "arxiv": null,
+   "checked": "crossref",
+   "relevance": "made-with",
+   "topics": [
+    "topological photonics and waveguides"
+   ],
+   "modules": [
+    14,
+    19,
+    20
+   ],
+   "summary": "A row of waveguides with long and short distances in turn traps light at the place where two long distances meet. The authors let this one waveguide swing to the side and back. For some speeds of the swing the light leaves it quickly.",
+   "learn": "Read this to learn what a moving defect does to trapped light, and how five such rows are printed as one hollow block.",
+   "structure": {
+    "name": "chain of channels",
+    "what": "Upright channels in one row, long and short distances in turn; the middle one swings.",
+    "dimensions": null
+   },
+   "numbers": [],
+   "basis": "full text",
+   "second_reader": "checked"
   },
   {
    "id": "W2909846571",

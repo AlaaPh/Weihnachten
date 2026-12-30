@@ -1,9 +1,9 @@
-/* Two tracks of the print lab: "Build waveguides", eight lessons from a straight core to a hollow block
- * whose channels are numbered, and "Build the infiltration base", five lessons on the parts of the printed
+/* Two tracks of the print lab: "Build waveguides", nine lessons from a straight core to a hollow block
+ * with numbered channels and to cores of a second power, and "Build the infiltration base", five lessons on the parts of the printed
  * base that leads two liquids to different channels. Loaded before lessons.js, which calls it with its
  * helpers and joins the lessons to its own list. Notes: assets/lab/LESSONS.md.
  *
- *   WaveguideLessons(kit) -> { lessons, examples, tools }
+ *   WaveguideLessons(kit) -> { lessons, plan, tools }
  *
  * The checks never read the text of a script. They look at what the simulator computed: they cut the
  * net dose field (1 or more is polymer) into sections, and measure cores, gaps and channels there.
@@ -144,30 +144,46 @@
     return { length: L, up: up, core: core };
   }
 
-  /* ---- the bend: cuts through the circle that fits it best */
+  /* ---- the bend of a coupler: a quarter ring that stands upright on the glass, and the way down behind it
+     The structure is looked at from the side: s runs along it from the foot, z up from the glass. The foot is the end that
+     rises higher within its first 1.5 µm. -> { flat (true: the core lies on the glass), foot (does it reach the glass?), radius,
+     wobble (how far the middle leaves the circle that fits best, from 3 to 87 degrees), core, down (the core of the way down),
+     lands (does the way down end on the glass?), length, height } */
   function bend(s) {
     if (!printed(s)) return null;
-    var pts = hardPoints(s.field), c = circle(pts), core = new Core();
-    if (!c || c[2] > 60) return { arc: 0, radius: Infinity, wobble: Infinity, core: core };
-    // the fit to a wide core is a little off, so the circle is fitted again to the middles of the cuts
-    for (var turn = 0; turn < 6; turn++) {
-      var mx = 0, my = 0, a0 = 0, a1 = 0, way = [], last = turn === 5, r = new Range();
-      pts.forEach(function (p) { mx += p[0] - c[0]; my += p[1] - c[1]; });
-      var mid = Math.atan2(my, mx);
-      pts.forEach(function (p) { var a = Math.atan2(p[1] - c[1], p[0] - c[0]) - mid; while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; if (a < a0) a0 = a; if (a > a1) a1 = a; });
-      var end = 0.3 / c[2], m = last ? 45 : 15;
-      for (var i = 0; i <= m; i++) {
-        var g = mid + a0 + end + (a1 - a0 - 2 * end) * i / m, w = [Math.cos(g), Math.sin(g), 0];
-        var cut = section(s.field, [c[0], c[1], 0], w, [0, 0, 1], [Math.max(0.05, c[2] - 2), c[2] + 2], [0, s.field.box[1][2]], last ? 0.03 : 0.06);
-        if (last) core.add(cut);
+    var f = s.field, pts = hardPoints(f), g = along(pts), d = g.d, e = g.e, L = g.L, hi = 0, ends = [0, 0], i, turn;
+    pts.forEach(function (p) {
+      var u = (p[0] - g.o[0]) * d[0] + (p[1] - g.o[1]) * d[1] + L / 2;
+      if (p[2] > hi) hi = p[2];
+      if (u < 1.5 && p[2] > ends[0]) ends[0] = p[2]; if (u > L - 1.5 && p[2] > ends[1]) ends[1] = p[2];
+    });
+    if (ends[1] > ends[0]) { d = [-d[0], -d[1]]; e = [-e[0], -e[1]]; }
+    var o = [g.o[0] - d[0] * L / 2, g.o[1] - d[1] * L / 2], out = { length: L, height: hi, flat: hi < 2.5, foot: false, radius: NaN, wobble: Infinity, core: new Core(), down: new Core(), lands: false };
+    if (out.flat || L < 4) return out;
+    // the middle of the foot, at 0.3 µm above the glass
+    var foot = section(f, [o[0], o[1], 0.3], [d[0], d[1], 0], [e[0], e[1], 0], [-0.5, 3], [-1.5, 1.5], 0.04).hard[0], c = [(foot ? foot.u : 0.5) + 5, 0.5, 5], way;
+    out.foot = !!foot && f.sample(o[0] + foot.u * d[0] + foot.v * e[0], o[1] + foot.u * d[1] + foot.v * e[1], 0.05) >= 1;
+    for (turn = 0; turn < 6; turn++) {
+      var last = turn === 5, m = last ? 45 : 15, r = new Range();
+      way = [];
+      for (i = 0; i <= m; i++) {
+        var a = (3 + 84 * i / m) * Math.PI / 180, w = [-Math.cos(a) * d[0], -Math.cos(a) * d[1], Math.sin(a)];
+        var cut = section(f, [o[0] + c[0] * d[0], o[1] + c[0] * d[1], c[1]], w, [e[0], e[1], 0], [Math.max(0.5, c[2] - 2), c[2] + 2], [-1.5, 1.5], last ? 0.03 : 0.06);
+        if (last) out.core.add(cut);
         if (!cut.hard.length) continue;
         var big = cut.hard.reduce(function (p, q) { return p.area > q.area ? p : q; });
-        r.add(big.u); way.push([c[0] + big.u * w[0], c[1] + big.u * w[1]]);
+        r.add(big.u); way.push([c[0] - Math.cos(a) * big.u, c[1] + Math.sin(a) * big.u]);
       }
-      if (!last) c = circle(way) || c;
-      if (c[2] > 60) return { arc: 0, radius: Infinity, wobble: Infinity, core: core };
+      if (last) { out.radius = c[2]; out.wobble = r.any() ? r.hi - r.lo : Infinity; break; }
+      c = (way.length > 5 && circle(way)) || c;
+      if (!(c[2] < 20)) { out.radius = Infinity; return out; }
     }
-    return { arc: (a1 - a0) * 180 / Math.PI, radius: c[2], wobble: r.hi - r.lo, core: core };
+    for (var u = c[0] + 0.3; u < L - 0.3; u += 0.4) {
+      var q = section(f, [o[0] + u * d[0], o[1] + u * d[1], 0], [e[0], e[1], 0], [0, 0, 1], [-1.5, 1.5], [0, f.box[1][2]], 0.04);
+      out.down.add(q);
+      if (u + 0.4 >= L - 0.3) out.lands = q.hard.length > 0 && q.hard[0].v0 < 0.1;
+    }
+    return out;
   }
 
   /* ---- several cores side by side: cuts across x, y or z, whichever shows the most */
@@ -186,36 +202,6 @@
     var mid = cut(name, 0.5), n = mid.hard.length, core = new Core(), i, a = AXES[name][0].indexOf(1);
     for (i = 0; i <= 12; i++) { var L = hi[a] - lo[a], q = cut(name, (0.25 + (L - 0.5) * i / 12) / L); core.add(q, n); }
     return { axis: name, count: n, at: mid.hard.map(function (p) { return [p.u, p.v]; }), length: hi[a] - lo[a], core: core };
-  }
-
-  /* ---- the helical core: a cut at every height, and the way of its centre */
-  function helix(s) {
-    if (!printed(s)) return null;
-    var f = s.field, pts = hardPoints(f), top = 0, core = new Core(), way = [], z, box = f.box;
-    pts.forEach(function (p) { if (p[2] > top) top = p[2]; });
-    for (z = 0.2; z < top - 0.25; z += 0.1) {
-      var cut = section(f, [0, 0, z], [1, 0, 0], [0, 1, 0], [box[0][0], box[1][0]], [box[0][1], box[1][1]], 0.04);
-      core.add(cut);
-      if (cut.hard.length) { var q = cut.hard.reduce(function (a, b) { return a.area > b.area ? a : b; }); way.push([q.u, q.v, z]); }
-    }
-    var out = { height: top, core: core, radius: 0, turns: 0, pitch: Infinity, off: 0, even: 0 }, c = way.length > 4 ? circle(way) : null;
-    var span = 0;
-    way.forEach(function (p) { span = Math.max(span, Math.hypot(p[0] - way[0][0], p[1] - way[0][1])); });
-    if (!c || span < 0.15) return out;            // it goes straight up
-    var turn = 0, angles = [0], i;
-    for (i = 1; i < way.length; i++) {
-      var a = Math.atan2(way[i][1] - c[1], way[i][0] - c[0]) - Math.atan2(way[i - 1][1] - c[1], way[i - 1][0] - c[0]);
-      while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI;
-      turn += a; angles.push(turn);
-    }
-    way.forEach(function (p, j) {
-      out.off = Math.max(out.off, Math.abs(Math.hypot(p[0] - c[0], p[1] - c[1]) - c[2]));
-      out.even = Math.max(out.even, Math.abs(angles[j] - turn * j / (way.length - 1)));
-    });
-    var dz = way[way.length - 1][2] - way[0][2];
-    out.radius = c[2]; out.pitch = dz * 2 * Math.PI / Math.abs(turn || 1e-9); out.turns = top / out.pitch;
-    out.even *= 180 / Math.PI;
-    return out;
   }
 
   /* ---- room for a liquid. A way out counts only where a ball of ROOM µm passes: a slit of 0.1 µm under a block lets
@@ -264,7 +250,8 @@
 
   /* ---- the hollow block: the empty places enclosed in polymer, followed up and down
      -> { solid (µm² of polymer at the height looked at), size: [x, y], bottom, top (of the block), pieces, bubbles (µm³),
-          channels: [{ x, y, radius: { min, mean, max }, up, down, from, to, room }], ref (the cut looked at) }
+          channels: [{ x, y, radius: { min, mean, max }, up, down, from, to, room, way: [[z, x, y]: the middle of the hole at
+          every height, from below] }], ref (the cut looked at) }
      up, down: "open"; "glass" (it ends on the glass); "closed" (polymer stops it); "leak" (a hole in the wall); "joined" (two
      channels run together); and for down "tight": there is a way out, but a ball of ROOM µm does not pass it. room: the ball
      that passes the way out below (µm, measured only up to ROOM; null where it was not measured).
@@ -312,7 +299,7 @@
         if (!best) { r.end = "closed"; return r; }
         r.z = next.z;
         if (best.rim) { r.end = next.solid > 0.75 * ref.solid ? "leak" : "open"; return r; }
-        if (next.solid > 0.75 * ref.solid) { r.path = r.path || []; r.path.push([j, best.n]); r.areas.push(best.area); r.at = [best.u, best.v, best.area]; }
+        if (next.solid > 0.75 * ref.solid) { r.path = r.path || []; r.path.push([j, best.n, best.u, best.v, next.z]); r.areas.push(best.area); r.at = [best.u, best.v, best.area]; }
         id = best.n; cut = next;
       }
       r.end = dir < 0 ? "glass" : "open";
@@ -330,7 +317,8 @@
     }
     var channels = ref.rings.map(function (q) {
       var u = follow(q, 1), d = follow(q, -1), rs = u.areas.concat(d.areas).map(function (a) { return Math.sqrt(a / Math.PI); });
-      return { x: q.u, y: q.v, round: roundness(q), up: u.end, down: d.end, from: d.z, to: u.z, _path: (u.path || []).concat(d.path || []),
+      var path = (u.path || []).concat(d.path || []), way = path.map(function (p) { return [p[4], p[2], p[3]]; }).concat([[ref.z, q.u, q.v]]).sort(function (a, b) { return a[0] - b[0]; });
+      return { x: q.u, y: q.v, round: roundness(q), up: u.end, down: d.end, from: d.z, to: u.z, _path: path, way: way,
         room: null, _mouth: [d.at[0], d.at[1], d.z, Math.sqrt(d.at[2] / Math.PI)],
         radius: { min: Math.min.apply(null, rs), mean: rs.reduce(function (a, w) { return a + w; }, 0) / rs.length, max: Math.max.apply(null, rs) } };
     });
@@ -384,6 +372,115 @@
     for (p = 0; p < N; p++) if (!seen[p] && !(f.data[p] >= 1)) n++;
     return n * f.cell[0] * f.cell[1] * f.cell[2];
   }
+  /* ---- how the channels of a block lean. Every channel is followed as the middle of its hole, height by height (way, from
+     hollow()). -> { speed (µm sideways per µm of height), turn (degrees by which that direction turns per µm), radius, pitch
+     (of the helix with this speed and this turning), apart (how far a channel leaves the way of the others, µm), over (µm of
+     height looked at), odd (the channel that leaves it most) } or null */
+  function lean(h) {
+    var ch = h ? h.channels.filter(function (c) { return c.way.length >= 12; }) : [], n = ch.length;
+    if (!n || n < h.channels.length) return null;
+    // the heights that all channels share
+    var zs = ch[0].way.map(function (p) { return p[0]; }).filter(function (z) { return ch.every(function (c) { return c.way.some(function (p) { return p[0] === z; }); }); });
+    // the last cuts at both faces of the block are left out: there a hole is wider
+    zs = zs.slice(3, -3);
+    if (zs.length < 10) return null;
+    var at = ch.map(function (c) { var by = {}; c.way.forEach(function (p) { by[p[0]] = p; }); return zs.map(function (z) { return by[z]; }); }), z0 = (zs[0] + zs[zs.length - 1]) / 2;
+    var home = at.map(function (w) { var x = 0, y = 0; w.forEach(function (p) { x += p[1] / w.length; y += p[2] / w.length; }); return [x, y]; });
+    var mean = zs.map(function (z, i) { var x = 0, y = 0; at.forEach(function (w, k) { x += (w[i][1] - home[k][0]) / n; y += (w[i][2] - home[k][1]) / n; }); return [x, y]; });
+    var apart = 0, odd = null;
+    at.forEach(function (w, k) { w.forEach(function (p, i) { var v = Math.hypot(p[1] - home[k][0] - mean[i][0], p[2] - home[k][1] - mean[i][1]); if (v > apart) { apart = v; odd = ch[k]; } }); });
+    // a parabola through the common way, x and y: its slope in the middle and its bend
+    var fit = [0, 1].map(function (a) {
+      var S = [0, 0, 0, 0, 0], T = [0, 0, 0];
+      zs.forEach(function (z, i) { var t = z - z0, v = mean[i][a]; for (var q = 0; q < 5; q++) S[q] += Math.pow(t, q); for (q = 0; q < 3; q++) T[q] += v * Math.pow(t, q); });
+      var bend = (T[2] * S[0] - T[0] * S[2]) / (S[4] * S[0] - S[2] * S[2]);        // (the odd sums are zero: the heights lie evenly around z0)
+      return [T[1] / S[2], 2 * bend];
+    });
+    var vx = fit[0][0], vy = fit[1][0], speed = Math.hypot(vx, vy), w = speed > 0.004 ? (vx * fit[1][1] - vy * fit[0][1]) / (speed * speed) : 0;
+    return { speed: speed, turn: w * 180 / Math.PI, radius: w ? speed / Math.abs(w) : Infinity, pitch: w ? 2 * Math.PI / Math.abs(w) : Infinity, apart: apart, odd: odd, over: zs[zs.length - 1] - zs[0] };
+  }
+
+  /* ---- to how many sides can a liquid leave under a block? A ball of ROOM µm starts at the lower ends of the channels.
+     -> { sides: ["+x", ...] , all (true: every channel reaches all four) } or null when nothing is open below */
+  function waysOut(s, h) {
+    var open = h ? h.channels.filter(function (c) { return c.down === "open"; }) : [], top = 0;
+    if (!open.length || !(h.bottom > 0.3)) return null;
+    open.forEach(function (c) { top = Math.max(top, c._mouth[2]); });
+    var b = h.body, st = 0.06, x0 = b.u0 - 0.2, x1 = b.u1 + 0.2, y0 = b.v0 - 0.2, y1 = b.v1 + 0.2, sp = space(s.field, [x0, x1], [y0, y1], top + 0.1, st), ok = roomy(sp, ROOM);
+    var nx = sp.nx, ny = sp.ny, nz = sp.nz, XY = nx * ny, all = { "+x": 0, "-x": 0, "+y": 0, "-y": 0 };
+    // (the grid ends just outside the block, so a way out is what reaches its rim; a mark that sticks out does not matter)
+    open.forEach(function (c) {
+      var seen = new Uint8Array(XY * nz), stack = [], got = {}, m = c._mouth, i, j, k, r = Math.max(m[3], st);
+      var push = function (q) { if (ok[q] && !seen[q]) { seen[q] = 1; stack.push(q); } };
+      for (k = 0; k < nz; k++) for (j = 0; j < ny; j++) for (i = 0; i < nx; i++) if (Math.hypot(sp.x0 + i * st - m[0], sp.y0 + j * st - m[1]) <= r) push(i + nx * j + XY * k);
+      while (stack.length) {
+        var p = stack.pop(); i = p % nx; j = ((p / nx) | 0) % ny; k = (p / XY) | 0;
+        // on the rim: which side, and no further, so that nothing runs round the block on the outside
+        var side = i === 0 ? "-x" : i === nx - 1 ? "+x" : j === 0 ? "-y" : j === ny - 1 ? "+y" : null;
+        if (side) { got[side] = 1; continue; }
+        if (i <= 2 || i >= nx - 3 || j <= 2 || j >= ny - 3) {       // outside the block: straight on to the rim only
+          push(i <= 2 ? p - 1 : i >= nx - 3 ? p + 1 : j <= 2 ? p - nx : p + nx); continue;
+        }
+        push(p - 1); push(p + 1); push(p - nx); push(p + nx); if (k > 0) push(p - XY); if (k < nz - 1) push(p + XY);
+      }
+      Object.keys(got).forEach(function (q) { all[q]++; });
+    });
+    var sides = Object.keys(all).filter(function (q) { return all[q] > 0; });
+    return { sides: sides, all: Object.keys(all).every(function (q) { return all[q] === open.length; }) };
+  }
+
+  /* ---- strong cores in a weaker block, by the dose. A level cut in the middle of the height; what has clearly more net dose
+     than the rest is a core. -> { cores: [{ x, y, radius, round (its longest over its shortest way across), dose }], block (the
+     typical net dose outside the cores), ratio (weakest core over block), twice (path written per volume in the cores, against
+     the block around them: 1 when every place is written once), near (Range of the distance to the nearest core), z, holes } */
+  function strongCores(s) {
+    if (!printed(s)) return null;
+    var f = s.field, hi = 0, pts = hardPoints(f), b = f.box, st = 0.05, i, j, k;
+    pts.forEach(function (p) { if (p[2] > hi) hi = p[2]; });
+    // over one layer distance in the middle of the height, so that lines and gaps between layers average out
+    var z = hi / 2, nx = Math.round((b[1][0] - b[0][0]) / st) + 1, ny = Math.round((b[1][1] - b[0][1]) / st) + 1, D = new Float32Array(nx * ny), all = [];
+    for (j = 0; j < ny; j++) for (i = 0; i < nx; i++) {
+      var v = 0; for (k = -2; k <= 2; k++) v += f.sample(b[0][0] + i * st, b[0][1] + j * st, z + 0.06 * k) / 5;
+      D[i + nx * j] = v; if (v >= 1) all.push(v);
+    }
+    if (all.length < 50) return null;
+    // the border between weak and strong: where the two groups of doses lie farthest apart (Otsu's rule on the logarithm)
+    var log = all.map(Math.log).sort(function (p, q) { return p - q; }), n = log.length, sum = log.reduce(function (p, q) { return p + q; }, 0), part = 0, best = -1, cut = Infinity;
+    for (i = 1; i < n; i++) { part += log[i - 1]; var m0 = part / i, m1 = (sum - part) / (n - i), w = i * (n - i) * (m1 - m0) * (m1 - m0); if (w > best) { best = w; cut = (log[i - 1] + log[i]) / 2; } }
+    cut = Math.exp(cut);
+    var id = new Int32Array(nx * ny), found = [], stack = [], p, rest = [];
+    for (p = 0; p < D.length; p++) {
+      if (D[p] >= 1 && D[p] <= cut) rest.push(D[p]);
+      if (id[p] || !(D[p] > cut)) continue;
+      var q = { n: 0, x: 0, y: 0, dose: 0, x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity }; found.push(q); id[p] = found.length; stack.push(p);
+      while (stack.length) {
+        var c = stack.pop(); i = c % nx; j = (c / nx) | 0; var x = b[0][0] + i * st, y = b[0][1] + j * st;
+        q.n++; q.x += x; q.y += y; q.dose += D[c]; q.x0 = Math.min(q.x0, x); q.x1 = Math.max(q.x1, x); q.y0 = Math.min(q.y0, y); q.y1 = Math.max(q.y1, y);
+        [[i > 0, c - 1], [i < nx - 1, c + 1], [j > 0, c - nx], [j < ny - 1, c + nx]].forEach(function (t) { if (t[0] && !id[t[1]] && D[t[1]] > cut) { id[t[1]] = found.length; stack.push(t[1]); } });
+      }
+      q.x /= q.n; q.y /= q.n; q.dose /= q.n; q.radius = Math.sqrt(q.n * st * st / Math.PI);
+      var a1 = q.x1 - q.x0 + st, a2 = q.y1 - q.y0 + st; q.round = Math.max(a1, a2) / Math.min(a1, a2);
+    }
+    rest.sort(function (p, q) { return p - q; });
+    var weak = rest.length ? rest[rest.length >> 1] : NaN, cores = found.filter(function (q) { return q.radius > 0.4 && q.dose > 1.5 * weak; }), near = new Range(), ratio = Infinity;
+    cores.forEach(function (a) { var m = Infinity; cores.forEach(function (d) { if (d !== a) m = Math.min(m, Math.hypot(a.x - d.x, a.y - d.y)); }); if (isFinite(m)) near.add(m); ratio = Math.min(ratio, a.dose / weak); });
+    // the path of the lines per volume, in the cores and in the rest of the block (a margin at the borders is left out)
+    var seg = pieces(s), out = [0, 0], area = [0, 0], X = [Infinity, -Infinity], Y = [Infinity, -Infinity];
+    seg.forEach(function (g) { [g.a, g.b].forEach(function (e) { X = [Math.min(X[0], e[0]), Math.max(X[1], e[0])]; Y = [Math.min(Y[0], e[1]), Math.max(Y[1], e[1])]; }); });
+    var where = function (x, y) {
+      var r = Infinity; cores.forEach(function (c) { r = Math.min(r, Math.hypot(x - c.x, y - c.y) - c.radius); });
+      return r < -0.15 ? 0 : r > 0.15 && x > X[0] + 0.3 && x < X[1] - 0.3 && y > Y[0] + 0.3 && y < Y[1] - 0.3 ? 1 : -1;
+    };
+    if (cores.length) {
+      for (var gx = X[0]; gx <= X[1]; gx += 0.1) for (var gy = Y[0]; gy <= Y[1]; gy += 0.1) { var h = where(gx, gy); if (h >= 0) area[h] += 0.01; }
+      seg.forEach(function (g) {
+        var L = Math.hypot(g.b[0] - g.a[0], g.b[1] - g.a[1], g.b[2] - g.a[2]), m = Math.max(1, Math.ceil(L / 0.05));
+        for (var t = 0; t < m; t++) { var u = (t + 0.5) / m, h2 = where(g.a[0] + u * (g.b[0] - g.a[0]), g.a[1] + u * (g.b[1] - g.a[1])); if (h2 >= 0) out[h2] += L / m; }
+      });
+    }
+    return { cores: cores, block: weak, ratio: ratio, near: near, height: hi, z: z, twice: out[1] > 0 && area[0] > 0 ? (out[0] / area[0]) / (out[1] / area[1]) : NaN };
+  }
+
   // the numbers of the channels: row by row along y, in a row along x (as in assets/lab/channels.js)
   function numbered(list) {
     var byY = list.slice().sort(function (a, b) { return a.y - b.y; }), row = 0, out;
@@ -426,7 +523,7 @@
     return "the way out under the block is only " + (r >= 0.05 ? "about " + fmt(r, 2) : "under 0.05") + " µm wide or high";
   }
   var ENDS = { glass: "the lower end stands on the glass", closed: "polymer closes the end", leak: "there is a hole in the wall", joined: "two channels run together", tight: tight };
-  var SEALED = { glass: "the space between the feet has no way out to the side", closed: ENDS.closed, leak: ENDS.leak, tight: tight };
+  var SEALED = { glass: "the space under the block has no way out to the side", closed: ENDS.closed, leak: ENDS.leak, tight: tight };
   // what a check says when the print is too large for the search of its channels
   function tooLarge(s) {
     var k = s._hollowSkipped;
@@ -634,75 +731,6 @@
     return out;
   }
 
-  /* ---- a block on feet that stand in a ring: how many ways lead out of the room under the block, and how wide they are
-     -> { radius, room (height of the room under the block), thick (of the block), ways (gaps that are at least ROOM µm wide
-          and high), gap: Range of the widths of all gaps, slits: [{ wide, high }] (the gaps that are too narrow or too low
-          to count), high: Range of the heights of all gaps, carry, bubbles (µm³ enclosed in polymer), shut (µm³ of liquid
-          without a way out: the bubbles, and the room itself when no gap counts), pieces, open } */
-  function feet(s) {
-    if (!printed(s)) return null;
-    var f = s.field, b = f.box, pts = hardPoints(f); if (!pts.length) return null;
-    var cx = 0, cy = 0, R = 0, top = 0, z;
-    var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    pts.forEach(function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); top = Math.max(top, p[2]); });
-    cx = (x0 + x1) / 2; cy = (y0 + y1) / 2; R = Math.min(x1 - x0, y1 - y0) / 2;
-    // the room: from the glass up to the first polymer, above the inner part of the disc
-    var roof = [], thick = [];
-    for (var i = 0; i < 25; i++) {
-      var q = 0.09 * R * Math.sqrt(i), g = i * 2.39996, x = cx + q * Math.cos(g), y = cy + q * Math.sin(g);
-      for (z = 0.03; z < top && f.sample(x, y, z) < 1; z += 0.03); roof.push(z);
-      var h = 0; for (; z < b[1][2]; z += 0.03) if (f.sample(x, y, z) >= 1) h += 0.03; thick.push(h);
-    }
-    roof.sort(function (p, q) { return p - q; }); thick.sort(function (p, q) { return p - q; });
-    var out = { radius: R, room: roof[2], thick: thick[2], feet: 0, ways: 0, gap: new Range(), high: new Range(), slits: [], carry: 0, bubbles: bubbles(f), shut: 0, pieces: 0 };
-    out.shut = out.bubbles;
-    if (!(out.room > 0.35)) return out;
-    var c = section(f, [cx, cy, 0.5 * out.room], [1, 0, 0], [0, 1, 0], [-R - 0.6, R + 0.6], [-R - 0.6, R + 0.6], 0.04), i0 = c.id[Math.round((R + 0.6) / 0.04) * (c.nu + 1)];
-    out.pieces = c.hard.length;
-    var inner = c.empty.filter(function (e) { return e.n === i0; })[0];
-    out.open = !!inner && inner.rim;
-    // around the ring: at every angle and every height of the room the way outwards is free or blocked. A gap is a run of
-    // angles that are free over 0.1 µm of height or more. Its width is that of the angles that are free over ROOM µm of
-    // height (of all its angles when there are none), its height the usual free height of those angles. It is a way out
-    // when it is ROOM µm wide and high (0.03 µm of tolerance, as for the widths).
-    var N = 720, tall = [], k, dz = 0.05, nz = Math.max(1, Math.round(out.room / dz));
-    for (k = 0; k < N; k++) {
-      var w = k * 2 * Math.PI / N, best = 0, len = 0;
-      for (var l = 0; l <= nz; l++) {
-        var ok = l < nz;
-        for (var r = 0.5 * R; r <= R + 0.2 && ok; r += 0.05) if (f.sample(cx + r * Math.cos(w), cy + r * Math.sin(w), (l + 0.5) * dz) >= 1) ok = false;
-        if (ok) len++; else { if (len > best) best = len; len = 0; }
-      }
-      tall.push(best * dz);
-    }
-    var gapAt = function (q) { return tall[q % N] >= 0.1 - 1e-9; }, start = -1, solid = 0;
-    for (k = 0; k < N && start < 0; k++) if (!gapAt(k)) start = k;
-    if (start < 0) return out;                                                         // no feet at all
-    var run = [];
-    for (k = 1; k <= N; k++) {
-      if (gapAt(start + k)) run.push(tall[(start + k) % N]);
-      else {
-        if (run.length) {
-          var hi = run.filter(function (v) { return v >= ROOM - 0.03; }), of = (hi.length ? hi : run).sort(function (p, q) { return p - q; });
-          var g = { wide: of.length * 2 * Math.PI / N * 0.85 * R, high: of[of.length >> 1] };
-          out.gap.add(g.wide); out.high.add(g.high);
-          if (g.wide >= ROOM - 0.03 && g.high >= ROOM - 0.03) out.ways++; else out.slits.push(g);
-        }
-        run = []; solid++;
-      }
-    }
-    out.feet = out.ways + out.slits.length; out.carry = solid / N;
-    // liquid without a way out: the bubbles in the polymer, or the whole room when no gap counts (the room: from the
-    // middle out to the first polymer, halfway up)
-    if (!out.ways) {
-      var reach = [];
-      for (k = 0; k < 48; k++) { var a = k * Math.PI / 24, d = 0.1; while (d < R && f.sample(cx + d * Math.cos(a), cy + d * Math.sin(a), 0.5 * out.room) < 1) d += 0.05; reach.push(d); }
-      reach.sort(function (p, q) { return p - q; });
-      out.shut = Math.max(out.shut, Math.PI * reach[12] * reach[12] * out.room);
-    }
-    return out;
-  }
-
   /* ---- the small base: from which opening does the empty space reach which channel?
      The empty places inside the ring are followed in three dimensions, never around the outside, on samples 0.1 µm apart.
      -> { channels: numbered, each with .from (list of the openings, 0 or 1, from which a way of at least ROOM µm leads to
@@ -862,7 +890,7 @@
   lesson({
     id: "wg-line", title: "A straight core", needs: need("line", "support", "loop"),
     goal: "A waveguide needs a solid core, and one line is far too thin. Build a straight core that lies on the glass: at least 8 µm long, 0.8 to 1.2 µm wide and 0.8 to 1.2 µm high, with no gap inside.",
-    physics: "A waveguide is a core with a higher refractive index than its surroundings; the light stays in the core. This first one is polymer in air. One line of the simulator is about 0.2 µm wide and 0.56 µm high at this dose, so a core is made of lines beside each other (their distance is called hatching) and layers on top of each other (their distance is called slicing). The lines must overlap: a gap inside would scatter the light. A core of about 1 µm × 1 µm on glass was really printed and used, with air around it: doi 10.1063/1.4994806. The jobs of this track are dip-in jobs, like those of the group: on the machine the print hangs under the glass while it is written, with the objective below it. The pictures show it glass-down, as you look at the sample after development, and the texts speak in the same way: below means at the glass, up and above mean away from the glass. That is also the way z counts in these scripts.",
+    physics: "A waveguide is a core with a higher refractive index than its surroundings; the light stays in the core. This first one is polymer in air.\n\nOne line of the simulator is about 0.2 µm wide and 0.56 µm high at this dose, so a core is made of lines beside each other (their distance is called hatching) and layers on top of each other (their distance is called slicing). The lines must overlap: a gap inside would scatter the light.\n\nA core of about 1 µm × 1 µm on glass, with air around it, was really printed and used in Kaiserslautern: four lines for a core, in the resist EpoClad 50, with an oil objective (Landowski, Zepp, Wingerter, von Freymann and Widera, APL Photonics 2, 2017, doi 10.1063/1.4994806).\n\nThe jobs of this track are dip-in jobs, as the group uses them for its hollow blocks: on the machine the print hangs under the glass while it is written, with the objective below it. The pictures show it glass-down, as you look at the sample after development, and the texts speak in the same way: below means at the glass, up and above mean away from the glass. That is also the way z counts in these scripts.",
     // the level cut at 0.2 µm: the single layer of the starter is only about 0.36 µm high, so a cut at 0.4 µm would be empty
     view: { z: 0.2, axis: "x", at: 0 }, module: M("19-waveguides", "Waveguides"),
     starter: job("Build 1: a straight core", [
@@ -933,40 +961,205 @@
     next: "How far apart may the lines be? Try $hatch = 0.25, then 0.3, and look at the cuts: in the simulator the lines of 0.3 µm no longer join. A real resist has its own limit, so test it.",
   });
 
-  // 2 ---------------------------------------------------------------------------------------
-  lesson({
-    id: "wg-bend", title: "A smooth bend", needs: need("curves"),
-    goal: "This core bends by a quarter circle of 5 µm radius, but it is made of two straight pieces with a corner between them. Make it a smooth bend: its middle may leave the circle by no more than 0.03 µm.",
-    physics: "GWL knows only straight pieces between points, so a bend is a chain of short pieces. With too few points it has corners. Light in a waveguide follows a gentle bend, but some of it leaks out where the bend is tight, and a corner is the tightest bend there is. All lines of the core must bend around the same centre: each line has its own radius, and the lines keep their distance. The larger the difference in refractive index, the tighter a bend may be; that is one reason why the group fills printed channels instead of only changing the dose (" + PAPER + "). The radius of 5 µm is a teaching value of this lesson, chosen so that the whole bend can be seen.",
-    view: { z: 0.4, axis: "y", at: 0.3 }, module: M("19-waveguides", "Waveguides"),
-    starter: job("Build 2: a bend with a corner", [
-      "var $bend = 5       % radius, µm",
+  /* ------------------------------------------------------------------ blocks with channels --- */
+  // The jobs of the lessons on hollow blocks come from here. o: { title, set ("weak" or "strong": the two sets of numbers of
+  // the paper), cols, rows, layers, edge, square (the starter of the honeycomb), lean ("start": the places for it, not yet
+  // used; "helix"), grid (0: the block stands on the glass; else the height of the grid), bars (write the grid), map, mark, miss }
+  var SETS = { weak: { a: 1.65, r: 0.37, R: 0.36, Z: 72 }, strong: { a: 1.4, r: 0.49, R: 0.89, Z: 85 } };
+  function pad(code, comment) { while (code.length < 19) code += " "; return code + " % " + comment; }
+  function block(o) {
+    var q = SETS[o.set || "weak"], tall = fmt(o.layers * 0.3, 1);
+    var L = [
+      "% ---- numbers of the paper,",
+      "% " + PAPER.replace(/^.*doi /, "doi "),
+      pad("var $spacing = " + fmt(q.a, 2), "middle to middle"),
+      pad("var $r = " + fmt(q.r, 2), "of a channel")];
+    if (o.lean) L.push(
+      pad("var $turn = " + fmt(q.R, 2), "helix radius"),
+      pad("var $pitch = " + q.Z, "one full turn"));
+    L.push(
+      "% ---- chosen for this lesson",
+      pad("var $cols = " + o.cols, "along x"),
+      pad("var $rows = " + o.rows, "along y"),
+      "% " + o.layers + " layers of 0.3 µm: " + tall + " µm high.",
+      "% The real block: 468 µm.",
+      "var $layers = " + o.layers,
+      "var $slice = 0.3",
       "var $hatch = 0.2",
-      "var $r = 0          % of one line",
-      "var $c = 0",
-      "var $z = 0",
-      "var $l = 0",
-      "var $i = 0",
-      "",
+      "% polymer outside the outer channels",
+      "var $edge = " + fmt(o.edge || 0.5, 1));
+    if (o.grid != null) L.push(
+      "% height of the grid below the block",
+      o.grid ? "var $grid = " + fmt(o.grid, 1) : pad("var $grid = 0", "none yet"));
+    if (o.miss != null) L.push(
+      "% the channel that is left out",
+      pad("var $miss = " + o.miss, "0: none"));
+    L.push("% ---- the lattice");
+    if (o.square) L.push(
+      pad("var $dx = $spacing", "column to column"),
+      pad("var $dy = $spacing", "row to row"),
+      pad("var $zig = 0", "to and fro in y"));
+    else L.push(
+      "% columns, rows, and the zigzag",
+      "var $dx = $spacing * sqrt(3) / 2",
+      "var $dy = $spacing * 1.5",
+      "var $zig = $spacing / 4");
+    L.push(
+      "% ---- worked out from them",
+      "var $pi = 3.14159265",
+      "% lines and rings stay half a line",
+      "% outside the channel",
+      "var $ring = $r + 0.11",
+      "% the middle column and the middle row",
+      "var $kc = ($cols - 1) / 2",
+      "var $mc = ($rows - 1) / 2",
+      "% the sides of the block",
+      "var $x1 = $kc * $dx + $r + $edge",
+      "var $y1 = $mc * $dy + $zig + $r + $edge",
+      "var $x0 = -$x1",
+      "var $y0 = -$y1",
+      "var $lines = floor(2 * $y1 / $hatch)");
+    if (o.lean) L.push("% how far all channels have moved", "var $ox = 0", "var $oy = 0");
+    if (o.lean === "helix") L.push(pad("var $f = 0", "angle of a layer"));
+    L.push("var $cx = 0", "var $cy = 0", pad("var $s = 0", "+1 or -1"), pad("var $t = 0", "angle on a ring"), "var $v = 0", "var $d = 0", "var $a = 0", "var $b = 0",
+      "var $x = 0", "var $y = 0", "var $z = 0", "var $l = 0", "var $m = 0", "var $k = 0", "var $i = 0", "var $j = 0");
+    if (o.miss != null || o.map) L.push(pad("var $n = 0", "channel number"));
+    L.push("");
+    var site = function (pre) { return [
+      pre + "set $cx = ($k - $kc) * $dx" + (o.lean ? " + $ox" : ""),
+      pre + "set $s = 1 - 2 * mod($k + $m, 2)",
+      pre + "set $cy = ($m - $mc) * $dy" + (o.lean ? " + $oy" : ""),
+      pre + "set $cy = $cy + $s * $zig"]; };
+    if (o.bars) L.push(
+      "% ---- the grid, written first.",
+      "% Bars along y, on the glass",
       "for $l = 0 to 2",
-      "  set $z = 0.1 + $l * 0.3",
-      "  for $i = 0 to 4",
-      "    set $r = $bend + ($i - 2) * $hatch",
-      "    % three points by hand:",
-      "    % at 0, 45 and 90 degrees",
-      "    set $c = $r * 0.7071",
-      "    $r 0 $z",
-      "    $c $c $z",
-      "    0 $r $z",
-      "    Write",
+      "  set $z = 0.1 + $l * 0.25",
+      "  for $k = 0 to $cols step 2",
+      "    set $cx = ($k - $cols / 2) * $dx",
+      "    for $i = 0 to 2",
+      "      set $x = $cx + ($i - 1) * 0.12",
+      "      $x $y0 $z",
+      "      $x $y1 $z",
+      "      Write",
+      "    end",
       "  end",
       "end",
-    ]),
-    solution: job("Build 2: a smooth bend", [
-      "var $bend = 5       % radius, µm",
-      "% straight pieces in the quarter circle",
-      "var $n = 24",
-      "var $hatch = 0.2",
+      "% bars along x on top of them,",
+      "% between the rows of channels",
+      "for $l = 0 to 3",
+      "  set $z = $grid / 2 + $l * 0.25",
+      "  for $m = 0 to $rows",
+      "    set $cy = ($m - $rows / 2) * $dy",
+      "    set $cy = min($cy, $y1 - 0.2)",
+      "    set $cy = max($cy, $y0 + 0.2)",
+      "    for $i = 0 to 2",
+      "      set $y = $cy + ($i - 1) * 0.12",
+      "      $x0 $y $z",
+      "      $x1 $y $z",
+      "      Write",
+      "    end",
+      "  end",
+      "end",
+      "");
+    if (o.map) L.push.apply(L, [
+      "% ---- the list of channels, in the log",
+      "for $m = 0 to $rows - 1",
+      "  for $k = 0 to $cols - 1",
+      "    set $n = $m * $cols + $k + 1"].concat(site("    "), [
+      "    MessageOut \"channel %d\" # ($n)",
+      "    MessageOut \"  x %.2f\" # ($cx)",
+      "    MessageOut \"  y %.2f\" # ($cy)",
+      "  end",
+      "end",
+      ""]));
+    L.push(
+      "% ---- the block, layer by layer",
+      "for $l = 0 to $layers - 1",
+      "  set $z = " + (o.grid != null ? "$grid + " : "") + "0.1 + $l * $slice");
+    if (o.lean === "start") L.push(
+      "  % how far the channels have moved",
+      "  set $ox = 0",
+      "  set $oy = 0");
+    if (o.lean === "helix") L.push(
+      "  % the way on the helix, from its start",
+      "  set $f = 2 * $pi * $z / $pitch",
+      "  set $ox = $turn * cos($f) - $turn",
+      "  set $oy = $turn * sin($f)");
+    if (o.mark) L.push(
+      "  % the mark: a fin at the corner",
+      "  % of channel 1",
+      "  for $i = 0 to 2",
+      "    set $y = $y0 + $i * 0.15",
+      "    set $x = $x0 - 0.5",
+      "    $x $y $z",
+      "    $x0 $y $z",
+      "    Write",
+      "  end");
+    L.push.apply(L, [
+      "  % a ring around every channel",
+      "  for $m = 0 to $rows - 1",
+      "    for $k = 0 to $cols - 1"].concat(site("      "), o.miss != null ? [
+      "      set $n = $m * $cols + $k + 1",
+      "      if $n != $miss",
+      "        for $i = 0 to 24",
+      "          set $t = $i * $pi / 12",
+      "          set $x = $cx + $ring * cos($t)",
+      "          set $y = $cy + $ring * sin($t)",
+      "          $x $y $z",
+      "        end",
+      "        Write",
+      "      end"] : [
+      "      for $i = 0 to 24",
+      "        set $t = $i * $pi / 12",
+      "        set $x = $cx + $ring * cos($t)",
+      "        set $y = $cy + $ring * sin($t)",
+      "        $x $y $z",
+      "      end",
+      "      Write"], [
+      "    end",
+      "  end",
+      "  % lines along x: each stops at a",
+      "  % channel and goes on behind it",
+      "  for $j = 0 to $lines",
+      "    set $y = $y0 + $j * 2 * $y1 / $lines",
+      "    % here the next piece begins",
+      "    set $a = $x0",
+      "    for $k = 0 to $cols - 1",
+      "      for $m = 0 to $rows - 1"], site("        "), [
+      "        set $v = $y - $cy",
+      "        set $d = $ring * $ring - $v * $v"], o.miss != null ? [
+      "        % no hole for the one left out",
+      "        set $n = $m * $cols + $k + 1",
+      "        if $n == $miss",
+      "          set $d = 0",
+      "        end"] : [], [
+      "        if $d > 0",
+      "          set $b = $cx - sqrt($d)",
+      "          $a $y $z",
+      "          $b $y $z",
+      "          Write",
+      "          set $a = $cx + sqrt($d)",
+      "        end",
+      "      end",
+      "    end",
+      "    $a $y $z",
+      "    $x1 $y $z",
+      "    Write",
+      "  end",
+      "end"]));
+    return job(o.title, L);
+  }
+  function byId(id) { return lessons.filter(function (l) { return l.id === id; })[0]; }
+
+  // 2 ---------------------------------------------------------------------------------------
+  // The coupler: a quarter ring that stands on the glass and a way down behind it, at the size of the real one.
+  function coupler(title, vars, arc) {
+    return job(title, [
+      "var $pi = 3.14159265",
+      "var $bend = 5       % of the ring, µm",
+      "var $hatch = 0.2    % between lines"].concat(vars, [
+      "var $o = 0          % beside the middle",
       "var $r = 0          % of one line",
       "var $a = 0          % angle",
       "var $x = 0",
@@ -976,284 +1169,82 @@
       "var $i = 0",
       "var $p = 0",
       "",
-      "for $l = 0 to 2",
-      "  set $z = 0.1 + $l * 0.3",
+      "% 4 rings, one inside the other,",
+      "% each with 5 lines side by side",
+      "for $l = 0 to 3",
+      "  set $o = ($l - 1.5) * $hatch",
+      "  set $r = $bend + $o",
       "  for $i = 0 to 4",
-      "    set $r = $bend + ($i - 2) * $hatch",
-      "    for $p = 0 to $n",
-      "      set $a = 3.14159265 / 2 * $p / $n",
-      "      set $x = $r * cos($a)",
-      "      set $y = $r * sin($a)",
+      "    set $y = ($i - 2) * $hatch",
+      "    % the foot: on the glass",
+      "    set $x = $bend - $r",
+      "    $x $y 0"], arc, [
+      "    % the way down: 20 µm long",
+      "    for $p = 1 to 20",
+      "      set $a = $pi / 2 * $p / 20",
+      "      set $x = $bend + $p",
+      "      set $z = 5 * cos($a) * cos($a)",
+      "      set $z = $z + 0.5 + $o",
       "      $x $y $z",
       "    end",
       "    Write",
       "  end",
-      "end",
-    ]),
+      "end"]));
+  }
+  lesson({
+    id: "wg-bend", title: "A coupler: the upright bend", needs: need("curves", "wg-line"),
+    goal: "This arch leads light up from the glass and down into a waveguide, but its quarter circle is made of two straight pieces with a corner between them. Make it smooth: an upright quarter circle of 5 µm radius, which the middle of the core leaves by no more than 0.05 µm.",
+    physics: "GWL knows only straight pieces between points, so a bend is a chain of short pieces. With too few points it has corners, and at a corner light leaks out.\n\nThis bend is not drawn on the glass. It stands up: x and z change along the line, y stays. At the angle p the circle has x = 5 − 5·cos(p) and z = 0.5 + 5·sin(p). Lines beside each other have the same circle and another y. Lines inside each other have the same middle and another radius.\n\nThis is a real part at its real size: the coupler of a waveguide chip from Kaiserslautern. Its ring has a radius of 5 µm, its way down is 20 µm long, and the core is about 1 µm × 1 µm (Landowski, Zepp, Wingerter, von Freymann and Widera, APL Photonics 2, 2017, doi 10.1063/1.4994806). They wrote four lines for a core, with an oil objective and the resist EpoClad 50. Our lines and our dip-in job are chosen for the simulator, and the small pad under the foot is left out.",
+    view: { z: 0.5, axis: "y", at: 0 }, look: { azimuth: 34, elevation: 14 }, module: M("19-waveguides", "Waveguides"),
+    starter: coupler("Build 2: a coupler with a corner", [], [
+      "    % the arch, three points by hand:",
+      "    % at 0, 45 and 90 degrees",
+      "    $x $y 0.5",
+      "    set $a = $r * 0.7071",
+      "    set $x = $bend - $a",
+      "    set $z = 0.5 + $a",
+      "    $x $y $z",
+      "    set $z = 0.5 + $r",
+      "    $bend $y $z"]),
+    solution: coupler("Build 2: a coupler", [
+      "% straight pieces in the quarter circle",
+      "var $n = 24"], [
+      "    % the arch: a quarter circle",
+      "    for $p = 0 to $n",
+      "      set $a = $pi / 2 * $p / $n",
+      "      set $x = $bend - $r * cos($a)",
+      "      set $z = 0.5 + $r * sin($a)",
+      "      $x $y $z",
+      "    end"]),
     hints: [
-      "The three points of each line stand at 0, 45 and 90 degrees. Between them the line cuts the corner of the circle by almost 0.4 µm.",
-      "Replace the three points by a loop over many points. The angle runs from 0 to 90 degrees; GWL counts angles in radians, so to 3.14159265 / 2.",
-      "Inside the loop:  set $a = 3.14159265 / 2 * $p / 24 , then  set $x = $r * cos($a)  and  set $y = $r * sin($a) , then the point line  $x $y $z .",
-      "Write stands after the end of the point loop, not inside it: all points of one line belong to one trajectory. Declare $p, $a, $x and $y with var at the top.",
+      "Look at the upright cut on the card Two cuts through the print. The core should follow a quarter circle. It takes a short cut twice, and between the two pieces is the corner.",
+      "Replace the three points of the arch by a loop over many points. The angle runs from 0 to 90 degrees. GWL counts angles in radians, so it runs to $pi / 2.",
+      "The loop is  for $p = 0 to 24 . Its first line is  set $a = $pi / 2 * $p / 24 .",
+      "Then  set $x = $bend - $r * cos($a) , then  set $z = 0.5 + $r * sin($a) , then the point  $x $y $z , then  end . The way down and Write stay as they are: arch and way down are one trajectory.",
     ],
     check: function (s) {
-      var q = bend(s), c = q && q.core, ok = !!q && q.arc > 0, fits = ok && q.radius > 4.7 && q.radius < 5.3;
-      // what an arc that is too long says. All the way round: the angles were degrees. A clean circle that goes on: the
-      // wrong last angle. Anything else: the core holds more than the bend, and one circle is fitted to all of it.
-      var far = !ok || q.arc <= 100 ? "" : q.arc >= 300 ? ": the core goes all the way round. cos and sin count in radians, a quarter circle ends at 3.14159265 / 2" :
-        fits && q.wobble <= 0.06 ? ": the bend goes on too far, a quarter circle ends at 3.14159265 / 2" : ": the check fits one circle to the whole core, so leave out straight pieces at the ends";
+      var q = bend(s), up = !!q && !q.flat && isFinite(q.wobble), c = q && q.core, w = q && q.down, fits = up && q.radius > 4.7 && q.radius < 5.3;
+      // lines that do not join: there is no core yet whose middle or whose way down could be measured
+      var apart = up && !c.closed() && !c.empty;
       return [
-        { ok: ok && q.arc >= 84 && q.arc <= 100 && fits, text: "A quarter circle with a radius of 5 µm: 84 to 100 degrees, 4.7 to 5.3 µm" + (ok ? " (now " + fmt(q.arc, 0) + " degrees with " + fmt(q.radius, 2) + " µm" + far + ")" : nothing(s)) },
-        { ok: ok && q.wobble <= 0.03, text: "Smooth: the middle of the core leaves the circle by 0.03 µm or less" + (ok ? " (now " + fmt(q.wobble, 3) + " µm" + (q.wobble > 0.03 && q.arc <= 100 ? ": more points make shorter pieces" : "") + ")" : "") },
-        { ok: ok && c.closed() && c.wide.within(0.8, 1.2) && c.high.within(0.8, 1.2), text: "The core is solid, 0.8 to 1.2 µm wide and high, all along the bend" + (ok && !c.closed() ? " (now " + c.why() + ")" : ok ? " (now " + c.wide.text() + " µm wide and " + c.high.text() + " µm high)" : "") },
-        stands(s, "The core"),
+        { ok: fits && q.foot, text: "A quarter ring that stands upright on the glass, with a radius of 5 µm (4.7 to 5.3)" + (!q ? nothing(s) : q.flat ? " (now the core lies flat, only " + fmt(q.height, 1) + " µm high: x and z have to change along the bend, not x and y)" : !up ? " (now there is no arch to measure)" :
+          " (now " + (isFinite(q.radius) ? fmt(q.radius, 2) + " µm" : "it goes straight on") + (fits && !q.foot ? ", but its foot does not reach the glass" : "") + ")") },
+        { ok: up && !apart && q.wobble <= 0.05, pending: !up || apart, text: "Smooth: the middle of the core leaves the circle by 0.05 µm or less" + (!up || apart ? "" : " (now " + fmt(q.wobble, 2) + " µm" + (q.wobble <= 0.05 ? "" : !c.closed() && q.wobble > 0.6 ? ": the points do not lie on one circle. cos and sin count in radians, a quarter circle ends at $pi / 2" : c.closed() ? ": more points make shorter pieces" : "") + ")") },
+        { ok: up && c.closed() && c.wide.within(0.8, 1.3) && c.high.within(0.8, 1.3), pending: !up, text: "The core is solid all along the arch, 0.8 to 1.3 µm thick both ways" + (up && !c.closed() ? " (now " + c.why() + ")" : up ? " (now " + c.wide.text() + " µm and " + c.high.text() + " µm)" : "") },
+        { ok: up && !apart && w.closed() && q.lands && q.length >= 24, pending: !up || apart, text: "Behind the arch the core runs down to the glass in one piece, 25 µm from end to end" + (!up || apart ? "" : !w.closed() ? " (now it is interrupted)" : " (now " + fmt(q.length, 0) + " µm" + (q.lands ? "" : ", and its end does not reach the glass") + ")") },
+        stands(s, "The coupler"),
       ];
     },
-    next: "How many pieces are enough? Set $n to 4, 6 and 8 and read the number in the list: with 4 pieces the middle of the core leaves the circle by about 0.08 µm, with 6 by a little more than 0.03 µm, with 8 by about 0.02 µm. From 12 pieces on the number stays below 0.02 µm, and it no longer falls evenly: differences of about a hundredth of a micrometre are finer than the cuts of this check can measure.",
+    next: "How many pieces are enough? Set $n to 4, 6 and 8 and read the number in the list: about 0.09, 0.04 and 0.02 µm. A real chip has a coupler at each end and flat bends between them. Those are much wider, 20 to 100 µm in the paper: flat bends have room, an arch in the air has to be small to stand.",
   });
 
   // 3 ---------------------------------------------------------------------------------------
   lesson({
-    id: "wg-row", title: "A row of cores", needs: need("loop"),
-    goal: "Turn the single core into a row of at least five separate cores, 1.65 µm from middle to middle. Put the distance into a variable $spacing.",
-    physics: "Light in one core reaches a little way out of it. When a second core is close enough, the light goes over to it and comes back: the cores are coupled. The coupling falls quickly as the distance grows, so the spacing is the number that sets how an array behaves, and it must be the same everywhere. A distance of 1.65 µm from middle to middle is that of one of the arrays the group printed (" + PAPER + "); there the cores stand upright in a block. A loop with a variable makes every distance equal, and one number changes the whole array.",
-    view: { z: 0.4, axis: "x", at: 0 }, module: M("19-waveguides", "Waveguides"),
-    starter: job("Build 3: one core of the row", [
-      "var $hatch = 0.2",
-      "var $x0 = -4",
-      "var $x1 = 4",
-      "var $y = 0",
-      "var $z = 0",
-      "var $l = 0",
-      "var $i = 0",
-      "",
-      "% one core, 1 µm wide, around y = 0",
-      "for $l = 0 to 2",
-      "  set $z = 0.1 + $l * 0.3",
-      "  for $i = 0 to 4",
-      "    set $y = ($i - 2) * $hatch",
-      "    $x0 $y $z",
-      "    $x1 $y $z",
-      "    Write",
-      "  end",
-      "end",
-    ]),
-    solution: job("Build 3: a row of cores", [
-      "var $cores = 5",
-      "% from middle to middle, micrometres",
-      "var $spacing = 1.65",
-      "var $hatch = 0.2",
-      "var $x0 = -4",
-      "var $x1 = 4",
-      "% the row lies around y = 0",
-      "var $half = ($cores - 1) / 2",
-      "var $c = 0          % middle of a core",
-      "var $y = 0",
-      "var $z = 0",
-      "var $k = 0",
-      "var $l = 0",
-      "var $i = 0",
-      "",
-      "for $k = 0 to $cores - 1",
-      "  set $c = ($k - $half) * $spacing",
-      "  for $l = 0 to 2",
-      "    set $z = 0.1 + $l * 0.3",
-      "    for $i = 0 to 4",
-      "      set $y = $c + ($i - 2) * $hatch",
-      "      $x0 $y $z",
-      "      $x1 $y $z",
-      "      Write",
-      "    end",
-      "  end",
-      "end",
-    ]),
-    hints: [
-      "The two loops write one core around y = 0. A third loop around both of them repeats it; each time the middle lies further along y.",
-      "At the top:  var $spacing = 1.65 ,  var $c = 0  and  var $k = 0 . The new loop runs  for $k = 0 to 4  and begins with  set $c = $k * $spacing .",
-      "The lines must move with the core:  set $y = $c + ($i - 2) * $hatch . Do not forget the extra end.",
-    ],
-    check: function (s) {
-      var q = cores(s), c = q && q.core, gaps = new Range(), line = 0;
-      if (q && q.count > 1) {
-        var ax = longAxis(q.at.map(function (p) { return [p[0], p[1], 0]; })), d = ax.dir;
-        var t = q.at.map(function (p) { var x = p[0] - ax.centre[0], y = p[1] - ax.centre[1]; line = Math.max(line, Math.abs(x * d[1] - y * d[0])); return x * d[0] + y * d[1]; }).sort(function (a, b) { return a - b; });
-        for (var i = 1; i < t.length; i++) gaps.add(t[i] - t[i - 1]);
-      }
-      var apart = isFinite(gaps.lo);
-      return [
-        { ok: !!q && q.count >= 5 && !c.broken, text: "At least five separate cores" + (q ? " (now " + q.count + (c.broken ? ", but not in every section" : "") + ")" : nothing(s)) },
-        { ok: apart && line < 0.05 && gaps.lo >= 1.6 && gaps.hi <= 1.7, text: "In one row, 1.65 µm from middle to middle" + (apart ? " (now " + gaps.text() + " µm)" : "") },
-        { ok: !!q && !c.gaps && !c.empty && q.length >= 6 && c.wide.within(0.7, 1.2) && c.high.within(0.7, 1.2), text: "Every core is solid, 0.7 to 1.2 µm wide and high and at least 6 µm long" + (q && c.gaps ? " (now " + c.why() + ")" : q && isFinite(c.wide.lo) ? " (now " + c.wide.text() + " µm wide, " + c.high.text() + " µm high, " + fmt(q.length, 1) + " µm long)" : "") },
-        stands(s, "Every core"),
-      ];
-    },
-    next: "Change only $spacing, to 2 or to 1.2, and see the whole row follow. At 1.1 the cores nearly touch: in the upright cut (the card Two cuts through the print) little empty space is left between them.",
-  });
-
-  // 4 ---------------------------------------------------------------------------------------
-  lesson({
-    id: "wg-helix", title: "A helical core", needs: need("curves", "wg-row"),
-    goal: "This core stands upright and goes straight up. Make it a helix: its middle shall run around a circle of radius 1 µm and make at least one full turn in the 8 µm of height, evenly. Use the variables $radius and $pitch.",
-    physics: "The arrays of the group are written standing up, layer by layer. In each layer a core is only a small disc, here two rings around a middle point. When the middle moves a little from layer to layer, the stack of discs leans, and when it moves around a circle the core becomes a helix. The height for one turn is called the pitch. In the paper the light in helical cores behaves as if the array changed periodically in time (" + PAPER + "). Its helices have a radius of 0.36 µm and a pitch of 72 µm, so slim that in 8 µm you would see almost nothing: the numbers of this lesson are chosen to be seen.",
-    view: { z: 4, axis: "y", at: 0 }, module: M("19-waveguides", "Waveguides"),
-    starter: job("Build 4: an upright core", [
-      "var $pi = 3.14159265",
-      "var $height = 8     % micrometres",
-      "var $slice = 0.25   % between layers",
-      "var $ring = 0       % radius of a ring",
-      "% the middle of the core in this layer",
-      "var $cx = 0",
-      "var $cy = 0",
-      "var $t = 0          % angle on a ring",
-      "var $x = 0",
-      "var $y = 0",
-      "var $z = 0",
-      "var $l = 0",
-      "var $i = 0",
-      "var $p = 0",
-      "",
-      "for $l = 0 to $height / $slice",
-      "  set $z = 0.1 + $l * $slice",
-      "  set $cx = 0",
-      "  set $cy = 0",
-      "  % a disc: two rings around the middle",
-      "  for $i = 0 to 1",
-      "    set $ring = 0.1 + $i * 0.17",
-      "    for $p = 0 to 16",
-      "      set $t = $p * $pi / 8",
-      "      set $x = $cx + $ring * cos($t)",
-      "      set $y = $cy + $ring * sin($t)",
-      "      $x $y $z",
-      "    end",
-      "    Write",
-      "  end",
-      "end",
-    ]),
-    solution: null,
-    hints: [
-      "Only the two lines that set $cx and $cy have to change. They must depend on the height $z.",
-      "The angle grows with the height: one full turn, 2 * $pi, for every $pitch of height. So  set $a = 2 * $pi * $z / $pitch .",
-      "Then  set $cx = $radius * cos($a)  and  set $cy = $radius * sin($a) . Declare  var $radius = 1 ,  var $pitch = 8  and  var $a = 0  at the top.",
-    ],
-    check: function (s) {
-      var q = helix(s), c = q && q.core, bent = !!q && q.radius > 0, round = bent && q.radius <= 5, whole = !!q && c.closed();
-      // sideways per µm of height: above about 1.5 the discs of two layers no longer lie on each other
-      var steep = round && !whole && 2 * Math.PI * q.radius / q.pitch > 1.5, turns = round && q.turns >= 0.97 && q.even <= 12;
-      // what hardens is so flat that no level cut (from 0.2 µm above the glass on) goes through it: then only its height
-      // is known, and the two lines about its way wait for the first one
-      var flat = !!q && !c.n, low = flat ? sunk(s) : "";
-      var why = !q || whole ? "" : flat ? "it is only " + fmt(q.height, 1) + " µm tall, too flat for a level cut" + (low ? ": " + low : "") : !steep ? c.why() : "the core falls into pieces: the turns are so steep that the discs of neighbouring layers no longer lie on each other. Raise $pitch" + (q.pitch < 1.5 ? ". And if the angle was meant in degrees: cos and sin count in radians, a full turn is 2 * $pi" : "");
-      return [
-        { ok: whole && c.wide.within(0.5, 1.2) && c.high.within(0.5, 1.2) && q.height >= 7.5, text: "An upright core, solid and 0.5 to 1.2 µm wide in every level cut, about 8 µm tall" + (q ? whole ? " (now " + fmt(q.height, 1) + " µm tall and " + c.wide.text() + " µm wide" + (Math.max(c.wide.hi, c.high.hi) > 1.2 && bent ? ": a level cut through a steep turn is wider than one disc. Raise $pitch" : "") + ")" : " (now " + why + ")" : nothing(s)) },
-        { ok: bent && q.radius >= 0.9 && q.radius <= 1.1 && q.off <= 0.12, pending: flat, text: "Its middle runs around a circle of radius 1 µm" + (!q || flat ? "" : bent && q.radius > 5 ? " (now it swings to and fro instead of going round)" : bent ? " (now " + fmt(q.radius, 2) + " µm" + (q.off > 0.12 ? ", but it leaves the circle by " + fmt(q.off, 2) + " µm" : "") + ")" : " (now it goes straight up)") },
-        // the turns of a core in pieces cannot be counted: then this line waits for the first one
-        // A full turn that is still open says why. The turning is measured in level cuts 0.1 µm apart, against an even
-        // rise: a core of discs turns in jumps from layer to layer, and the steeper the helix, the larger the jumps
-        // (with layers 0.3 µm apart about 54 degrees / pitch, so 12 degrees are passed below a pitch of about 4.5 µm).
-        { ok: turns, pending: flat || (!turns && round && !whole), text: "At least one full turn, rising evenly" + (round && (whole || turns) ? " (now " + fmt(q.turns, 2) + " turns; one turn takes " + fmt(q.pitch, 1) + " µm" +
-          (turns || q.turns < 0.97 ? "" : ". The turning is not even: it is up to " + fmt(q.even, 1) + " degrees ahead of or behind an even rise, and 12 are allowed. " +
-            (q.pitch < 5.5 ? "A steep helix turns in jumps from one layer to the next: raise $pitch" : "Let the angle grow evenly with the height")) + ")" : "") },
-        stands(s, "The helix"),
-      ];
-    },
-    next: "Put a minus sign before the angle: the helix turns the other way round. In the paper one core at the edge with the opposite sense was one of the defects that were studied. Then try $radius = 0.36 and $pitch = 72, the numbers of the paper: 8 µm show only a slight lean.",
-  });
-  lessons[3].solution = lessons[3].starter.replace("Build 4: an upright core", "Build 4: a helical core")
-    .replace("var $ring = 0 ", "var $radius = 1     % of the helix, µm\nvar $pitch = 8      % one turn, µm\nvar $a = 0          % angle of a layer\nvar $ring = 0 ")
-    .replace("  set $cx = 0\n  set $cy = 0\n", "  set $a = 2 * $pi * $z / $pitch\n  set $cx = $radius * cos($a)\n  set $cy = $radius * sin($a)\n");
-
-  // 5 ---------------------------------------------------------------------------------------
-  lesson({
-    id: "wg-honeycomb", title: "A honeycomb array", needs: need("wg-row"),
-    goal: "Twelve short upright cores stand on a square grid. Put them on a honeycomb: every core has at most three neighbours, all 1.65 µm away and 120 degrees apart. Keep at least twelve cores.",
-    physics: "The arrangement of the cores decides where the light can go. On a square grid a core inside the array has four neighbours, on a honeycomb three. The helical arrays of the group stand on a honeycomb (" + PAPER + "). It can be built from zigzag rows: along x the columns stand √3/2 of the spacing apart, and the cores are shifted to and fro along y by a quarter of the spacing; the next row lies one and a half spacings further along y and starts with the opposite shift.",
-    view: { z: 0.8, axis: "y", at: 0.41 }, look: { azimuth: 34, elevation: 38 }, module: M("19-waveguides", "Waveguides"),
-    starter: job("Build 5: cores on a square grid", [
-      "var $pi = 3.14159265",
-      "% from middle to middle, micrometres",
-      "var $spacing = 1.65",
-      "var $cols = 4       % along x",
-      "var $rows = 3       % along y",
-      "var $ring = 0",
-      "var $cx = 0",
-      "var $cy = 0",
-      "var $t = 0          % angle on a ring",
-      "var $x = 0",
-      "var $y = 0",
-      "var $z = 0",
-      "var $l = 0",
-      "var $m = 0",
-      "var $k = 0",
-      "var $i = 0",
-      "var $p = 0",
-      "",
-      "for $l = 0 to 6",
-      "  set $z = 0.1 + $l * 0.25",
-      "  for $m = 0 to $rows - 1",
-      "    for $k = 0 to $cols - 1",
-      "      % the middle of the core",
-      "      % in column $k and row $m",
-      "      set $cx = $k * $spacing",
-      "      set $cy = $m * $spacing",
-      "      for $i = 0 to 1",
-      "        set $ring = 0.1 + $i * 0.17",
-      "        for $p = 0 to 16",
-      "          set $t = $p * $pi / 8",
-      "          set $x = $cx + $ring * cos($t)",
-      "          set $y = $cy + $ring * sin($t)",
-      "          $x $y $z",
-      "        end",
-      "        Write",
-      "      end",
-      "    end",
-      "  end",
-      "end",
-    ]),
-    solution: null,
-    hints: [
-      "Only the lines that set $cx and $cy have to change. First the distances: columns sqrt(3) / 2 * $spacing apart, rows 1.5 * $spacing apart.",
-      "Then the zigzag: a core is shifted by +$spacing / 4 along y when $k + $m is even, and by -$spacing / 4 when it is odd. mod($k + $m, 2) is 0 or 1.",
-      "Give the three distances names at the top, so that the lines stay short:  var $dx = $spacing * sqrt(3) / 2 ,  var $dy = $spacing * 1.5  and  var $zig = $spacing / 4 . Then  set $cx = $k * $dx .",
-      "The sign of the shift, +1 or -1:  set $s = 1 - 2 * mod($k + $m, 2) , with  var $s = 0  at the top. Then  set $cy = $m * $dy + $s * $zig .",
-    ],
-    check: function (s) {
-      var q = cores(s, "z"), c = q && q.core, n = q ? q.count : 0, near = new Range(), most = 0, inner = 0, crooked = 0, lonely = 0;
-      if (n > 1) {
-        var P = q.at, dist = function (a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1]); };
-        P.forEach(function (a) { var m = Infinity; P.forEach(function (b) { if (b !== a) m = Math.min(m, dist(a, b)); }); near.add(m); });
-        P.forEach(function (a) {
-          var around = P.filter(function (b) { return b !== a && dist(a, b) < 1.65 * 1.15; });
-          most = Math.max(most, around.length); if (!around.length) lonely++;
-          if (around.length === 3) inner++;
-          around.forEach(function (b, i) { around.forEach(function (d, j) {
-            if (j <= i) return;
-            var w = Math.abs(Math.atan2(b[1] - a[1], b[0] - a[0]) - Math.atan2(d[1] - a[1], d[0] - a[0])) * 180 / Math.PI; if (w > 180) w = 360 - w;
-            if (Math.abs(w - 120) > 6) crooked++;
-          }); });
-        });
-      }
-      return [
-        { ok: n >= 12 && !c.broken, text: "At least twelve separate upright cores, each in one piece" + (q ? " (now " + n + (c.broken ? ", but not in every section" : "") + ")" : nothing(s)) },
-        { ok: n > 1 && near.lo >= 1.6 && near.hi <= 1.7, text: "Every core has its nearest neighbour 1.65 µm away" + (n > 1 ? " (now " + near.text() + " µm)" : "") },
-        { ok: n > 1 && most === 3 && inner >= 1 && !crooked && !lonely, text: "At most three neighbours, 120 degrees apart" + (n > 1 ? most > 3 ? " (now a core has " + most + " neighbours)" : crooked || lonely ? " (now some directions do not fit: check the zigzag)" : most < 3 ? " (now a core has " + most + " at most)" : "" : "") },
-        { ok: !!q && !c.gaps && !c.empty && c.wide.within(0.5, 1.2) && c.high.within(0.5, 1.2), text: "Every core is solid" + (q && c.gaps ? " (now " + c.why() + ")" : q && isFinite(c.wide.lo) ? " (" + c.wide.text() + " µm wide)" : "") },
-        stands(s, "Every core"),
-      ];
-    },
-    next: "Set $cols to 6 and $rows to 4: the array grows and nothing else has to change. In the next lesson you write the opposite: not the cores, but the block around them.",
-  });
-  lessons[4].solution = lessons[4].starter.replace("Build 5: cores on a square grid", "Build 5: cores on a honeycomb")
-    .replace("var $ring = 0\n", "% the honeycomb: columns, rows, zigzag\nvar $dx = $spacing * sqrt(3) / 2\nvar $dy = $spacing * 1.5\nvar $zig = $spacing / 4\nvar $s = 0          % +1 or -1\nvar $ring = 0\n")
-    .replace("set $cx = $k * $spacing\n", "set $cx = $k * $dx\n")
-    .replace("      set $cy = $m * $spacing\n", "      % +1 when $k + $m is even, else -1\n      set $s = 1 - 2 * mod($k + $m, 2)\n      set $cy = $m * $dy + $s * $zig\n");
-
-  // 6 ---------------------------------------------------------------------------------------
-  lesson({
-    id: "wg-channel", title: "The inverse: a channel", needs: need("support", "wg-row"),
-    goal: "Now write everything except the core. This block is solid. Leave one round channel of 0.5 µm radius unwritten in its middle, empty from the glass to the open top: every line that meets the channel must stop at its edge and go on behind it.",
-    physics: "The group prints the inverse of its arrays: a block of IP-Dip with hollow channels. After development the channels are filled with another material, SU8-2, and the filled channels are the cores (" + PAPER + "). To leave a channel out, each line of a layer is split. A line along x at the position y meets a circle with radius r around x = 0, y = 0 at x = −√(r² − y²) and again at x = +√(r² − y²): stop at the first place, start again at the second. For a line that passes outside, r² − y² is negative. It has no root, and the line stays whole.",
+    id: "wg-channel", title: "The inverse: a channel", needs: need("support", "wg-line"),
+    goal: "So far you wrote the core; now write everything except the core. Leave one round channel of 0.5 µm radius in the middle of this solid block, empty from the glass to the open top: every line that meets the channel must stop at its edge and go on behind it.",
+    physics: "This is the most important idea of the track. The group prints the inverse of its waveguides: a block of IP-Dip with hollow channels. After development the channels are filled with another material, SU8-2. The filled channels are the cores: SU8-2 has the higher refractive index, 1.59 against 1.54, so the light stays in it (" + PAPER + "). The simulator hardens polymer; it knows no refractive index and no filling.\n\nTo leave a channel out, each line of a layer is split. A line along x at the position y meets a circle with radius r around x = 0, y = 0 at x = −√(r² − y²) and again at x = +√(r² − y²): stop at the first place, start again at the second. For a line that passes outside, r² − y² is negative. It has no root, and the line stays whole.",
     view: { z: 1, axis: "y", at: 0 }, look: { azimuth: 34, elevation: 38 }, module: M("20-infiltration", "Infiltration"),
-    starter: job("Build 6: a solid block", [
+    starter: job("Build 3: a solid block", [
       "var $r = 0.5        % of the channel",
       "var $half = 1.5     % half the side",
       "var $hatch = 0.15   % between lines",
@@ -1303,227 +1294,390 @@
         stands(s, "The block"),
       ];
     },
-    next: "The channel stands on the glass, so its lower end is closed by the glass. The next lesson lifts the block. Its wall also has steps, one per line. The next script smooths them: there the lines stop a little further out, and a ring in every layer closes the gap.",
+    next: "Its wall has steps, one per line. The script of lesson 5 smooths them: there the lines stop a little further out, and a ring in every layer closes the gap. And the channel stands on the glass, so its lower end is shut. Lesson 7 puts the block on a grid, as the group does.",
   });
-  lessons[5].solution = lessons[5].starter.replace("Build 6: a solid block", "Build 6: a block with one channel")
+  byId("wg-channel").solution = byId("wg-channel").starter.replace("Build 3: a solid block", "Build 3: a block with one channel")
     .replace("    % one whole line, from side to side\n    $x0 $y $z\n    $x1 $y $z\n    Write\n",
       ["    set $d = $r * $r - $y * $y", "    % more than 0: it meets the channel", "    if $d > 0", "      % two parts", "      set $a = -sqrt($d)", "      $x0 $y $z", "      $a $y $z", "      Write", "      set $a = sqrt($d)", "      $a $y $z", "      $x1 $y $z", "      Write",
         "    else", "      % it passes outside: one part", "      $x0 $y $z", "      $x1 $y $z", "      Write", "    end", ""].join("\n"));
 
-  // 7 and 8 share one job: the block ---------------------------------------------------------
-  // o: { title, cols, rows, lift (height of the feet; 0: the block stands on the glass), feet, mark, close, map }
-  function block(o) {
-    var L = [
-      "% ---- numbers of the paper,",
-      "% " + PAPER.replace(/^.*doi /, "doi "),
-      "var $spacing = 1.65 % middle to middle",
-      "var $r = 0.37       % of a channel",
-      "% ---- chosen for this lesson",
-      "var $cols = " + o.cols + "       % along x",
-      "var $rows = " + o.rows + "       % along y",
-      "% 8 layers of 0.3 µm: 2.4 µm high.",
-      "% The real block: 468 µm.",
-      "var $layers = 8",
-      "var $slice = 0.3",
-      "var $hatch = 0.2",
-      "% polymer outside the outer channels",
-      "var $edge = 0.5",
-      "% height of the feet below the block",
-      "var $feet = " + fmt(o.lift, 1) + (o.lift ? "     % micrometres" : "       % none yet"),
-    ];
-    if (o.close != null) L.push(
-      "% the channel whose lower end is closed",
-      "var $closed = " + o.close + "     % 0: none");
-    L.push(
-      "% ---- worked out from them",
-      "var $pi = 3.14159265",
-      "var $dx = $spacing * sqrt(3) / 2",
-      "var $dy = $spacing * 1.5",
-      "var $zig = $spacing / 4",
-      "% lines and rings stay half a line",
-      "% outside the channel",
-      "var $ring = $r + 0.11",
-      "% the middle column and the middle row",
-      "var $kc = ($cols - 1) / 2",
-      "var $mc = ($rows - 1) / 2",
-      "% the sides of the block",
-      "var $x1 = $kc * $dx + $r + $edge",
-      "var $y1 = $mc * $dy + $zig + $r + $edge",
+  // 4 ---------------------------------------------------------------------------------------
+  // what every check of a block with channels says about the block itself
+  function wholeBlock(h) {
+    return { ok: !!h && h.pieces === 1 && !(h.bubbles > 0.004), text: "The block is one solid piece" + (h && h.bubbles > 0.004 ? " (now it holds enclosed bubbles of liquid)" : h && h.pieces > 1 ? " (now it falls into " + h.pieces + " pieces)" : "") };
+  }
+  // channels that are missing altogether: is that because the cores were written instead of the block?
+  function noChannels(s, h) {
+    var c = cores(s, "z");
+    return c && c.count > 1 && h.pieces > 1 ? "now " + c.count + " single cores stand there: write the block around them, not the cores" : "now there is no channel";
+  }
+  // the upper ends of channels that have no numbers yet: "" when all are open, else at how many of them what is wrong
+  function shutAbove(list) {
+    var bad = list.filter(function (c) { return c.up !== "open"; });
+    return bad.length ? "at " + bad.length + " of " + list.length + " channels: " + ENDS[bad[0].up] : "";
+  }
+  lesson({
+    id: "wg-row", title: "A row of channels", needs: need("wg-channel"),
+    goal: "The six channels of this block stand equally far apart. Make them pairs by changing the place $cx of each channel: 1.42 µm from middle to middle inside a pair, 1.69 µm from one pair to the next.",
+    physics: "Light in one waveguide reaches a little way out of it. When a second one is close, the light goes over to it and comes back: the two are coupled. A small distance couples them strongly, a larger one weakly. So the distances of the channels are the design of the device.\n\nA row with two distances in turn, short, long, short, long, is called an SSH chain. Physicists use it to study light that stays at one place of the row and does not spread. The group in Kaiserslautern printed such rows: channels with a radius of 0.52 µm, 1.42 µm and 1.69 µm apart, in a block 833 µm high (Fedorova, Jörg, von Freymann and others, Light Sci. Appl. 8, 2019, doi 10.1038/s41377-019-0172-8). In their rows of 29 channels the one in the middle has the long distance on both sides.\n\nYours is a short piece of such a row: true sizes across, but only 2.4 µm high.",
+    view: { z: 1.2, axis: "y", at: 0 }, look: { azimuth: 20, elevation: 40 }, module: M("19-waveguides", "Waveguides"),
+    starter: job("Build 4: six channels in a row", [
+      "var $r = 0.52       % of a channel, µm",
+      "var $short = 1.42   % inside a pair",
+      "var $long = 1.69    % pair to pair",
+      "var $hatch = 0.15   % between lines",
+      "var $slice = 0.3    % between layers",
+      "% the block: half length, half width",
+      "var $x1 = 5",
+      "var $y1 = 1.2",
       "var $x0 = -$x1",
-      "var $y0 = -$y1",
-      "var $lines = floor(2 * $y1 / $hatch)",
-      "var $cx = 0", "var $cy = 0", "var $s = 0          % +1 or -1", "var $t = 0          % angle on a ring", "var $v = 0", "var $d = 0", "var $a = 0", "var $b = 0",
-      "var $x = 0", "var $y = 0", "var $z = 0", "var $l = 0", "var $m = 0", "var $k = 0", "var $i = 0", "var $j = 0");
-    if (o.close != null || o.map) L.push("var $n = 0          % channel number");
-    L.push("");
-    if (o.feet) L.push(
-      "% ---- the feet, written first: low",
-      "% walls along y, between the columns",
-      "for $l = 0 to 5",
-      "  set $z = 0.1 + $l * $feet / 6",
-      "  for $k = 0 to $cols",
-      "    set $cx = ($k - $cols / 2) * $dx",
-      "    for $i = 0 to 2",
-      "      set $x = $cx + ($i - 1) * 0.12",
-      "      $x $y0 $z",
-      "      $x $y1 $z",
-      "      Write",
-      "    end",
-      "  end",
-      "end",
-      "");
-    if (o.map) L.push(
-      "% ---- the list of channels, in the log",
-      "for $m = 0 to $rows - 1",
-      "  for $k = 0 to $cols - 1",
-      "    set $n = $m * $cols + $k + 1",
-      "    set $cx = ($k - $kc) * $dx",
-      "    set $s = 1 - 2 * mod($k + $m, 2)",
-      "    set $cy = ($m - $mc) * $dy",
-      "    set $cy = $cy + $s * $zig",
-      "    MessageOut \"channel %d\" # ($n)",
-      "    MessageOut \"  x %.2f\" # ($cx)",
-      "    MessageOut \"  y %.2f\" # ($cy)",
-      "  end",
-      "end",
-      "");
-    L.push(
-      "% ---- the block, layer by layer",
-      "for $l = 0 to $layers - 1",
-      "  set $z = $feet + 0.1 + $l * $slice");
-    if (o.mark) L.push(
-      "  % the mark: a fin at the corner",
-      "  % of channel 1",
-      "  for $i = 0 to 2",
-      "    set $y = $y0 + $i * 0.15",
-      "    set $x = $x0 - 0.5",
-      "    $x $y $z",
-      "    $x0 $y $z",
-      "    Write",
-      "  end");
-    L.push(
-      "  % a ring around every channel",
-      "  for $m = 0 to $rows - 1",
-      "    for $k = 0 to $cols - 1",
-      "      set $cx = ($k - $kc) * $dx",
-      "      set $s = 1 - 2 * mod($k + $m, 2)",
-      "      set $cy = ($m - $mc) * $dy",
-      "      set $cy = $cy + $s * $zig",
-      "      for $i = 0 to 24",
-      "        set $t = $i * $pi / 12",
-      "        set $x = $cx + $ring * cos($t)",
-      "        set $y = $cy + $ring * sin($t)",
-      "        $x $y $z",
-      "      end",
-      "      Write",
-      "    end",
-      "  end",
-      "  % lines along x: each stops at a",
-      "  % channel and goes on behind it",
-      "  for $j = 0 to $lines",
-      "    set $y = $y0 + $j * 2 * $y1 / $lines",
+      "var $cx = 0         % of a channel",
+      "var $d = 0",
+      "var $a = 0",
+      "var $b = 0",
+      "var $y = 0",
+      "var $z = 0",
+      "var $l = 0",
+      "var $j = 0",
+      "var $k = 0",
+      "",
+      "for $l = 0 to 7",
+      "  set $z = 0.1 + $l * $slice",
+      "  for $j = 0 to 16",
+      "    set $y = $j * $hatch - $y1",
+      "    set $d = $r * $r - $y * $y",
       "    % here the next piece begins",
       "    set $a = $x0",
-      "    for $k = 0 to $cols - 1",
-      "      for $m = 0 to $rows - 1");
-    if (o.close != null) L.push("        set $n = $m * $cols + $k + 1");
-    L.push(
-      "        set $cx = ($k - $kc) * $dx",
-      "        set $s = 1 - 2 * mod($k + $m, 2)",
-      "        set $cy = ($m - $mc) * $dy",
-      "        set $cy = $cy + $s * $zig",
-      "        set $v = $y - $cy",
-      "        set $d = $ring * $ring - $v * $v");
-    if (o.close != null) L.push(
-      "        % two full layers close this one",
-      "        if $n == $closed and $l < 2",
-      "          set $d = 0",
-      "        end");
-    L.push(
-      "        if $d > 0",
-      "          set $b = $cx - sqrt($d)",
-      "          $a $y $z",
-      "          $b $y $z",
-      "          Write",
-      "          set $a = $cx + sqrt($d)",
-      "        end",
+      "    if $d > 0",
+      "      % stop at every channel",
+      "      for $k = 0 to 5",
+      "        % the middle of channel $k",
+      "        set $cx = ($k - 2.5) * 1.6",
+      "        set $b = $cx - sqrt($d)",
+      "        $a $y $z",
+      "        $b $y $z",
+      "        Write",
+      "        set $a = $cx + sqrt($d)",
       "      end",
       "    end",
       "    $a $y $z",
       "    $x1 $y $z",
       "    Write",
       "  end",
-      "end");
-    return job(o.title, L);
-  }
+      "end",
+    ]),
+    solution: null,
+    hints: [
+      "Look at the level cut. All five distances are 1.6 µm. The channels are counted from $k = 0: channels 0 and 1 are the first pair, 2 and 3 the second, 4 and 5 the third.",
+      "The number of the pair is  floor($k / 2) : 0, 0, 1, 1, 2, 2. From one pair to the next it is one short and one long distance,  $short + $long .",
+      "The second channel of a pair stands $short further along x than the first. mod($k, 2) is 0 for the first and 1 for the second. So first  set $cx = floor($k / 2) * 3.11 , and then:  if mod($k, 2) == 1 , then  set $cx = $cx + $short , then  end .",
+      "Now the row begins at x = 0 and sticks out of the block on one side. Move it to the middle: take away half its length,  set $cx = $cx - 3.82 . (3.11 is one short and one long distance, 3.82 is half the way from the first channel to the last.)",
+    ],
+    check: function (s) {
+      var h = hollow(s), ch = h ? h.channels : [], n = ch.length, S = 1.42, B = 1.69, gaps = [], line = 0, rad = new Range(), round = 0;
+      if (n > 1) {
+        var ax = longAxis(ch.map(function (c) { return [c.x, c.y, 0]; })), d = ax.dir;
+        var t = ch.map(function (c) { var x = c.x - ax.centre[0], y = c.y - ax.centre[1]; line = Math.max(line, Math.abs(x * d[1] - y * d[0])); return x * d[0] + y * d[1]; }).sort(function (a, b) { return a - b; });
+        for (var i = 1; i < t.length; i++) gaps.push(t[i] - t[i - 1]);
+      }
+      ch.forEach(function (c) { rad.add(c.radius.mean); round = Math.max(round, c.round); });
+      var near = function (v, w) { return Math.abs(v - w) <= 0.05; }, turns = function (one, two) { return gaps.every(function (g, i) { return near(g, i % 2 ? two : one); }); };
+      var pairs = n > 1 && line < 0.06 && (turns(S, B) || turns(B, S)), high = shutAbove(ch), same = gaps.length > 1 && Math.max.apply(null, gaps) - Math.min.apply(null, gaps) < 0.06;
+      return [
+        { ok: n >= 6 && !high, text: "A block with six channels or more, all open at the top" + (!h ? tooLarge(s) : !n ? " (" + noChannels(s, h) + ")" : high ? " (now " + high + ")" : " (now " + n + ")") },
+        { ok: pairs, pending: n < 2, text: "One row of pairs: 1.42 µm and 1.69 µm in turn, from middle to middle" + (n < 2 || pairs ? "" : line >= 0.06 ? " (now the channels do not stand in one line)" : same ? " (now all distances are " + fmt(gaps[0], 2) + " µm)" : " (now " + gaps.map(function (g) { return fmt(g, 2); }).join(", ") + " µm)") },
+        { ok: n > 0 && rad.lo >= 0.47 && rad.hi <= 0.57 && round <= 1.25, pending: !n, text: "The channels are round, with a radius of 0.47 to 0.57 µm" + (n ? " (now " + rad.text() + " µm" + (round > 1.25 ? ", and not round" : "") + ")" : "") },
+        wholeBlock(h),
+        stands(s, "The block"),
+      ];
+    },
+    next: "Between the two channels of a pair a wall of only 0.38 µm is left. Set $short to 1.2 and read the list: the wall has holes, and the two channels run together. How thin a real wall may be has to be tested on the machine.",
+  });
+  byId("wg-row").solution = byId("wg-row").starter.replace("Build 4: six channels in a row", "Build 4: three pairs of channels")
+    .replace("        % the middle of channel $k\n        set $cx = ($k - 2.5) * 1.6\n", "        % the middle of channel $k:\n        % first its pair, then its side\n        set $cx = floor($k / 2) * $pair\n        if mod($k, 2) == 1\n          set $cx = $cx + $short\n        end\n        set $cx = $cx - $mid\n")
+    .replace("var $hatch = 0.15", "% from pair to pair, and half the row\nvar $pair = $short + $long\nvar $mid = $pair + $short / 2\nvar $hatch = 0.15");
+
+  // 5 ---------------------------------------------------------------------------------------
+  lesson({
+    id: "wg-honeycomb", title: "A honeycomb of channels", needs: need("wg-row"),
+    goal: "The twelve channels of this block stand on a square grid. Put them on a honeycomb by changing the three numbers $dx, $dy and $zig: every channel has at most three neighbours, all 1.65 µm away and 120 degrees apart.",
+    physics: "The arrangement of the channels decides where the light can go. On a square grid a channel inside the array has four neighbours, on a honeycomb three. The arrays of the group stand on a honeycomb (" + PAPER + "): 1.65 µm from middle to middle, with channels of 0.37 µm radius. The whole array has about 400 of them; you write twelve.\n\nA honeycomb can be built from zigzag rows. Along x the columns stand √3/2 of the spacing apart. The channels of a row step to and fro along y by a quarter of the spacing. The next row lies one and a half spacings further along y and starts with the opposite step.\n\nThe script can do the zigzag already: $s is +1 or −1 in turn, and $zig says how far a channel steps aside. Now $zig is 0.",
+    view: { z: 1.2, axis: "y", at: 0.41 }, look: { azimuth: 28, elevation: 52 }, module: M("19-waveguides", "Waveguides"),
+    starter: block({ title: "Build 5: channels on a square grid", cols: 4, rows: 3, layers: 7, square: true }),
+    solution: block({ title: "Build 5: channels on a honeycomb", cols: 4, rows: 3, layers: 7 }),
+    hints: [
+      "Look at the level cut. Draw a honeycomb on paper: six channels around an empty place. The one in the middle of a square grid has four neighbours, one too many.",
+      "The columns stand closer together than on the square grid: √3/2 of the spacing, 1.43 µm. In GWL a square root is sqrt:  var $dx = $spacing * sqrt(3) / 2 .",
+      "The rows stand further apart: one and a half spacings, 2.475 µm. So  var $dy = $spacing * 1.5 .",
+      "The zigzag: each channel steps a quarter of the spacing to one side, and the next one to the other side. So  var $zig = $spacing / 4 .",
+    ],
+    check: function (s) {
+      var h = hollow(s), ch = h ? h.channels : [], n = ch.length, near = new Range(), rad = new Range(), most = 0, inner = 0, crooked = 0, lonely = 0;
+      var P = ch.map(function (c) { rad.add(c.radius.mean); return [c.x, c.y]; }), dist = function (a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+      if (n > 1) {
+        P.forEach(function (a) { var m = Infinity; P.forEach(function (b) { if (b !== a) m = Math.min(m, dist(a, b)); }); near.add(m); });
+        P.forEach(function (a) {
+          var around = P.filter(function (b) { return b !== a && dist(a, b) < 1.65 * 1.15; });
+          most = Math.max(most, around.length); if (!around.length) lonely++;
+          if (around.length === 3) inner++;
+          around.forEach(function (b, i) { around.forEach(function (d, j) {
+            if (j <= i) return;
+            var w = Math.abs(Math.atan2(b[1] - a[1], b[0] - a[0]) - Math.atan2(d[1] - a[1], d[0] - a[0])) * 180 / Math.PI; if (w > 180) w = 360 - w;
+            if (Math.abs(w - 120) > 6) crooked++;
+          }); });
+        });
+      }
+      var high = shutAbove(ch), few = n < 2;
+      return [
+        { ok: n >= 12 && !high && rad.lo >= 0.31 && rad.hi <= 0.43, text: "A block with at least twelve channels of about 0.37 µm radius, open at the top" + (!h ? tooLarge(s) : !n ? " (" + noChannels(s, h) + ")" : " (now " + n + (high ? "; " + high : rad.lo < 0.31 || rad.hi > 0.43 ? " with " + rad.text() + " µm" : "") + ")") },
+        { ok: !few && near.lo >= 1.6 && near.hi <= 1.7, pending: few, text: "Every channel has its nearest neighbour 1.65 µm away" + (few ? "" : " (now " + near.text() + " µm)") },
+        { ok: !few && most === 3 && inner >= 1 && !crooked && !lonely, pending: few, text: "At most three neighbours, 120 degrees apart" + (few ? "" : most > 3 ? " (now a channel has " + most + " neighbours)" : crooked || lonely ? " (now some directions do not fit: check the zigzag)" : most < 3 ? " (now a channel has " + most + " at most)" : "") },
+        wholeBlock(h),
+        stands(s, "The block"),
+      ];
+    },
+    next: "Set $cols to 6: the array grows, and nothing else has to change. In the next lesson the channels no longer go straight up.",
+  });
+
+  // 6 ---------------------------------------------------------------------------------------
+  var LEAN = { speed: 2 * Math.PI * SETS.strong.R / SETS.strong.Z, turn: 360 / SETS.strong.Z };      // 0.066 µm per µm, 4.2 degrees per µm
+  lesson({
+    id: "wg-helix", title: "Channels that lean", needs: need("curves", "wg-honeycomb"),
+    goal: "The channels of this block go straight up. Let all of them lean together, with $ox and $oy, as the slim helix of the real sample does: radius 0.89 µm, one full turn in 85 µm of height.",
+    physics: "The light runs upwards through the channels. When the channels are helices, the light feels as if the array changed in time, again and again. The group used this to guide light along the edge of the array (" + PAPER + ").\n\nA helix is easy to write in layers. Every layer has the same holes, only moved a little. At the height z the way on the helix is at the angle 2π·z / 85 µm, so a channel has moved by 0.89·cos − 0.89 along x and by 0.89·sin along y.\n\nYour block is 5.1 µm high, about one seventeenth of a turn. So you will not see a spiral. You see channels that lean: 0.066 µm to the side for every µm of height, and this direction turns by 4.2 degrees per µm. That is also all you see in a microscope picture of the real block, which is 467.5 µm high (5.5 turns). Between the channels stand walls of only 0.42 µm. They stay as thick as they are, because all channels lean together.",
+    view: { z: 2.5, axis: "x", at: 0 }, look: { azimuth: 62, elevation: 30 }, cut: { axis: "x", at: 0 }, module: M("19-waveguides", "Waveguides"),
+    starter: block({ title: "Build 6: straight channels", set: "strong", cols: 3, rows: 2, layers: 17, edge: 0.8, lean: "start" }),
+    solution: block({ title: "Build 6: channels on a helix", set: "strong", cols: 3, rows: 2, layers: 17, edge: 0.8, lean: "helix" }),
+    hints: [
+      "Only the two lines in the layer loop that set $ox and $oy have to change. They must depend on the height $z. Everything below them uses $ox and $oy already.",
+      "First the angle of the layer: one full turn, 2 * $pi, for every $pitch of height. So  set $f = 2 * $pi * $z / $pitch , and at the top  var $f = 0 .",
+      "Then  set $oy = $turn * sin($f)  and  set $ox = $turn * cos($f) - $turn . The last part keeps the channels at their places in the first layer, where the cosine is 1.",
+      "Look at the upright cut through x = 0: both channels in it should lean to the same side, by about a third of a micrometre from bottom to top. If they swing to and fro, the angle was meant in degrees: sin and cos count in radians.",
+    ],
+    check: function (s) {
+      var h = hollow(s), ch = h ? h.channels : [], n = ch.length, q = lean(h), rad = new Range(), near = new Range(), high = shutAbove(ch), tall = h ? h.top - h.bottom : 0;
+      ch.forEach(function (c) { rad.add(c.radius.mean); var m = Infinity; ch.forEach(function (d) { if (d !== c) m = Math.min(m, Math.hypot(c.x - d.x, c.y - d.y)); }); if (isFinite(m)) near.add(m); });
+      var W = LEAN.speed, turn = q ? Math.abs(q.turn) : 0, right = !!q && Math.abs(q.speed - W) <= 0.12 * W, bends = !!q && Math.abs(turn - LEAN.turn) <= 1.3;
+      var together = !!q && q.apart <= 0.06, lost = n > 0 && !q;
+      return [
+        { ok: n >= 6 && !high && tall >= 4.5 && rad.lo >= 0.43 && rad.hi <= 0.55 && near.lo >= 1.35 && near.hi <= 1.45, text: "A block at least 4.5 µm high with six channels: 0.49 µm radius, 1.40 µm apart, open at the top" + (!h ? tooLarge(s) : tall < 1 && sunk(s) ? " (now it is only " + fmt(tall, 1) + " µm high: " + sunk(s) + ")" : !n ? " (" + noChannels(s, h) + ")" : high ? " (now " + high + ")" : " (now " + n + " channels, " + rad.text() + " µm and " + near.text() + " µm, " + fmt(tall, 1) + " µm high)") },
+        { ok: together, pending: !n, text: "All channels lean together, so the walls between them keep their thickness" + (lost ? " (now a channel ends or runs into another one)" : q && !together ? " (now one leaves the way of the others by " + fmt(q.apart, 2) + " µm)" : "") },
+        { ok: together && right, pending: !q, text: "They lean by 0.066 µm per µm of height" + (!q || right ? "" : q.speed < 0.006 ? " (now they go straight up)" : " (now " + fmt(q.speed, 3) + " µm)") },
+        { ok: together && right && bends, pending: !q || !right, text: "They follow the helix: the direction turns by about 4 degrees per µm" + (!right ? "" : turn < 1.5 ? " (now they lean along a straight line)" : " (now " + fmt(turn, 1) + " degrees, one full turn in " + fmt(q.pitch, 0) + " µm)") },
+        wholeBlock(h),
+        stands(s, "The block"),
+      ];
+    },
+    next: "Put a minus sign before the sine: the helices turn the other way round. The paper has a second set of numbers, with channels that lean less: $spacing 1.65, $r 0.37, $turn 0.36 and $pitch 72. Work out how far these lean per micrometre: 2π·0.36 / 72. The check here asks for the first set, so it will not pass.",
+  });
 
   // 7 ---------------------------------------------------------------------------------------
   lesson({
-    id: "wg-block", title: "A hollow block on feet", needs: need("wg-honeycomb", "wg-channel"),
-    goal: "Four channels run through this block, but it stands flat on the glass, so their lower ends, those at the glass, are shut. Lift the block off the glass and carry it on feet: low walls between the channels, written before the block. In the end every channel must be open below and above, with a way out under the block that is at least 0.3 µm wide and high, and everything must be one piece on the glass.",
-    physics: "A channel can only be washed out and filled well when both its ends are open: liquid goes in at one end, and what was inside leaves at the other. The group puts its blocks on a grid; the paper says that this makes the shrinking even and helps to get the unhardened resist out of the channels (" + PAPER + "). The feet here are a simple form of such a support: walls along y under the polymer between the channels, open at both sides. Spacing 1.65 µm and channel radius 0.37 µm are numbers of the paper. The order of writing matters: the feet come first. A block that is begun before its feet stand would be written into liquid resist and drift away. The simulator does not show that, so the check looks at the order. The real block is about 468 µm high and its channels are slim helices; you build a short straight section of 2.4 µm, so that the simulator can follow. The real height is more than the piezo reaches (about 300 µm), so a real job of that height needs the z-drive of basic lesson 12.",
-    module: M("20-infiltration", "Infiltration"),
-    look: { azimuth: 24, elevation: 14 },
-    starter: block({ title: "Build 7: a block on the glass", cols: 2, rows: 2, lift: 0 }),
-    solution: block({ title: "Build 7: a hollow block on feet", cols: 2, rows: 2, lift: 1.6, feet: true }),
+    id: "wg-block", title: "A hollow block on a grid", needs: need("wg-honeycomb"),
+    goal: "This block stands flat on the glass, so the lower ends of its four channels are shut. Put it on a grid of crossed bars that is written first, so that every channel is open below and above, and a liquid can leave under the block to all four sides.",
+    physics: "A channel can only be washed out and filled well when both its ends are open: liquid goes in at one end, and what was inside leaves at the other. The group puts its blocks on a grid of crossed bars. The paper says that this makes the shrinking even and helps to get the unhardened resist out of the channels (" + PAPER + "). In a later sample the grid is 20 µm high (C. Jörg, doctoral thesis, TU Kaiserslautern, 2019, p. 40). Yours is 1.6 µm high; its bars are chosen for the simulator.\n\nThe order of writing matters: the grid comes first. A block that is begun before its grid stands would be written into liquid resist and drift away. The simulator does not show that, so the check looks at the order.\n\nThe real block is 468 µm high and has slim helices; you build a short straight section of 2.4 µm, so that the simulator can follow. The real height is more than the piezo reaches (about 300 µm), so a real job of that height needs the z-drive of basic lesson 12.",
+    view: { z: 2, axis: "x", at: 0.71 }, look: { azimuth: 52, elevation: 16 }, cut: { axis: "x", at: 0.71 }, module: M("20-infiltration", "Infiltration"),
+    starter: block({ title: "Build 7: a block on the glass", cols: 2, rows: 2, layers: 8, grid: 0 }),
+    solution: block({ title: "Build 7: a hollow block on a grid", cols: 2, rows: 2, layers: 8, grid: 1.6, bars: true }),
     hints: [
-      "Set $feet to 1.6 and look: the block now floats in the liquid and washes away. It needs something to stand on, written before the block.",
-      "Write walls along y, from $y0 to $y1. The channels of column $k are at ($k - $kc) * $dx, where $kc is the middle column. So there is polymer above a wall at ($k - $cols / 2) * $dx, for $k = 0 to $cols.",
-      "One wall is a few lines side by side, 0.12 µm apart, and several layers high, from z = 0.1 up to the block. That makes three loops: layers $l, walls $k, lines $i.",
-      "Inside the loops:  set $z = 0.1 + $l * $feet / 6  ( $l = 0 to 5 ), the middle of a wall  set $cx = ($k - $cols / 2) * $dx  ( $k = 0 to $cols ),  set $x = $cx + ($i - 1) * 0.12  ( $i = 0 to 2 ), then the points  $x $y0 $z  and  $x $y1 $z , then Write.",
+      "Set $grid to 1.6 and look: the block now floats in the liquid and washes away. It needs something to stand on, written before the block.",
+      "First the bars along y, on the glass, in the lower half of the grid. The outer sides of the block are a good place: their middles are at  ($k - $cols / 2) * $dx , for $k = 0 and $k = 2. A bar is three lines side by side, 0.12 µm apart, from $y0 to $y1, in three layers: z = 0.1, 0.35 and 0.6.",
+      "Then the bars along x, on top of the first ones, up to the block: four layers, z = 0.8, 1.05, 1.3 and 1.55. They lie between the rows of channels, at  ($m - $rows / 2) * $dy  for $m = 0, 1 and 2. The first and the last would stick out of the block, so move them in: to $y0 + 0.2 and to $y1 - 0.2.",
+      "Each kind of bar takes three loops. For the bars along y: layers  for $l = 0 to 2 , bars  for $k = 0 to 2 step 2 , lines  for $i = 0 to 2 . Inside:  set $z = 0.1 + $l * 0.25 , then  set $x = ($k - $cols / 2) * $dx + ($i - 1) * 0.12 , then the points  $x $y0 $z  and  $x $y1 $z , then Write.",
     ],
     check: function (s) {
-      var h = hollow(s), ch = h ? numbered(h.channels) : [], n = ch.length, order = feetFirst(s, h);
+      var h = hollow(s), ch = h ? numbered(h.channels) : [], n = ch.length, order = feetFirst(s, h), ways = waysOut(s, h);
       var low = endsText(ch, "down", h && h.bottom > 0.3 ? SEALED : ENDS), high = endsText(ch, "up", ENDS), rad = new Range();
       ch.forEach(function (c) { rad.add(c.radius.min); rad.add(c.radius.max); });
-      // the channels of a block on feet whose narrowest place is their lower end: a foot stands under them. The line
-      // "open below" may still be ticked (a way out of 0.3 µm is left beside the foot), so this is said as what it is
-      var under = h && h.bottom > 0.3 ? ch.filter(function (c) { return c.radius.min < 0.29 && c._mouth[3] <= c.radius.min + 0.05; }) : [];
+      // the channels of a lifted block whose narrowest place is their lower end: a bar lies under them. The line
+      // "open below" may still be ticked (a way out of 0.3 µm is left beside the bar), so this is said as what it is
+      var under = h && h.bottom > 0.3 ? ch.filter(function (c) { return c.radius.min < 0.29 && c.radius.max >= 0.29 && c._mouth[3] <= c.radius.min + 0.05; }) : [];
       return [
-        { ok: n >= 4, text: "A block with at least four channels" + (h ? " (now " + n + ")" : tooLarge(s)) },
-        { ok: n >= 4 && !low, text: "Every channel is open below, with a way out at least " + fmt(ROOM, 1) + " µm wide and high" + (n && low ? " (now " + low + ")" : "") },
-        { ok: n >= 4 && !high, text: "Every channel is open above, and no wall has a hole" + (n && high ? " (now " + high + ")" : "") },
-        { ok: n >= 4 && rad.lo >= 0.29 && rad.hi <= 0.45 && h.top - h.bottom >= 2, text: "The channels keep their radius of about 0.37 µm over at least 2 µm of height" + (n ? " (now " + rad.text() + " µm over " + fmt(h.top - h.bottom, 1) + " µm" + (under.length ? ": a foot stands under " + names(under) + " and covers a part of the lower end, even where a way out is left beside it. Put the feet between the channels" : "") + ")" : "") },
-        { ok: !!h && h.pieces === 1 && !(h.bubbles > 0.004), text: "The block is one solid piece" + (h && h.bubbles > 0.004 ? " (now it holds enclosed bubbles of liquid)" : h && h.pieces > 1 ? " (now it falls into " + h.pieces + " pieces)" : "") },
+        { ok: n >= 4, text: "A block with at least four channels" + (h ? n ? " (now " + n + ")" : " (" + noChannels(s, h) + ")" : tooLarge(s)) },
+        { ok: n >= 4 && !low && !high, text: "Every channel is open below and above, with a way out at least " + fmt(ROOM, 1) + " µm wide and high" + (n && low ? " (now " + low + ")" : n && high ? " (now " + high + ")" : "") },
+        { ok: !!ways && ways.all, pending: !ways, text: "Under the block a liquid can leave to all four sides" + (ways && !ways.all ? ways.sides.length === 4 ? " (now not from every channel)" : " (now only to " + ways.sides.join(" and ") + ": bars in two directions, one kind on top of the other, leave all sides open)" : "") },
+        { ok: n >= 4 && rad.lo >= 0.29 && rad.hi <= 0.45 && h.top - h.bottom >= 2, text: "The channels keep their radius of about 0.37 µm over at least 2 µm of height" + (n ? " (now " + rad.text() + " µm over " + fmt(h.top - h.bottom, 1) + " µm" + (under.length ? ": a bar lies under " + names(under) + " and covers a part of the lower end, even where a way out is left beside it. Put the bars between the channels" : "") + ")" : "") },
+        wholeBlock(h),
         // the order of writing: there is nothing to judge as long as nothing lies under the block
-        { ok: !!order && order.ok, pending: !order, text: "The feet are written before the block" + (order && !order.ok ? " (now the block is begun before its feet are finished. On the machine it would be written into liquid and drift away; the simulator does not show that)" : "") },
+        { ok: !!order && order.ok, pending: !order, text: "The grid is written before the block" + (order && !order.ok ? " (now the block is begun before its grid is finished. On the machine it would be written into liquid and drift away; the simulator does not show that)" : "") },
         stands(s, "Everything"),
       ];
     },
-    next: "Set $cols to 3: the block, its channels and its feet grow together. On the real machine the first layer of the block spans gaps of about a micrometre between the feet, with only liquid behind it; whether it keeps its shape has to be tested. A long, narrow channel also needs a long development: the paper names about 45 minutes in PGMEA and 30 minutes in isopropanol for its block.",
+    next: "Set $cols to 4: the block, its channels and its grid grow together. On the real machine the first layer of the block spans gaps of about two micrometres between the bars, with only liquid behind it; whether it keeps its shape has to be tested. A long, narrow channel also needs a long development: the paper names about 45 minutes in PGMEA and 30 minutes in isopropanol for its block.",
   });
 
   // 8 ---------------------------------------------------------------------------------------
+  // the channels of a honeycomb of 3 x 2 (numbers 1 to 6, spacing 1.65 µm) that are not there: the pattern is laid on the
+  // channels that were found, in every way that puts one of them on one of its places. -> { missing: [numbers], at: [places] } or null
+  function missingOf(ch) {
+    var a = 1.65, dx = a * Math.sqrt(3) / 2, dy = 1.5 * a, best = null;
+    [1, -1].forEach(function (sign) {
+      var P = [], m, k; for (m = 0; m < 2; m++) for (k = 0; k < 3; k++) P.push([(k - 1) * dx, (m - 0.5) * dy + sign * ((k + m) % 2 ? -1 : 1) * a / 4]);
+      ch.forEach(function (c) { P.forEach(function (p) {
+        var x = c.x - p[0], y = c.y - p[1], free = [], err = 0;
+        P.forEach(function (q, i) { var d = Infinity; ch.forEach(function (e) { d = Math.min(d, Math.hypot(e.x - x - q[0], e.y - y - q[1])); }); if (d < 0.2) err += d; else free.push(i + 1); });
+        if (!best || free.length < best.missing.length || (free.length === best.missing.length && err < best.err)) best = { missing: free, err: err, at: free.map(function (i) { return [P[i - 1][0] + x, P[i - 1][1] + y]; }) };
+      }); });
+    });
+    return best && best.missing.length === 6 - ch.length ? best : null;
+  }
   lesson({
     id: "wg-select", title: "Tell the channels apart", needs: need("wg-block"),
-    goal: "Under a microscope this block looks the same when it is turned round, so nobody can say which channel is which. First write a mark, a small fin that sticks out at the corner of channel 1 (small x, small y). Then prove that your numbers are right: close the lower end of channel 3, and of no other, by its number.",
-    physics: "Whoever wants to fill single channels must be able to name them. So the script gives every channel a number, $m * $cols + $k + 1, from its row $m and its column $k; the log lists all numbers with their places. The mark ties these numbers to the real block. Closing an end from the script is a way to test this, and an idea known from glass fibres: single holes were closed by laser writing, and then the open ones were filled (doi 10.1364/oe.18.025232). For a block whose channels are all to be used, set the number back to 0: all ends stay open, which also helps when the resist is washed out.",
-    note: "Selective infiltration: only chosen channels are filled. In the laboratory a printed base between the glass and the block does the sorting (A. Bayazeed, bachelor thesis, TU Kaiserslautern, 2020, p. 31 to 40). The needle does not reach single channels. It is far too big, and it only brings a drop to the base. The base leads each liquid to its own channels. Closing an end by its number, as in this lesson, is another way. The next track builds the base, part by part; its last lesson carries a small block of its own, with four channels and without numbers.",
+    goal: "Under a microscope this block looks the same when it is turned round, so nobody can say which channel is which. Write a mark, a small fin that sticks out at the corner of channel 1 (small x, small y), and then leave out channel 2 and no other: its place stays solid.",
+    physics: "Whoever wants to change, look at or fill a single channel must be able to name it. So the script gives every channel a number, $m * $cols + $k + 1, from its row $m and its column $k; the log lists all numbers with their places. The mark ties these numbers to the real block.\n\nThe group did this with a purpose. In some of its blocks one channel at the edge is different: it is missing, or it goes straight up between the helices, or it turns the other way round, or it starts half a turn late (" + PAPER + "; C. Jörg, doctoral thesis, TU Kaiserslautern, 2019, p. 76). Then they looked whether the light that runs along the edge still gets past this place. Yours is the block with a missing channel.\n\nWithout the mark you could not say whether channel 2 or channel 5 is missing: turn the block round, and the one becomes the other.",
+    note: "Selective infiltration: only chosen channels are filled. In the laboratory a printed base between the glass and the block does the sorting (A. Bayazeed, bachelor thesis, TU Kaiserslautern, 2020, p. 31 to 40). The needle does not reach single channels. It is far too big, and it only brings a drop to the base. The base leads each liquid to its own channels. The next track builds the base, part by part; its last lesson carries a small block of its own, with four channels and without numbers.",
     module: M("20-infiltration", "Infiltration"),
-    look: { azimuth: 24, elevation: 14 },
-    starter: block({ title: "Build 8: which channel is which?", cols: 3, rows: 2, lift: 1.6, feet: true, map: true }),
-    solution: block({ title: "Build 8: a marked, numbered block", cols: 3, rows: 2, lift: 1.6, feet: true, map: true, mark: true, close: 3 }),
+    view: { z: 3, axis: "y", at: -0.82 }, look: { azimuth: 24, elevation: 46 },
+    starter: block({ title: "Build 8: which channel is which?", cols: 3, rows: 2, layers: 8, grid: 1.6, bars: true, map: true }),
+    solution: block({ title: "Build 8: a marked, numbered block", cols: 3, rows: 2, layers: 8, grid: 1.6, bars: true, map: true, mark: true, miss: 2 }),
     hints: [
-      "The mark: in every layer of the block, three short lines beside each other, from x = $x0 - 0.5 to $x0, close to y = $y0. Put them at the start of the layer loop.",
-      "For example, inside  for $i = 0 to 2 :  set $y = $y0 + $i * 0.15 ,  set $x = $x0 - 0.5 , the points  $x $y $z  and  $x0 $y $z , then Write.",
-      "Closing: a line is split only when $d is greater than 0. In the first two layers of the block ($l less than 2) set $d to 0 for the chosen channel; then the lines run through under it.",
-      "Before  if $d > 0  put:  set $n = $m * $cols + $k + 1 , then  if $n == 3 and $l < 2 , then  set $d = 0 , then  end .",
+      "The mark: in every layer of the block, three short lines beside each other, from x = $x0 - 0.5 to $x0, close to y = $y0. Put them at the start of the layer loop. Inside  for $i = 0 to 2 :  set $y = $y0 + $i * 0.15 ,  set $x = $x0 - 0.5 , the points  $x $y $z  and  $x0 $y $z , then Write.",
+      "The channel: a line is split only when $d is greater than 0. Set $d to 0 for the channel that you leave out, and the lines run straight through its place.",
+      "Before  if $d > 0  put:  set $n = $m * $cols + $k + 1 , then  if $n == 2 , then  set $d = 0 , then  end .",
+      "The ring around channel 2 is still written. It lies in solid polymer and gives it more light than it needs. Put an if around it in the same way: after the line  set $cy = $cy + $s * $zig  of the ring, work out $n, and write the ring only  if $n != 2 .",
     ],
     check: function (s) {
       var h = hollow(s), ch = h ? numbered(h.channels) : [], n = ch.length, m = n ? markOf(h) : { corner: null };
-      var at = null, shut = ch.filter(function (c) { return c.down === "closed"; }), others = ch.filter(function (c) { return c.number !== 3 && c.down !== "open" && c.down !== "closed"; });
+      var gone = n > 1 && n < 6 ? missingOf(ch) : null, only = !!gone && gone.missing.length === 1 && gone.missing[0] === 2, at = null;
+      // its place is polymer over the whole height of the block, not a hole that was closed somewhere
+      var solid = only && [0.2, 0.5, 0.8].every(function (t) { var z = h.bottom + t * (h.top - h.bottom), p = gone.at[0]; for (var g = 0; g < 9; g++) { var r = g ? 0.25 : 0, a = g * Math.PI / 4; if (s.field.sample(p[0] + r * Math.cos(a), p[1] + r * Math.sin(a), z) < 1) return false; } return true; });
       if (m.corner) at = ch.slice().sort(function (a, b) { return (b.x * m.corner[0] + b.y * m.corner[1]) - (a.x * m.corner[0] + a.y * m.corner[1]); })[0];
-      var good = !!m.corner && m.corner[0] < 0 && m.corner[1] < 0, high = endsText(ch, "up", ENDS), low = endsText(others, "down", h && h.bottom > 0.3 ? SEALED : ENDS);
+      var good = !!m.corner && m.corner[0] < 0 && m.corner[1] < 0, high = endsText(ch, "up", ENDS), low = endsText(ch, "down", h && h.bottom > 0.3 ? SEALED : ENDS), what = high || low;
+      // (the numbers of the list are those of the whole block; while a channel is missing, the others are named without them)
+      if (what && n !== 6) what = "at " + ch.filter(function (c) { return c.up !== "open" || c.down !== "open"; }).length + " of " + n + " channels" + what.slice(what.indexOf(":"));
       return [
-        { ok: n >= 6, text: "A block with six channels" + (h ? " (now " + n + ")" : tooLarge(s)) },
-        { ok: good, text: "A mark sticks out at the corner of channel 1" + (!n || good ? "" : m.corner ? " (now it is at the corner of channel " + at.number + ")" : m.same ? " (now the same mark stands at several corners)" : " (now the outline has no mark)") },
-        { ok: n >= 6 && shut.length === 1 && shut[0].number === 3, text: "Channel 3, and only channel 3, is closed below" + (!n ? "" : shut.length ? shut.length === 1 && shut[0].number === 3 ? "" : " (now closed: " + names(shut) + ")" : " (now none is closed)") },
-        { ok: n >= 6 && !others.length && !high, text: "All channels are open above, all but channel 3 are open below, and no wall has a hole" + (high ? " (now " + high + ")" : low ? " (now " + low + ")" : "") },
-        { ok: !!h && h.pieces === 1 && !(h.bubbles > 0.004), text: "The block is one solid piece" + (h && h.bubbles > 0.004 ? " (now it holds enclosed bubbles of liquid)" : "") },
+        { ok: good, text: "A mark sticks out at the corner of channel 1" + (!h ? tooLarge(s) : !n ? " (" + noChannels(s, h) + ")" : good ? "" : m.corner ? " (now it is at the corner with " + (m.corner[0] < 0 ? "small x" : "large x") + " and " + (m.corner[1] < 0 ? "small y" : "large y") + ")" : m.same ? " (now the same mark stands at several corners)" : " (now the outline has no mark)") },
+        { ok: only && solid, pending: !n, text: "Channel 2, and only channel 2, is missing: its place is solid" + (!n ? "" : n >= 6 ? " (now all " + n + " channels are there)" : only ? solid ? "" : " (now its place is not solid all the way up)" : gone ? " (now missing: channel" + (gone.missing.length > 1 ? "s " : " ") + gone.missing.join(", ") + ")" : " (now " + n + " channels, and they do not stand on the honeycomb of the start)") },
+        { ok: n >= 5 && !what, pending: !n, text: "All other channels are open at both ends, and no wall has a hole" + (what ? " (now " + what + ")" : "") },
+        wholeBlock(h),
         stands(s, "Everything"),
       ];
     },
-    next: "Set the number back to 0: now all channels are open, and the mark still says which is which. A block like this one stands on a base that sorts two liquids. The track “Build the infiltration base” builds the parts of such a base, and in its last lesson a small base with a simpler block. Before you print it for real: power, speed, line distances and washing out all have to be tested on your machine.",
+    next: "Leave out channel 1 instead and turn the 3D picture by half a turn: without the mark nobody could tell it from channel 6. Then put the number back to 0: now all six are there, and the mark still says which is which. A block like this one stands on a base that sorts two liquids. The track “Build the infiltration base” builds the parts of such a base. Before you print it for real: power, speed, line distances and washing out all have to be tested on your machine.",
+  });
+
+  // 9 ---------------------------------------------------------------------------------------
+  function twoPowers(title, split) {
+    var disc = [
+      "% the cores, on top of the block:",
+      "% a second time at the same place",
+      "LaserPower $high"];
+    return job(title, [
+      "var $low = 45       % the block, percent",
+      "var $high = 75      % the cores, percent",
+      "var $r = 1.3        % of a core, µm",
+      "% the chain: 4 µm from core to core,",
+      "% to and fro at 45 degrees",
+      "var $dx = 4 * cos(3.14159265 / 4)",
+      "% the block: half length, half width",
+      "var $x1 = 5",
+      "var $y1 = 3.4",
+      "var $x0 = -$x1",
+      "var $hatch = 0.2",
+      "var $slice = 0.3",
+      "var $cx = 0         % middle of a core",
+      "var $cy = 0",
+      "var $v = 0",
+      "var $d = 0",
+      "var $a = 0",
+      "var $b = 0",
+      "var $y = 0",
+      "var $z = 0",
+      "var $l = 0",
+      "var $j = 0",
+      "var $k = 0",
+      "",
+      "for $l = 0 to 6",
+      "  set $z = 0.1 + $l * $slice",
+    ].concat(split ? [
+      "  for $j = 0 to 34",
+      "    set $y = $j * $hatch - $y1",
+      "    % here the next piece begins",
+      "    set $a = $x0",
+      "    for $k = 0 to 2",
+      "      set $cx = ($k - 1) * $dx",
+      "      set $cy = (mod($k, 2) - 0.5) * $dx",
+      "      set $v = $y - $cy",
+      "      set $d = $r * $r - $v * $v",
+      "      if $d > 0",
+      "        % up to the core: low power",
+      "        set $b = $cx - sqrt($d)",
+      "        LaserPower $low",
+      "        $a $y $z",
+      "        $b $y $z",
+      "        Write",
+      "        % through the core: high power",
+      "        set $a = $cx + sqrt($d)",
+      "        LaserPower $high",
+      "        $b $y $z",
+      "        $a $y $z",
+      "        Write",
+      "      end",
+      "    end",
+      "    % the rest of the line",
+      "    LaserPower $low",
+      "    $a $y $z",
+      "    $x1 $y $z",
+      "    Write",
+      "  end",
+      "end",
+    ] : [
+      "  % the whole block",
+      "  LaserPower $low",
+      "  for $j = 0 to 34",
+      "    set $y = $j * $hatch - $y1",
+      "    $x0 $y $z",
+      "    $x1 $y $z",
+      "    Write",
+      "  end",
+      "  % the cores, once more on top of it",
+      "  LaserPower $high",
+      "  for $k = 0 to 2",
+      "    set $cx = ($k - 1) * $dx",
+      "    set $cy = (mod($k, 2) - 0.5) * $dx",
+      "    for $j = 0 to 34",
+      "      set $y = $j * $hatch - $y1",
+      "      set $v = $y - $cy",
+      "      set $d = $r * $r - $v * $v",
+      "      if $d > 0",
+      "        set $a = $cx - sqrt($d)",
+      "        set $b = $cx + sqrt($d)",
+      "        $a $y $z",
+      "        $b $y $z",
+      "        Write",
+      "      end",
+      "    end",
+      "  end",
+      "end",
+    ]));
+  }
+  lesson({
+    id: "wg-twopower", title: "Two powers, one resist", needs: need("threshold", "wg-row"),
+    goal: "The cores of this block get more light than the rest, but the script writes them on top of a finished block, so they get their light twice. Write every place once: go along each line of the block, and change the power where the line enters and leaves a core.",
+    physics: "More light makes a denser polymer with a slightly higher refractive index. So a waveguide can be written into a block of the same resist: a core with high power, everything around it with low power, just enough to harden. No channel has to be washed out or filled.\n\nThe group writes such chains in IP-Dip: cores of 1.3 µm radius, 4 µm apart, 2 mm long. The laser runs with 75 % in the cores and 32 % around them, where 100 % is 55 mW in front of the objective and 30 % is the threshold. The refractive index differs by only about 0.006 (Schulz, Jörg and von Freymann, Optics Express 30, 9869, 2022, doi 10.1364/OE.447921).\n\nThe percent of the simulator are not those of the machine: here the block takes 45 % to close. And the simulator knows no refractive index. What you can see is the net dose. The picture opens cut open, 1 µm above the glass: the cores are lighter than the block, because they got more light.\n\nA place that is written twice gets the light of both passes. Then its dose is no longer the one you chose. And a second pass that lies a little beside the first one blurs the border of the core.",
+    view: { z: 1, axis: "y", at: -1.41 }, look: { azimuth: 24, elevation: 52 }, cut: { axis: "z", at: 1 }, module: M("19-waveguides", "Waveguides"),
+    starter: twoPowers("Build 9: cores on top of a block", false),
+    solution: twoPowers("Build 9: cores in a block", true),
+    hints: [
+      "The list tells you how much path lies in the cores: twice as much as around them. The whole second part of the layer, with $high, has to go. Its lines move into the first part.",
+      "A line of the block at the height $y meets a core where  $d = $r * $r - $v * $v  is greater than 0, with  $v = $y - $cy . That is the same sum as for the channel of lesson 3. There you left the piece out. Here you write it, with more power.",
+      "Inside the loop over the lines:  set $a = $x0 , then a loop over the cores,  for $k = 0 to 2 . For a core that the line meets there are two pieces: from $a to  $cx - sqrt($d)  with $low, and from there to  $cx + sqrt($d)  with $high. The end of the second piece is the new $a.",
+      "After the loop over the cores comes the rest of the line: LaserPower $low, from $a to $x1. LaserPower holds for the next Write, so set it before the points of each piece.",
+    ],
+    check: function (s) {
+      var h = hollow(s), q = strongCores(s), n = q ? q.cores.length : 0, holes = h ? h.channels.length : 0, r = new Range(), long = 0, once = !!q && q.twice > 0.8 && q.twice < 1.25;
+      if (q) q.cores.forEach(function (c) { r.add(c.radius); long = Math.max(long, c.round); });
+      var solid = !!h && h.pieces === 1 && !holes && !(h.bubbles > 0.004) && h.size[0] >= 6 && h.size[1] >= 4 && h.top >= 1.7;
+      var placed = n >= 3 && q.near.lo >= 3.85 && q.near.hi <= 4.15, sized = n > 0 && r.lo >= 1.2 && r.hi <= 1.4 && long <= 1.12;
+      return [
+        { ok: solid, text: "One solid block without a hole, around all cores" + (!h ? tooLarge(s) : holes && !n ? " (now it has " + holes + (holes > 1 ? " channels" : " channel") + ": the cores are left out instead of written)" : holes || h.bubbles > 0.004 ? " (now liquid is shut in: the low power does not close the block)" : h.pieces > 1 ? " (now there are " + h.pieces + " pieces)" : solid ? "" : " (now " + fmt(h.size[0], 1) + " × " + fmt(h.size[1], 1) + " × " + fmt(h.top, 1) + " µm)") },
+        { ok: placed && sized, text: "At least three cores with more light, 1.3 µm in radius, 4 µm from one to the next" + (!q ? "" : !n ? " (now the light is the same everywhere)" : " (now " + n + (n > 1 ? ", " + r.text() + " µm in radius, " + q.near.text() + " µm apart" : ", " + r.text() + " µm in radius") + (long > 1.12 ? ", and not round" : "") + ")") },
+        { ok: n > 0 && q.ratio >= 2, pending: !n, text: "The cores have at least twice the net dose of the block" + (n ? " (now " + fmt(q.ratio, 1) + " times)" : "") },
+        { ok: n > 0 && once, pending: !n, text: "Every place is written once" + (!n || once ? "" : q.twice >= 1.25 ? " (now " + fmt(q.twice, 1) + " times as much path lies in the cores as around them: they are written on top of the block)" : " (now lines are missing in the cores)") },
+        stands(s, "The block"),
+      ];
+    },
+    next: "Set $high to 45: the cores vanish, because the dose is the same everywhere. That is what a waveguide of this kind lives from: a small difference. The paper turns such chains at different angles; at about 40 degrees the light no longer reaches the second neighbour. Try it: in the line that sets $dx divide pi by 4.5 in place of 4, because 180 / 4.5 is 40 degrees. The step along y needs a variable of its own then: the same line with sin in place of cos, and its name in the line that sets $cy.",
   });
 
   /* ---------------------------------------------------------------- the lessons of the base --- */
@@ -1804,113 +1958,7 @@
     next: "Very large drops still ran over the crosses. So the thesis made them higher and wider: 30 µm each (p. 37). Try it here: set $h to 3 and make the arms 3 µm wide (their lines then run from x = -1.4 to 1.4). The bar keeps its width, so the arms still begin at y = 1 and -1. If you widen the bar as well (y from -1.4 to 1.4), move the beginning of the arms with it, to 1.5 and -1.5: from 1.6 a slit stays between arm and bar. In the real base the bar is a part of its own, written last. It lies with a slanted joint on a fourth ramp of the cross.",
   });
 
-  // 4 ---------------------------------------------------------------------------------------
-  function ring(o) {
-    return job(o.title, [
-      "% the ring reaches from this radius",
-      "var $r1 = 3         % micrometres",
-      "var $r2 = 4         % to this one",
-      "% its lines lie half a line inside",
-      "var $ra = $r1 + 0.1 % innermost line",
-      "var $rb = $r2 - 0.1 % outermost line",
-      "% height of the ring: the room",
-      "% under the block",
-      "var $room = 1",
-      "var $block = 2      % its height",
-      "var $top = $room + $block",
-      "var $pi = 3.14159265"].concat(o.vars || [], [
-      "var $a = 0          % angle",
-      "var $r = 0",
-      "var $i = 0"], FILL, ["", ], o.ring, [
-      "",
-      "% ---- the block: a round plate on top",
-      "for $z = $room + 0.3 to $top step $slice",
-      "  for $y = 0.1 - $rb to $rb step $hatch",
-      "    set $r = sqrt($rb * $rb - $y * $y)",
-      "    set $x = -$r",
-      "    $x $y $z",
-      "    $r $y $z",
-      "    Write",
-      "  end",
-      "end"]));
-  }
-  baseLesson({
-    id: "feet", title: "Ways out for the liquid", needs: need("wg-block"),
-    goal: "This round block stands on a closed ring. The room under it is full of liquid resist, and nothing can leave: the developer does not get in. Cut the ring into at least six feet with gaps between them. Each gap must lead from the inside to the outside, be 0.3 to 1 µm wide and at least 0.3 µm high.",
-    physics: "Development only works where the developer can go. Resist that is shut in stays liquid and stays inside. The same ways are needed again later: the liquid for the channels has to come in under the block. So every base starts with the question: where does the liquid go in, and where does it come out?\n\nA gap in the print is narrower than the gap between the paths, because a line has a width of its own (here about 0.2 µm).\n\nAll sizes of this lesson are chosen by us for the simulator. In the base of the thesis the ring has only two large openings, about 25 µm wide, one for each liquid (read from Fig. 18, p. 35). You build that in the next lesson.",
-    // the upright cut lies at y = 1.5, through two feet of the solution; at y = 0 it would run through two of its gaps
-    view: { z: 0.5, axis: "y", at: 1.5 }, look: { azimuth: 24, elevation: 16 }, module: M("20-infiltration", "Infiltration"),
-    starter: ring({ title: "Base 4: a block on a closed ring", ring: [
-      "% ---- the ring: closed circles",
-      "for $z = 0.1 to $room step $slice",
-      "  for $r = $ra to $r2 step $hatch",
-      "    for $i = 0 to 72",
-      "      set $a = 2 * $pi * $i / 72",
-      "      set $x = $r * cos($a)",
-      "      set $y = $r * sin($a)",
-      "      $x $y $z",
-      "    end",
-      "    Write",
-      "  end",
-      "end"] }),
-    solution: ring({ title: "Base 4: a block on six feet", vars: [
-      "var $feet = 6       % number of feet",
-      "% between the paths of two feet;",
-      "% the lines make the gap narrower",
-      "var $gap = 0.7",
-      "% the angle from foot to foot",
-      "var $turn = 2 * $pi / $feet",
-      "% half a gap, as an angle",
-      "var $half = 0",
-      "% where a foot begins and ends,",
-      "% and the arc between",
-      "var $from = 0",
-      "var $to = 0",
-      "var $arc = 0",
-      "var $k = 0"], ring: [
-      "% ---- the feet: pieces of the ring",
-      "for $z = 0.1 to $room step $slice",
-      "  for $k = 0 to $feet - 1",
-      "    for $r = $ra to $r2 step $hatch",
-      "      set $half = $gap / 2 / $r",
-      "      set $from = $k * $turn + $half",
-      "      set $to = ($k + 1) * $turn - $half",
-      "      set $arc = $to - $from",
-      "      for $i = 0 to 12",
-      "        set $a = $from + $arc * $i / 12",
-      "        set $x = $r * cos($a)",
-      "        set $y = $r * sin($a)",
-      "        $x $y $z",
-      "      end",
-      "      Write",
-      "    end",
-      "  end",
-      "end"] }),
-    hints: [
-      "A foot is a piece of the circle: the angle does not run from 0 to 2 pi, but only over a sixth of it. Then comes a Write, and the next foot begins.",
-      "Put a loop over the feet inside the loop over the layers:  for $k = 0 to 5 . Foot $k begins at the angle  2 * $pi * $k / 6  and ends at  2 * $pi * ($k + 1) / 6 .",
-      "To leave a gap, begin a little later and end a little earlier. A distance d on a circle of radius r is the angle d / r. For a gap of 0.7 µm:  0.35 / $r  at each side.",
-      "So  set $from = 2 * $pi * $k / 6 + 0.35 / $r  and  set $to = 2 * $pi * ($k + 1) / 6 - 0.35 / $r . The points of the foot are at  $a = $from + ($to - $from) * $i / 12 , with $i from 0 to 12. Declare $from, $to and $k.",
-    ],
-    check: function (s) {
-      var q = feet(s), room = !!q && q.room >= 0.7 && q.room <= 1.5, gaps = q ? q.ways + q.slits.length : 0, shut = !!q && q.shut > 0.004;
-      // the gaps that do not count as ways out, in words
-      var slim = !q || !q.slits.length ? "" : (q.slits.length > 1 ? q.slits.length + " gaps are" : "one gap is") + " too narrow or too low for a liquid";
-      // A gap counts from 0.27 µm on (0.3, less a little for the samples). A width or height of 0.25 to 0.27 µm would be
-      // printed as "0.3" and still be refused: there the list gives two decimals, "now 0.26 µm".
-      var close = function (v) { return v >= 0.25 && v < 0.27 ? 2 : 1; };
-      return [
-        { ok: room && q.thick >= 1.5 && q.radius >= 3.4, text: "A block at least 1.5 µm thick and 7 µm wide, 0.7 to 1.5 µm above the glass" + (!q ? nothing(s) : room && q.thick >= 1.5 && q.radius >= 3.4 ? "" : " (now " + fmt(q.thick, 1) + " µm thick and " + fmt(2 * q.radius, 1) + " µm wide, " + fmt(q.room, 1) + " µm above the glass)") },
-        { ok: room && q.ways >= 6, text: "At least six gaps lead from the inside to the outside" + (!q || !room ? "" : q.ways ? " (now " + q.ways + (slim ? "; " + slim : "") + ")" : slim ? " (now none that counts: " + slim + ")" : q.carry > 0 ? " (now none: the room is shut)" : " (now there are no feet)") },
-        { ok: room && gaps > 0 && q.gap.lo >= 0.27 && q.gap.hi <= 1.05 && q.high.lo >= ROOM - 0.03, text: "Each gap is 0.3 to 1 µm wide and at least " + fmt(ROOM, 1) + " µm high" + (room && gaps ? " (now " + q.gap.text(close(q.gap.lo)) + " µm wide and " + q.high.text(close(q.high.lo)) + " µm high" + (q.gap.lo < 0.27 ? ": the lines are wider than their paths, so leave more room" : "") + ")" : "") },
-        { ok: !!q && !shut, text: "No liquid is shut in" + (shut ? " (now " + (q.shut >= 1 ? "about " + fmt(q.shut, 0) + " µm³" : "a little") + (room && !q.ways && q.carry > 0 ? ": the room under the block has no way out" + (slim ? " that is wide and high enough" : "") : "") + ")" : "") },
-        stands(s, "The block"),
-      ];
-    },
-    next: "Set $gap to 0.3 and look at the level cut: the gaps shrink to about 0.2 µm, because every line is wider than its path. The check no longer counts them as ways out for a liquid. What the simulator does not know: the first layer of the block spans the room with only liquid behind it, and on the real machine such a wide layer may not keep its shape. Test it, or put a foot in the middle.",
-  });
-
-  // 5 ---------------------------------------------------------------------------------------
+  // 4 and 5 share one job: the ring with a block on it. o: { title, closed (no openings), wall }
   function base(o) {
     return job(o.title, [
       "% outer radius of ring and block",
@@ -1919,9 +1967,9 @@
       "% height of the ring: the room",
       "% for the liquid",
       "var $room = 2",
-      "var $top = 4        % top of the block",
+      "var $top = 4        % top of the block"].concat(o.closed ? [] : [
       "% half the width of an opening",
-      "var $open = 1.3"].concat(o.wall ? [
+      "var $open = 1.3"], o.wall ? [
       "% half the thickness of the wall",
       "var $wall = 0.6"] : [], [
       "% the four channels stand at",
@@ -1936,10 +1984,9 @@
       "var $q = 0          % $y squared",
       "var $a = 0",
       "var $b = 0",
-      "var $d = 0"], FILL, [
-      "",
+      "var $d = 0"], FILL, [""], o.closed ? ["% ---- the ring"] : [
       "% ---- the ring, with one opening",
-      "% at +y and one at -y",
+      "% at +y and one at -y"], [
       "for $z = 0.1 to $room step $slice",
       "  for $y = 0.1 - $ro to $ro step $hatch",
       "    set $q = $y * $y",
@@ -1947,7 +1994,7 @@
       "    set $xi = 0",
       "    if abs($y) < $ri",
       "      set $xi = sqrt($ri * $ri - $q)",
-      "    end",
+      "    end"], o.closed ? [] : [
       "    % near the openings the lines",
       "    % stop earlier",
       "    if $xi < $open",
@@ -1999,13 +2046,44 @@
       "  end",
       "end"]));
   }
+  // 4 ---------------------------------------------------------------------------------------
+  baseLesson({
+    id: "feet", title: "A ring with two openings", needs: need("wg-block"),
+    goal: "The ring under this block with four channels is closed: the liquid resist cannot leave, and later no liquid can come in. Give the ring two openings opposite each other, at +y and at -y, about 2.5 µm wide and as high as the ring.",
+    physics: "Development only works where the developer can go. Resist that is shut in stays liquid and stays inside. The same ways are needed again later: the liquid for the channels has to come in under the block. So every base starts with the question: where does a liquid go in, and where does it come out?\n\nThe base of the thesis answers it with a ring, 20 µm high, that has two openings opposite each other (p. 35). Each one is about 25 µm wide, read from the picture. A drop of one liquid waits at one opening, a drop of the other liquid at the other. The ring carries the block, and the ways in are large.\n\nYours is 1 : 10. The channels are not to scale: at 1 : 10 they would be too thin to print. The room is still one room. In the next lesson a wall divides it.",
+    view: { z: 1, axis: "x", at: 0 }, look: { azimuth: 24, elevation: 18 }, module: M("20-infiltration", "Infiltration"),
+    sizes: [["Outer radius of the ring", 50, 5, "figure", 35], ["Inner radius of the ring", 40, 4, "chosen"], ["Height of the ring", 20, 2, "text", 35], ["Width of an opening", 25, 2.4, "figure", 35]],
+    starter: base({ title: "Base 4: a block on a closed ring", closed: true }),
+    solution: base({ title: "Base 4: a ring with two openings" }),
+    hints: [
+      "Look at the level cut. The empty room under the block has polymer all around it. The openings belong at the top and at the bottom of this picture, at +y and -y.",
+      "The ring is written in lines along x, each with a left and a right piece. The left piece ends at -$xi, the right one begins at $xi. Near y = 5 and y = -5 there is no room between them: $xi is 0, and the two pieces meet. There the openings have to be.",
+      "So $xi must never be smaller than half an opening. After the line  set $xi = sqrt($ri * $ri - $q)  and its end, ask:  if $xi < 1.3 , then  set $xi = 1.3 , then  end .",
+      "Lines that lie quite outside have nothing left then: there $xi is larger than $xo. The script asks  if $xi < $xo  before it writes, so it leaves them out. Do not change the block above the ring.",
+    ],
+    check: function (s) {
+      var q = rooms(s), ch = q ? q.channels : [], n = ch.length, k = q ? q.openings.length : 0, high = endsText(ch, "up", ENDS), room = !!q && q.bottom >= 1;
+      var two = k === 2 && q.apart > 160, wide = two && q.openings.every(function (o) { return o.wide >= 1.95 && o.wide <= 3.05; }), tall = two && q.openings.every(function (o) { return o.high >= q.bottom - 0.45; });
+      var dry = ch.filter(function (c) { return c.from.length < 2; }), sizes = k ? q.openings.map(function (o) { return fmt(o.wide, 1); }).join(" and ") + " µm wide, " + q.openings.map(function (o) { return fmt(o.high, 1); }).join(" and ") + " µm high" : "";
+      return [
+        { ok: n >= 4 && !high && room, text: "A block with at least four channels, open at the top, on a ring at least 1 µm high" + (!q ? tooLarge(s) : n < 4 ? " (now " + (n || "no") + " channels)" : high ? " (now " + high + ")" : room ? "" : " (now the ring is " + fmt(q.bottom, 1) + " µm high)") },
+        { ok: two && wide && tall, text: "The ring has two openings opposite each other, 2 to 3 µm wide and as high as the ring" + (!q ? "" : !k ? q.low ? " (now none that counts: lower than " + fmt(ROOM, 1) + " µm)" : " (now it is closed)" : k !== 2 ? " (now " + k + (k > 1 ? " openings)" : " opening)") : !two ? " (now they do not lie opposite each other)" : " (now " + sizes + ")") },
+        { ok: k > 0 && n > 0 && !dry.length && k === 2, pending: !k, text: "From each opening a way at least " + fmt(ROOM, 1) + " µm wide leads to every channel" + (k === 2 && dry.length ? " (now not to " + names(dry) + ")" : "") },
+        { ok: !!q && q.pieces === 1 && k > 0 && !(q.bubbles > 0.004), text: "No liquid is shut in, and the block is one piece" + (!q || (k && !(q.bubbles > 0.004)) ? q && q.pieces > 1 ? " (now it falls into " + q.pieces + " pieces)" : "" : " (now the room under the block has no way out" + (k ? "" : " to the side") + ")") },
+        stands(s, "The block"),
+      ];
+    },
+    next: "Make the openings narrower: 0.5 in place of 1.3. A liquid could still pass, but the list asks for more: a drop has to find the opening. What the simulator does not know: the first layer of the block spans the room with only liquid behind it, and on the real machine such a wide layer may not keep its shape. The wall of the next lesson also carries the block in the middle.",
+  });
+
+  // 5 ---------------------------------------------------------------------------------------
   var SIDE = function (a) { var k = Math.round(a / 90) % 4; return ["+x", "+y", "-x", "-y"][k]; };
   baseLesson({
     id: "wg-twobase", title: "One base, two liquids", needs: need("wg-block", "feet"),
     goal: "A small base: a ring with two openings, and a block with four channels on it. A drop of liquid A will wait at one opening, a drop of liquid B at the other. Now both would meet under the block and mix. Add a wall that divides the room, so that each opening leads to two channels of its own. The wall must reach the ring on both sides and the block above.",
     physics: "This is the heart of the base in the thesis: a ring 20 µm high with a wall in its middle (p. 35 and 36). The needle never touches a channel. It is far larger than a channel, and it only brings a drop to the outer end of a tunnel. The printed base sorts the liquids: each half of the ring feeds only the channels above it.\n\nWith this base 80 % of the structures were filled as planned. With higher crosses and stop tips at the tunnels it was 90 % with two liquids (p. 37; the number of samples is not given).\n\nYours is 1 : 10, and tunnels, bars and crosses are left out. The channels are not to scale: at 1 : 10 they would be too thin to print. The lab follows the empty space, not the liquid. It shows whether a way is open, not how fast a liquid flows or whether air is trapped.",
     note: "What waits outside the ring matters too. In the thesis bars and crosses keep the two drops apart, and two tunnels lead to the openings. Module 17, Infiltration, shows the whole base.",
-    view: { z: 1, axis: "x", at: 1.6 }, look: { azimuth: 24, elevation: 22 }, module: M("20-infiltration", "Infiltration"),
+    view: { z: 1, axis: "x", at: 1.6 }, look: { azimuth: 50, elevation: 20 }, cut: { axis: "x", at: 1.6 }, module: M("20-infiltration", "Infiltration"),
     sizes: [["Outer radius of the ring", 50, 5, "figure", 35], ["Inner radius of the ring", 40, 4, "chosen"], ["Height of the ring", 20, 2, "text", 35], ["Width of an opening", 25, 2.4, "figure", 35], ["Thickness of the wall", 11, 1.2, "figure", 35]],
     starter: base({ title: "Base 5: a ring without a wall" }),
     solution: base({ title: "Base 5: a base for two liquids", wall: true }),
@@ -2147,18 +2225,19 @@
     return { title: "One layer of the lesson, from above", svg: svg(420, 300, "The paths of one layer of the cross. The lines of the bar run through the middle, those of the side arms stop beside it.", body) };
   }
 
-  // the feet, from above
-  function feetPanel() {
-    var k = 26, c = [150, 142], body = [], i, j, n = 6, gap = 0.7, at = function (r, a) { return [c[0] + k * r * Math.cos(a), c[1] - k * r * Math.sin(a)]; };
-    body.push("<circle cx=\"" + c[0] + "\" cy=\"" + c[1] + "\" r=\"" + k * 4 + "\" " + fill(INK.a, 0.22) + "/>");
-    for (i = 0; i < n; i++) {
-      var pts = [], a0 = i * Math.PI / 3, a1 = a0 + Math.PI / 3;
-      for (j = 0; j <= 14; j++) pts.push(at(4, a0 + gap / 8 + (a1 - a0 - gap / 4) * j / 14));
-      for (j = 14; j >= 0; j--) pts.push(at(3, a0 + gap / 6 + (a1 - a0 - gap / 3) * j / 14));
-      body.push(poly(pts, fill(INK.on)), arrow(at(2.2, a0)[0], at(2.2, a0)[1], at(4.9, a0)[0], at(4.9, a0)[1], INK.a, 2.5));
-    }
-    body.push(word(300, 60, "foot", { a: "start", b: 1 }), line([[296, 58], [238, 86]], pen(INK.text)), word(300, 128, "gap: the way out", { a: "start" }), word(300, 146, "for the resist,", { a: "start" }), word(300, 164, "the way in for", { a: "start" }), word(300, 182, "the developer", { a: "start" }));
-    return { title: "The feet from above, one layer", svg: svg(420, 284, "Six pieces of a ring from above, with gaps between them. Liquid leaves through the gaps.", body) };
+  // the ring with its two openings, from above
+  function ringPanel() {
+    var k = 23, c = [168, 150], body = [], X = function (x) { return c[0] + k * x; }, Y = function (y) { return c[1] - k * y; }, i, s;
+    body.push("<circle cx=\"" + c[0] + "\" cy=\"" + c[1] + "\" r=\"" + fmt(k * 4, 1) + "\" " + fill(INK.a, 0.22) + "/>");
+    [1, -1].forEach(function (u) {
+      var a = [], o = 1.2, n = 24; for (i = 0; i <= n; i++) { var g = Math.asin(o / 5) + (Math.PI - 2 * Math.asin(o / 5)) * i / n; a.push([X(u * 5 * Math.sin(g)), Y(5 * Math.cos(g))]); }
+      for (i = n; i >= 0; i--) { var h = Math.asin(o / 4) + (Math.PI - 2 * Math.asin(o / 4)) * i / n; a.push([X(u * 4 * Math.sin(h)), Y(4 * Math.cos(h))]); }
+      body.push(poly(a, fill(INK.on)), arrow(X(0), Y(u * 6), X(0), Y(u * 2.6), INK.a, 2.5));
+      for (s = -1; s < 2; s += 2) body.push("<circle cx=\"" + X(s * 1.6) + "\" cy=\"" + Y(u * 2) + "\" r=\"" + fmt(k * 0.45, 1) + "\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" stroke-dasharray=\"4 3\"/>");
+    });
+    body.push(word(300, 34, "opening: the way in", { a: "start", b: 1 }), line([[296, 32], [X(1.3), Y(4.9)]], pen(INK.text)), word(300, 90, "channel above", { a: "start" }), line([[296, 88], [X(1.6) + 11, Y(2) - 2]], pen(INK.text)));
+    body.push(word(300, 146, "ring", { a: "start", b: 1 }), line([[296, 142], [X(5) + 3, 146]], pen(INK.text)), word(300, 276, "opening: the way in", { a: "start", b: 1 }), line([[296, 272], [X(1.3), Y(-4.9)]], pen(INK.text)));
+    return { title: "The ring of the lesson from above, below the block", svg: svg(420, 300, "A ring from above with two openings opposite each other. Through each opening a liquid can reach the room inside, under four channels.", body) };
   }
 
   // the small base from above, below the block: two rooms, two liquids, four channels
@@ -2188,25 +2267,11 @@
   figure("wg-stoptip", [tipPanel(), planPanel("tips")], AFTER + "The height is drawn a little larger than the length. The liquid is drawn, not computed.");
   figure("wg-joint", [shadowPanel(false), shadowPanel(true), planPanel("joints")], AFTER + "The light is a cone of " + CONE + " degrees to each side (NA 1.4 in a resist of index 1.52). The shares of light are our own estimate with straight rays and even light. The print lab does not compute this shadow.");
   figure("wg-cross", [crossPanel(), planPanel("cross")], AFTER + "In the drawing of the whole base the crosses have the later width of 30 µm (text, p. 37).");
-  figure("feet", [feetPanel()], "Drawn by us. All sizes of this lesson are chosen.");
+  figure("feet", [ringPanel(), planPanel("ring")], AFTER + "The four channels are not to scale on the left.");
   figure("wg-twobase", [roomsPanel(), planPanel("ring")], AFTER + "Channels and tunnels are not to scale on the left, and the liquids are drawn, not computed.");
 
-  /* ---------------------------------------------------------------------- the examples --- */
-  function copy(id, from, title, note) {
-    var l = lessons.filter(function (q) { return q.id === from; })[0];
-    return { id: id, title: title, note: note, script: l.solution.replace(/^% Build \d: /, "% "), objective: "63x-dill", resist: "ip-dip" };
-  }
-  var examples = [
-    copy("wg-bend", "wg-bend", "A bent waveguide", "A core of 15 lines around a quarter circle, on the glass."),
-    copy("wg-row", "wg-row", "A row of waveguides", "Five straight cores; $spacing sets their distance."),
-    copy("wg-helix", "wg-helix", "A helical waveguide", "An upright core whose middle moves around a circle from layer to layer."),
-    copy("wg-honeycomb", "wg-honeycomb", "A honeycomb array", "Twelve upright cores, each with up to three neighbours."),
-    { id: "wg-block", title: "A hollow block to fill", note: "Six numbered channels, open at both ends, on feet, with a mark at channel 1. A short section with the spacing and radius of a real sample.",
-      script: block({ title: "a hollow block: six open channels", cols: 3, rows: 2, lift: 1.6, feet: true, map: true, mark: true, close: 0 }), objective: "63x-dill", resist: "ip-dip" },
-  ];
-
-  return { lessons: lessons, examples: examples, plan: PLAN,
-    tools: { section: section, straightCore: straightCore, bend: bend, cores: cores, helix: helix, hollow: hollow, hollowCost: hollowCost, hollowBudget: BUDGET, room: ROOM, numbered: numbered, markOf: markOf,
-      stopTip: stopTip, joint: joint, crossing: crossing, feet: feet, rooms: rooms, series: series, drive: drive } };
+  return { lessons: lessons, plan: PLAN,
+    tools: { section: section, straightCore: straightCore, bend: bend, cores: cores, hollow: hollow, hollowCost: hollowCost, hollowBudget: BUDGET, room: ROOM, lean: lean, waysOut: waysOut,
+      strongCores: strongCores, numbered: numbered, markOf: markOf, missingOf: missingOf, stopTip: stopTip, joint: joint, crossing: crossing, rooms: rooms, series: series, drive: drive } };
   };
 });

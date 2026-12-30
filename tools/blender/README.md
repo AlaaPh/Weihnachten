@@ -30,8 +30,8 @@ Node, and a Python with Blender as a module (used here: bpy 5.3 with numpy, scip
 From the root of the repository; keep `cache/` and the PNG files out of git:
 
 ```bash
-node tools/blender/field.js microdisc --cell 0.075          # the grid spacing in µm stands in presets.py
-python tools/blender/scene.py microdisc /tmp/out/microdisc.png --size 1600x900 --spp 56
+node tools/blender/field.js waveguide-block --cell 0.045     # the grid spacing in µm stands in presets.py
+python tools/blender/scene.py waveguide-block /tmp/out/waveguide-block.png --size 1600x900 --spp 56
 node tools/blender/field.js chiral-woodpile --name writing --until 0.54467 --cell 0.05 --zmargin 3
 python tools/blender/writing.py /tmp/out/writing.png --size 1600x900 --spp 80
 python tools/blender/scene.py hero /tmp/out/film --size 1280x720 --spp 32 --frames 168   # resumes
@@ -49,8 +49,25 @@ python tools/blender/base.py /tmp/out/infiltration-base-empty.png --size 1600x90
 ```
 
 `omega-antenna` needs `--zmargin 4` (the voxel of the 25x objective is several µm high), and
-`helical-waveguides` and `silver-helices` were made with `--margin 0.5`. `--set key=value` overrides a preset for one try.
+`silver-helices` was made with `--margin 0.5`. `--set key=value` overrides a preset for one try.
 A 1600 x 900 still takes 1 to 15 minutes on four processor cores. Use one Blender at a time.
+
+**Cut open, and cores in a clear block.** Two keys of `presets.py` belong to the waveguide models:
+
+* `cut=(axis, place, side)` cuts the picture open at the place that the showcase entry names (`cut` in
+  `assets/showcase-data.js`). `cut_open` in `scene.py` cuts the finished surface by a plane and closes it with a flat face;
+  the script and the dose field stay whole. The cut face is drawn matte (`ground`, `face`), so that the eye tells it from the
+  smooth walls of the channels.
+* `cores=(level, shine, smooth)` draws a second body where the net dose is above `level` (`cores.level` of the entry): the places that
+  were written with more power. It is one field and one script; the second body is the same dose, cut off at a higher
+  value. `shine` is a little light of its own, `smooth` the filter in nm. The block around it is clear (`CLEAR` in `presets.py`).
+
+Say next to these pictures that the block is cut only in the picture, or that both parts are clear in reality and differ
+only in the refractive index.
+
+**Easier to read.** `haze` is the share of the light that the surface scatters like a matte body of the colour `tone`. A fully clear
+block bends the light so much that holes and pits are lost; with a share of 0.2 to 0.45 they are seen at once. `side` turns the
+key lamp, `bed` and `slide` are the colour and the roughness of the glass slide.
 
 The previews of the course (`assets/thumbs`) for the modules that open with a print job:
 
@@ -69,11 +86,13 @@ the group then looks exactly as it did at the start, and the loop has no seam.
 ## The physics
 
 **Shape.** The surface is where the net dose equals the dose that hardens the resist. Parts that are not
-joined to the substrate are washed away, as in the simulator. The ribs on the microdisc, the bands on the
-cube and the toothed edge of the nickel dot are the written lines of the simulator, not decoration.
+joined to the substrate are washed away, as in the simulator. The fine lines on the blocks and the toothed
+edge of the nickel dot are the written lines of the simulator, not decoration.
 
 **Refraction.** Polymer and glass have the refractive index 1.52 (IP-Dip; source in `assets/lab/MODEL.md`).
-Reflection and refraction at every surface, and total reflection inside, follow from it (Snell, Fresnel).
+Reflection and refraction at every surface, and total reflection inside, follow from it (Snell, Fresnel). The one exception among the
+showcase pictures is the clear block of `zigzag` and `diamond-chain`: it is drawn with 1.07, because with 1.52 a core
+seems broken where two faces meet: one sees it once through the top and once more through the side.
 
 **Metals.** Silver and nickel use their measured complex index at 650, 550 and 450 nm, from which the
 reflectance at every angle follows. Values read from refractiveindex.info:
@@ -85,7 +104,7 @@ reflectance at every angle follows. Values read from refractiveindex.info:
 
 **Substrate.** The structure stands in optical contact with the substrate: there is no film of air below it.
 For most pictures it is glass above darkness. For the two structures of the photon gas (`box-potential`,
-`double-well`) it is a mirror, because the paper prints them on the mirror of a micro-cavity.
+`photon-chain`) it is a mirror, because the paper prints them on the mirror of a micro-cavity.
 
 **Light cone** (`writing.py`). Half angle asin(NA / n) = asin(1.4 / 1.52) = 67 degrees, drawn at its real
 angle. It opens upward because the objective of this print dips into the resist from above; behind the
@@ -113,6 +132,8 @@ liquids stay as they stand under the whole block.
 * **The amber colour is much stronger than in reality.** A few µm of this polymer are almost clear.
   The absorption (`tint`, per µm) is chosen for each picture so that small and large structures both show the
   colour the site uses for resist. Do not compare thickness or material by the colour.
+* **A matte share.** The pictures with `haze` in `presets.py` mix the clear polymer with a matte one. A real print is clear
+  and nearly without colour. The cut faces are matte as if they had been ground; the cut is only in the picture.
 * **Ray optics.** Light is traced as rays. Structures near the size of a wavelength also diffract light: a real
   woodpile or grating shows colours that these pictures do not have.
 * **Metals and the simulator.** The simulator knows only polymer resists. For the silver and nickel entries it
@@ -127,6 +148,9 @@ liquids stay as they stand under the whole block.
   bright it is and how its brightness falls (a little flatter than the true 1/r²) are an illustration. The bright core is drawn as
   a solid glowing body. In liquid resist the finished polymer is almost invisible, because the two indices
   differ by very little; here it is drawn with an index step of 1.3 so that it can be seen.
-* **The helical waveguides** come out as bundles of seven thin lines: at the power of that script the lines of the
-  simulator do not merge. In the paper each waveguide is one filled channel
-  (it prints the inverse block and fills it).
+* **Cores in a clear block** (`zigzag`, `diamond-chain`). In the papers the block is written with low power and the cores with
+  high power, and the two differ in the refractive index by less than 0.01. The eye does not see that. The colour and
+  the faint light of the cores are chosen, so that they can be seen, and they are drawn solid, not clear.
+  The surface of a core lies where the net dose of the simulator is four times the dose that hardens.
+* **Hollow blocks** (`helical-block`, `waveguide-block`, `ssh-chain`, `quadrupole`) are shown as printed. In the papers the channels are
+  filled with a second polymer afterwards.

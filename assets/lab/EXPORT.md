@@ -236,7 +236,7 @@ differed. For the script the proof only reports: a `µ` inside a `WriteText` bec
 
 The proof uses the lab's interpreter. A mistake that the interpreter and the writer share would pass it. So `tools/lab/test-export.js` has a reader
 of its own, which knows neither, and jobs that were worked out by hand. That reader also follows how far the lens goes towards the glass, and how
-near to printed things the glass is looked for, and it runs through every lesson, every example, 300 random jobs, dose tests and ladders for both z settings. Eleven headers,
+near to printed things the glass is looked for, and it runs through every lesson, every example, every structure of the group, 300 random jobs, dose tests and ladders for both z settings. Eleven headers,
 written for the test, go through every kind of file. And the test breaks the writer in sixteen ways to see that the proof notices.
 
 ## 8. The API

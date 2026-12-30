@@ -14,7 +14,7 @@
 
   <div class="animation" id="stage">
     <div class="controls">
-      <span id="summary" role="status">A helix is written into the liquid resist, then developed.</span>
+      <span id="summary" role="status">A small block with twelve channels is written into the liquid resist, then developed.</span>
       <span id="numbers"></span>
       <span id="result"></span>
       <a id="open-lab" class="pl-open" href="../../lab/index.html">Open this job in the print lab</a>
@@ -45,18 +45,27 @@
   </p>
   <p>
     A computer moves this focus point by point through the resist, in x, y and z, so the
-    voxels join into lines, lines into shapes, and shapes into a complete 3D structure. The
-    animation above shows the focus winding a helix inside the liquid resist, in 3D and to
-    scale: drag the picture to turn it. The light comes from the objective below, through immersion oil and the
-    glass; at a numerical aperture of 1.4 it arrives in a cone that opens about 67° to each
-    side, which is what makes the focus so small.
+    voxels join into lines, lines into layers, and layers into a complete 3D structure. The
+    animation above shows this in 3D and to scale: drag the picture to turn it. The focus
+    first writes a grid of bars. Then it writes a block on top, layer by layer, and in every
+    layer it leaves out twelve round places. The objective dips straight into the resist. At a
+    numerical aperture of 1.4 the light arrives in a cone that opens about 67° to each side,
+    which is what makes the focus so small.
   </p>
   <p>
     Afterwards comes the <b>development</b>: the sample is rinsed with a solvent that washes
     away all the unexposed, still-liquid resist. Only the solid, written structure remains,
-    standing on the glass substrate — press “Developed” above to try it. Typical
-    feature sizes are a few hundred nanometres, while whole structures range from micrometres
-    to millimetres.
+    standing on the glass substrate — press “Developed” above to try it. The places that were
+    left out are now twelve open channels. Typical feature sizes are a few hundred nanometres,
+    while whole structures range from micrometres to millimetres.
+  </p>
+  <p>
+    The block is a small piece of a real design. A group in Kaiserslautern writes such blocks,
+    about 470&nbsp;µm tall, with channels about a micrometre wide. Later the channels are filled with
+    another polymer, and then each of them guides light
+    (<a href="https://doi.org/10.1088/1367-2630/aa7c82">Jörg et al. 2017</a>). The distance and
+    the size of the channels are from that paper. The grid is drawn for this site.
+    <a href="../19-waveguides/index.html">Module 16</a> builds the block step by step.
   </p>
 
   <h2>Key points</h2>
@@ -73,40 +82,17 @@
 <script src="../../assets/lab/gwl.js"></script>
 <script src="../../assets/lab/sim.js"></script>
 <script src="../../assets/lab/player.js"></script>
+<script src="../../assets/lab/channels.js"></script>
 <script>
-// Module 1 as a real print job: a helix, one polyline computed with sine and cosine, written
-// by the print player (assets/lab/PLAYER.md) and then developed. The picture is to scale; the
-// light cone has the half angle asin(NA / n) of the objective. The numbers under the picture come
-// from the simulator at run time (PrintSim, assets/lab/MODEL.md): a teaching model, not a real print.
+// Module 1 as a print job: a small hollow waveguide block on its grid, a section of the block of
+// doi:10.1088/1367-2630/aa7c82 (the strong set of assets/lab/channels.js), written by the print player
+// (assets/lab/PLAYER.md) and then developed. The picture is to scale; the light cone has the half angle
+// asin(NA / n) of the objective. The numbers under the picture come from the simulator at run time
+// (PrintSim, assets/lab/MODEL.md): a teaching model, not a real print.
 (function () {
-  const OBJECTIVE = "63x", RESIST = "ip-dip";
-  const SCRIPT = [
-    "% Module 1: a helix, written as one line from the glass upwards",
-    "GalvoScanMode",
-    "ContinuousMode",
-    "PowerScaling 1.0",
-    "LaserPower 46",
-    "ScanSpeed 10000",
-    "var $r = 1.5             % radius, µm",
-    "var $turns = 3",
-    "var $rise = 1.5          % per turn, µm",
-    "var $steps = 144",
-    "var $twoPi = 6.2831853",
-    "var $phi = 0",
-    "var $x = 0",
-    "var $y = 0",
-    "var $z = 0",
-    "var $i = 0",
-    "",
-    "for $i = 0 to $steps",
-    "  set $phi = $twoPi * $turns * $i / $steps",
-    "  set $x = $r * cos($phi)",
-    "  set $y = $r * sin($phi)",
-    "  set $z = 0.1 + $rise * $turns * $i / $steps",
-    "  $x $y $z",
-    "end",
-    "Write",
-  ].join("\n");
+  const OBJECTIVE = DLWChannels.objective, RESIST = DLWChannels.resist;
+  // without the small fin that marks channel 1 in the lab: nobody counts the channels here
+  const SCRIPT = DLWChannels.script({ set: "strong", cols: 4, rows: 3, height: 5 }).replace(/var \$marker.*\n/, "").replace(/ *for .*% the marker[^]*?\n  end\n/, "");
   const box = document.getElementById("stage");
   const out = { summary: document.getElementById("summary"), numbers: document.getElementById("numbers"), result: document.getElementById("result"),
     link: document.getElementById("open-lab"), gwl: document.getElementById("gwl") };
@@ -121,16 +107,16 @@
   // what the simulator says about the job: the same two calls the player makes
   const job = PrintSim.plan(GWL.run(SCRIPT).events, { objective: OBJECTIVE, resist: RESIST });
   const line = job.segments[Math.floor(job.segments.length / 2)], optics = job.optics;
-  out.numbers.textContent = "light cone \u00b1" + Math.round(optics.halfAngle) + "\u00b0 (NA\u00a0" + optics.na + ") \u00b7 path " + round(job.length, 1) + "\u00a0µm, written in " +
-    round(job.writeTime * 1000, 1) + "\u00a0ms \u00b7 line " + Math.round(line.width * 1000) + "\u00a0nm wide, " + Math.round(line.height * 1000) + "\u00a0nm tall";
+  out.numbers.textContent = "light cone \u00b1" + Math.round(optics.halfAngle) + "\u00b0 (NA\u00a0" + optics.na + ") \u00b7 path " + round(job.length / 1000, 2) + "\u00a0mm, laser on for " +
+    Math.round(job.writeTime * 1000) + "\u00a0ms \u00b7 line " + Math.round(line.width * 1000) + "\u00a0nm wide, " + Math.round(line.height * 1000) + "\u00a0nm tall";
   out.gwl.textContent = SCRIPT;
   out.link.href = "../../lab/index.html#script=" + toBase64Url(SCRIPT) + "&objective=" + OBJECTIVE + "&resist=" + RESIST;
 
   const memoryMs = Math.round(PrintSim.model({ objective: OBJECTIVE, resist: RESIST }).memoryTime * 1000);   // the chosen memory time of the resist (MODEL.md, section 5.3)
   const VIEWS = {
-    writing: "Writing: the focus moves along the helix; where it has been, the resist is exposed. The structure still hides in the liquid.",
+    writing: "Writing: the focus draws line after line and layer after layer; where it has been, the resist is exposed. Twelve round places are left out. The structure still hides in the liquid.",
     dose: "Dose: the surface inside which the resist has taken in enough light to harden. In the model the resist loses a little of that light at a steady rate while it is lit, and between passes what is left fades slowly (memory time " + memoryMs + "\u00a0ms, a teaching value). Inside the surface the resist hardens.",
-    developed: "Developed: the solvent washes away the liquid resist; only the solid helix stays, standing on the glass.",
+    developed: "Developed: the solvent washes away the liquid resist, also out of the channels. The solid block stays, standing on its grid on the glass.",
   };
   let player = null;
   function say() {
@@ -142,8 +128,8 @@
     box.dataset.view = player.mode;
   }
   const made = PrintLab.player(box, {
-    script: SCRIPT, objective: OBJECTIVE, resist: RESIST, height: 520, controls: ["play", "time", "views"],
-    caption: "The light comes from the objective below, through immersion oil and the glass. The job clock at the top left runs in real time units: the machine writes this helix in milliseconds, the picture takes seconds.",
+    script: SCRIPT, objective: OBJECTIVE, resist: RESIST, height: 520, controls: ["play", "time", "views", "cut"], view: { azimuth: 26, elevation: 30 },
+    caption: "The job clock at the top left runs in real time units. The laser is on for only a small part of that time; the rest are the jumps from line to line and from layer to layer.",
   });
   if (box.lastElementChild.classList.contains("pl")) box.prepend(box.lastElementChild);   // the picture first, then the numbers
   made.then(function (p) {

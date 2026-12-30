@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Print lab · Direct laser writing</title>
-<meta name="description" content="Write print jobs in GWL, the language of Nanoscribe's 3D laser printers, and watch them printed and developed in a simulation: dose, threshold, how close lines can be, development. Twelve basic lessons from the first line to the z-drive, eight that build waveguides, up to a hollow block with numbered channels, and five that build the parts of a printed base for two liquids. A teaching simulation, not the real machine.">
+<meta name="description" content="Write print jobs in GWL, the language of Nanoscribe's 3D laser printers, and watch them printed and developed in a simulation: dose, threshold, how close lines can be, development. Lessons from the first line to the z-drive, lessons that build waveguides and the printed base for two liquids, and small sections of published structures of the group of G. von Freymann, which can be cut open. A teaching simulation, not the real machine.">
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="stylesheet" href="../assets/lab/lab.css">
 </head>
 <body>
 <!-- assets/common.js adds the navigation, the theme switch and the footer.
      The page is built by assets/lab/lab.js from assets/lab/lessons.js and waveguide-lessons.js (the lessons),
+     group.js, group-waveguides.js and group-others.js (the structures of the group, for free play),
      assets/lab/gwl.js (the language), assets/lab/sim.js (the physics), assets/lab/player.js (the 3D picture) and
      assets/lab/export.js (the files for a real machine). -->
 <header class="site"><a class="home" href="../index.html">Direct <span>Laser</span> Writing</a></header>
@@ -40,6 +41,11 @@
         <p class="lab-kicker" id="lesson-kicker">Lesson 1 of 12</p>
         <h2 id="lesson-title">A point and a line</h2>
         <p id="lesson-goal" class="lab-goal"></p>
+        <div class="lab-actions lab-structure-tools" id="structure-tools" hidden>
+          <button type="button" id="structure-card" hidden>About this structure</button>
+          <button type="button" id="structure-menu">Choose a structure</button>
+          <button type="button" id="structure-again" title="Loads the structure as it was. Your changes to the job are lost." hidden>Load it again</button>
+        </div>
         <p id="lesson-needs" class="lab-needs" hidden></p>
         <ul id="lesson-steps" class="lab-checks" aria-label="What the lesson asks for"></ul>
         <p id="lesson-verdict" class="lab-verdict" role="status" aria-live="polite"></p>
@@ -147,16 +153,29 @@
         <p class="lab-fine"><span id="sections-key"></span> The dashed line shows where the other cut runs. Both cuts have the same scale. The upright cut stands on the glass, as the 3D picture does: also for a dip-in job, which hangs under the glass on the machine. <span id="sections-field">The cuts come from the dose field of the job.</span></p>
       </section>
 
+      <!-- free play: the structure of the group that is open (assets/lab/group.js), and the menu -->
+      <section class="lab-about-one" id="about-structure" aria-labelledby="about-structure-h" hidden>
+        <h3 id="about-structure-h">About this structure</h3>
+        <div id="about-structure-text"></div>
+      </section>
+      <div class="lab-menu" id="free-examples" hidden>
+        <section id="structures-box" aria-labelledby="structures-h">
+          <h3 id="structures-h">Structures of the group</h3>
+          <p class="lab-fine">What the group of G. von Freymann (RPTU Kaiserslautern-Landau) prints, as small sections with their real sizes. All of these are teaching jobs written for this site from published numbers. They are not files of the group.</p>
+          <div id="structures"></div>
+        </section>
+        <section aria-labelledby="examples-h">
+          <h3 id="examples-h">Practice pieces</h3>
+          <ul class="lab-examples" id="examples"></ul>
+        </section>
+      </div>
+
       <section class="lab-why" aria-labelledby="physics-h">
         <h3 id="physics-h">The physics of this lesson</h3>
         <figure class="lab-figure" id="lesson-figure" hidden></figure>
         <p id="lesson-physics"></p>
         <div class="lab-sizes" id="lesson-sizes" hidden></div>
         <p class="lab-module" id="lesson-module"></p>
-        <div id="free-examples" hidden>
-          <h3>Examples to load</h3>
-          <ul class="lab-examples" id="examples"></ul>
-        </div>
       </section>
 
       <div class="lab-cards">
@@ -295,6 +314,7 @@
           <summary>Free play and your own jobs</summary>
           <ul>
             <li><b>The machine of free play.</b> Free play has a machine of its own: the 63× dip-in objective with IP-Dip, or what you choose in the menus, which this browser keeps. Every job starts from it, and no job changes it. A job chooses for itself only between the two 63× objectives, and for that job only: <code>InvertZAxis 1</code> means dip-in writing; a job without any InvertZAxis line is read as a dip-in job first, and when half or more of its lines and points are then centred below the surface of the glass, but less than a tenth with oil immersion, it is shown with 63× oil immersion. So a line at z = 0.2 without a header is shown with oil immersion, and a line at z = 0, which fits both, stays with dip-in. The line under the menus says so, and what a dip-in user adds. A job that states <code>InvertZAxis 0</code> stays on your machine. An objective that you choose in the menu holds against the job: between the two 63× objectives until the InvertZAxis line of the job changes, another objective until you change it. What a link or an example names holds for that visit and is not stored as yours. A lesson keeps the machine it was written for.</li>
+            <li><b>The structures of the group.</b> Free play opens with one of them. Each is a small section of a sample from a paper or a thesis of the group of G. von Freymann, with its source and its real sizes in the card “About this structure”. The jobs are teaching jobs, written for this site; they are not files of the group. Every number there says where it comes from: stated in the source, computed from it, read from a picture of it, or chosen here.</li>
             <li><b>Commands the simulator does not know.</b> In free play a line that begins with such a command is skipped with a warning on that line, and the job runs without it. In a lesson it is an error.</li>
             <li><b>Included files.</b> A job with <code>include</code> lines needs those files: give them under the editor with Add files or Paste a file. They are read in this browser and kept there with the job; nothing is uploaded. An include line finds its file by the file name alone, so free play holds one file per name, and says so when a job names two files of one name in two folders. A message about a line of an included file names that line and the line of the job that includes it; a click shows both. A copied link carries the files while the address stays short enough; otherwise the page says that the link holds the main job only. A job is text: a compiled or binary file, as it may lie beside the text file, is not read, and the page says so.</li>
             <li><b>Your own calibration.</b> Under the menus, free play takes two numbers of your machine: the power from which a single line hardens at the speed named there, and the power above which it burns. They belong to one resist with one objective, the pair chosen in the menus, and are kept for that pair; with another pair the fields are empty again. The model keeps its shape and is scaled to them, and report, numbers and picture follow. Where the print report calls a power too weak or too strong and no calibration is set, it says that these are the powers of the model and leads to the two fields. Numbers that come with a link are used for that visit and named as the link's; they are stored only if you keep them. It stays a teaching model, and the lessons keep the teaching values.</li>
@@ -325,6 +345,9 @@
 <script src="../assets/lab/waveguide-lessons.js"></script>
 <script src="../assets/lab/lessons.js"></script>
 <script src="../assets/lab/export.js"></script>
+<script src="../assets/lab/group.js"></script>
+<script src="../assets/lab/group-waveguides.js"></script>
+<script src="../assets/lab/group-others.js"></script>
 <script src="../assets/lab/lab.js"></script>
 </body>
 </html>

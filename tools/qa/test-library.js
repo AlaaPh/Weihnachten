@@ -363,7 +363,7 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
     const facts = await page.evaluate(() => Object.fromEntries(Array.from(document.querySelectorAll('.lib-about [data-n]')).map(n => [n.dataset.n, Number(n.textContent)])));
     const want = { count: P.length, first: FIRST, last: LAST, rptu: P.filter(GROUP.rptu).length, kit: P.filter(GROUP.kit).length, both: P.filter(GROUP.both).length,
       core: P.filter(p => p.relevance === 'core').length, made: P.filter(p => p.relevance === 'made-with').length, context: P.filter(p => p.relevance === 'context').length,
-      crossref: P.filter(p => p.checked === 'crossref').length, title: P.filter(p => p.basis === 'title').length };
+      crossref: P.filter(p => p.checked === 'crossref').length, full: P.filter(p => p.basis === 'full text').length, title: P.filter(p => p.basis === 'title').length };
     eq(JSON.stringify(facts), JSON.stringify(want), 'the numbers of the introduction');
     ok(errs.length === 0, 'filters: no errors', errs);
     await ctx.close();
@@ -526,12 +526,20 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
     await moreButton.press('Enter');
     ok((await page.locator('#list .authors').innerText()).includes(many.authors[many.authors.length - 1]) && (await moreButton.getAttribute('aria-expanded')) === 'true', 'authors: opened with the keyboard');
     // notes for entries that are less sure
-    const loose = P.find(p => p.checked === 'openalex only'), unconfirmed = P.find(p => p.checked === 'doi not confirmed'), fromTitle = P.find(p => p.basis === 'title');
-    for (const [p, cls, text] of [[loose, '.warn', 'Not checked against Crossref'], [unconfirmed, '.warn', 'not confirmed at Crossref'], [fromTitle, '.title-only', 'Summarised from the title only']]) {
+    const loose = P.find(p => p.checked === 'openalex only'), unconfirmed = P.find(p => p.checked === 'doi not confirmed'), fromTitle = P.find(p => p.basis === 'title'), fromText = P.find(p => p.basis === 'full text'), ownPage = P.find(p => p.checked === 'title page');
+    ok(!!fromText && !!ownPage, 'the list has an entry written from the full text, and one whose details come from its title page');
+    for (const [p, cls, text] of [[loose, '.warn', 'Not checked against Crossref'], [unconfirmed, '.warn', 'not confirmed at Crossref'], [fromTitle, '.title-only', 'Summarised from the title only'], [fromText, '.title-only', 'Summarised from the full text'], [ownPage, '.warn', 'its own title page']]) {
       if (!p) continue;
       await page.evaluate(h => { location.hash = h; }, 'paper=' + p.id);
       await page.waitForFunction(id => document.querySelector('#list > li') && document.querySelector('#list > li').id === 'paper-' + id, p.id);
       ok(((await page.locator('#list ' + cls).textContent().catch(() => '')) || '').includes(text), 'note: ' + text);
+    }
+    // no count of citations is known: no sentence about it
+    const uncounted = P.find(p => p.cited_by == null);
+    if (uncounted) {
+      await page.evaluate(h => { location.hash = h; }, 'paper=' + uncounted.id);
+      await page.waitForFunction(id => document.querySelector('#list > li') && document.querySelector('#list > li').id === 'paper-' + id, uncounted.id);
+      ok(!/Cited|null/.test(await page.locator('#list > li').first().innerText()), 'an entry without a known count of citations says nothing about it');
     }
     const noDoi = P.find(p => !p.doi);
     await page.evaluate(h => { location.hash = h; }, 'paper=' + noDoi.id);

@@ -433,6 +433,7 @@
 
     if (p.summary) li.append(el("p", { class: "summary" }, [p.summary]));
     if (p.basis === "title") li.append(el("p", { class: "title-only" }, ["Summarised from the title only: there was no abstract to read, so this entry says less than the others."]));
+    if (p.basis === "full text") li.append(el("p", { class: "title-only" }, ["Summarised from the full text, not from an abstract."]));
     if (p.learn) li.append(el("p", { class: "learn" }, [p.learn]));
     if (p.structure && (p.structure.name || p.structure.what)) {
       const s = p.structure;
@@ -461,9 +462,9 @@
     if (supports.childNodes.length) li.append(supports);
 
     const meta = el("p", { class: "meta" });
-    meta.append("Cited " + (p.cited_by === 1 ? "once" : p.cited_by + " times") + " (" + CITED_AS_OF + ")");
+    if (p.cited_by != null) meta.append("Cited " + (p.cited_by === 1 ? "once" : p.cited_by + " times") + " (" + CITED_AS_OF + ")");
     if (p.topics && p.topics.length) {
-      meta.append(" · Topics: ");
+      meta.append((p.cited_by != null ? " · " : "") + "Topics: ");
       p.topics.forEach(function (t, i) {
         const b = el("button", { type: "button", class: "lib-link" }, [t]);
         b.addEventListener("click", function () { change({ topic: t, paper: "" }, { jump: true }); });
@@ -475,6 +476,7 @@
     if (p.checked !== "crossref") {
       li.append(el("p", { class: "warn" }, [p.checked === "openalex only"
         ? "Not checked against Crossref: OpenAlex lists this entry without a DOI, so its details rest on OpenAlex alone."
+        : p.checked === "title page" ? "Not checked against Crossref: this work has no DOI. Its details come from its own title page."
         : "The DOI was not confirmed at Crossref, so the details of this entry rest on OpenAlex alone."]));
     }
     const main = p.version_of && BY_ID.get(p.version_of);
@@ -783,7 +785,7 @@
     made: PAPERS.filter(function (p) { return p.relevance === "made-with"; }).length,
     context: PAPERS.filter(function (p) { return p.relevance === "context"; }).length,
     crossref: PAPERS.filter(function (p) { return p.checked === "crossref"; }).length,
-    title: PAPERS.filter(function (p) { return p.basis === "title"; }).length,
+    title: PAPERS.filter(function (p) { return p.basis === "title"; }).length, full: PAPERS.filter(function (p) { return p.basis === "full text"; }).length,
   };
   document.querySelectorAll("[data-n]").forEach(function (node) {
     if (Object.prototype.hasOwnProperty.call(facts, node.dataset.n)) node.textContent = String(facts[node.dataset.n]);

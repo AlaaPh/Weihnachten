@@ -8,7 +8,7 @@ Needs Python with bpy, numpy, scipy and scikit-image (see README.md). One scene 
 import argparse, ast, json, math, os, sys, time
 from pathlib import Path
 import numpy as np
-import bpy
+import bpy, bmesh                   # bpy first: it brings bmesh along
 from mathutils import Matrix, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import presets
@@ -38,9 +38,41 @@ def taubin(v, f, rounds, a=.5, b=-.53):
     return v
 
 
-def surface(cache, name, smooth_nm, rounds, cut=None):
+def cut_open(v, f, axis, place, side):
+    """Cuts a closed body by a plane, takes one side away and closes the cut with a flat face.
+    Gives the vertices, the triangles, and which triangles belong to the cut face."""
+    k = "xyz".index(axis)
+    me = bpy.data.meshes.new("cut")
+    me.from_pydata(v.tolist(), [], f.tolist())
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    normal = [0, 0, 0]
+    normal[k] = -side                                       # points to the side that is taken away
+    at = [0, 0, 0]
+    at[k] = place
+    got = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5, plane_co=at, plane_no=normal, clear_outer=True)
+    for face in bm.faces:
+        face.material_index = 0
+    rim = [e for e in got["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
+    new = bmesh.ops.triangle_fill(bm, use_beauty=True, use_dissolve=False, edges=rim, normal=normal)
+    for face in new["geom"]:
+        if isinstance(face, bmesh.types.BMFace):
+            face.material_index = 1
+            if face.normal[k] * normal[k] < 0:
+                face.normal_flip()
+    bmesh.ops.triangulate(bm, faces=[q for q in bm.faces if len(q.verts) > 3])
+    bm.to_mesh(me)
+    bm.free()
+    nv, nf, on = np.empty(len(me.vertices) * 3), np.empty(len(me.polygons) * 3, np.int64), np.empty(len(me.polygons), np.int32)
+    me.vertices.foreach_get("co", nv); me.loops.foreach_get("vertex_index", nf); me.polygons.foreach_get("material_index", on)
+    bpy.data.meshes.remove(me)
+    return nv.reshape(-1, 3), nf.reshape(-1, 3), on > 0
+
+
+def surface(cache, name, smooth_nm, rounds, cut=None, level=1.0, mid=None):
     """The surface dose = threshold as vertices, faces and normals, centred, standing on z = 0.
-    cut: x in µm; what lies beyond it is taken away, so that one sees into the structure."""
+    cut: x in µm, or (axis, place, side that stays: -1 smaller, 1 larger); what lies beyond it is taken away, so that one sees into the structure.
+    level: another dose than the threshold (the strongly written cores); mid: the centre of the first body, so that the second fits into it."""
     from scipy.ndimage import gaussian_filter
     from skimage.measure import marching_cubes
     info = json.loads((cache / f"{name}.json").read_text())
@@ -49,24 +81,26 @@ def surface(cache, name, smooth_nm, rounds, cut=None):
     cell = np.array(info["cell"])
     dose = np.fromfile(cache / f"{name}.f32", np.float32).reshape(nz, ny, nx).transpose(2, 1, 0)
     # the logarithm of the dose runs almost evenly through the surface; the filter takes away the grid
-    dose = np.log(np.clip(dose, .05, 20))
+    dose = np.log(np.clip(dose / level, .05, 20))
     hard = np.count_nonzero(dose >= 0)
     dose = gaussian_filter(dose, smooth_nm / 1000 / cell, mode="nearest")
     # a filter makes thin lines thinner; the contour is moved so that the hardened volume stays the same
     dose -= np.partition(dose.ravel(), dose.size - hard)[dose.size - hard]
-    if cut is not None:
-        dose = np.minimum(dose, ((cut - lo[0] - np.arange(nx) * cell[0]) / cell[0])[:, None, None].astype(np.float32))
     dose = np.pad(dose, 1, constant_values=-3)
     v, f, _, _ = marching_cubes(dose, 0.0, spacing=tuple(cell))
     v = v - cell + lo
     v[:, 2] = np.maximum(v[:, 2], 0)                        # the flat foot on the glass
     v = taubin(v, f, rounds)
-    mid = (v.min(0) + v.max(0)) / 2
-    mid[2] = 0
-    v -= mid
     a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]
     if np.einsum("ij,ij->i", a, np.cross(b, c)).sum() < 0:
         f = f[:, ::-1]
+    info["cut"] = np.zeros(len(f), bool)
+    if cut is not None:
+        v, f, info["cut"] = cut_open(v, f, *(cut if isinstance(cut, (tuple, list)) else ("x", cut, -1)))
+    if mid is None:
+        mid = (v.min(0) + v.max(0)) / 2
+        mid[2] = 0
+    v -= mid
     print(f"{name}: {len(v)} vertices, size {np.round(v.max(0) - v.min(0), 2)} um")
     return v.astype(np.float32), f.astype(np.int32), mid, info
 
@@ -102,13 +136,42 @@ def principled(name, **k):
     return m, t, out, p
 
 
-def polymer(tint, rough, ior=IOR):
-    m, t, out, _ = principled("polymer", Base_Color=(1, 1, 1, 1), Transmission_Weight=1.0, IOR=ior, Roughness=rough)
-    ab = t.nodes.new("ShaderNodeVolumeAbsorption")
+def volume(m, tint):
+    """The amber colour: absorption per µm."""
+    ab = m.node_tree.nodes.new("ShaderNodeVolumeAbsorption")
     ab.inputs["Color"].default_value = (1, .73, .12, 1)
     ab.inputs["Density"].default_value = tint
-    t.links.new(ab.outputs[0], out.inputs["Volume"])
+    return ab.outputs[0]
+
+
+def polymer(tint, rough, ior=IOR, haze=0, tone=(.95, .62, .26)):
+    """Clear polymer with the amber colour inside. haze: share of the light that its surface scatters like a matte
+    body of the colour `tone`; it makes openings and edges easier to read."""
+    m, t, out, glass = principled("polymer", Base_Color=(1, 1, 1, 1), Transmission_Weight=1.0, IOR=ior, Roughness=rough)
+    t.links.new(volume(m, tint), out.inputs["Volume"])
+    if haze:
+        mix, matt = t.nodes.new("ShaderNodeMixShader"), t.nodes.new("ShaderNodeBsdfDiffuse")
+        matt.inputs["Color"].default_value = (*tone, 1)
+        mix.inputs[0].default_value = haze
+        t.links.new(glass.outputs[0], mix.inputs[1]); t.links.new(matt.outputs[0], mix.inputs[2])
+        t.links.new(mix.outputs[0], out.inputs["Surface"])
     return m
+
+
+def grind(ob, on, p):
+    """The cut face gets its own material, matte like a face that was ground flat, and a sharp edge."""
+    me = ob.data
+    me.materials.append(polymer(p["tint"], .35, p["ior"], p["ground"], p["face"]))
+    me.polygons.foreach_set("material_index", on.astype(np.int32))
+    me.polygons.foreach_set("use_smooth", ~on)
+    me.set_sharp_from_angle(angle=math.radians(50))
+
+
+def cored(shine, tone=(1, .40, .035)):
+    """A core inside a clear block: a solid amber body with a little light of its own. The polymer is the same as around it
+    (the two indices differ by less than 0.01), so in reality the eye sees nothing there."""
+    return principled("core", Base_Color=(*tone, 1), Roughness=.5, Specular_IOR_Level=0, Transmission_Weight=0,
+                      Emission_Color=(*tone, 1), Emission_Strength=shine)[0]
 
 
 def metal(kind, rough):
@@ -121,14 +184,14 @@ def metal(kind, rough):
     return m
 
 
-def floor(kind, R, glow):
+def floor(kind, R, glow, rough=.07, bed=(.004, .005, .009)):
     bpy.ops.mesh.primitive_circle_add(vertices=256, radius=R * 60, fill_type="NGON")
     ob = bpy.context.object
     ob.location.z = .004 * R        # the structure reaches into it: optical contact, no gap of air
     if kind == "mirror":          # the mirror of the micro-cavity: reflects most of the light
         m = principled("mirror", Base_Color=(.20, .215, .26, 1), Metallic=1.0, Roughness=.05)[0]
     else:                           # clean glass above darkness
-        m, t, out, b = principled("glass", Base_Color=(.004, .005, .009, 1), Roughness=.07, IOR=IOR)
+        m, t, out, b = principled("glass", Base_Color=(*bed, 1), Roughness=rough, IOR=IOR)
         if glow:                    # a lamp under the slide, as in a transmitted-light microscope: it is
             N, L = t.nodes, t.links  # seen only through the structure, not on the bare glass
             path, geo, ln = N.new("ShaderNodeLightPath"), N.new("ShaderNodeNewGeometry"), N.new("ShaderNodeVectorMath")
@@ -194,7 +257,7 @@ def studio(p, R, target):
         softbox(R, target, a - 98, 16, 3.6, 2.2, 4.6, 9 * p["rim"], cool, .9)
         softbox(R, target, a + 98, 16, 3.6, 2.2, 4.6, 8 * p["rim"], warm, .9)
         softbox(R, target, a + 160, 80, 4.2, 4.5, 2.0, 4 * p["top"], white, .9)
-        softbox(R, target, a - 40, 52, 5.0, 2.0, 2.0, 3.0 * p["key"], white, .9)
+        softbox(R, target, a + p["side"], 52, 5.0, 2.0, 2.0, 3.0 * p["key"], white, .9)
     else:
         softbox(R, target, a - 105, 22, 3.4, 3.6, 5.0, 5.0 * p["rim"], cool, 1.0)
         softbox(R, target, a + 100, 20, 3.4, 2.6, 5.0, 5.0 * p["rim"], warm, 1.0)
@@ -281,14 +344,21 @@ def settings(W, H, spp, exposure):
 
 def build(p, cache, W, H):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    v, f, mid, info = surface(cache, p.get("field", p["id"]), p["smooth_nm"], p["rounds"])
+    field, cut = p.get("field", p["id"]), p.get("cut")
+    v, f, mid, info = surface(cache, field, p["smooth_nm"], p["rounds"], cut)
     ob = mesh("structure", v, f)
+    if p.get("cores"):              # the places written with more power, inside the clear block
+        level, shine, smooth = p["cores"]
+        cv, cf, *_ = surface(cache, field, smooth, p["rounds"], cut, level, mid)
+        mesh("cores", cv, cf).data.materials.append(cored(shine))
     kind = p["material"]
-    ob.data.materials.append(polymer(p["tint"], p["rough"]) if kind == "polymer" else metal(kind, p["rough"]))
+    ob.data.materials.append(polymer(p["tint"], p["rough"], p["ior"], p["haze"], p["tone"]) if kind == "polymer" else metal(kind, p["rough"]))
+    if cut:
+        grind(ob, info["cut"], p)
     size = v.max(0) - v.min(0)
     R = float(np.linalg.norm(size)) / 2
     if p["floor"] != "none":
-        floor(p["floor"], R, p["glow"])
+        floor(p["floor"], R, p["glow"], p["slide"], p["bed"])
     studio(p, R, Vector((0, 0, float(size[2]) * .4)))
     world(p)
     camera(p, v, W, H, size[2])

@@ -20,7 +20,7 @@ PARAMS = {"set": "weak", "cols": 4, "rows": 4, "height": 7, "helix": False}
 CELL = .045
 COLUMN = 3                                  # the cut runs through this column of channels
 # how far each channel is filled, by its number (4 per row); the others stay empty
-FILL = {3: 1, 7: .55, 15: 1, 2: 1, 10: 1}
+FILL = {3: 1, 7: .55, 15: 1, 2: 1, 14: 1}      # none behind the empty one, 11: it would shine through
 
 
 def block(cache):
@@ -82,8 +82,10 @@ def main():
     d = block(cache)
     cut = next(c["x"] for c in d["channels"] if c["col"] == COLUMN)
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    v, f, mid, _ = scene.surface(cache, NAME, p["smooth_nm"], p["rounds"], cut)
-    scene.mesh("structure", v, f).data.materials.append(scene.polymer(p["tint"], p["rough"]))
+    v, f, mid, info = scene.surface(cache, NAME, p["smooth_nm"], p["rounds"], cut)
+    body = scene.mesh("structure", v, f)
+    body.data.materials.append(scene.polymer(p["tint"], p["rough"], p["ior"], p["haze"], p["tone"]))
+    scene.grind(body, info["cut"], p)
     liquid = blue()
     z0, z1 = d["z"]
     for c in d["channels"]:

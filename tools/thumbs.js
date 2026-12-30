@@ -19,15 +19,18 @@ const { pathToFileURL } = require("url");
 const { chromium } = require("playwright");
 
 const W = 960, H = 480;
-const BLENDER = ["01-what-is-dlw", "03-voxel", "04-threshold", "08-slicing-hatching", "10-proximity-dose", "11-development", "13-resolution", "14-structures", "19-waveguides", "20-infiltration"];
-const SHARED = { "12-shrinkage": "test-cube", "17-glossary": "twisted-waveguide", "18-quiz": "omega-antenna" };
-// page: another module whose stage is used; view: as in stage.setView; time: seconds; wait: ms the page runs before
+const BLENDER = ["03-voxel", "04-threshold", "08-slicing-hatching", "10-proximity-dose", "11-development", "13-resolution", "14-structures", "19-waveguides", "20-infiltration"];
+const SHARED = { "17-glossary": "waveguide-couplers", "18-quiz": "omega-antenna" };
+// page: another module whose stage is used; view: as in stage.setView; time: seconds; wait: ms the page runs before;
+// run: what the page does after that, for a print job in the player (see assets/lab/PLAYER.md)
 const STAGES = {
+  "01-what-is-dlw": { run: "DLWModule.player.pause(); DLWModule.player.seek(0.72)", view: { zoom: 1.2 } },
   "02-two-photon-absorption": { view: { zoom: 1.5, elevation: 8, target: [0, 0, 1.9] } },
   "05-photoresists": { wait: 9000, view: { zoom: 1.65 } },
   "06-setup": { view: { zoom: 2.1, elevation: 14, target: [-0.6, 0, 2.5] } },
   "07-scanning": { view: { zoom: 2.1, elevation: 34 } },
   "09-immersion": { view: { zoom: 1.6, elevation: 9, target: [0, 0, -40] } },
+  "12-shrinkage": { wait: 9500, view: { zoom: 1.05 } },
   "15-stitching": { wait: 15000, view: { zoom: 1.5, elevation: 40 } },
   "16-safety": { page: "06-setup", view: { zoom: 4.2, elevation: 10, azimuth: 38, target: [-6, 0, 1.6] } },
 };
@@ -68,6 +71,7 @@ async function stage(context, folder, file) {
   const found = await page.waitForFunction(() => window.__stage, null, { timeout: 30000 }).then(() => true, () => false);
   if (!found) { await page.close(); return false; }
   await page.waitForTimeout(o.wait || 3000);
+  if (o.run) await page.evaluate(o.run);
   // the canvas alone, as large as the picture, on the plain dark of the stage
   await page.evaluate(({ W, H }) => {
     const s = window.__stage, c = s.wrap.querySelector("canvas");
